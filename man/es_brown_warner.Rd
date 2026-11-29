@@ -53,7 +53,7 @@ test rejects. With \code{abnormal = 0} the rejection rate estimates the test's
 \eqn{\sqrt{\hat p(1-\hat p)/n_{sims}}}.
 }
 \details{
-Unlike Brown and Warner, who resampled actual daily stock returns, returns here are
+Unlike Brown and Warner, who resampled CRSP securities, returns here are
 simulated from a known model; use \code{dist = "t"}, \code{event_variance} and
 \code{clustered}/\code{cross_correlation} (passed via \code{...}) to stress the tests the
 way Boehmer et al. (1991) and Kolari and Pynnonen (2010) do.

@@ -75,7 +75,9 @@ returns. Factors: \eqn{R_m \sim N(0.0004, 0.01^2)}, other factors
 
 In the event window \code{abnormal_window}, a total abnormal return of
 \code{abnormal} is added (spread evenly over its days) and the idiosyncratic
-standard deviation is multiplied by \code{sqrt(event_variance)}.
+standard deviation is multiplied by \code{sqrt(event_variance)}. Simulated returns are
+floored at -0.99 (limited liability), which binds only for extreme
+fat-tailed draws.
 }
 \examples{
 sim <- es_simulate(n_events = 20, abnormal = 0.02, seed = 1)

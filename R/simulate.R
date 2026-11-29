@@ -17,7 +17,9 @@
 #'
 #' In the event window `abnormal_window`, a total abnormal return of
 #' `abnormal` is added (spread evenly over its days) and the idiosyncratic
-#' standard deviation is multiplied by `sqrt(event_variance)`.
+#' standard deviation is multiplied by `sqrt(event_variance)`. Simulated returns are
+#' floored at -0.99 (limited liability), which binds only for extreme
+#' fat-tailed draws.
 #'
 #' @param n_events Number of events (each on a different firm).
 #' @param abnormal Total abnormal return injected over `abnormal_window`
@@ -95,6 +97,8 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
       r <- rf + alpha[i] + beta[i] * (mkt - rf) + s_l[i] * fac[, "smb"] +
         h_l[i] * fac[, "hml"] + e
       r[inw] <- r[inw] + abnormal / sum(inw)
+      # limited liability: a stock cannot lose more than 100%
+      r <- pmax(r, -0.99)
       keep <- rel >= -pre_days & rel <= post_days
       data.frame(firm = firms[i], date = cal[keep], ret = r[keep],
                  stringsAsFactors = FALSE)
@@ -144,7 +148,7 @@ with_seed <- function(seed, code) {
 #' **power**. Monte Carlo standard errors are
 #' \eqn{\sqrt{\hat p(1-\hat p)/n_{sims}}}.
 #'
-#' Unlike Brown and Warner, who resampled actual daily stock returns, returns here are
+#' Unlike Brown and Warner, who resampled CRSP securities, returns here are
 #' simulated from a known model; use `dist = "t"`, `event_variance` and
 #' `clustered`/`cross_correlation` (passed via `...`) to stress the tests the
 #' way Boehmer et al. (1991) and Kolari and Pynnonen (2010) do.

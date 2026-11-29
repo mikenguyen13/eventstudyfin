@@ -74,7 +74,7 @@ variance factor). eventstudyfin uses the exact formulas, so its Patell and
 BMP statistics differ slightly from that helper's output.
 
 **Published numbers.** MacKinlay (1997) and Kolari and Pynnonen (2010)
-report results on proprietary stock-return samples that are not public, so their tables cannot be
+report results on CRSP samples that are not public, so their tables cannot be
 reproduced exactly. Instead, the simulation below checks the properties
 those papers establish.
 
@@ -93,8 +93,14 @@ size
 With 500 replications, the Monte Carlo standard error of a 5% rejection rate
 is about 1%. Under normal returns every test should reject close to 5% of the
 time. Under fat tails (\(t_4\)) plus event-induced variance (variance
-doubled on the event day), Patell over-rejects, as Boehmer, Musumeci and
-Poulsen (1991) found, while the cross-sectional tests stay close to nominal.
+doubled on the event day), Patell rejects about 19% of the time, as
+Boehmer, Musumeci and Poulsen (1991) found, and the Corrado rank test about
+10%: both standardise by estimation-window variance, which event-induced
+variance breaks. The cross-sectional tests (t, BMP, KP), the generalized sign
+test and the generalized rank test, which Kolari and Pynnonen (2011) designed
+for this case, stay within one or two Monte Carlo standard errors of 5%. Under fat tails the
+rank tests keep more power than the parametric cross-sectional tests (at a 1%
+abnormal return: grank 86%, BMP 77%, t 68%).
 
 ```{r}
 library(ggplot2)
@@ -133,6 +139,9 @@ Quantitative Finance and Accounting*, 2(4), 343-358.
 Kolari, J. W., and Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. *Review of Financial
 Studies*, 23(11), 3996-4025.
+
+Kolari, J. W., and Pynnonen, S. (2011). Nonparametric rank tests for event
+studies. *Journal of Empirical Finance*, 18(5), 953-971.
 
 MacKinlay, A. C. (1997). Event studies in economics and finance. *Journal of
 Economic Literature*, 35(1), 13-39.

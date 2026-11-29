@@ -88,7 +88,7 @@ A compact, machine-readable API summary ships with the package:
 ## Roadmap
 
 See [ROADMAP.md](ROADMAP.md): event-clustering corrections, bootstrap
-inference, a data-source adapter interface for external databases, multi-country
+inference, data-source adapters (factor data, WRDS/CRSP, Compustat/IBES), multi-country
 calendars, and intraday events.
 
 ## Citation
