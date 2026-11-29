@@ -88,11 +88,12 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
 - [ ] Factor data adapter (Kenneth French data library, daily/monthly, with
       caching and percent-to-decimal conversion), wrapping `frenchdata`
       (Suggests) where available.
-- [ ] Reference adapter for academic subscription stock databases via a
-      user-supplied DBI connection (security ids, delisting returns, share
-      and exchange codes); no credentials stored by the package.
-- [ ] Event-date extraction helpers (earnings announcement dates with
-      after-hours adjustment) in the same adapter style.
+- [ ] WRDS / CRSP adapter: build `returns` and `events` from CRSP daily and
+      monthly stock files (PERMNO, delisting returns, share and exchange
+      codes) via a user-supplied DBI connection; no credentials stored by the
+      package.
+- [ ] Compustat / IBES event-date adapters (earnings announcement dates
+      with after-hours adjustment) in the same style.
 - [ ] Adapter conformance test kit (`es_check_source()`) so third-party
       adapters can verify they meet the input contract.
 - [ ] Trade-to-trade returns for thinly traded securities

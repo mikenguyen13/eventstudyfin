@@ -40,7 +40,7 @@ es_list_tests()
 | `patell` | no | no | moderate |
 | `bmp` | yes | no | moderate |
 | `kp` | yes | yes | moderate |
-| `corrado` | partly | no | yes |
+| `corrado` | no | no | yes |
 | `gen_sign` | yes | no | yes |
 | `grank` | yes | no | yes |
 | `skew_adj_t` | yes | no | skewness (BHAR) |

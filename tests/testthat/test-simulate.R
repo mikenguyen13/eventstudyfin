@@ -18,6 +18,9 @@ test_that("es_simulate injects the abnormal return on the event day", {
   expect_lt(abs(a$aar[a$event_time == 1]), 0.01)
   sc <- es_simulate(n_events = 4, clustered = TRUE, seed = 1, pre_days = 20, post_days = 2)
   expect_equal(length(unique(sc$events$event_date)), 1)
+  ft <- es_simulate(n_events = 50, dist = "t", t_df = 2.05, event_variance = 50,
+                    abnormal_window = c(-20, 20), seed = 2, pre_days = 60, post_days = 20)
+  expect_gte(min(ft$returns$ret), -0.99)
   expect_error(es_simulate(cross_correlation = 1), class = "eventstudyfin_error_input")
   expect_error(es_simulate(dist = "t", t_df = 2), class = "eventstudyfin_error_input")
 })
