@@ -1,0 +1,111 @@
+---
+title: "Choosing a test statistic"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Choosing a test statistic}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+```
+
+```{r}
+library(eventstudyfin)
+es_list_tests()
+```
+
+## Three problems tests must survive
+
+1. **Event-induced variance.** Events make returns more volatile, so the
+   estimation-window variance understates event-window variance. Tests that
+   use only estimation-window variance (Patell 1976) over-reject.
+   Cross-sectional tests (`t`, `bmp`) re-estimate the variance from the
+   event-window cross-section (Boehmer, Musumeci and Poulsen 1991).
+2. **Cross-sectional correlation.** When events share calendar dates
+   (industry regulation, market-wide news), abnormal returns are correlated
+   and the effective sample is smaller than \(N\). Kolari and Pynnonen (2010)
+   show BMP over-rejects badly even with small correlations; `kp` scales BMP
+   by \(\sqrt{(1-\bar r)/(1+(N-1)\bar r)}\). The `crude` test and
+   calendar-time portfolios are other answers.
+3. **Non-normality.** Daily returns are fat-tailed and skewed, which matters
+   in small samples. Rank (`corrado`, `grank`) and sign (`gen_sign`) tests
+   are robust (Corrado 1989; Cowan 1992; Kolari and Pynnonen 2011).
+
+| test | event-induced variance | cross-correlation | non-normality |
+|---|:-:|:-:|:-:|
+| `t` | yes | no | moderate (CLT) |
+| `crude` | no | yes | moderate |
+| `patell` | no | no | moderate |
+| `bmp` | yes | no | moderate |
+| `kp` | yes | yes | moderate |
+| `corrado` | partly | no | yes |
+| `gen_sign` | yes | no | yes |
+| `grank` | yes | no | yes |
+| `skew_adj_t` | yes | no | skewness (BHAR) |
+
+## A practical default
+
+Report a parametric and a nonparametric test that agree on the problems your
+sample has. The default battery (`es_default_tests()`) is:
+
+```{r}
+es_default_tests()
+```
+
+For clustered event dates, lead with `kp`; for long-horizon BHARs, use
+`skew_adj_t` or a calendar-time portfolio.
+
+## Seeing the problems in a simulation
+
+`es_brown_warner()` measures each test's rejection rate when the null is true
+(size) or false (power). Here events are fully clustered on one date with
+residual correlation 0.2, and the event doubles the variance:
+
+```{r, cache = FALSE}
+bw <- es_brown_warner(n_sims = 50, n_events = 40, abnormal = 0,
+                      clustered = TRUE, cross_correlation = 0.2,
+                      event_variance = 2,
+                      test = c("t", "patell", "bmp", "kp", "corrado", "grank"),
+                      seed = 1)
+bw$summary[c("test", "rejection_rate", "mc_se")]
+```
+
+The nominal size is 5%. With correlated, clustered events, every test that
+ignores correlation over-rejects; `kp` is much closer to 5%. (Fifty
+replications keep this vignette fast; see `vignette("validation")` for the
+500-replication results.)
+
+## Multi-day windows
+
+All CAR tests accept any window inside the event window, and several
+windows at once:
+
+```{r}
+fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+es_test(fit, test = c("bmp", "grank"), window = list(c(0, 0), c(-1, 1), c(-5, 5)))
+```
+
+## References
+
+Boehmer, E., Musumeci, J., and Poulsen, A. B. (1991). Event-study methodology
+under conditions of event-induced variance. *Journal of Financial Economics*,
+30(2), 253-272.
+
+Corrado, C. J. (1989). A nonparametric test for abnormal security-price
+performance in event studies. *Journal of Financial Economics*, 23(2),
+385-395.
+
+Cowan, A. R. (1992). Nonparametric event study tests. *Review of
+Quantitative Finance and Accounting*, 2(4), 343-358.
+
+Kolari, J. W., and Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025.
+
+Kolari, J. W., and Pynnonen, S. (2011). Nonparametric rank tests for event
+studies. *Journal of Empirical Finance*, 18(5), 953-971.
+
+Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
+price behavior. *Journal of Accounting Research*, 14(2), 246-276.

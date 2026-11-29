@@ -1,0 +1,163 @@
+---
+title: "Building on eventstudyfin: data sources and downstream packages"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Building on eventstudyfin: data sources and downstream packages}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+eventstudyfin is designed to be an open estimation engine that other
+software builds on: data platforms, internal research tools, teaching
+packages. This vignette is for people writing that software. (For new
+models and tests, see `vignette("extending")`.)
+
+```{r}
+library(eventstudyfin)
+```
+
+## Principles
+
+1. **Data access is separate from estimation.** The engine consumes tables
+   in a documented shape (the *input contract*). Where the data come from
+   is the business of an *adapter*.
+2. **The core stays small.** eventstudyfin imports only `stats`, `utils`,
+   `tibble`, `generics` and `ggplot2`. Database drivers, credentials, web
+   downloads and provider-specific logic live in adapters, in your own
+   package or behind `Suggests`.
+3. **Stable, versioned interfaces.** The contract has a semantic version
+   (`es_contract_version()`); documented object fields are never removed
+   within a major version (`?es_classes`); constructors and validators are
+   exported so downstream code does not reach into internals.
+
+## The input contract
+
+```{r}
+es_contract_version()
+es_contract()
+```
+
+Every table can be checked on its own, with the same classed, actionable
+errors the engine raises:
+
+```{r, error = TRUE}
+es_validate(sim_events, "events")
+es_validate(data.frame(firm = "A", date = Sys.Date(), ret = 3.2), "returns")
+```
+
+## Writing an adapter
+
+An adapter is an `es_source()`: a `fetch(events = NULL, ...)` function
+returning `returns`, `events` and optionally `market_data` in contract
+shape. Below, a toy adapter reads CSV files from a directory; a real one
+might query a database through a user-supplied DBI connection or call an
+HTTP API. Credentials stay with the adapter or are passed by the user
+through `source_args`; eventstudyfin never stores them.
+
+```{r}
+csv_source <- function(dir) {
+  es_source(
+    "csv_dir",
+    label = "CSV files in a directory",
+    version = "0.1.0",
+    description = "Reads returns.csv, events.csv and market.csv.",
+    fetch = function(events = NULL, start = NULL, ...) {
+      r <- utils::read.csv(file.path(dir, "returns.csv"))
+      r$date <- as.Date(r$date)
+      if (!is.null(start)) r <- r[r$date >= as.Date(start), ]
+      ev <- events
+      if (is.null(ev)) {
+        ev <- utils::read.csv(file.path(dir, "events.csv"))
+        ev$event_date <- as.Date(ev$event_date)
+      }
+      md <- utils::read.csv(file.path(dir, "market.csv"))
+      md$date <- as.Date(md$date)
+      list(returns = r, events = ev, market_data = md)
+    }
+  )
+}
+
+# write a small example directory in contract shape
+dir <- file.path(tempdir(), "es_csv_demo")
+dir.create(dir, showWarnings = FALSE)
+utils::write.csv(sim_returns[c("firm", "date", "ret")], file.path(dir, "returns.csv"),
+                 row.names = FALSE)
+utils::write.csv(sim_events[c("firm", "event_date", "size")], file.path(dir, "events.csv"),
+                 row.names = FALSE)
+utils::write.csv(data.frame(date = sim_factors$date, market = sim_factors$mkt,
+                            rf = sim_factors$rf, smb = sim_factors$smb,
+                            hml = sim_factors$hml),
+                 file.path(dir, "market.csv"), row.names = FALSE)
+
+src <- csv_source(dir)
+src
+d <- es_data(source = src, source_args = list(start = "2015-01-01"))
+d
+es_test(es_fit(d, "ff3"), test = c("t", "bmp"))
+```
+
+Roles come from canonical column names (`market`, `rf`, `smb`, ...), so the
+user never maps columns by hand. The adapter's name, version and contract
+version are recorded in `d$spec$source` for provenance.
+
+### Shipping an adapter package
+
+A provider package typically:
+
+* depends on eventstudyfin in `Imports`, and on its own client libraries;
+* exports a constructor such as `my_source(connection, ...)` that returns an
+  `es_source()`;
+* optionally registers a default instance in `.onLoad()` with
+  `es_register_source()`, so users can write `es_data(source = "my_source")`;
+* tests that its output passes `es_validate()` for all three tables and that
+  `es_data(source = )` succeeds on a small fixture;
+* declares the contract version it targets (`es_source(contract = )`);
+  eventstudyfin refuses adapters built for a different major version.
+
+```{r}
+es_register_source(src)
+es_list_sources()
+es_unregister("csv_dir", "source")
+```
+
+## Building on the result objects
+
+Everything the engine returns is a documented S3 object with stable fields
+(`?es_classes`). Downstream code should use the accessors (`es_ar()`,
+`es_aar()`, `es_car()`, `es_bhar()`, `tidy()`, `glance()`) rather than
+internal fields where possible, and can add behaviour by prepending a class:
+
+```{r}
+fit <- es_fit(d)
+class(fit) <- c("platform_fit", class(fit))
+print.platform_fit <- function(x, ...) {
+  cat("Platform report for", nrow(x$params), "events\n")
+  invisible(x)
+}
+fit
+validate_es_fit(fit)            # still satisfies the contract
+es_test(fit, test = "bmp")      # and works with every engine function
+```
+
+Classed errors let a service map failures to user-facing messages without
+parsing text:
+
+```{r}
+res <- tryCatch(es_fit(d, "ff5"), eventstudyfin_error = function(e) {
+  list(error_class = class(e)[1], message = conditionMessage(e))
+})
+res$error_class
+```
+
+## Stability promise
+
+* Function names and argument names in the reference index are stable
+  within a major version; deprecations go through a warning period.
+* Output tibble columns are only ever added.
+* The input contract follows semantic versioning (`es_contract_version()`).
+* Numerical results change only to fix documented bugs, recorded in
+  `NEWS.md`.

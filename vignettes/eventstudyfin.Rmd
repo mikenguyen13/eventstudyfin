@@ -1,0 +1,141 @@
+---
+title: "Getting started with eventstudyfin"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with eventstudyfin}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+```
+
+A finance event study asks whether an event (an earnings announcement, a
+merger bid, a regulatory change) moved stock prices by more than they would
+normally have moved. You estimate each stock's *normal* (expected) return on
+a quiet **estimation window**, measure the **abnormal return** (actual minus
+expected) in the **event window** around the event, aggregate across events,
+and test whether the average is different from zero (Fama, Fisher, Jensen and
+Roll 1969; Brown and Warner 1985; MacKinlay 1997).
+
+```{r}
+library(eventstudyfin)
+```
+
+## The data you need
+
+Two tables in long format:
+
+* `returns`: one row per firm and trading date, with the firm's **simple
+  return in decimals** (0.01 = 1%) and the market return (and any factors).
+* `events`: one row per event, with the firm id and the event date.
+
+The package ships simulated examples:
+
+```{r}
+head(sim_returns)
+head(sim_events)
+```
+
+## One call
+
+```{r}
+es <- event_study(sim_returns, sim_events, market = "mkt",
+                  model = "market", window = c(-1, 1))
+es
+```
+
+`event_study()` used the defaults documented in `?es_data`: an estimation
+window of trading days -250 to -11, an event window of -10 to +10, at least
+100 estimation observations, the market model, and a battery of tests on the
+three-day CAR(-1, +1).
+
+```{r}
+autoplot(es)
+```
+
+## The same thing, step by step
+
+`event_study()` is three composable steps. Each returns an object you can
+inspect, and each step can be swapped without redoing the others.
+
+```{r}
+d <- es_data(sim_returns, sim_events, market = "mkt",
+             estimation_window = c(-250, -11), event_window = c(-10, 10))
+d
+
+fit <- es_fit(d, model = "market")
+fit
+
+es_test(fit, window = list(c(0, 0), c(-1, 1), c(0, 5)), test = c("t", "bmp", "kp"))
+```
+
+Tidy outputs for your own tables and plots:
+
+```{r}
+es_aar(fit)              # AAR and CAAR by day, with confidence bands
+es_car(fit, c(-1, 1))    # one row per event, plus event covariates
+es_bhar(fit, c(0, 10))   # buy-and-hold abnormal returns
+```
+
+Event covariates (here `size`) travel with the CARs, so a cross-sectional
+regression is one line:
+
+```{r}
+car <- es_car(fit, c(-1, 1))
+summary(lm(car ~ size, data = car))
+```
+
+## Which events were used?
+
+Nothing is dropped silently. `es_data()` and `es_fit()` print a one-line
+message and record a reason for every dropped event:
+
+```{r}
+ev <- sim_events
+ev$firm[1] <- "NOT_A_FIRM"
+d2 <- es_data(sim_returns, ev, market = "mkt")
+d2$events[d2$events$status == "dropped", c("event_id", "reason")]
+```
+
+Errors say what to fix:
+
+```{r, error = TRUE}
+es_fit(d, model = "ff3")
+```
+
+## Factor models
+
+Give `es_data()` the risk-free rate and factor columns, either on the
+`returns` rows or in a separate date-level table:
+
+```{r}
+d_ff <- es_data(sim_returns[c("firm", "date", "ret")], sim_events,
+                market_data = sim_factors, market = "mkt", rf = "rf",
+                factors = c(smb = "smb", hml = "hml", rmw = "rmw",
+                            cma = "cma", umd = "umd"))
+fit_ff3 <- es_fit(d_ff, model = "ff3")
+es_test(fit_ff3, test = c("t", "bmp"))
+```
+
+## Where next
+
+* `vignette("choosing-a-model")`: which expected-return model and why.
+* `vignette("choosing-a-test")`: which test statistic for which problem.
+* `vignette("extending")`: your own models and tests.
+* `vignette("building-on-eventstudyfin")`: data-source adapters and downstream packages.
+* `vignette("validation")`: how the package is checked (hand computations,
+  `estudy2` reference values, size and power simulations).
+
+## References
+
+Brown, S. J., and Warner, J. B. (1985). Using daily stock returns: The case
+of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+
+Fama, E. F., Fisher, L., Jensen, M. C., and Roll, R. (1969). The adjustment
+of stock prices to new information. *International Economic Review*, 10(1),
+1-21.
+
+MacKinlay, A. C. (1997). Event studies in economics and finance. *Journal of
+Economic Literature*, 35(1), 13-39.
