@@ -1,0 +1,16 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^LICENSE\.md$
+^README\.Rmd$
+^ROADMAP\.md$
+^CONTRIBUTING\.md$
+^CODE_OF_CONDUCT\.md$
+^data-raw$
+^\.github$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^codecov\.yml$
+^\.lintr$
+^llms\.txt$
+^\.gitattributes$

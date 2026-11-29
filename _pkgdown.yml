@@ -1,0 +1,74 @@
+url: https://mikenguyen13.github.io/eventstudyfin/
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+articles:
+  - title: Guides
+    navbar: ~
+    contents:
+      - eventstudyfin
+      - choosing-a-model
+      - choosing-a-test
+      - extending
+      - building-on-eventstudyfin
+      - validation
+
+reference:
+  - title: Pipeline
+    contents:
+      - event_study
+      - es_data
+      - es_fit
+      - es_test
+  - title: Outputs
+    contents:
+      - es_aggregate
+      - es_calendar_time
+  - title: Expected-return models
+    contents:
+      - es_models
+      - es_linear_model
+      - es_model
+      - es_list_models
+  - title: Test statistics
+    contents:
+      - es_tests
+      - es_default_tests
+      - es_test_method
+      - es_list_tests
+      - residual_correlation
+  - title: Data contract, sources and classes
+    desc: For data providers and downstream packages.
+    contents:
+      - es_contract
+      - es_validate
+      - es_source
+      - es_classes
+  - title: Extending
+    contents:
+      - es_register_model
+  - title: Reporting
+    contents:
+      - es_summary
+      - es_tidiers
+      - es_autoplot
+  - title: Simulation
+    contents:
+      - es_simulate
+      - es_brown_warner
+  - title: Datasets
+    contents:
+      - sim_returns
+      - sim_events
+      - sim_factors
+      - sim_event_time
+      - bw_results
+  - title: Package
+    contents:
+      - eventstudyfin-package
+      - reexports
