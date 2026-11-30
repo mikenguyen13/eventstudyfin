@@ -1,0 +1,285 @@
+# eventstudyfin
+
+Finance event studies in R: abnormal returns, CAR, CAAR, BHAR,
+calendar-time portfolios, and a validated battery of test statistics.
+
+**eventstudyfin** is for the finance tradition of event studies (Fama,
+Fisher, Jensen and Roll 1969; Brown and Warner 1985; MacKinlay 1997):
+did an announcement move stock prices more than they would normally have
+moved? For difference-in-differences style “event study” designs, see
+[causalverse](https://github.com/mikenguyen13/causalverse).
+
+## Installation
+
+``` r
+
+# install.packages("remotes")
+remotes::install_github("mikenguyen13/eventstudyfin")
+```
+
+## Example
+
+``` r
+
+library(eventstudyfin)
+
+# One call ...
+es <- event_study(sim_returns, sim_events, market = "mkt",
+                  model = "market", window = c(-1, 1))
+es
+autoplot(es)
+
+# ... or the same thing as three inspectable steps
+d   <- es_data(sim_returns, sim_events, market = "mkt",
+               estimation_window = c(-250, -11), event_window = c(-10, 10))
+fit <- es_fit(d, model = "market")
+es_test(fit, test = c("t", "bmp", "kp", "grank"), window = list(c(0, 0), c(-1, 1)))
+es_aar(fit)                 # AAR / CAAR with confidence bands
+es_car(fit, c(-1, 1))       # per-event CARs with covariates
+```
+
+## What is in the box
+
+| Step | Functions |
+|----|----|
+| Data | [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md): long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors |
+| Models | `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; your own via [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md) / [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md) |
+| Outputs | [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md) |
+| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`; your own via [`es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md) |
+| Reporting | [`print()`](https://rdrr.io/r/base/print.html), [`summary()`](https://rdrr.io/r/base/summary.html), [`tidy()`](https://generics.r-lib.org/reference/tidy.html), [`glance()`](https://generics.r-lib.org/reference/glance.html), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) |
+| Validation | [`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md), [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md) size/power simulation |
+
+## Design
+
+- **One pipeline, one front door.**
+  [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+  -\>
+  [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
+  -\>
+  [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md),
+  with
+  [`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md)
+  taking the same arguments. Re-fit with another model or re-test other
+  windows without rebuilding anything.
+- **Same names everywhere.** `window`, `estimation_window`,
+  `event_window`, `model`, `test`, `measure`; tidy tibbles out.
+- **Documented, cited defaults.** Every default in
+  [`?es_data`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
+  [`?es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+  and
+  [`?es_tests`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  says where it comes from.
+- **Errors that say what to fix.** Every error has class
+  `eventstudyfin_error_<type>` and ends with an `i Fix:` line.
+- **Validated.** Statistics are checked against hand computations,
+  against the archived `estudy2` package (exact agreement except two
+  documented convention differences), and by Brown-Warner size/power
+  simulations. See
+  [`vignette("validation")`](https://mikenguyen13.github.io/eventstudyfin/articles/validation.md).
+
+## Building on eventstudyfin
+
+Data access is separate from estimation. A documented, versioned input
+contract
+([`es_contract()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.md),
+[`es_validate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_validate.md))
+and a small adapter interface
+([`es_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md),
+`es_data(source = )`) let data providers and downstream packages plug in
+their own data without forking; result objects are documented,
+extensible S3 classes
+([`?es_classes`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)).
+Core `Imports` are kept minimal; connection code belongs in adapters.
+See
+[`vignette("building-on-eventstudyfin")`](https://mikenguyen13.github.io/eventstudyfin/articles/building-on-eventstudyfin.md).
+
+## For AI assistants
+
+A compact, machine-readable API summary ships with the package:
+`system.file("llms.txt", package = "eventstudyfin")`, also at
+[`inst/llms.txt`](https://mikenguyen13.github.io/eventstudyfin/inst/llms.txt).
+
+## Roadmap
+
+See
+[ROADMAP.md](https://mikenguyen13.github.io/eventstudyfin/ROADMAP.md):
+event-clustering corrections, bootstrap inference, data-source adapters
+(factor data, WRDS/CRSP, Compustat/IBES), multi-country calendars, and
+intraday events.
+
+## Citation
+
+``` r
+
+citation("eventstudyfin")
+```
+
+## License
+
+MIT (c) eventstudyfin authors
+
+# Package index
+
+## Pipeline
+
+- [`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md)
+  : Run a complete finance event study in one call
+- [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+  : Prepare data for an event study
+- [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
+  : Estimate expected returns and abnormal returns
+- [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
+  : Test for abnormal returns
+
+## Outputs
+
+- [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+  [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+  [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+  [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+  : Abnormal returns and their aggregates
+- [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md)
+  : Calendar-time portfolio regression
+
+## Expected-return models
+
+- [`es_model_mean()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+  [`es_model_market_adjusted()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+  [`es_model_market()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+  [`es_model_capm()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+  [`es_model_ff3()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+  [`es_model_carhart()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+  [`es_model_ff5()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+  : Expected-return models
+- [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md)
+  : Build an OLS factor model
+- [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md)
+  : Build a custom expected-return model
+- [`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md)
+  : List available models
+
+## Test statistics
+
+- [`es_test_t()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_crude()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_patell()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_bmp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_kp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_corrado()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_sign()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_gen_sign()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_grank()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_skew_adj_t()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  : Event-study test statistics
+- [`es_default_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_default_tests.md)
+  : Default test batteries
+- [`es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md)
+  : Build a custom test statistic
+- [`es_list_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_tests.md)
+  : List available tests
+- [`residual_correlation()`](https://mikenguyen13.github.io/eventstudyfin/reference/residual_correlation.md)
+  : Average pairwise correlation of estimation-window residuals
+
+## Data contract, sources and classes
+
+For data providers and downstream packages.
+
+- [`es_contract()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.md)
+  [`es_contract_version()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.md)
+  : The eventstudyfin input contract
+- [`es_validate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_validate.md)
+  : Validate a table against the input contract
+- [`es_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md)
+  [`es_register_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md)
+  [`es_list_sources()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md)
+  : Data-source adapters
+- [`is_es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)
+  [`is_es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)
+  [`is_event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)
+  [`is_es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)
+  [`is_es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)
+  [`is_es_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)
+  [`validate_es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)
+  [`validate_es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)
+  : eventstudyfin S3 classes: stable fields and extension rules
+
+## Extending
+
+- [`es_register_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_register_model.md)
+  [`es_unregister()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_register_model.md)
+  [`es_register_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_register_model.md)
+  : Register a model or test under a name
+
+## Reporting
+
+- [`summary(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.md)
+  [`summary(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.md)
+  : Summaries
+- [`tidy(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`glance(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`glance(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`glance(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_brown_warner>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  : Tidy and glance methods
+- [`autoplot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`plot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`plot(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_brown_warner>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  : Plot event-study results
+
+## Simulation
+
+- [`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md)
+  : Simulate event-study data
+- [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md)
+  : Brown-Warner style size and power simulation
+
+## Datasets
+
+- [`sim_returns`](https://mikenguyen13.github.io/eventstudyfin/reference/sim_returns.md)
+  : Simulated daily returns for 40 event firms
+
+- [`sim_events`](https://mikenguyen13.github.io/eventstudyfin/reference/sim_events.md)
+  :
+
+  Simulated events for `sim_returns`
+
+- [`sim_factors`](https://mikenguyen13.github.io/eventstudyfin/reference/sim_factors.md)
+  : Simulated date-level market and factor returns
+
+- [`sim_event_time`](https://mikenguyen13.github.io/eventstudyfin/reference/sim_event_time.md)
+  : Simulated returns already in event time
+
+- [`bw_results`](https://mikenguyen13.github.io/eventstudyfin/reference/bw_results.md)
+  : Precomputed Brown-Warner simulation
+
+## Package
+
+- [`eventstudyfin`](https://mikenguyen13.github.io/eventstudyfin/reference/eventstudyfin-package.md)
+  [`eventstudyfin-package`](https://mikenguyen13.github.io/eventstudyfin/reference/eventstudyfin-package.md)
+  : eventstudyfin: finance event studies
+- [`reexports`](https://mikenguyen13.github.io/eventstudyfin/reference/reexports.md)
+  [`tidy`](https://mikenguyen13.github.io/eventstudyfin/reference/reexports.md)
+  [`glance`](https://mikenguyen13.github.io/eventstudyfin/reference/reexports.md)
+  [`autoplot`](https://mikenguyen13.github.io/eventstudyfin/reference/reexports.md)
+  : Objects exported from other packages
+
+# Articles
+
+### Guides
+
+- [Getting started with
+  eventstudyfin](https://mikenguyen13.github.io/eventstudyfin/articles/eventstudyfin.md):
+- [Choosing an expected-return
+  model](https://mikenguyen13.github.io/eventstudyfin/articles/choosing-a-model.md):
+- [Choosing a test
+  statistic](https://mikenguyen13.github.io/eventstudyfin/articles/choosing-a-test.md):
+- [Extending eventstudyfin: your own models and
+  tests](https://mikenguyen13.github.io/eventstudyfin/articles/extending.md):
+- [Building on eventstudyfin: data sources and downstream
+  packages](https://mikenguyen13.github.io/eventstudyfin/articles/building-on-eventstudyfin.md):
+- [Validation: how eventstudyfin is
+  checked](https://mikenguyen13.github.io/eventstudyfin/articles/validation.md):

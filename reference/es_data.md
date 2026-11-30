@@ -1,0 +1,306 @@
+# Prepare data for an event study
+
+`es_data()` is step one of the pipeline `es_data()` -\>
+[`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
+-\>
+[`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md).
+It validates long-format return data, places every event on a trading
+calendar, builds the estimation and event windows, applies the
+minimum-observation and missing-data rules, and flags overlapping
+events. Nothing is estimated here.
+
+## Usage
+
+``` r
+es_data(
+  returns = NULL,
+  events = NULL,
+  firm = "firm",
+  date = "date",
+  ret = "ret",
+  market = NULL,
+  rf = NULL,
+  factors = NULL,
+  market_data = NULL,
+  event_date = "event_date",
+  event_id = NULL,
+  event_time = NULL,
+  estimation_window = c(-250L, -11L),
+  event_window = c(-10L, 10L),
+  min_estimation = 100L,
+  max_missing_event = 0L,
+  calendar = NULL,
+  nontrading_event = c("next", "previous", "drop"),
+  overlap = c("flag", "drop", "error"),
+  after_close = NULL,
+  quiet = FALSE,
+  source = NULL,
+  source_args = list()
+)
+```
+
+## Arguments
+
+- returns:
+
+  Data frame of returns in long format.
+
+- events:
+
+  Data frame of events (calendar layout) with columns `firm` and
+  `event_date`; extra columns (e.g. firm characteristics) are kept and
+  carried into
+  [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+  output. `NULL` for the event-time layout.
+
+- firm, date, ret:
+
+  Column names of the firm identifier, the trading date and the firm's
+  simple return. `firm` must have the same name in `returns` and
+  `events`.
+
+- market:
+
+  Column name of the market return (role `market`), or `NULL`.
+
+- rf:
+
+  Column name of the risk-free rate (role `rf`), or `NULL`.
+
+- factors:
+
+  Named character vector mapping factor roles to column names, e.g.
+  `c(smb = "SMB", hml = "HML")`. Unnamed entries use the column name as
+  role.
+
+- market_data:
+
+  Optional date-level data frame holding the `date`, `market`, `rf` and
+  `factors` columns. Use it when market/factor data come from a separate
+  file.
+
+- event_date:
+
+  Column name of the event date in `events`.
+
+- event_id:
+
+  Optional column name of a unique event identifier (in `events` for the
+  calendar layout, in `returns` for the event-time layout). Defaults to
+  `"<firm>_<event_date>"` (calendar) or the firm id (event time).
+
+- event_time:
+
+  Column name of relative trading day (0 = event day) for the event-time
+  layout; `NULL` for the calendar layout.
+
+- estimation_window, event_window:
+
+  Integer vectors `c(start, end)` in trading days relative to the event.
+  The two windows must not overlap. The estimation window normally
+  precedes the event window; a post-event estimation window (e.g.
+  `c(11, 250)`) is allowed for samples where the pre-event period is
+  unrepresentative, such as IPOs.
+
+- min_estimation:
+
+  Minimum number of non-missing estimation-window returns required to
+  keep an event.
+
+- max_missing_event:
+
+  Maximum number of missing returns allowed in the event window.
+
+- calendar:
+
+  Optional vector of trading dates (calendar layout only).
+
+- nontrading_event:
+
+  What to do when an event date is not a trading day: `"next"` trading
+  day, `"previous"` trading day, or `"drop"` the event.
+
+- overlap:
+
+  How to treat events of the same firm whose event windows overlap, or
+  whose estimation window contains another event's event window:
+  `"flag"` (keep, mark in `$events$overlap` as
+  `"overlapping_event_window"`, `"contaminated_estimation"` or
+  `"both"`), `"drop"` (drop every event whose estimation window is
+  contaminated, and every event whose event window overlaps an earlier
+  event of the same firm), or `"error"`. The two conditions are checked
+  independently.
+
+- after_close:
+
+  Optional exchange closing time `"HH:MM"`. When `event_date` holds
+  date-times (POSIXct), events at or after this local time are moved to
+  the next calendar day before rolling to a trading day. Date-times are
+  converted to dates in their own time zone (`tzone` attribute), never
+  in UTC.
+
+- quiet:
+
+  If `TRUE`, suppress the message that summarises dropped events.
+
+- source:
+
+  Optional data-source adapter: an
+  [`es_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md)
+  object or the name of a registered source. The source supplies
+  `returns`, `events` and `market_data` in the canonical shape of
+  [`es_contract()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.md),
+  so `returns`, `market_data`, `event_time` and the column-name
+  arguments (`firm`, `date`, `ret`, `market`, `rf`, `factors`,
+  `event_date`, `event_id`) are not used; roles are taken from the
+  canonical column names. `events`, if given, is passed to the source's
+  `fetch()`.
+
+- source_args:
+
+  Named list of further arguments for the source's `fetch()` (e.g. date
+  ranges, a connection object).
+
+## Value
+
+An object of class `es_data`: a list with
+
+- panel:
+
+  tibble, one row per usable event and relative day in the estimation
+  and event windows: `event_id`, `firm`, `event_time`, `date`, `window`
+  (`"estimation"` or `"event"`), `ret`, and one column per available
+  role.
+
+- events:
+
+  tibble, one row per input event with `event_id`, `firm`, `event_date`,
+  `trading_date`, `n_estimation`, `n_event_missing`, `overlap`, `status`
+  (`"ok"` or `"dropped"`), `reason`, plus any extra event columns.
+
+- spec:
+
+  list of the settings used.
+
+- calendar:
+
+  the trading calendar (calendar layout), else `NULL`.
+
+- returns, market:
+
+  calendar layout only: the full validated firm return history (`firm`,
+  `date`, `ret`) and the date-level market/factor table, before any
+  event filters. Used by
+  [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md),
+  which must not inherit the estimation-window requirements. `NULL` for
+  the event-time layout.
+
+## Two input layouts
+
+**Calendar layout (recommended).** `returns` has one row per firm and
+trading date; `events` has one row per event with the firm id and the
+event (announcement) date. Event time is counted in *trading days* on
+the trading calendar, so weekends and holidays are skipped
+automatically.
+
+**Event-time layout.** If your data are already aligned (one row per
+event and relative day), pass the relative-day column via `event_time`
+and leave `events = NULL`. Each value of `event_id` (or of `firm` when
+`event_id` is `NULL`) is one event.
+
+## Factor and market columns
+
+Market and factor returns may live in `returns` (repeated on every firm
+row) or in a separate date-level table passed as `market_data`. They are
+mapped to *roles* that models refer to: `market` (total market return),
+`rf` (risk-free rate), and the names of `factors`, e.g.
+`factors = c(mktrf = "Mkt-RF", smb = "SMB", hml = "HML")`. Built-in
+models use the roles `market`, `rf`, `mktrf`, `smb`, `hml`, `rmw`, `cma`
+and `umd`. If `market` and `rf` are supplied and no `mktrf` factor is,
+`mktrf` is derived as `market - rf`. All returns must be **simple
+returns in decimal units** (0.01 = 1%).
+
+## Trading calendar
+
+Event time is measured on the trading calendar. By default it is the set
+of dates with a non-missing market return (from `market_data` if given,
+otherwise from `returns`); if no market column is given it is every date
+that appears in `returns`. Supply `calendar` to override, e.g. an
+exchange calendar. Firm returns missing on a calendar date are treated
+as missing (thin trading), not skipped, so a stock that did not trade
+does not shift its own event clock.
+
+## Defaults and their sources
+
+- `estimation_window = c(-250, -11)`: 240 trading days ending ten days
+  before the event, so pre-event leakage does not contaminate the
+  benchmark. MacKinlay (1997) uses a 250-day estimation window that ends
+  before the event window; Brown and Warner (1985) use days -244 to -6.
+
+- `event_window = c(-10, 10)`: the span over which abnormal returns are
+  computed and plotted; test windows (e.g. `c(-1, 1)`) must lie inside
+  it. MacKinlay (1997) uses -20 to +20 for earnings announcements;
+  shorter windows give more powerful tests when the event date is known
+  (Brown and Warner 1985).
+
+- `min_estimation = 100`: a conservative rule so that each event's
+  variance estimate is based on enough data for standardised tests to
+  behave (Patell's variance factor df/(df - 2) needs more than two
+  residual degrees of freedom; with too few the factor and the t
+  approximation are unstable). Lower it for thinly traded samples and
+  say so in your paper.
+
+- `max_missing_event = 0`: drop an event if any event-window return is
+  missing, so every CAR covers the same number of days.
+
+- `nontrading_event = "next"`: an event dated on a non-trading day is
+  first priced on the next trading day. Announcements after the close
+  are moved to the next day only if you supply date-times and
+  `after_close`.
+
+- `overlap = "flag"`: overlapping events of the same firm are kept but
+  flagged in `$events$overlap`, so the decision stays visible.
+
+## References
+
+Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The
+case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+
+MacKinlay, A. C. (1997). Event studies in economics and finance.
+*Journal of Economic Literature*, 35(1), 13-39.
+
+## See also
+
+[`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
+[`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md),
+[`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md).
+
+Other pipeline:
+[`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
+[`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md),
+[`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md)
+
+## Examples
+
+``` r
+d <- es_data(sim_returns, sim_events, market = "mkt")
+d
+#> <es_data> finance event study data
+#>   Layout:            calendar
+#>   Events:            40 usable of 40 (40 firms)
+#>   Estimation window: (-250,-11), min 100 obs
+#>   Event window:      (-10,10)
+#>   Roles available:   market
+#>   Trading calendar:  568 days, 2015-01-02 to 2017-03-07
+
+# Factor data in a separate table, Fama-French roles
+d_ff <- es_data(
+  sim_returns[, c("firm", "date", "ret")], sim_events,
+  market_data = sim_factors, market = "mkt", rf = "rf",
+  factors = c(smb = "smb", hml = "hml", rmw = "rmw", cma = "cma",
+              umd = "umd")
+)
+
+# Data already in event time
+et <- es_data(sim_event_time, event_time = "event_time", market = "mkt")
+```

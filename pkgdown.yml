@@ -1,0 +1,14 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  building-on-eventstudyfin: building-on-eventstudyfin.html
+  choosing-a-model: choosing-a-model.html
+  choosing-a-test: choosing-a-test.html
+  eventstudyfin: eventstudyfin.html
+  extending: extending.html
+  validation: validation.html
+last_built: 2026-11-30T04:52Z
+urls:
+  reference: https://mikenguyen13.github.io/eventstudyfin/reference
+  article: https://mikenguyen13.github.io/eventstudyfin/articles

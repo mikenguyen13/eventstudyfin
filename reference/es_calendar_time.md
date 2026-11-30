@@ -1,0 +1,109 @@
+# Calendar-time portfolio regression
+
+The calendar-time portfolio (CTP) approach (Jaffe 1974; Mandelker 1974;
+advocated for long horizons by Fama 1998 and Mitchell and Stafford 2000)
+forms, on each trading date, an equal-weighted portfolio of all firms
+whose event happened `window[1]` to `window[2]` trading days earlier,
+and regresses the portfolio return on the factors of an expected-return
+model. The intercept (alpha) is the average daily abnormal return of
+event firms and its t-statistic is robust to cross-sectional
+correlation, because the portfolio is a single time series.
+
+## Usage
+
+``` r
+es_calendar_time(x, window = c(1L, 250L), model = "ff3", min_firms = 1L)
+```
+
+## Arguments
+
+- x:
+
+  An `es_data` object in the calendar layout.
+
+- window:
+
+  Holding period `c(start, end)` in trading days relative to each event.
+  It need not lie inside the event window. Default `c(1, 250)`, about
+  one trading year after the event.
+
+- model:
+
+  An OLS factor model with intercept (name or object). Default `"ff3"`,
+  as in Mitchell and Stafford (2000).
+
+- min_firms:
+
+  Minimum number of firms in the portfolio for a date to enter the
+  regression.
+
+## Value
+
+An object of class `es_calendar_time` with elements `coef` (tibble:
+`term`, `estimate`, `std_error`, `statistic`, `df`, `p_value`),
+`portfolio` (tibble of daily portfolio returns and firm counts),
+`model`, `window`, `sigma`, `r_squared`, `n_days`, `n_events` and
+`excess` (whether returns were measured in excess of `rf`).
+
+## Details
+
+**No survivorship filter.** The portfolio is built from the full return
+history stored in `x` (`x$returns`), not from the event panel. A firm is
+in the portfolio on every date of its holding window on which it has a
+return, and leaves when its returns stop (for example at delisting). No
+estimation window is needed, so newly listed firms (IPOs) and later
+delisted firms are kept. Every event with a known firm and a trading
+date counts, including events that
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+dropped under its estimation-window or event-window rules. A firm counts
+once per date even if two of its events overlap.
+
+**Excess returns.** Factor models with `excess = TRUE` (`"ff3"`,
+`"carhart"`, `"ff5"`) regress \\R_p - R_f\\ on the factors. For
+`model = "market"`, if an `rf` role is available the regression is run
+in excess returns, \\R_p - R_f = \alpha + \beta (R_m - R_f)\\ (Jensen's
+alpha; Fama 1998). Without `rf` it uses raw returns, and the printed
+output says so.
+
+Only OLS factor models with an intercept (built-in `"market"`, `"ff3"`,
+`"carhart"`, `"ff5"`, or your own
+[`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md))
+are allowed. Standard errors are classical OLS; value weighting, WLS and
+HAC errors are on the roadmap.
+
+## References
+
+Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
+finance. *Journal of Financial Economics*, 49(3), 283-306.
+
+Jaffe, J. F. (1974). Special information and insider trading. *Journal
+of Business*, 47(3), 410-428.
+
+Jensen, M. C. (1968). The performance of mutual funds in the period
+1945-1964. *Journal of Finance*, 23(2), 389-416.
+
+Mitchell, M. L., & Stafford, E. (2000). Managerial decisions and
+long-term stock price performance. *Journal of Business*, 73(3),
+287-329.
+
+## See also
+
+Other outputs:
+[`es_aggregate`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+
+## Examples
+
+``` r
+d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf")
+ct <- es_calendar_time(d, window = c(1, 60), model = "market")
+ct
+#> <es_calendar_time> Market model (excess returns), holding window (1,60)
+#>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.601
+#>   Daily alpha = 0.00030 (t = 0.60, p = 0.552), excess returns
+tidy(ct)
+#> # A tibble: 2 × 6
+#>   term       estimate std_error statistic    df  p_value
+#>   <chr>         <dbl>     <dbl>     <dbl> <int>    <dbl>
+#> 1 alpha      0.000304  0.000510     0.595   305 5.52e- 1
+#> 2 beta_mktrf 1.06      0.0493      21.4     305 9.74e-63
+```
