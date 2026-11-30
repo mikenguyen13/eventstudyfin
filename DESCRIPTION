@@ -1,0 +1,46 @@
+Package: eventstudyfin
+Type: Package
+Title: Finance Event Studies: Abnormal Returns, CAR, BHAR and Test Statistics
+Version: 0.0.0.9000
+Authors@R:
+    person("Mike", "Nguyen", , "mikenguyen.contact@gmail.com", role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0000-0002-3432-8595"))
+Description: Tools for finance event studies in the tradition of Fama,
+    Fisher, Jensen and Roll (1969) <doi:10.2307/2525569>, Brown and Warner
+    (1985) <doi:10.1016/0304-405X(85)90042-X> and MacKinlay (1997)
+    <https://www.jstor.org/stable/2729691>. Builds estimation and event
+    windows on a trading calendar, estimates expected returns with
+    pluggable models (constant mean, market-adjusted, market model, CAPM,
+    Fama-French three- and five-factor, Carhart four-factor, or user
+    supplied), and computes abnormal returns, cumulative and buy-and-hold
+    abnormal returns, and calendar-time portfolio alphas. Provides
+    pluggable test statistics including the cross-sectional t test, Patell
+    (1976) <doi:10.2307/2490543>, Boehmer, Musumeci and Poulsen (1991)
+    <doi:10.1016/0304-405X(91)90032-F>, Kolari and Pynnonen (2010)
+    <doi:10.1093/rfs/hhq072>, Corrado (1989)
+    <doi:10.1016/0304-405X(89)90064-0>, Cowan (1992) <doi:10.1007/BF00939016>
+    and the Kolari and Pynnonen (2011) <doi:10.1016/j.jempfin.2011.08.003>
+    generalized rank test, plus simulation tools to check size and power.
+License: MIT + file LICENSE
+URL: https://github.com/mikenguyen13/eventstudyfin
+BugReports: https://github.com/mikenguyen13/eventstudyfin/issues
+Depends:
+    R (>= 4.2.0)
+Imports:
+    generics (>= 0.1.0),
+    ggplot2 (>= 3.4.0),
+    stats,
+    tibble (>= 3.0.0),
+    utils
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0),
+    withr
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Encoding: UTF-8
+Language: en-US
+LazyData: true
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3

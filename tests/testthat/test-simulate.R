@@ -1,0 +1,38 @@
+test_that("es_simulate is reproducible and leaves the RNG untouched", {
+  set.seed(5)
+  before <- .Random.seed
+  a <- es_simulate(n_events = 5, seed = 3, pre_days = 50, post_days = 5)
+  expect_identical(.Random.seed, before)
+  b <- es_simulate(n_events = 5, seed = 3, pre_days = 50, post_days = 5)
+  expect_identical(a, b)
+  expect_equal(nrow(a$events), 5)
+  expect_true(all(as.POSIXlt(a$returns$date)$wday %in% 1:5))
+})
+
+test_that("es_simulate injects the abnormal return on the event day", {
+  s <- es_simulate(n_events = 200, abnormal = 0.05, seed = 1, pre_days = 130, post_days = 5)
+  d <- es_data(s$returns, s$events, market = "mkt", estimation_window = c(-120, -11),
+               event_window = c(-2, 2), min_estimation = 60, quiet = TRUE)
+  a <- es_aar(es_fit(d))
+  expect_gt(a$aar[a$event_time == 0], 0.04)
+  expect_lt(abs(a$aar[a$event_time == 1]), 0.01)
+  sc <- es_simulate(n_events = 4, clustered = TRUE, seed = 1, pre_days = 20, post_days = 2)
+  expect_equal(length(unique(sc$events$event_date)), 1)
+  ft <- es_simulate(n_events = 50, dist = "t", t_df = 2.05, event_variance = 50,
+                    abnormal_window = c(-20, 20), seed = 2, pre_days = 60, post_days = 20)
+  expect_gte(min(ft$returns$ret), -0.99)
+  expect_error(es_simulate(cross_correlation = 1), class = "eventstudyfin_error_input")
+  expect_error(es_simulate(dist = "t", t_df = 2), class = "eventstudyfin_error_input")
+})
+
+test_that("es_brown_warner returns a summary and plots", {
+  bw <- es_brown_warner(n_sims = 3, n_events = 10, abnormal = c(0, 0.01),
+                        test = c("t", "bmp"), estimation_window = c(-120, -11),
+                        event_window = c(-3, 3), seed = 1)
+  expect_s3_class(bw, "es_brown_warner")
+  expect_equal(nrow(bw$summary), 4)
+  expect_equal(nrow(bw$raw), 12)
+  expect_output(print(bw), "Rejection rates")
+  expect_s3_class(autoplot(bw), "ggplot")
+  expect_identical(tidy(bw), bw$summary)
+})
