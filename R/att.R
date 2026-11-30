@@ -168,7 +168,8 @@ att_fit <- function(x, model, level, firms, dates, busy) {
     ports <- do.call(rbind, lapply(names(members), function(k) {
       m <- r[r$firm %in% members[[k]], , drop = FALSE]
       v <- tapply(m$ret, as.numeric(m$date), mean, na.rm = TRUE)
-      data.frame(firm = paste0("cohort_", k), date = as.Date(as.numeric(names(v))),
+      data.frame(firm = paste0("cohort_", k),
+                 date = as.Date(as.numeric(names(v)), origin = "1970-01-01"),
                  ret = as.vector(v), stringsAsFactors = FALSE)
     }))
     r <- rbind(r, ports)
