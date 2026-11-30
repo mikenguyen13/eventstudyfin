@@ -10,7 +10,9 @@
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/eventstudyfin.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/extending.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/index.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/us-data-sources.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/validation.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/vietnam.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/authors.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/index.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/news/index.html</loc></url>
@@ -18,12 +20,14 @@
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_data.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_default_tests.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_french_factors.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_list_tests.html</loc></url>
@@ -32,6 +36,9 @@
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_register_model.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_source.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_test.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.html</loc></url>
@@ -47,5 +54,9 @@
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/sim_events.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/sim_factors.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/sim_returns.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.html</loc></url>
 </urlset>
 

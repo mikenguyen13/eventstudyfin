@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,6 +23,8 @@
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
+    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
     <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -181,6 +183,78 @@
 
         </dt>
         <dd>Average pairwise correlation of estimation-window residuals</dd>
+      </dl></div><div class="section level2">
+      <h2 id="data-sources-and-factors">Data sources and factors<a class="anchor" aria-label="anchor" href="#data-sources-and-factors"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="es_source_vn.html">es_source_vn()</a></code>
+
+        </dt>
+        <dd>Vietnamese daily prices and corporate events as a data source</dd>
+
+        <dt>
+
+          <code><a href="vn_backends.html">vn_files()</a></code> <code><a href="vn_backends.html">vn_s3()</a></code>
+
+        </dt>
+        <dd>Backends for Vietnamese price and event tables</dd>
+
+        <dt>
+
+          <code><a href="vn_columns.html">vn_columns()</a></code>
+
+        </dt>
+        <dd>Column mapping for Vietnamese price and event tables</dd>
+
+        <dt>
+
+          <code><a href="vn_index_symbols.html">vn_index_symbols()</a></code>
+
+        </dt>
+        <dd>Vietnamese market index symbols</dd>
+
+        <dt>
+
+          <code><a href="vn_example_files.html">vn_example_files()</a></code>
+
+        </dt>
+        <dd>Synthetic Vietnamese example files</dd>
+
+        <dt>
+
+          <code><a href="es_source_crsp.html">es_source_crsp()</a></code>
+
+        </dt>
+        <dd>CRSP data source via a DBI connection (e.g. WRDS)</dd>
+
+        <dt>
+
+          <code><a href="es_source_yahoo.html">es_source_yahoo()</a></code>
+
+        </dt>
+        <dd>Yahoo Finance data source (free)</dd>
+
+        <dt>
+
+          <code><a href="es_french_factors.html">es_french_factors()</a></code>
+
+        </dt>
+        <dd>Fama-French factors from the Kenneth French data library</dd>
+
+        <dt>
+
+          <code><a href="es_build_factors.html">es_build_factors()</a></code>
+
+        </dt>
+        <dd>Build Fama-French style factors from stock-level data</dd>
       </dl></div><div class="section level2">
       <h2 id="data-contract-sources-and-classes">Data contract, sources and classes<a class="anchor" aria-label="anchor" href="#data-contract-sources-and-classes"></a></h2>
 

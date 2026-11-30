@@ -46,6 +46,8 @@ A machine-readable API summary for AI tools ships with the package:
 
 Useful links:
 
+- <https://mikenguyen13.github.io/eventstudyfin/>
+
 - <https://github.com/mikenguyen13/eventstudyfin>
 
 - Report bugs at <https://github.com/mikenguyen13/eventstudyfin/issues>

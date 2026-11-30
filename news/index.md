@@ -1,8 +1,34 @@
 # Changelog
 
-## eventstudyfin 0.0.0.9000
+## eventstudyfin 0.1.0
 
-First release candidate (v0.1 feature set).
+First release (v0.1 feature set).
+
+### Data sources and factors
+
+- [`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md)
+  adapter for Vietnamese daily prices and corporate events (HOSE, HNX,
+  UPCoM) from local files
+  ([`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md))
+  or S3-compatible storage
+  ([`vn_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)),
+  with configurable columns
+  ([`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md)),
+  explicit date formats, adjusted-close returns and index symbols
+  ([`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md)).
+  [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md)
+  writes synthetic files for offline use.
+- [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md)
+  builds Fama-French style factors (MKT, SMB, HML, RMW, CMA, UMD) from
+  stock-level data, for markets without a factor library.
+- US sources:
+  [`es_french_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_french_factors.md)
+  (Kenneth French data library via frenchdata),
+  [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md)
+  (CRSP through any DBI connection, with delisting returns) and
+  [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md)
+  (free, via quantmod).
+- New vignettes “Event studies in Vietnam” and “US data sources”.
 
 ### Data layer
 

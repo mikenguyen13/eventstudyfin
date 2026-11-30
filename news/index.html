@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,6 +23,8 @@
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
+    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
     <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -42,10 +44,19 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.0.0.9000" id="eventstudyfin-0009000">eventstudyfin 0.0.0.9000<a class="anchor" aria-label="anchor" href="#eventstudyfin-0009000"></a></h2>
-<p>First release candidate (v0.1 feature set).</p>
+<h2 class="pkg-version" data-toc-text="0.1.0" id="eventstudyfin-010">eventstudyfin 0.1.0<a class="anchor" aria-label="anchor" href="#eventstudyfin-010"></a></h2>
+<p>First release (v0.1 feature set).</p>
 <div class="section level3">
-<h3 id="data-layer-0-0-0-9000">Data layer<a class="anchor" aria-label="anchor" href="#data-layer-0-0-0-9000"></a></h3>
+<h3 id="data-sources-and-factors-0-1-0">Data sources and factors<a class="anchor" aria-label="anchor" href="#data-sources-and-factors-0-1-0"></a></h3>
+<ul><li>
+<code><a href="../reference/es_source_vn.html">es_source_vn()</a></code> adapter for Vietnamese daily prices and corporate events (HOSE, HNX, UPCoM) from local files (<code><a href="../reference/vn_backends.html">vn_files()</a></code>) or S3-compatible storage (<code><a href="../reference/vn_backends.html">vn_s3()</a></code>), with configurable columns (<code><a href="../reference/vn_columns.html">vn_columns()</a></code>), explicit date formats, adjusted-close returns and index symbols (<code><a href="../reference/vn_index_symbols.html">vn_index_symbols()</a></code>). <code><a href="../reference/vn_example_files.html">vn_example_files()</a></code> writes synthetic files for offline use.</li>
+<li>
+<code><a href="../reference/es_build_factors.html">es_build_factors()</a></code> builds Fama-French style factors (MKT, SMB, HML, RMW, CMA, UMD) from stock-level data, for markets without a factor library.</li>
+<li>US sources: <code><a href="../reference/es_french_factors.html">es_french_factors()</a></code> (Kenneth French data library via frenchdata), <code><a href="../reference/es_source_crsp.html">es_source_crsp()</a></code> (CRSP through any DBI connection, with delisting returns) and <code><a href="../reference/es_source_yahoo.html">es_source_yahoo()</a></code> (free, via quantmod).</li>
+<li>New vignettes “Event studies in Vietnam” and “US data sources”.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="data-layer-0-1-0">Data layer<a class="anchor" aria-label="anchor" href="#data-layer-0-1-0"></a></h3>
 <ul><li>
 <code><a href="../reference/es_data.html">es_data()</a></code> validates long-format returns and events, builds estimation and event windows on a trading calendar, rolls non-trading event dates, applies minimum-observation and missing-return rules, and flags, drops or rejects overlapping events. Supports calendar-date and event-time layouts, and market/factor data in a separate date-level table.</li>
 <li>Documented, versioned input contract (<code><a href="../reference/es_contract.html">es_contract()</a></code>, <code><a href="../reference/es_validate.html">es_validate()</a></code>) and a data-source adapter interface (<code><a href="../reference/es_source.html">es_source()</a></code>, <code><a href="../reference/es_source.html">es_register_source()</a></code>, <code>es_data(source = )</code>) so data providers can plug in without forking.</li>
@@ -53,14 +64,14 @@
 <li>All errors are classed (<code>eventstudyfin_error_&lt;type&gt;</code>) and end with a <code>i Fix:</code> line.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="models-0-0-0-9000">Models<a class="anchor" aria-label="anchor" href="#models-0-0-0-9000"></a></h3>
+<h3 id="models-0-1-0">Models<a class="anchor" aria-label="anchor" href="#models-0-1-0"></a></h3>
 <ul><li>Built-in expected-return models: constant mean, market-adjusted, market model, CAPM, Fama-French three- and five-factor, Carhart four-factor.</li>
 <li>
 <code><a href="../reference/es_linear_model.html">es_linear_model()</a></code> and <code><a href="../reference/es_model.html">es_model()</a></code> for user models; <code><a href="../reference/es_register_model.html">es_register_model()</a></code> to refer to them by name.</li>
 <li>Exact OLS prediction-error variance for standardised abnormal returns.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="outputs-and-tests-0-0-0-9000">Outputs and tests<a class="anchor" aria-label="anchor" href="#outputs-and-tests-0-0-0-9000"></a></h3>
+<h3 id="outputs-and-tests-0-1-0">Outputs and tests<a class="anchor" aria-label="anchor" href="#outputs-and-tests-0-1-0"></a></h3>
 <ul><li>
 <code><a href="../reference/es_aggregate.html">es_ar()</a></code>, <code><a href="../reference/es_aggregate.html">es_aar()</a></code>, <code><a href="../reference/es_aggregate.html">es_car()</a></code>, <code><a href="../reference/es_aggregate.html">es_bhar()</a></code>, <code><a href="../reference/es_calendar_time.html">es_calendar_time()</a></code>.</li>
 <li>
@@ -71,7 +82,7 @@
 <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> methods.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="fixes-from-independent-review-0-0-0-9000">Fixes from independent review<a class="anchor" aria-label="anchor" href="#fixes-from-independent-review-0-0-0-9000"></a></h3>
+<h3 id="fixes-from-independent-review-0-1-0">Fixes from independent review<a class="anchor" aria-label="anchor" href="#fixes-from-independent-review-0-1-0"></a></h3>
 <ul><li>
 <code>overlap</code>: overlap with another event and contamination of the estimation window are now checked independently (new flag value <code>"both"</code>). Before, an event that overlapped a later event was never checked for contamination.</li>
 <li>Date-times are converted to dates in their own time zone, not UTC. The new <code>after_close = "HH:MM"</code> argument moves announcements made after the close to the next day.</li>
@@ -86,7 +97,7 @@
 <li>Post-event estimation windows are allowed. <code>es_test(measure = "bhar")</code> and <code><a href="../reference/es_aggregate.html">es_bhar()</a></code> share the same default window. <code><a href="../reference/event_study.html">event_study()</a></code> passes <code>benchmark</code> through and reports BHARs when <code>measure = "bhar"</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="validation-0-0-0-9000">Validation<a class="anchor" aria-label="anchor" href="#validation-0-0-0-9000"></a></h3>
+<h3 id="validation-0-1-0">Validation<a class="anchor" aria-label="anchor" href="#validation-0-1-0"></a></h3>
 <ul><li>
 <code><a href="../reference/es_simulate.html">es_simulate()</a></code> and <code><a href="../reference/es_brown_warner.html">es_brown_warner()</a></code> for size and power studies; precomputed results in <code>bw_results</code>.</li>
 <li>Test suite checks every statistic against hand computations and against reference output from the archived <code>estudy2</code> package.</li>

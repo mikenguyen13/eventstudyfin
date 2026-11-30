@@ -2,6 +2,7 @@
 
 Finance event studies in R: abnormal returns, CAR, CAAR, BHAR,
 calendar-time portfolios, and a validated battery of test statistics.
+Documentation: <https://mikenguyen13.github.io/eventstudyfin/>.
 
 **eventstudyfin** is for the finance tradition of event studies (Fama,
 Fisher, Jensen and Roll 1969; Brown and Warner 1985; MacKinlay 1997):
@@ -47,6 +48,7 @@ es_car(fit, c(-1, 1))       # per-event CARs with covariates
 | Outputs | [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md) |
 | Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`; your own via [`es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md) |
 | Reporting | [`print()`](https://rdrr.io/r/base/print.html), [`summary()`](https://rdrr.io/r/base/summary.html), [`tidy()`](https://generics.r-lib.org/reference/tidy.html), [`glance()`](https://generics.r-lib.org/reference/glance.html), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) |
+| Data sources | Vietnam ([`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md)), CRSP via DBI, Kenneth French factors, Yahoo; local factors with [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md) |
 | Validation | [`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md), [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md) size/power simulation |
 
 ## Design
@@ -96,8 +98,8 @@ See
 ## For AI assistants
 
 A compact, machine-readable API summary ships with the package:
-`system.file("llms.txt", package = "eventstudyfin")`, also at
-[`inst/llms.txt`](https://mikenguyen13.github.io/eventstudyfin/inst/llms.txt).
+`system.file("llms.txt", package = "eventstudyfin")`, and [on the
+website](https://mikenguyen13.github.io/eventstudyfin/llms.txt).
 
 ## Roadmap
 

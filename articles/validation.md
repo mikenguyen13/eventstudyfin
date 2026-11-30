@@ -85,21 +85,23 @@ tests. `bw_results` holds the precomputed results
 
 size <- bw_results[bw_results$abnormal == 0, c("scenario", "test", "rejection_rate", "mc_se")]
 size
-#>                  scenario     test rejection_rate       mc_se
-#> 1                  normal        t          0.040 0.008763561
-#> 2                  normal   patell          0.046 0.009368458
-#> 3                  normal      bmp          0.042 0.008970619
-#> 4                  normal       kp          0.044 0.009172132
-#> 5                  normal  corrado          0.042 0.008970619
-#> 6                  normal gen_sign          0.042 0.008970619
-#> 7                  normal    grank          0.038 0.008550556
-#> 29 t4 + 2x event variance        t          0.042 0.008970619
-#> 30 t4 + 2x event variance   patell          0.194 0.017684117
-#> 31 t4 + 2x event variance      bmp          0.050 0.009746794
-#> 32 t4 + 2x event variance       kp          0.046 0.009368458
-#> 33 t4 + 2x event variance  corrado          0.102 0.013534844
-#> 34 t4 + 2x event variance gen_sign          0.060 0.010620734
-#> 35 t4 + 2x event variance    grank          0.062 0.010784804
+#> # A tibble: 14 × 4
+#>    scenario               test     rejection_rate   mc_se
+#>    <chr>                  <chr>             <dbl>   <dbl>
+#>  1 normal                 t                 0.04  0.00876
+#>  2 normal                 patell            0.046 0.00937
+#>  3 normal                 bmp               0.042 0.00897
+#>  4 normal                 kp                0.044 0.00917
+#>  5 normal                 corrado           0.042 0.00897
+#>  6 normal                 gen_sign          0.042 0.00897
+#>  7 normal                 grank             0.038 0.00855
+#>  8 t4 + 2x event variance t                 0.042 0.00897
+#>  9 t4 + 2x event variance patell            0.194 0.0177 
+#> 10 t4 + 2x event variance bmp               0.05  0.00975
+#> 11 t4 + 2x event variance kp                0.046 0.00937
+#> 12 t4 + 2x event variance corrado           0.102 0.0135 
+#> 13 t4 + 2x event variance gen_sign          0.06  0.0106 
+#> 14 t4 + 2x event variance grank             0.062 0.0108
 ```
 
 With 500 replications, the Monte Carlo standard error of a 5% rejection

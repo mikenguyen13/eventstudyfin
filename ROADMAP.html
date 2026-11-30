@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,6 +23,8 @@
     <li><a class="dropdown-item" href="articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
+    <li><a class="dropdown-item" href="articles/vietnam.html">Event studies in Vietnam</a></li>
+    <li><a class="dropdown-item" href="articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
     <li><a class="dropdown-item" href="articles/validation.html">Validation: how eventstudyfin is checked</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -84,8 +86,10 @@
 <div class="section level2">
 <h2 id="v03-data-helpers-outside-the-core">v0.3: data helpers (outside the core)<a class="anchor" aria-label="anchor" href="#v03-data-helpers-outside-the-core"></a></h2>
 <p>Core <code>Imports</code> stay minimal. Data access lives in adapters built on the v0.1 source interface (<code><a href="reference/es_source.html">es_source()</a></code>), shipped as separate packages or behind <code>Suggests</code>, so no vendor or connection code enters the estimation engine.</p>
-<ul class="task-list"><li><label><input type="checkbox">Factor data adapter (Kenneth French data library, daily/monthly, with caching and percent-to-decimal conversion), wrapping <code>frenchdata</code> (Suggests) where available.</label></li>
-<li><label><input type="checkbox">WRDS / CRSP adapter: build <code>returns</code> and <code>events</code> from CRSP daily and monthly stock files (PERMNO, delisting returns, share and exchange codes) via a user-supplied DBI connection; no credentials stored by the package.</label></li>
+<ul class="task-list"><li><label><input type="checkbox" checked>Kenneth French factors (<code><a href="reference/es_french_factors.html">es_french_factors()</a></code>), CRSP via DBI with delisting returns (<code><a href="reference/es_source_crsp.html">es_source_crsp()</a></code>), Yahoo (<code><a href="reference/es_source_yahoo.html">es_source_yahoo()</a></code>).</label></li>
+<li><label><input type="checkbox" checked>Vietnam adapter for daily prices and corporate events from files or S3 storage (<code><a href="reference/es_source_vn.html">es_source_vn()</a></code>), and local Fama-French factors (<code><a href="reference/es_build_factors.html">es_build_factors()</a></code>).</label></li>
+<li><label><input type="checkbox">Caching of downloads; CRSP share and exchange code filters, monthly files and CIZ-format defaults.</label></li>
+<li><label><input type="checkbox">Vietnam: price-limit-hit flags, Dimson and Scholes-Williams betas for thin trading, a risk-free helper from bond yields, a value-weighted market from shares outstanding.</label></li>
 <li><label><input type="checkbox">Compustat / IBES event-date adapters (earnings announcement dates with after-hours adjustment) in the same style.</label></li>
 <li><label><input type="checkbox">Adapter conformance test kit (<code>es_check_source()</code>) so third-party adapters can verify they meet the input contract.</label></li>
 <li><label><input type="checkbox">Trade-to-trade returns for thinly traded securities (Maynes and Rumsey 1993) and Scholes-Williams / Dimson betas.</label></li>

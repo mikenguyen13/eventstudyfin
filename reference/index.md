@@ -60,6 +60,28 @@
 - [`residual_correlation()`](https://mikenguyen13.github.io/eventstudyfin/reference/residual_correlation.md)
   : Average pairwise correlation of estimation-window residuals
 
+## Data sources and factors
+
+- [`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md)
+  : Vietnamese daily prices and corporate events as a data source
+- [`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
+  [`vn_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
+  : Backends for Vietnamese price and event tables
+- [`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md)
+  : Column mapping for Vietnamese price and event tables
+- [`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md)
+  : Vietnamese market index symbols
+- [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md)
+  : Synthetic Vietnamese example files
+- [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md)
+  : CRSP data source via a DBI connection (e.g. WRDS)
+- [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md)
+  : Yahoo Finance data source (free)
+- [`es_french_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_french_factors.md)
+  : Fama-French factors from the Kenneth French data library
+- [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md)
+  : Build Fama-French style factors from stock-level data
+
 ## Data contract, sources and classes
 
 For data providers and downstream packages.

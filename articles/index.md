@@ -12,5 +12,9 @@
   tests](https://mikenguyen13.github.io/eventstudyfin/articles/extending.md):
 - [Building on eventstudyfin: data sources and downstream
   packages](https://mikenguyen13.github.io/eventstudyfin/articles/building-on-eventstudyfin.md):
+- [Event studies in
+  Vietnam](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam.md):
+- [US data sources: CRSP, the French data library and
+  Yahoo](https://mikenguyen13.github.io/eventstudyfin/articles/us-data-sources.md):
 - [Validation: how eventstudyfin is
   checked](https://mikenguyen13.github.io/eventstudyfin/articles/validation.md):

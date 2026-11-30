@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,6 +37,8 @@
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
+    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
     <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
   </ul>
 </li>
@@ -70,7 +72,7 @@
     
     
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/mikenguyen13/eventstudyfin" class="external-link">eventstudyfin</a></span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mikenguyen13.github.io/eventstudyfin/">eventstudyfin</a></span><span class="op">)</span></span></code></pre></div>
 <p>Three independent layers of checks run in the test suite
 (<code>tests/testthat/</code>). Any disagreement is reported here, not
 hidden.</p>
@@ -194,21 +196,23 @@ the precomputed results (<code>data-raw/datasets.R</code>).</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">size</span> <span class="op">&lt;-</span> <span class="va">bw_results</span><span class="op">[</span><span class="va">bw_results</span><span class="op">$</span><span class="va">abnormal</span> <span class="op">==</span> <span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scenario"</span>, <span class="st">"test"</span>, <span class="st">"rejection_rate"</span>, <span class="st">"mc_se"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">size</span></span>
-<span><span class="co">#&gt;                  scenario     test rejection_rate       mc_se</span></span>
-<span><span class="co">#&gt; 1                  normal        t          0.040 0.008763561</span></span>
-<span><span class="co">#&gt; 2                  normal   patell          0.046 0.009368458</span></span>
-<span><span class="co">#&gt; 3                  normal      bmp          0.042 0.008970619</span></span>
-<span><span class="co">#&gt; 4                  normal       kp          0.044 0.009172132</span></span>
-<span><span class="co">#&gt; 5                  normal  corrado          0.042 0.008970619</span></span>
-<span><span class="co">#&gt; 6                  normal gen_sign          0.042 0.008970619</span></span>
-<span><span class="co">#&gt; 7                  normal    grank          0.038 0.008550556</span></span>
-<span><span class="co">#&gt; 29 t4 + 2x event variance        t          0.042 0.008970619</span></span>
-<span><span class="co">#&gt; 30 t4 + 2x event variance   patell          0.194 0.017684117</span></span>
-<span><span class="co">#&gt; 31 t4 + 2x event variance      bmp          0.050 0.009746794</span></span>
-<span><span class="co">#&gt; 32 t4 + 2x event variance       kp          0.046 0.009368458</span></span>
-<span><span class="co">#&gt; 33 t4 + 2x event variance  corrado          0.102 0.013534844</span></span>
-<span><span class="co">#&gt; 34 t4 + 2x event variance gen_sign          0.060 0.010620734</span></span>
-<span><span class="co">#&gt; 35 t4 + 2x event variance    grank          0.062 0.010784804</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 14 × 4</span></span></span>
+<span><span class="co">#&gt;    scenario               test     rejection_rate   mc_se</span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> normal                 t                 0.04  0.008<span style="text-decoration: underline;">76</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> normal                 patell            0.046 0.009<span style="text-decoration: underline;">37</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> normal                 bmp               0.042 0.008<span style="text-decoration: underline;">97</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> normal                 kp                0.044 0.009<span style="text-decoration: underline;">17</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> normal                 corrado           0.042 0.008<span style="text-decoration: underline;">97</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> normal                 gen_sign          0.042 0.008<span style="text-decoration: underline;">97</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> normal                 grank             0.038 0.008<span style="text-decoration: underline;">55</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> t4 + 2x event variance t                 0.042 0.008<span style="text-decoration: underline;">97</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> t4 + 2x event variance patell            0.194 0.017<span style="text-decoration: underline;">7</span> </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> t4 + 2x event variance bmp               0.05  0.009<span style="text-decoration: underline;">75</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">11</span> t4 + 2x event variance kp                0.046 0.009<span style="text-decoration: underline;">37</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">12</span> t4 + 2x event variance corrado           0.102 0.013<span style="text-decoration: underline;">5</span> </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">13</span> t4 + 2x event variance gen_sign          0.06  0.010<span style="text-decoration: underline;">6</span> </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">14</span> t4 + 2x event variance grank             0.062 0.010<span style="text-decoration: underline;">8</span></span></span></code></pre></div>
 <p>With 500 replications, the Monte Carlo standard error of a 5%
 rejection rate is about 1%. Under normal returns every test should
 reject close to 5% of the time. Under fat tails
