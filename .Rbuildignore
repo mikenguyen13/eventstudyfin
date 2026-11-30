@@ -10,7 +10,6 @@
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
-^codecov\.yml$
 ^\.lintr$
 ^llms\.txt$
 ^\.gitattributes$

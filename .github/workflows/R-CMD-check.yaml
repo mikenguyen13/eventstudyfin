@@ -29,7 +29,8 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
-      # The repository is private until v0.1, so remote URL checks 404.
+      # CRAN-incoming checks (new submission notes) belong to release checks;
+      # run R CMD check --as-cran before a CRAN submission.
       _R_CHECK_CRAN_INCOMING_: false
       _R_CHECK_SYSTEM_CLOCK_: false
 
