@@ -83,7 +83,9 @@ battery of tests on the three-day CAR(-1, +1).
 autoplot(es)
 ```
 
-![](eventstudyfin_files/figure-html/unnamed-chunk-5-1.png)
+![Cumulative average abnormal return by trading day around the event,
+with a confidence band; it jumps on day
+0.](eventstudyfin_files/figure-html/unnamed-chunk-5-1.png)
 
 ## The same thing, step by step
 
@@ -112,21 +114,22 @@ fit
 #>   AAR(0) = 0.01659 (t = 5.91); CAAR(-10,10) = 0.01935
 #>   Next: es_test(fit, window = c(-1, 1)), es_car(), es_aar(), autoplot()
 
-es_test(fit, window = list(c(0, 0), c(-1, 1), c(0, 5)), test = c("t", "bmp", "kp"))
+es_test(fit, test = c("t", "bmp", "kp"),
+        window = list(c(0, 0), c(-1, 1), c(0, 5)))
 #> # A tibble: 9 × 14
-#>   test  label    measure window window_start window_end     n estimate statistic
-#>   <chr> <chr>    <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 t     Cross-s… car     (0,0)             0          0    40   0.0166      5.91
-#> 2 bmp   Boehmer… car     (0,0)             0          0    40   0.0166      6.23
-#> 3 kp    Kolari-… car     (0,0)             0          0    40   0.0166      6.21
-#> 4 t     Cross-s… car     (-1,1)           -1          1    40   0.0186      3.14
-#> 5 bmp   Boehmer… car     (-1,1)           -1          1    40   0.0186      3.46
-#> 6 kp    Kolari-… car     (-1,1)           -1          1    40   0.0186      3.45
-#> 7 t     Cross-s… car     (0,5)             0          5    40   0.0163      1.77
-#> 8 bmp   Boehmer… car     (0,5)             0          5    40   0.0163      1.72
-#> 9 kp    Kolari-… car     (0,5)             0          5    40   0.0163      1.72
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (0,0)     40   0.0166      5.91 6.90e-7 ***   Cros… car                0
+#> 2 bmp   (0,0)     40   0.0166      6.23 2.46e-7 ***   Boeh… car                0
+#> 3 kp    (0,0)     40   0.0166      6.21 2.61e-7 ***   Kola… car                0
+#> 4 t     (-1,1)    40   0.0186      3.14 3.22e-3 ***   Cros… car               -1
+#> 5 bmp   (-1,1)    40   0.0186      3.46 1.33e-3 ***   Boeh… car               -1
+#> 6 kp    (-1,1)    40   0.0186      3.45 1.37e-3 ***   Kola… car               -1
+#> 7 t     (0,5)     40   0.0163      1.77 8.41e-2 *     Cros… car                0
+#> 8 bmp   (0,5)     40   0.0163      1.72 9.28e-2 *     Boeh… car                0
+#> 9 kp    (0,5)     40   0.0163      1.72 9.38e-2 *     Kola… car                0
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 ```
 
 Tidy outputs for your own tables and plots:
@@ -256,12 +259,12 @@ d_ff <- es_data(sim_returns[c("firm", "date", "ret")], sim_events,
 fit_ff3 <- es_fit(d_ff, model = "ff3")
 es_test(fit_ff3, test = c("t", "bmp"))
 #> # A tibble: 2 × 14
-#>   test  label    measure window window_start window_end     n estimate statistic
-#>   <chr> <chr>    <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 t     Cross-s… car     (-1,1)           -1          1    40   0.0183      3.07
-#> 2 bmp   Boehmer… car     (-1,1)           -1          1    40   0.0183      3.43
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (-1,1)    40   0.0183      3.07 0.00385 ***   Cros… car               -1
+#> 2 bmp   (-1,1)    40   0.0183      3.43 0.00143 ***   Boeh… car               -1
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 ```
 
 ## Where next
@@ -274,6 +277,10 @@ es_test(fit_ff3, test = c("t", "bmp"))
   your own models and tests.
 - [`vignette("building-on-eventstudyfin")`](https://mikenguyen13.github.io/eventstudyfin/articles/building-on-eventstudyfin.md):
   data-source adapters and downstream packages.
+- [`vignette("vietnam")`](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam.md):
+  a Vietnamese event study with locally built factors.
+- [`vignette("us-data-sources")`](https://mikenguyen13.github.io/eventstudyfin/articles/us-data-sources.md):
+  CRSP, the Kenneth French library and Yahoo.
 - [`vignette("validation")`](https://mikenguyen13.github.io/eventstudyfin/articles/validation.md):
   how the package is checked (hand computations, `estudy2` reference
   values, size and power simulations).

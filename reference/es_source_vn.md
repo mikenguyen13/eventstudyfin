@@ -104,7 +104,8 @@ Other data sources:
 [`vn_backends`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
 [`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md),
 [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md),
-[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md)
+[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md),
+[`vn_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_prices.md)
 
 ## Examples
 
@@ -114,10 +115,10 @@ d <- es_data(source = src, estimation_window = c(-120, -11),
              event_window = c(-5, 10), min_estimation = 60)
 es_test(es_fit(d), test = c("t", "bmp"), window = c(0, 3))
 #> # A tibble: 2 × 14
-#>   test  label    measure window window_start window_end     n estimate statistic
-#>   <chr> <chr>    <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 t     Cross-s… car     (0,3)             0          3    20   0.0140      1.79
-#> 2 bmp   Boehmer… car     (0,3)             0          3    20   0.0140      1.83
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (0,3)     20   0.0278      2.45  0.0240 **    Cros… car                0
+#> 2 bmp   (0,3)     20   0.0278      2.44  0.0247 **    Boeh… car                0
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 ```

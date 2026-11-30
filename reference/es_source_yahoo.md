@@ -44,13 +44,15 @@ Other data sources:
 [`vn_backends`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
 [`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md),
 [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md),
-[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md)
+[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md),
+[`vn_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_prices.md)
 
 ## Examples
 
 ``` r
 if (FALSE) { # \dontrun{
-ev <- data.frame(firm = c("AAPL", "MSFT"), event_date = as.Date(c("2023-08-03", "2023-07-25")))
+ev <- data.frame(firm = c("AAPL", "MSFT"),
+                 event_date = as.Date(c("2023-08-03", "2023-07-25")))
 d <- es_data(events = ev, source = es_source_yahoo())
 } # }
 ```

@@ -58,10 +58,10 @@ es_test(
 
 ## Value
 
-A tibble with one row per test and window: `test`, `label`, `measure`,
-`window`, `window_start`, `window_end`, `n`, `estimate` (mean CAR or
-BHAR), `statistic`, `df`, `distribution`, `p_value`, `alternative`,
-`stars` (`*` p \< 0.10, `**` p \< 0.05, `***` p \< 0.01).
+A tibble with one row per test and window: `test`, `window`, `n`,
+`estimate` (mean CAR or BHAR), `statistic`, `p_value`, `stars` (`*` p \<
+0.10, `**` p \< 0.05, `***` p \< 0.01), then `label`, `measure`,
+`window_start`, `window_end`, `df`, `distribution` and `alternative`.
 
 ## Details
 
@@ -84,36 +84,36 @@ Other pipeline:
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 es_test(fit, window = c(-1, 1))
 #> # A tibble: 7 × 14
-#>   test     label measure window window_start window_end     n estimate statistic
-#>   <chr>    <chr> <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 t        Cros… car     (-1,1)           -1          1    40   0.0186      3.14
-#> 2 patell   Pate… car     (-1,1)           -1          1    40   0.0186      3.73
-#> 3 bmp      Boeh… car     (-1,1)           -1          1    40   0.0186      3.46
-#> 4 kp       Kola… car     (-1,1)           -1          1    40   0.0186      3.45
-#> 5 corrado  Corr… car     (-1,1)           -1          1    40   0.0186      3.28
-#> 6 gen_sign Gene… car     (-1,1)           -1          1    40   0.0186      2.82
-#> 7 grank    Kola… car     (-1,1)           -1          1    40   0.0186      3.12
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (-1,1)    40   0.0186      3.14 3.22e-3 ***   Cros… car               -1
+#> 2 pate… (-1,1)    40   0.0186      3.73 1.90e-4 ***   Pate… car               -1
+#> 3 bmp   (-1,1)    40   0.0186      3.46 1.33e-3 ***   Boeh… car               -1
+#> 4 kp    (-1,1)    40   0.0186      3.45 1.37e-3 ***   Kola… car               -1
+#> 5 corr… (-1,1)    40   0.0186      3.28 1.05e-3 ***   Corr… car               -1
+#> 6 gen_… (-1,1)    40   0.0186      2.82 4.83e-3 ***   Gene… car               -1
+#> 7 grank (-1,1)    40   0.0186      3.12 2.04e-3 ***   Kola… car               -1
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 es_test(fit, test = c("bmp", "kp"), window = list(c(0, 0), c(-1, 1), c(-5, 5)))
 #> # A tibble: 6 × 14
-#>   test  label    measure window window_start window_end     n estimate statistic
-#>   <chr> <chr>    <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 bmp   Boehmer… car     (0,0)             0          0    40  0.0166      6.23 
-#> 2 kp    Kolari-… car     (0,0)             0          0    40  0.0166      6.21 
-#> 3 bmp   Boehmer… car     (-1,1)           -1          1    40  0.0186      3.46 
-#> 4 kp    Kolari-… car     (-1,1)           -1          1    40  0.0186      3.45 
-#> 5 bmp   Boehmer… car     (-5,5)           -5          5    40  0.00957     0.797
-#> 6 kp    Kolari-… car     (-5,5)           -5          5    40  0.00957     0.795
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 bmp   (0,0)     40  0.0166      6.23  2.46e-7 "***" Boeh… car                0
+#> 2 kp    (0,0)     40  0.0166      6.21  2.61e-7 "***" Kola… car                0
+#> 3 bmp   (-1,1)    40  0.0186      3.46  1.33e-3 "***" Boeh… car               -1
+#> 4 kp    (-1,1)    40  0.0186      3.45  1.37e-3 "***" Kola… car               -1
+#> 5 bmp   (-5,5)    40  0.00957     0.797 4.30e-1 ""    Boeh… car               -5
+#> 6 kp    (-5,5)    40  0.00957     0.795 4.32e-1 ""    Kola… car               -5
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 es_test(fit, measure = "bhar", window = c(0, 10))
 #> # A tibble: 3 × 14
-#>   test     label measure window window_start window_end     n estimate statistic
-#>   <chr>    <chr> <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 t        Cros… bhar    (0,10)            0         10    40   0.0274      2.07
-#> 2 skew_ad… Skew… bhar    (0,10)            0         10    40   0.0274      2.05
-#> 3 sign     Sign  bhar    (0,10)            0         10    40   0.0274      1.26
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (0,10)    40   0.0274      2.07  0.0453 "**"  Cros… bhar               0
+#> 2 skew… (0,10)    40   0.0274      2.05  0.0405 "**"  Skew… bhar               0
+#> 3 sign  (0,10)    40   0.0274      1.26  0.206  ""    Sign  bhar               0
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 ```

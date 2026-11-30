@@ -84,9 +84,9 @@ validate_es_fit(fit)
 class(fit) <- c("my_fit", class(fit))
 es_test(fit, test = "bmp")
 #> # A tibble: 1 × 14
-#>   test  label    measure window window_start window_end     n estimate statistic
-#>   <chr> <chr>    <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 bmp   Boehmer… car     (-1,1)           -1          1    40   0.0186      3.46
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 bmp   (-1,1)    40   0.0186      3.46 0.00133 ***   Boeh… car               -1
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 ```

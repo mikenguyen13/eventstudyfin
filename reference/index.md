@@ -67,6 +67,8 @@
 - [`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
   [`vn_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
   : Backends for Vietnamese price and event tables
+- [`vn_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_prices.md)
+  : Daily adjusted prices and returns from a Vietnamese price table
 - [`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md)
   : Column mapping for Vietnamese price and event tables
 - [`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md)

@@ -31,7 +31,8 @@ takes any DBI connection. You open it, so your credentials stay with you
 
 ``` r
 
-con <- DBI::dbConnect(RPostgres::Postgres(), host = "wrds-pgdata.wharton.upenn.edu",
+con <- DBI::dbConnect(RPostgres::Postgres(),
+                      host = "wrds-pgdata.wharton.upenn.edu",
                       port = 9737, dbname = "wrds", sslmode = "require",
                       user = Sys.getenv("WRDS_USER"))
 
@@ -76,9 +77,9 @@ with French factors:
 
 src <- es_source_yahoo()
 res <- src$fetch(events = events)
-d <- es_data(res$returns, res$events,
-             market_data = merge(res$market_data, ff[c("date", "rf", "smb", "hml")], by = "date"),
-             market = "market", rf = "rf", factors = c(smb = "smb", hml = "hml"))
+md <- merge(res$market_data, ff[c("date", "rf", "smb", "hml")], by = "date")
+d <- es_data(res$returns, res$events, market_data = md, market = "market",
+             rf = "rf", factors = c(smb = "smb", hml = "hml"))
 ```
 
 ## References

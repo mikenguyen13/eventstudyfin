@@ -191,54 +191,88 @@ checks the properties those papers establish.</p>
 </h2>
 <p><code><a href="../reference/es_brown_warner.html">es_brown_warner()</a></code> repeats Brown and Warner’s experiment
 on simulated data: 500 samples of 50 events, abnormal return injected on
-day 0, market model, 5% two-sided tests. <code>bw_results</code> holds
-the precomputed results (<code>data-raw/datasets.R</code>).</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">size</span> <span class="op">&lt;-</span> <span class="va">bw_results</span><span class="op">[</span><span class="va">bw_results</span><span class="op">$</span><span class="va">abnormal</span> <span class="op">==</span> <span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scenario"</span>, <span class="st">"test"</span>, <span class="st">"rejection_rate"</span>, <span class="st">"mc_se"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">size</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 14 × 4</span></span></span>
-<span><span class="co">#&gt;    scenario               test     rejection_rate   mc_se</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> normal                 t                 0.04  0.008<span style="text-decoration: underline;">76</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> normal                 patell            0.046 0.009<span style="text-decoration: underline;">37</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> normal                 bmp               0.042 0.008<span style="text-decoration: underline;">97</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> normal                 kp                0.044 0.009<span style="text-decoration: underline;">17</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> normal                 corrado           0.042 0.008<span style="text-decoration: underline;">97</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> normal                 gen_sign          0.042 0.008<span style="text-decoration: underline;">97</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> normal                 grank             0.038 0.008<span style="text-decoration: underline;">55</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> t4 + 2x event variance t                 0.042 0.008<span style="text-decoration: underline;">97</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> t4 + 2x event variance patell            0.194 0.017<span style="text-decoration: underline;">7</span> </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> t4 + 2x event variance bmp               0.05  0.009<span style="text-decoration: underline;">75</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">11</span> t4 + 2x event variance kp                0.046 0.009<span style="text-decoration: underline;">37</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">12</span> t4 + 2x event variance corrado           0.102 0.013<span style="text-decoration: underline;">5</span> </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">13</span> t4 + 2x event variance gen_sign          0.06  0.010<span style="text-decoration: underline;">6</span> </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">14</span> t4 + 2x event variance grank             0.062 0.010<span style="text-decoration: underline;">8</span></span></span></code></pre></div>
-<p>With 500 replications, the Monte Carlo standard error of a 5%
-rejection rate is about 1%. Under normal returns every test should
-reject close to 5% of the time. Under fat tails
+day 0, market model, 5% two-sided tests, for every CAR test in the
+package. <code>bw_results</code> holds the precomputed results for three
+scenarios (<code>data-raw/datasets.R</code>):</p>
+<ul>
+<li>
+<strong>normal</strong>: normal returns, events on dispersed
+dates;</li>
+<li>
+<strong>t4 + 2x event variance</strong>: fat-tailed
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mn>4</mn></msub><annotation encoding="application/x-tex">t_4</annotation></semantics></math>)
-plus event-induced variance (variance doubled on the event day), Patell
-rejects about 19% of the time, as Boehmer, Musumeci and Poulsen (1991)
-found, and the Corrado rank test about 10%: both standardise by
-estimation-window variance, which event-induced variance breaks. The
-cross-sectional tests (t, BMP, KP), the generalized sign test and the
-generalized rank test, which Kolari and Pynnonen (2011) designed for
-this case, stay within one or two Monte Carlo standard errors of 5%.
-Under fat tails the rank tests keep more power than the parametric
-cross-sectional tests (at a 1% abnormal return: grank 86%, BMP 77%, t
-68%).</p>
+returns, and the variance doubles on the event day;</li>
+<li>
+<strong>clustered, correlation 0.2</strong>: all events on one date,
+with residual correlation 0.2 across firms.</li>
+</ul>
+<p>The size of each test (rejection rate when there is no abnormal
+return):</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">size</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">bw_results</span><span class="op">[</span><span class="va">bw_results</span><span class="op">$</span><span class="va">abnormal</span> <span class="op">==</span> <span class="fl">0</span>,</span>
+<span>                                 <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scenario"</span>, <span class="st">"test"</span>, <span class="st">"rejection_rate"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">size</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/reshape.html" class="external-link">reshape</a></span><span class="op">(</span><span class="va">size</span>, idvar <span class="op">=</span> <span class="st">"test"</span>, timevar <span class="op">=</span> <span class="st">"scenario"</span>,</span>
+<span>                       direction <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">size</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"rejection_rate."</span>, <span class="st">""</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">size</span><span class="op">)</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">size</span></span>
+<span><span class="co">#&gt;          test normal t4 + 2x event variance clustered, correlation 0.2</span></span>
+<span><span class="co">#&gt; 1           t  0.040                  0.042                      0.576</span></span>
+<span><span class="co">#&gt; 2      patell  0.046                  0.194                      0.540</span></span>
+<span><span class="co">#&gt; 3         bmp  0.042                  0.050                      0.574</span></span>
+<span><span class="co">#&gt; 4          kp  0.044                  0.046                      0.054</span></span>
+<span><span class="co">#&gt; 5     corrado  0.042                  0.102                      0.044</span></span>
+<span><span class="co">#&gt; 6    gen_sign  0.042                  0.060                      0.504</span></span>
+<span><span class="co">#&gt; 7       grank  0.038                  0.062                      0.068</span></span>
+<span><span class="co">#&gt; 8       crude  0.046                  0.178                      0.046</span></span>
+<span><span class="co">#&gt; 9        sign  0.058                  0.074                      0.528</span></span>
+<span><span class="co">#&gt; 10 skew_adj_t  0.048                  0.080                      0.590</span></span></code></pre></div>
+<p>With 500 replications, the Monte Carlo standard error of a 5%
+rejection rate is about 1%, so rates between 3% and 7% are consistent
+with correct size.</p>
+<ul>
+<li>
+<strong>Normal returns.</strong> Every test is close to 5%.</li>
+<li>
+<strong>Event-induced variance and fat tails.</strong> Patell (19%)
+and the crude dependence adjustment (18%) over-reject, as Boehmer,
+Musumeci and Poulsen
+<ol start="1991" style="list-style-type: decimal">
+<li>found, because both use only estimation-window variance; Corrado
+rejects 10%. The cross-sectional tests (t, BMP, KP), the generalized
+sign test and the generalized rank test, which Kolari and Pynnonen
+(2011) designed for this case, stay within about two Monte Carlo
+standard errors of 5%.</li>
+</ol>
+</li>
+<li>
+<strong>Clustered, correlated events.</strong> Every test that
+ignores cross-correlation over-rejects badly: t, Patell, BMP, sign,
+generalized sign and the skewness-adjusted t reject 50% to 60% of the
+time. KP (5.4%), crude (4.6%), Corrado (4.4%) and generalized rank
+(6.8%) are close to nominal, as claimed in
+<code><a href="../articles/choosing-a-test.html">vignette("choosing-a-test")</a></code>.</li>
+</ul>
+<p>Power (rejection rates with an abnormal return) is in the plot. Under
+fat tails, the rank tests keep more power than the parametric
+cross-sectional tests: at a 1% abnormal return, grank rejects 86% of the
+time, BMP 77% and t 68%.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">bw_results</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">abnormal</span>, <span class="va">rejection_rate</span>, colour <span class="op">=</span> <span class="va">test</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="fl">0.05</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span>, colour <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">scenario</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">scenario</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Abnormal return on day 0"</span>, y <span class="op">=</span> <span class="st">"Rejection rate (5% test)"</span>,</span>
 <span>       title <span class="op">=</span> <span class="st">"Size and power, 500 replications of 50 events"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="validation_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="672"></p>
-<p>Run your own variant, for example with clustered, correlated
-events:</p>
+<p><img src="validation_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="Rejection rates of each test against the injected abnormal return, one panel per scenario, with the 5% nominal size marked." width="672"></p>
+<p>The test suite repeats smaller versions of these checks on every
+build (<code>tests/testthat/test-review-fixes.R</code>): under
+clustering with correlation 0.2, KP, crude, Corrado and generalized rank
+must reject at most 11% and BMP more than 15%; with event-day variance
+tripled, BMP, t and generalized rank must stay at most 11% and Patell
+above 15%.</p>
+<p>Run your own variant, for example with weaker correlation:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_brown_warner.html">es_brown_warner</a></span><span class="op">(</span>n_sims <span class="op">=</span> <span class="fl">500</span>, abnormal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.01</span><span class="op">)</span>, clustered <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>                cross_correlation <span class="op">=</span> <span class="fl">0.1</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>

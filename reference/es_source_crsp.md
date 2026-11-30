@@ -74,16 +74,19 @@ Other data sources:
 [`vn_backends`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
 [`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md),
 [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md),
-[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md)
+[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md),
+[`vn_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_prices.md)
 
 ## Examples
 
 ``` r
 if (FALSE) { # \dontrun{
-con <- DBI::dbConnect(RPostgres::Postgres(), host = "wrds-pgdata.wharton.upenn.edu",
+con <- DBI::dbConnect(RPostgres::Postgres(),
+                      host = "wrds-pgdata.wharton.upenn.edu",
                       port = 9737, dbname = "wrds", sslmode = "require",
                       user = Sys.getenv("WRDS_USER"))
-ev <- data.frame(firm = c(14593, 10107), event_date = as.Date(c("2020-09-15", "2020-10-22")))
+ev <- data.frame(firm = c(14593, 10107),
+                 event_date = as.Date(c("2020-09-15", "2020-10-22")))
 d <- es_data(events = ev, source = es_source_crsp(con))
 } # }
 ```

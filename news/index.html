@@ -47,6 +47,16 @@
 <h2 class="pkg-version" data-toc-text="0.1.0" id="eventstudyfin-010">eventstudyfin 0.1.0<a class="anchor" aria-label="anchor" href="#eventstudyfin-010"></a></h2>
 <p>First release (v0.1 feature set).</p>
 <div class="section level3">
+<h3 id="documentation-and-output-0-1-0">Documentation and output<a class="anchor" aria-label="anchor" href="#documentation-and-output-0-1-0"></a></h3>
+<ul><li>
+<code><a href="../reference/es_test.html">es_test()</a></code> lists the key columns first (<code>test</code>, <code>window</code>, <code>n</code>, <code>estimate</code>, <code>statistic</code>, <code>p_value</code>, <code>stars</code>), so p-values show when the result is printed.</li>
+<li>
+<code><a href="../reference/vn_prices.html">vn_prices()</a></code> returns adjusted prices and returns for a Vietnamese stock universe. <code><a href="../reference/vn_example_files.html">vn_example_files()</a></code> now also writes listings, fundamentals and a bond-yield series, so the Vietnam vignette builds local factors end to end. <code><a href="../reference/vn_backends.html">vn_files()</a></code> and <code><a href="../reference/vn_backends.html">vn_s3()</a></code> read any table by name.</li>
+<li>
+<code>bw_results</code> regenerated after the v0.1 review fixes, with a clustered scenario and every CAR test.</li>
+<li>Documentation fixes: runnable Vietnam factor example, wrapped code lines, links that work on the website, and corrected simulation text.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="data-sources-and-factors-0-1-0">Data sources and factors<a class="anchor" aria-label="anchor" href="#data-sources-and-factors-0-1-0"></a></h3>
 <ul><li>
 <code><a href="../reference/es_source_vn.html">es_source_vn()</a></code> adapter for Vietnamese daily prices and corporate events (HOSE, HNX, UPCoM) from local files (<code><a href="../reference/vn_backends.html">vn_files()</a></code>) or S3-compatible storage (<code><a href="../reference/vn_backends.html">vn_s3()</a></code>), with configurable columns (<code><a href="../reference/vn_columns.html">vn_columns()</a></code>), explicit date formats, adjusted-close returns and index symbols (<code><a href="../reference/vn_index_symbols.html">vn_index_symbols()</a></code>). <code><a href="../reference/vn_example_files.html">vn_example_files()</a></code> writes synthetic files for offline use.</li>

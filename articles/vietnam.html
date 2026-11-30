@@ -82,7 +82,10 @@ your files and, if needed, rename columns with
 <div class="section level2">
 <h2 id="the-data">1. The data<a class="anchor" aria-label="anchor" href="#the-data"></a>
 </h2>
-<p><code><a href="../reference/es_source_vn.html">es_source_vn()</a></code> reads two tables:</p>
+<p>The example folder also has <code>listings</code>,
+<code>fundamentals</code> and <code>yields</code> tables, used in
+sections 4 and 5 to build local factors. <code><a href="../reference/es_source_vn.html">es_source_vn()</a></code>
+itself reads two tables:</p>
 <ul>
 <li>
 <strong>prices</strong>: one row per symbol and trading day, with a
@@ -98,25 +101,26 @@ dividends) and often an ex-date and a record date.</li>
 <span><span class="va">backend</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vn_backends.html">vn_files</a></span><span class="op">(</span><span class="va">dir</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">backend</span><span class="op">(</span><span class="st">"prices"</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   symbol       date close_price adj_ratio unit</span></span>
-<span><span class="co">#&gt; 1    S01 2022-01-03       39.89       0.5 1000</span></span>
-<span><span class="co">#&gt; 2    S01 2022-01-04          41       0.5 1000</span></span>
-<span><span class="co">#&gt; 3    S01 2022-01-05       39.94       0.5 1000</span></span>
+<span><span class="co">#&gt; 1    S01 2021-01-04       40.71       0.5 1000</span></span>
+<span><span class="co">#&gt; 2    S01 2021-01-05        39.9       0.5 1000</span></span>
+<span><span class="co">#&gt; 3    S01 2021-01-06       38.14       0.5 1000</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">backend</span><span class="op">(</span><span class="st">"events"</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   symbol       date event_code                event_title   date_exr</span></span>
-<span><span class="co">#&gt; 1    S01 2023-08-24        DIV Cash dividend announcement 07/09/2023</span></span>
-<span><span class="co">#&gt; 2    S02 2023-10-06        DIV Cash dividend announcement 20/10/2023</span></span>
-<span><span class="co">#&gt; 3    S03 2023-09-05        DIV Cash dividend announcement 19/09/2023</span></span>
+<span><span class="co">#&gt; 1    S01 2023-07-24        DIV Cash dividend announcement 07/08/2023</span></span>
+<span><span class="co">#&gt; 2    S02 2023-10-13        DIV Cash dividend announcement 27/10/2023</span></span>
+<span><span class="co">#&gt; 3    S03 2023-06-26        DIV Cash dividend announcement 10/07/2023</span></span>
 <span><span class="co">#&gt;   date_record exchange</span></span>
-<span><span class="co">#&gt; 1  08/09/2023     HOSE</span></span>
-<span><span class="co">#&gt; 2  23/10/2023     HOSE</span></span>
-<span><span class="co">#&gt; 3  20/09/2023     HOSE</span></span></code></pre></div>
+<span><span class="co">#&gt; 1  08/08/2023     HOSE</span></span>
+<span><span class="co">#&gt; 2  30/10/2023     HOSE</span></span>
+<span><span class="co">#&gt; 3  11/07/2023     HOSE</span></span></code></pre></div>
 <p>Files can also sit in S3-compatible object storage.
 <code><a href="../reference/vn_backends.html">vn_s3()</a></code> reads credentials only from the standard
 <code>AWS_*</code> environment variables, which you set in
 <code>~/.Renviron</code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co">#   AWS_ACCESS_KEY_ID=...  AWS_SECRET_ACCESS_KEY=...  AWS_S3_ENDPOINT=...</span></span>
-<span><span class="va">backend</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vn_backends.html">vn_s3</a></span><span class="op">(</span><span class="st">"my-bucket"</span>, tables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>prices <span class="op">=</span> <span class="st">"prices/"</span>, events <span class="op">=</span> <span class="st">"events/"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">backend</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vn_backends.html">vn_s3</a></span><span class="op">(</span><span class="st">"my-bucket"</span>,</span>
+<span>                  tables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>prices <span class="op">=</span> <span class="st">"prices/"</span>, events <span class="op">=</span> <span class="st">"events/"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Column names vary between vendors, so map yours with
 <code><a href="../reference/vn_columns.html">vn_columns()</a></code>:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -134,8 +138,8 @@ are often ISO (<code>yyyy-mm-dd</code>) while ex-dates and record dates
 are <code>dd/mm/yyyy</code>; each is parsed with its own format.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">src</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_source_vn.html">es_source_vn</a></span><span class="op">(</span><span class="va">backend</span>, event_codes <span class="op">=</span> <span class="st">"DIV"</span><span class="op">)</span></span>
-<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span>source <span class="op">=</span> <span class="va">src</span>, estimation_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">120</span>, <span class="op">-</span><span class="fl">11</span><span class="op">)</span>, event_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>,</span>
-<span>             min_estimation <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span>source <span class="op">=</span> <span class="va">src</span>, estimation_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">120</span>, <span class="op">-</span><span class="fl">11</span><span class="op">)</span>,</span>
+<span>             event_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>, min_estimation <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span>
 <span><span class="va">d</span></span>
 <span><span class="co">#&gt; &lt;es_data&gt; finance event study data</span></span>
 <span><span class="co">#&gt;   Layout:            calendar</span></span>
@@ -143,17 +147,17 @@ are <code>dd/mm/yyyy</code>; each is parsed with its own format.</p>
 <span><span class="co">#&gt;   Estimation window: (-120,-11), min 60 obs</span></span>
 <span><span class="co">#&gt;   Event window:      (-5,10)</span></span>
 <span><span class="co">#&gt;   Roles available:   market</span></span>
-<span><span class="co">#&gt;   Trading calendar:  490 days, 2022-02-07 to 2023-12-29</span></span>
+<span><span class="co">#&gt;   Trading calendar:  502 days, 2022-01-13 to 2023-12-29</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">events</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"event_id"</span>, <span class="st">"event_date"</span>, <span class="st">"ex_date"</span>, <span class="st">"event_code"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 4</span></span></span>
 <span><span class="co">#&gt;   event_id       event_date ex_date    event_code</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> S01_2023-08-24 2023-08-24 2023-09-07 DIV       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> S02_2023-10-06 2023-10-06 2023-10-20 DIV       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> S03_2023-09-05 2023-09-05 2023-09-19 DIV       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> S04_2023-08-11 2023-08-11 2023-08-25 DIV       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> S05_2023-05-08 2023-05-08 2023-05-22 DIV       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> S06_2023-04-19 2023-04-19 2023-05-03 DIV</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> S01_2023-07-24 2023-07-24 2023-08-07 DIV       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> S02_2023-10-13 2023-10-13 2023-10-27 DIV       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> S03_2023-06-26 2023-06-26 2023-07-10 DIV       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> S04_2023-04-05 2023-04-05 2023-04-19 DIV       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> S05_2023-07-28 2023-07-28 2023-08-11 DIV       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> S06_2023-04-20 2023-04-20 2023-05-04 DIV</span></span></code></pre></div>
 <p>You can also study your own event list: pass
 <code>events = data.frame(firm = &lt;symbol&gt;, event_date = &lt;date&gt;)</code>
 to <code><a href="../reference/es_data.html">es_data()</a></code>.</p>
@@ -171,7 +175,7 @@ the index’s dates, so Tet and the national holidays drop out
 automatically:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">calendar</span><span class="op">)</span><span class="op">)</span>   <span class="co"># the longest gap spans Tet</span></span>
-<span><span class="co">#&gt; Time difference of 8 days</span></span></code></pre></div>
+<span><span class="co">#&gt; Time difference of 10 days</span></span></code></pre></div>
 <p><strong>Price limits.</strong> Daily moves are capped at +/-7% on
 HOSE, +/-10% on HNX and +/-15% on UPCoM. A large reaction can be spread
 over several limit days, so test a few days after the event as well as
@@ -180,16 +184,16 @@ day 0:</p>
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d</span>, model <span class="op">=</span> <span class="st">"market"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="va">fit</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"grank"</span><span class="op">)</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 14</span></span></span>
-<span><span class="co">#&gt;   test  label    measure window window_start window_end     n estimate statistic</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> t     Cross-s… car     (0,0)             0          0    20   0.027<span style="text-decoration: underline;">6</span>      5.66</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> bmp   Boehmer… car     (0,0)             0          0    20   0.027<span style="text-decoration: underline;">6</span>      5.51</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> grank Kolari-… car     (0,0)             0          0    20   0.027<span style="text-decoration: underline;">6</span>      4.64</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> t     Cross-s… car     (0,3)             0          3    20   0.014<span style="text-decoration: underline;">0</span>      1.79</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> bmp   Boehmer… car     (0,3)             0          3    20   0.014<span style="text-decoration: underline;">0</span>      1.83</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> grank Kolari-… car     (0,3)             0          3    20   0.014<span style="text-decoration: underline;">0</span>      1.54</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 5 more variables: df &lt;dbl&gt;, distribution &lt;chr&gt;, p_value &lt;dbl&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   alternative &lt;chr&gt;, stars &lt;chr&gt;</span></span></span></code></pre></div>
+<span><span class="co">#&gt;   test  window     n estimate statistic p_value stars label measure window_start</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> t     (0,0)     20   0.030<span style="text-decoration: underline;">2</span>      8.87 3.50<span style="color: #949494;">e</span><span style="color: #BB0000;">-8</span> ***   Cros… car                0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> bmp   (0,0)     20   0.030<span style="text-decoration: underline;">2</span>      8.83 3.73<span style="color: #949494;">e</span><span style="color: #BB0000;">-8</span> ***   Boeh… car                0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> grank (0,0)     20   0.030<span style="text-decoration: underline;">2</span>      6.49 2.61<span style="color: #949494;">e</span><span style="color: #BB0000;">-9</span> ***   Kola… car                0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> t     (0,3)     20   0.027<span style="text-decoration: underline;">8</span>      2.45 2.40<span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span> **    Cros… car                0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> bmp   (0,3)     20   0.027<span style="text-decoration: underline;">8</span>      2.44 2.47<span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span> **    Boeh… car                0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> grank (0,3)     20   0.027<span style="text-decoration: underline;">8</span>      2.27 2.49<span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span> **    Kola… car                0</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 4 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;">#   alternative &lt;chr&gt;</span></span></span></code></pre></div>
 <p><strong>Thin trading.</strong> Many UPCoM stocks do not trade every
 day. Missing returns stay missing and never shift a stock’s event clock.
 Allow some with <code>max_missing_event</code>, and fill them with the
@@ -200,55 +204,119 @@ announcement-day reaction, but it matters for ex-dates: use
 drop.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="vietnam_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="672"></p>
+<p><img src="vietnam_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="Cumulative average abnormal return around Vietnamese dividend announcements, with a confidence band." width="672"></p>
 </div>
 <div class="section level2">
-<h2 id="factors-built-from-vietnamese-data">4. Factors built from Vietnamese data<a class="anchor" aria-label="anchor" href="#factors-built-from-vietnamese-data"></a>
+<h2 id="the-risk-free-rate">4. The risk-free rate<a class="anchor" aria-label="anchor" href="#the-risk-free-rate"></a>
+</h2>
+<p>Vietnam has no single standard risk-free series; common proxies are
+short government bond yields and the interbank rate. The example files
+include a one-year yield (annual, decimal). Convert it into a daily rate
+over roughly 250 trading days a year:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dir60</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vn_example_files.html">vn_example_files</a></span><span class="op">(</span>n_firms <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span>
+<span><span class="va">be</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vn_backends.html">vn_files</a></span><span class="op">(</span><span class="va">dir60</span><span class="op">)</span></span>
+<span><span class="va">yields</span> <span class="op">&lt;-</span> <span class="fu">be</span><span class="op">(</span><span class="st">"yields"</span><span class="op">)</span></span>
+<span><span class="va">rf_vn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="va">yields</span><span class="op">$</span><span class="va">date</span><span class="op">)</span>,</span>
+<span>                    rf <span class="op">=</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">yields</span><span class="op">$</span><span class="va">yield_1y</span><span class="op">)</span><span class="op">)</span><span class="op">^</span><span class="op">(</span><span class="fl">1</span> <span class="op">/</span> <span class="fl">250</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">rf_vn</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         date           rf</span></span>
+<span><span class="co">#&gt; 1 2021-01-04 0.0001191354</span></span>
+<span><span class="co">#&gt; 2 2021-01-05 0.0001192131</span></span>
+<span><span class="co">#&gt; 3 2021-01-06 0.0001200284</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="factors-built-from-vietnamese-data">5. Factors built from Vietnamese data<a class="anchor" aria-label="anchor" href="#factors-built-from-vietnamese-data"></a>
 </h2>
 <p>US factors do not price the Vietnamese market.
 <code><a href="../reference/es_build_factors.html">es_build_factors()</a></code> builds local factors with the Fama and
 French conventions: 2 x 3 sorts on size (median) and characteristics
 (30th/70th percentiles), value-weighted with lagged market
-capitalisation. You set the timing. Here portfolios are formed each July
-from June size and fiscal-year t-1 accounting data over December market
-equity, so the accounts were public at formation:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># monthly: firm, date, ret, mktcap; fund: firm, fiscal_year, be, op, inv</span></span>
-<span><span class="va">monthly</span> <span class="op">&lt;-</span> <span class="va">monthly</span><span class="op">[</span><span class="op">!</span><span class="va">monthly</span><span class="op">$</span><span class="va">firm</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="../reference/vn_index_symbols.html">vn_index_symbols</a></span><span class="op">(</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="va">june</span> <span class="op">&lt;-</span> <span class="va">monthly</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">monthly</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%m"</span><span class="op">)</span> <span class="op">==</span> <span class="st">"06"</span>, <span class="op">]</span></span>
-<span><span class="va">dec</span> <span class="op">&lt;-</span> <span class="va">monthly</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">monthly</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%m"</span><span class="op">)</span> <span class="op">==</span> <span class="st">"12"</span>, <span class="op">]</span></span>
-<span><span class="va">chars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>firm <span class="op">=</span> <span class="va">june</span><span class="op">$</span><span class="va">firm</span>,</span>
-<span>                    formation_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">june</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%Y"</span><span class="op">)</span>, <span class="st">"-07-01"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                    size <span class="op">=</span> <span class="va">june</span><span class="op">$</span><span class="va">mktcap</span><span class="op">)</span></span>
-<span><span class="va">dec</span><span class="op">$</span><span class="va">formation_date</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">dec</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%Y"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1</span>, <span class="st">"-07-01"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">fund</span><span class="op">$</span><span class="va">formation_date</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">fund</span><span class="op">$</span><span class="va">fiscal_year</span> <span class="op">+</span> <span class="fl">1</span>, <span class="st">"-07-01"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">chars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">chars</span>, <span class="va">dec</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"formation_date"</span>, <span class="st">"mktcap"</span><span class="op">)</span><span class="op">]</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"formation_date"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">chars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">chars</span>, <span class="va">fund</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"formation_date"</span>, <span class="st">"be"</span>, <span class="st">"op"</span>, <span class="st">"inv"</span><span class="op">)</span><span class="op">]</span>,</span>
-<span>               by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"formation_date"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">chars</span><span class="op">$</span><span class="va">bm</span> <span class="op">&lt;-</span> <span class="va">chars</span><span class="op">$</span><span class="va">be</span> <span class="op">/</span> <span class="va">chars</span><span class="op">$</span><span class="va">mktcap</span>   <span class="co"># same units for BE and ME</span></span>
-<span></span>
-<span><span class="va">factors_vn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_build_factors.html">es_build_factors</a></span><span class="op">(</span><span class="va">daily</span>, <span class="va">chars</span>, rf <span class="op">=</span> <span class="va">rf_vn</span>, bm <span class="op">=</span> <span class="st">"bm"</span>, op <span class="op">=</span> <span class="st">"op"</span>, inv <span class="op">=</span> <span class="st">"inv"</span>,</span>
-<span>                               sort <span class="op">=</span> <span class="st">"dependent"</span>, breakpoint_universe <span class="op">=</span> <span class="st">"is_hose"</span><span class="op">)</span></span></code></pre></div>
-<p><code>breakpoint_universe</code> plays the role of NYSE breakpoints
-in the US: it computes breakpoints from HOSE stocks only, so the many
-small UPCoM stocks do not set the size median. The output columns
-(<code>market</code>, <code>rf</code>, <code>mktrf</code>,
-<code>smb</code>, <code>hml</code>, <code>rmw</code>, <code>cma</code>)
-plug straight in:</p>
+capitalisation. You set the timing. Below, portfolios are formed each
+July from end-of-June size, and from fiscal-year t-1 book equity,
+profitability and investment over end-of-December market equity, so the
+accounts were public at formation. The example uses 60 synthetic firms,
+which is enough to show the mechanics. Real studies have hundreds of
+firms.</p>
+<p><strong>Daily returns and market capitalisation.</strong> Indices are
+symbols in the price table, so <code><a href="../reference/vn_prices.html">vn_prices()</a></code> leaves them out
+of the stock universe. With split-adjusted shares, market capitalisation
+is adjusted close times shares:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">src</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_source_vn.html">es_source_vn</a></span><span class="op">(</span><span class="va">backend</span>, event_codes <span class="op">=</span> <span class="st">"DIV"</span>,</span>
-<span>                    factors <span class="op">=</span> <span class="va">factors_vn</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"rf"</span>, <span class="st">"mktrf"</span>, <span class="st">"smb"</span>, <span class="st">"hml"</span>, <span class="st">"rmw"</span>, <span class="st">"cma"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">fit_ff5</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span>source <span class="op">=</span> <span class="va">src</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"ff5"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="the-risk-free-rate">5. The risk-free rate<a class="anchor" aria-label="anchor" href="#the-risk-free-rate"></a>
-</h2>
-<p>Vietnam has no single standard risk-free series. Common proxies are
-short government bond yields and the interbank rate. Convert an annual
-yield (in decimals) into a daily rate before passing it as
-<code>rf</code>:</p>
+<code class="sourceCode R"><span><span class="va">listings</span> <span class="op">&lt;-</span> <span class="fu">be</span><span class="op">(</span><span class="st">"listings"</span><span class="op">)</span></span>
+<span><span class="va">daily</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vn_prices.html">vn_prices</a></span><span class="op">(</span><span class="va">be</span><span class="op">)</span></span>
+<span><span class="va">shares</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">listings</span><span class="op">$</span><span class="va">shares</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">daily</span><span class="op">$</span><span class="va">firm</span>, <span class="va">listings</span><span class="op">$</span><span class="va">symbol</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">daily</span><span class="op">$</span><span class="va">mktcap</span> <span class="op">&lt;-</span> <span class="va">daily</span><span class="op">$</span><span class="va">adj_close</span> <span class="op">*</span> <span class="va">shares</span></span></code></pre></div>
+<p><strong>Sorting characteristics</strong>, one row per firm and
+formation date:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rf_vn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="va">yields</span><span class="op">$</span><span class="va">date</span>, rf <span class="op">=</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="va">yields</span><span class="op">$</span><span class="va">yield_1y</span><span class="op">)</span><span class="op">^</span><span class="op">(</span><span class="fl">1</span> <span class="op">/</span> <span class="fl">250</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># market cap on each firm's last trading day of a given month</span></span>
+<span><span class="va">month_end_cap</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">daily</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">daily</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%m"</span><span class="op">)</span> <span class="op">==</span> <span class="va">month</span>, <span class="op">]</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">firm</span>, <span class="va">x</span><span class="op">$</span><span class="va">date</span><span class="op">)</span>, <span class="op">]</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">duplicated</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">firm</span>, <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%Y"</span><span class="op">)</span><span class="op">)</span>, fromLast <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="op">]</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>firm <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">firm</span>, year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%Y"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>             mktcap <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">mktcap</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">june</span> <span class="op">&lt;-</span> <span class="fu">month_end_cap</span><span class="op">(</span><span class="st">"06"</span><span class="op">)</span>  <span class="co"># size; formation in July of the same year</span></span>
+<span><span class="va">dec</span> <span class="op">&lt;-</span> <span class="fu">month_end_cap</span><span class="op">(</span><span class="st">"12"</span><span class="op">)</span>   <span class="co"># market equity; formation next July</span></span>
+<span></span>
+<span><span class="va">fund</span> <span class="op">&lt;-</span> <span class="fu">be</span><span class="op">(</span><span class="st">"fundamentals"</span><span class="op">)</span></span>
+<span><span class="va">fund</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fiscal_year"</span>, <span class="st">"book_equity"</span>, <span class="st">"op"</span>, <span class="st">"inv"</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">fund</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fiscal_year"</span>, <span class="st">"book_equity"</span>, <span class="st">"op"</span>, <span class="st">"inv"</span><span class="op">)</span><span class="op">]</span>, <span class="va">as.numeric</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">chars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>firm <span class="op">=</span> <span class="va">june</span><span class="op">$</span><span class="va">firm</span>, year <span class="op">=</span> <span class="va">june</span><span class="op">$</span><span class="va">year</span>, size <span class="op">=</span> <span class="va">june</span><span class="op">$</span><span class="va">mktcap</span><span class="op">)</span></span>
+<span><span class="va">chars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">chars</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>firm <span class="op">=</span> <span class="va">dec</span><span class="op">$</span><span class="va">firm</span>, year <span class="op">=</span> <span class="va">dec</span><span class="op">$</span><span class="va">year</span> <span class="op">+</span> <span class="fl">1</span>,</span>
+<span>                                 me <span class="op">=</span> <span class="va">dec</span><span class="op">$</span><span class="va">mktcap</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">chars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">chars</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>firm <span class="op">=</span> <span class="va">fund</span><span class="op">$</span><span class="va">symbol</span>,</span>
+<span>                                 year <span class="op">=</span> <span class="va">fund</span><span class="op">$</span><span class="va">fiscal_year</span> <span class="op">+</span> <span class="fl">1</span>,</span>
+<span>                                 be <span class="op">=</span> <span class="va">fund</span><span class="op">$</span><span class="va">book_equity</span>, op <span class="op">=</span> <span class="va">fund</span><span class="op">$</span><span class="va">op</span>,</span>
+<span>                                 inv <span class="op">=</span> <span class="va">fund</span><span class="op">$</span><span class="va">inv</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">chars</span><span class="op">$</span><span class="va">bm</span> <span class="op">&lt;-</span> <span class="va">chars</span><span class="op">$</span><span class="va">be</span> <span class="op">/</span> <span class="va">chars</span><span class="op">$</span><span class="va">me</span></span>
+<span><span class="va">chars</span><span class="op">$</span><span class="va">formation_date</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">chars</span><span class="op">$</span><span class="va">year</span>, <span class="st">"-07-01"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># breakpoints from HOSE stocks only, the analogue of NYSE breakpoints</span></span>
+<span><span class="va">chars</span><span class="op">$</span><span class="va">is_hose</span> <span class="op">&lt;-</span> <span class="va">listings</span><span class="op">$</span><span class="va">exchange</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">chars</span><span class="op">$</span><span class="va">firm</span>, <span class="va">listings</span><span class="op">$</span><span class="va">symbol</span><span class="op">)</span><span class="op">]</span> <span class="op">==</span> <span class="st">"HOSE"</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">chars</span><span class="op">$</span><span class="va">formation_date</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 2022-07-01 2023-07-01 </span></span>
+<span><span class="co">#&gt;         60         60</span></span></code></pre></div>
+<p><strong>Factors.</strong> <code>breakpoint_universe</code> computes
+the breakpoints from HOSE stocks only, so the small HNX and UPCoM stocks
+do not set the size median:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">factors_vn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_build_factors.html">es_build_factors</a></span><span class="op">(</span><span class="va">daily</span>, <span class="va">chars</span>, rf <span class="op">=</span> <span class="va">rf_vn</span>,</span>
+<span>                               bm <span class="op">=</span> <span class="st">"bm"</span>, op <span class="op">=</span> <span class="st">"op"</span>, inv <span class="op">=</span> <span class="st">"inv"</span>,</span>
+<span>                               sort <span class="op">=</span> <span class="st">"dependent"</span>,</span>
+<span>                               breakpoint_universe <span class="op">=</span> <span class="st">"is_hose"</span><span class="op">)</span></span>
+<span><span class="va">factors_vn</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">factors_vn</span><span class="op">$</span><span class="va">hml</span><span class="op">)</span>, <span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 9</span></span></span>
+<span><span class="co">#&gt;   date       n_firms  market      rf   mktrf      smb      hml      rmw      cma</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 2022-07-01      60 0.013<span style="text-decoration: underline;">6</span>  1.09<span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span> 0.013<span style="text-decoration: underline;">5</span>   2.54<span style="color: #949494;">e</span><span style="color: #BB0000;">-5</span>  0.010<span style="text-decoration: underline;">3</span>  -<span style="color: #BB0000;">1.18</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span> -<span style="color: #BB0000;">2.11</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> 2022-07-04      60 0.002<span style="text-decoration: underline;">66</span> 1.09<span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span> 0.002<span style="text-decoration: underline;">55</span>  4.78<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span>  0.012<span style="text-decoration: underline;">4</span>  -<span style="color: #BB0000;">8.73</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span> -<span style="color: #BB0000;">5.31</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> 2022-07-05      60 0.014<span style="text-decoration: underline;">5</span>  1.09<span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span> 0.014<span style="text-decoration: underline;">3</span>  -<span style="color: #BB0000;">1.34</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span> -<span style="color: #BB0000;">0.004</span><span style="color: #BB0000; text-decoration: underline;">89</span> -<span style="color: #BB0000;">1.70</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span>  2.21<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span></span></span></code></pre></div>
+<p>The columns (<code>market</code>, <code>rf</code>,
+<code>mktrf</code>, <code>smb</code>, <code>hml</code>,
+<code>rmw</code>, <code>cma</code>) are the package’s factor roles, so
+they plug straight into the event study. The five-factor model uses
+<code>mktrf</code> from the value-weighted market built from the stocks;
+the <code>market</code> role, used by the market model, stays
+VN-Index:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">src</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_source_vn.html">es_source_vn</a></span><span class="op">(</span><span class="va">be</span>, event_codes <span class="op">=</span> <span class="st">"DIV"</span>,</span>
+<span>                    factors <span class="op">=</span> <span class="va">factors_vn</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"rf"</span>, <span class="st">"mktrf"</span>, <span class="st">"smb"</span>,</span>
+<span>                                           <span class="st">"hml"</span>, <span class="st">"rmw"</span>, <span class="st">"cma"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">d_ff</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span>source <span class="op">=</span> <span class="va">src</span>, estimation_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">120</span>, <span class="op">-</span><span class="fl">11</span><span class="op">)</span>,</span>
+<span>                event_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>, min_estimation <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span>
+<span><span class="va">fit_ff5</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d_ff</span>, model <span class="op">=</span> <span class="st">"ff5"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="va">fit_ff5</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span><span class="op">)</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 14</span></span></span>
+<span><span class="co">#&gt;   test  window     n estimate statistic p_value stars label measure window_start</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> t     (0,3)     60   0.029<span style="text-decoration: underline;">5</span>      5.57 6.66<span style="color: #949494;">e</span><span style="color: #BB0000;">-7</span> ***   Cros… car                0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> bmp   (0,3)     60   0.029<span style="text-decoration: underline;">5</span>      5.60 5.96<span style="color: #949494;">e</span><span style="color: #BB0000;">-7</span> ***   Boeh… car                0</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 4 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;">#   alternative &lt;chr&gt;</span></span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

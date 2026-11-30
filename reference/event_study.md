@@ -177,16 +177,16 @@ summary(es)
 #>     grank (-1,1) 40  0.01855     3.118 0.00204   ***
 tidy(es)
 #> # A tibble: 7 × 14
-#>   test     label measure window window_start window_end     n estimate statistic
-#>   <chr>    <chr> <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 t        Cros… car     (-1,1)           -1          1    40   0.0186      3.14
-#> 2 patell   Pate… car     (-1,1)           -1          1    40   0.0186      3.73
-#> 3 bmp      Boeh… car     (-1,1)           -1          1    40   0.0186      3.46
-#> 4 kp       Kola… car     (-1,1)           -1          1    40   0.0186      3.45
-#> 5 corrado  Corr… car     (-1,1)           -1          1    40   0.0186      3.28
-#> 6 gen_sign Gene… car     (-1,1)           -1          1    40   0.0186      2.82
-#> 7 grank    Kola… car     (-1,1)           -1          1    40   0.0186      3.12
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (-1,1)    40   0.0186      3.14 3.22e-3 ***   Cros… car               -1
+#> 2 pate… (-1,1)    40   0.0186      3.73 1.90e-4 ***   Pate… car               -1
+#> 3 bmp   (-1,1)    40   0.0186      3.46 1.33e-3 ***   Boeh… car               -1
+#> 4 kp    (-1,1)    40   0.0186      3.45 1.37e-3 ***   Kola… car               -1
+#> 5 corr… (-1,1)    40   0.0186      3.28 1.05e-3 ***   Corr… car               -1
+#> 6 gen_… (-1,1)    40   0.0186      2.82 4.83e-3 ***   Gene… car               -1
+#> 7 grank (-1,1)    40   0.0186      3.12 2.04e-3 ***   Kola… car               -1
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 autoplot(es)
 ```

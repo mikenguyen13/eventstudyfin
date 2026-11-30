@@ -4,6 +4,26 @@
 
 First release (v0.1 feature set).
 
+### Documentation and output
+
+- [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
+  lists the key columns first (`test`, `window`, `n`, `estimate`,
+  `statistic`, `p_value`, `stars`), so p-values show when the result is
+  printed.
+- [`vn_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_prices.md)
+  returns adjusted prices and returns for a Vietnamese stock universe.
+  [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md)
+  now also writes listings, fundamentals and a bond-yield series, so the
+  Vietnam vignette builds local factors end to end.
+  [`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
+  and
+  [`vn_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
+  read any table by name.
+- `bw_results` regenerated after the v0.1 review fixes, with a clustered
+  scenario and every CAR test.
+- Documentation fixes: runnable Vietnam factor example, wrapped code
+  lines, links that work on the website, and corrected simulation text.
+
 ### Data sources and factors
 
 - [`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md)

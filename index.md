@@ -2,7 +2,6 @@
 
 Finance event studies in R: abnormal returns, CAR, CAAR, BHAR,
 calendar-time portfolios, and a validated battery of test statistics.
-Documentation: <https://mikenguyen13.github.io/eventstudyfin/>.
 
 **eventstudyfin** is for the finance tradition of event studies (Fama,
 Fisher, Jensen and Roll 1969; Brown and Warner 1985; MacKinlay 1997):
@@ -34,7 +33,8 @@ autoplot(es)
 d   <- es_data(sim_returns, sim_events, market = "mkt",
                estimation_window = c(-250, -11), event_window = c(-10, 10))
 fit <- es_fit(d, model = "market")
-es_test(fit, test = c("t", "bmp", "kp", "grank"), window = list(c(0, 0), c(-1, 1)))
+es_test(fit, test = c("t", "bmp", "kp", "grank"),
+        window = list(c(0, 0), c(-1, 1)))
 es_aar(fit)                 # AAR / CAAR with confidence bands
 es_car(fit, c(-1, 1))       # per-event CARs with covariates
 ```
@@ -104,10 +104,9 @@ website](https://mikenguyen13.github.io/eventstudyfin/llms.txt).
 ## Roadmap
 
 See
-[ROADMAP.md](https://mikenguyen13.github.io/eventstudyfin/ROADMAP.md):
-event-clustering corrections, bootstrap inference, data-source adapters
-(factor data, WRDS/CRSP, Compustat/IBES), multi-country calendars, and
-intraday events.
+[ROADMAP.md](https://github.com/mikenguyen13/eventstudyfin/blob/main/ROADMAP.md):
+event-clustering corrections, bootstrap inference, Compustat/IBES event
+dates, thin-trading betas, multi-country calendars, and intraday events.
 
 ## Citation
 

@@ -78,44 +78,62 @@ properties those papers establish.
 [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md)
 repeats Brown and Warner’s experiment on simulated data: 500 samples of
 50 events, abnormal return injected on day 0, market model, 5% two-sided
-tests. `bw_results` holds the precomputed results
-(`data-raw/datasets.R`).
+tests, for every CAR test in the package. `bw_results` holds the
+precomputed results for three scenarios (`data-raw/datasets.R`):
+
+- **normal**: normal returns, events on dispersed dates;
+- **t4 + 2x event variance**: fat-tailed ($`t_4`$) returns, and the
+  variance doubles on the event day;
+- **clustered, correlation 0.2**: all events on one date, with residual
+  correlation 0.2 across firms.
+
+The size of each test (rejection rate when there is no abnormal return):
 
 ``` r
 
-size <- bw_results[bw_results$abnormal == 0, c("scenario", "test", "rejection_rate", "mc_se")]
+size <- as.data.frame(bw_results[bw_results$abnormal == 0,
+                                 c("scenario", "test", "rejection_rate")])
+size <- stats::reshape(size, idvar = "test", timevar = "scenario",
+                       direction = "wide")
+names(size) <- sub("rejection_rate.", "", names(size), fixed = TRUE)
 size
-#> # A tibble: 14 × 4
-#>    scenario               test     rejection_rate   mc_se
-#>    <chr>                  <chr>             <dbl>   <dbl>
-#>  1 normal                 t                 0.04  0.00876
-#>  2 normal                 patell            0.046 0.00937
-#>  3 normal                 bmp               0.042 0.00897
-#>  4 normal                 kp                0.044 0.00917
-#>  5 normal                 corrado           0.042 0.00897
-#>  6 normal                 gen_sign          0.042 0.00897
-#>  7 normal                 grank             0.038 0.00855
-#>  8 t4 + 2x event variance t                 0.042 0.00897
-#>  9 t4 + 2x event variance patell            0.194 0.0177 
-#> 10 t4 + 2x event variance bmp               0.05  0.00975
-#> 11 t4 + 2x event variance kp                0.046 0.00937
-#> 12 t4 + 2x event variance corrado           0.102 0.0135 
-#> 13 t4 + 2x event variance gen_sign          0.06  0.0106 
-#> 14 t4 + 2x event variance grank             0.062 0.0108
+#>          test normal t4 + 2x event variance clustered, correlation 0.2
+#> 1           t  0.040                  0.042                      0.576
+#> 2      patell  0.046                  0.194                      0.540
+#> 3         bmp  0.042                  0.050                      0.574
+#> 4          kp  0.044                  0.046                      0.054
+#> 5     corrado  0.042                  0.102                      0.044
+#> 6    gen_sign  0.042                  0.060                      0.504
+#> 7       grank  0.038                  0.062                      0.068
+#> 8       crude  0.046                  0.178                      0.046
+#> 9        sign  0.058                  0.074                      0.528
+#> 10 skew_adj_t  0.048                  0.080                      0.590
 ```
 
 With 500 replications, the Monte Carlo standard error of a 5% rejection
-rate is about 1%. Under normal returns every test should reject close to
-5% of the time. Under fat tails ($`t_4`$) plus event-induced variance
-(variance doubled on the event day), Patell rejects about 19% of the
-time, as Boehmer, Musumeci and Poulsen (1991) found, and the Corrado
-rank test about 10%: both standardise by estimation-window variance,
-which event-induced variance breaks. The cross-sectional tests (t, BMP,
-KP), the generalized sign test and the generalized rank test, which
-Kolari and Pynnonen (2011) designed for this case, stay within one or
-two Monte Carlo standard errors of 5%. Under fat tails the rank tests
-keep more power than the parametric cross-sectional tests (at a 1%
-abnormal return: grank 86%, BMP 77%, t 68%).
+rate is about 1%, so rates between 3% and 7% are consistent with correct
+size.
+
+- **Normal returns.** Every test is close to 5%.
+- **Event-induced variance and fat tails.** Patell (19%) and the crude
+  dependence adjustment (18%) over-reject, as Boehmer, Musumeci and
+  Poulsen
+  1991. found, because both use only estimation-window variance; Corrado
+        rejects 10%. The cross-sectional tests (t, BMP, KP), the
+        generalized sign test and the generalized rank test, which
+        Kolari and Pynnonen (2011) designed for this case, stay within
+        about two Monte Carlo standard errors of 5%.
+- **Clustered, correlated events.** Every test that ignores
+  cross-correlation over-rejects badly: t, Patell, BMP, sign,
+  generalized sign and the skewness-adjusted t reject 50% to 60% of the
+  time. KP (5.4%), crude (4.6%), Corrado (4.4%) and generalized rank
+  (6.8%) are close to nominal, as claimed in
+  [`vignette("choosing-a-test")`](https://mikenguyen13.github.io/eventstudyfin/articles/choosing-a-test.md).
+
+Power (rejection rates with an abnormal return) is in the plot. Under
+fat tails, the rank tests keep more power than the parametric
+cross-sectional tests: at a 1% abnormal return, grank rejects 86% of the
+time, BMP 77% and t 68%.
 
 ``` r
 
@@ -123,15 +141,23 @@ library(ggplot2)
 ggplot(bw_results, aes(abnormal, rejection_rate, colour = test)) +
   geom_hline(yintercept = 0.05, linetype = "dashed", colour = "grey40") +
   geom_line() + geom_point() +
-  facet_wrap(~scenario) +
+  facet_wrap(~scenario, ncol = 2) +
   labs(x = "Abnormal return on day 0", y = "Rejection rate (5% test)",
        title = "Size and power, 500 replications of 50 events") +
   theme_minimal()
 ```
 
-![](validation_files/figure-html/unnamed-chunk-4-1.png)
+![Rejection rates of each test against the injected abnormal return, one
+panel per scenario, with the 5% nominal size
+marked.](validation_files/figure-html/unnamed-chunk-4-1.png)
 
-Run your own variant, for example with clustered, correlated events:
+The test suite repeats smaller versions of these checks on every build
+(`tests/testthat/test-review-fixes.R`): under clustering with
+correlation 0.2, KP, crude, Corrado and generalized rank must reject at
+most 11% and BMP more than 15%; with event-day variance tripled, BMP, t
+and generalized rank must stay at most 11% and Patell above 15%.
+
+Run your own variant, for example with weaker correlation:
 
 ``` r
 

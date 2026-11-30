@@ -46,7 +46,8 @@ Other data sources:
 [`vn_backends`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
 [`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md),
 [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md),
-[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md)
+[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md),
+[`vn_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_prices.md)
 
 ## Examples
 

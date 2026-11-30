@@ -27,7 +27,8 @@ vn_s3(
 - tables:
 
   Named list: file-name pattern (local) or key prefix (S3) of the
-  `prices` and `events` tables.
+  `prices` and `events` tables; any other table name (e.g.
+  `"fundamentals"`) defaults to its own name.
 
 - bucket:
 
@@ -62,7 +63,8 @@ Other data sources:
 [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md),
 [`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md),
 [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md),
-[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md)
+[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md),
+[`vn_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_prices.md)
 
 ## Examples
 
@@ -70,10 +72,10 @@ Other data sources:
 be <- vn_files(vn_example_files())
 head(be("prices"))
 #>   symbol       date close_price adj_ratio unit
-#> 1    S01 2022-01-03       39.89       0.5 1000
-#> 2    S01 2022-01-04          41       0.5 1000
-#> 3    S01 2022-01-05       39.94       0.5 1000
-#> 4    S01 2022-01-06       40.24       0.5 1000
-#> 5    S01 2022-01-07       39.22       0.5 1000
-#> 6    S01 2022-01-10       40.11       0.5 1000
+#> 1    S01 2021-01-04       40.71       0.5 1000
+#> 2    S01 2021-01-05        39.9       0.5 1000
+#> 3    S01 2021-01-06       38.14       0.5 1000
+#> 4    S01 2021-01-07       39.48       0.5 1000
+#> 5    S01 2021-01-08       39.61       0.5 1000
+#> 6    S01 2021-01-11       38.83       0.5 1000
 ```

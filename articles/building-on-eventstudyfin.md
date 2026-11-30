@@ -107,14 +107,14 @@ csv_source <- function(dir) {
 # write a small example directory in contract shape
 dir <- file.path(tempdir(), "es_csv_demo")
 dir.create(dir, showWarnings = FALSE)
-utils::write.csv(sim_returns[c("firm", "date", "ret")], file.path(dir, "returns.csv"),
-                 row.names = FALSE)
-utils::write.csv(sim_events[c("firm", "event_date", "size")], file.path(dir, "events.csv"),
-                 row.names = FALSE)
-utils::write.csv(data.frame(date = sim_factors$date, market = sim_factors$mkt,
-                            rf = sim_factors$rf, smb = sim_factors$smb,
-                            hml = sim_factors$hml),
-                 file.path(dir, "market.csv"), row.names = FALSE)
+write_csv <- function(x, name) {
+  utils::write.csv(x, file.path(dir, name), row.names = FALSE)
+}
+write_csv(sim_returns[c("firm", "date", "ret")], "returns.csv")
+write_csv(sim_events[c("firm", "event_date", "size")], "events.csv")
+mk <- sim_factors
+write_csv(data.frame(date = mk$date, market = mk$mkt, rf = mk$rf,
+                     smb = mk$smb, hml = mk$hml), "market.csv")
 
 src <- csv_source(dir)
 src
@@ -131,12 +131,12 @@ d
 #>   Trading calendar:  568 days, 2015-01-02 to 2017-03-07
 es_test(es_fit(d, "ff3"), test = c("t", "bmp"))
 #> # A tibble: 2 × 14
-#>   test  label    measure window window_start window_end     n estimate statistic
-#>   <chr> <chr>    <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 t     Cross-s… car     (-1,1)           -1          1    40   0.0183      3.07
-#> 2 bmp   Boehmer… car     (-1,1)           -1          1    40   0.0183      3.43
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (-1,1)    40   0.0183      3.07 0.00385 ***   Cros… car               -1
+#> 2 bmp   (-1,1)    40   0.0183      3.43 0.00143 ***   Boeh… car               -1
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 ```
 
 Roles come from canonical column names (`market`, `rf`, `smb`, …), so
@@ -191,21 +191,22 @@ a class:
 ``` r
 
 fit <- es_fit(d)
-class(fit) <- c("platform_fit", class(fit))
-print.platform_fit <- function(x, ...) {
-  cat("Platform report for", nrow(x$params), "events\n")
+class(fit) <- c("my_fit", class(fit))
+# register the method (in a package, roxygen's @export does this)
+.S3method("print", "my_fit", function(x, ...) {
+  cat("Custom report for", nrow(x$params), "events\n")
   invisible(x)
-}
+})
 fit
-#> Platform report for 40 events
+#> Custom report for 40 events
 validate_es_fit(fit)            # still satisfies the contract
 es_test(fit, test = "bmp")      # and works with every engine function
 #> # A tibble: 1 × 14
-#>   test  label    measure window window_start window_end     n estimate statistic
-#>   <chr> <chr>    <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 bmp   Boehmer… car     (-1,1)           -1          1    40   0.0186      3.46
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 bmp   (-1,1)    40   0.0186      3.46 0.00133 ***   Boeh… car               -1
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 ```
 
 Classed errors let a service map failures to user-facing messages

@@ -140,7 +140,8 @@ Other data sources:
 [`vn_backends`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
 [`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md),
 [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md),
-[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md)
+[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md),
+[`vn_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_prices.md)
 
 ## Examples
 
@@ -152,7 +153,8 @@ returns <- expand.grid(firm = firms, date = dates, stringsAsFactors = FALSE)
 returns$ret <- rnorm(nrow(returns), 0.01, 0.08)
 returns$mktcap <- exp(rnorm(nrow(returns), 5, 1))
 july <- as.Date(c("2020-07-01", "2021-07-01", "2022-07-01"))
-chars <- expand.grid(firm = firms, formation_date = july, stringsAsFactors = FALSE)
+chars <- expand.grid(firm = firms, formation_date = july,
+                     stringsAsFactors = FALSE)
 chars$size <- exp(rnorm(nrow(chars), 5, 1))
 chars$bm <- exp(rnorm(nrow(chars)))
 f <- es_build_factors(returns, chars, bm = "bm")

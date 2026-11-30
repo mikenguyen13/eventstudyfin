@@ -56,9 +56,11 @@ comparing models costs one line each:
 
 d <- es_data(sim_returns[c("firm", "date", "ret")], sim_events,
              market_data = sim_factors, market = "mkt", rf = "rf",
-             factors = c(smb = "smb", hml = "hml", rmw = "rmw", cma = "cma", umd = "umd"))
+             factors = c(smb = "smb", hml = "hml", rmw = "rmw", cma = "cma",
+                         umd = "umd"))
 
-models <- c("mean", "market_adjusted", "market", "capm", "ff3", "carhart", "ff5")
+models <- c("mean", "market_adjusted", "market", "capm", "ff3", "carhart",
+            "ff5")
 cmp <- do.call(rbind, lapply(models, function(m) {
   f <- es_fit(d, model = m)
   tt <- es_test(f, test = "bmp", window = c(-1, 1))
@@ -92,13 +94,13 @@ d_long <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf",
 fit_long <- es_fit(d_long, "market")
 es_test(fit_long, measure = "bhar", window = c(1, 60))
 #> # A tibble: 3 × 14
-#>   test     label measure window window_start window_end     n estimate statistic
-#>   <chr>    <chr> <chr>   <chr>         <int>      <int> <int>    <dbl>     <dbl>
-#> 1 t        Cros… bhar    (1,60)            1         60    40   0.0379      1.32
-#> 2 skew_ad… Skew… bhar    (1,60)            1         60    40   0.0379      1.32
-#> 3 sign     Sign  bhar    (1,60)            1         60    40   0.0379      1.26
-#> # ℹ 5 more variables: df <dbl>, distribution <chr>, p_value <dbl>,
-#> #   alternative <chr>, stars <chr>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (1,60)    40   0.0379      1.32   0.194 ""    Cros… bhar               1
+#> 2 skew… (1,60)    40   0.0379      1.32   0.186 ""    Skew… bhar               1
+#> 3 sign  (1,60)    40   0.0379      1.26   0.206 ""    Sign  bhar               1
+#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>
 
 es_calendar_time(d_long, window = c(1, 60), model = "ff3")
 #> <es_calendar_time> Fama-French three-factor, holding window (1,60)
