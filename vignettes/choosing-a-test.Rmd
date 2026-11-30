@@ -40,10 +40,15 @@ es_list_tests()
 | `patell` | no | no | moderate |
 | `bmp` | yes | no | moderate |
 | `kp` | yes | yes | moderate |
-| `corrado` | no | no | yes |
+| `corrado` | no | yes | yes |
 | `gen_sign` | yes | no | yes |
-| `grank` | yes | no | yes |
+| `grank` | yes | yes | yes |
 | `skew_adj_t` | yes | no | skewness (BHAR) |
+
+The rank tests (`corrado`, `grank`) and `crude` estimate their variance
+from the time series of daily cross-sectional averages, so correlation
+between events on the same date is already in that variance (Corrado 1989;
+Kolari and Pynnonen 2011).
 
 ## A practical default
 
@@ -72,8 +77,9 @@ bw <- es_brown_warner(n_sims = 50, n_events = 40, abnormal = 0,
 bw$summary[c("test", "rejection_rate", "mc_se")]
 ```
 
-The nominal size is 5%. With correlated, clustered events, every test that
-ignores correlation over-rejects; `kp` is much closer to 5%. (Fifty
+The nominal size is 5%. With correlated, clustered events, the tests that
+ignore correlation (t, Patell, BMP) over-reject; `kp` is much closer to 5%.
+Corrado absorbs the correlation but not the doubled event-day variance. (Fifty
 replications keep this vignette fast; see `vignette("validation")` for the
 500-replication results.)
 

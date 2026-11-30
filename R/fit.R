@@ -114,7 +114,10 @@ es_fit <- function(x, model = "market", quiet = FALSE) {
     }
     iv_ok <- iv[ok_evt]
     evt_ok <- panel[iv_ok, , drop = FALSE]
-    expected[iv_ok] <- model$predict(fitted, evt_ok)
+    # expected returns wherever the model inputs exist (also on days without a
+    # firm return, so BHAR can fill missing returns with the benchmark)
+    iv_pred <- if (length(model$requires)) iv[stats::complete.cases(panel[iv, model$requires, drop = FALSE])] else iv
+    expected[iv_pred] <- model$predict(fitted, panel[iv_pred, , drop = FALSE])
     C <- matrix(NA_real_, length(iv), length(iv))
     C[ok_evt, ok_evt] <- if (is.null(model$forecast_cov)) diag(length(iv_ok)) else
       model$forecast_cov(fitted, evt_ok)

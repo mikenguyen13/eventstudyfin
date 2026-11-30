@@ -49,12 +49,14 @@
 #'   (Brown and Warner 1985).
 #' * `min_estimation = 100`: a conservative rule so that each event's
 #'   variance estimate is based on enough data for standardised tests to
-#'   behave (Patell's variance correction needs more than four degrees of
-#'   freedom). Lower it for thinly traded samples and say so in your paper.
+#'   behave (Patell's variance factor df/(df - 2) needs more than two
+#'   residual degrees of freedom; with too few the factor and the t
+#'   approximation are unstable). Lower it for thinly traded samples and say so in your paper.
 #' * `max_missing_event = 0`: drop an event if any event-window return is
 #'   missing, so every CAR covers the same number of days.
-#' * `nontrading_event = "next"`: an event dated on a non-trading day (or
-#'   after the close) is first priced on the next trading day.
+#' * `nontrading_event = "next"`: an event dated on a non-trading day is
+#'   first priced on the next trading day. Announcements after the close are
+#'   moved to the next day only if you supply date-times and `after_close`.
 #' * `overlap = "flag"`: overlapping events of the same firm are kept but
 #'   flagged in `$events$overlap`, so the decision stays visible.
 #'
@@ -81,8 +83,10 @@
 #' @param event_time Column name of relative trading day (0 = event day) for
 #'   the event-time layout; `NULL` for the calendar layout.
 #' @param estimation_window,event_window Integer vectors `c(start, end)` in
-#'   trading days relative to the event. The estimation window must end
-#'   before the event window starts.
+#'   trading days relative to the event. The two windows must not overlap.
+#'   The estimation window normally precedes the event window; a post-event
+#'   estimation window (e.g. `c(11, 250)`) is allowed for samples where the
+#'   pre-event period is unrepresentative, such as IPOs.
 #' @param min_estimation Minimum number of non-missing estimation-window
 #'   returns required to keep an event.
 #' @param max_missing_event Maximum number of missing returns allowed in the
@@ -93,9 +97,16 @@
 #'   event.
 #' @param overlap How to treat events of the same firm whose event windows
 #'   overlap, or whose estimation window contains another event's event
-#'   window: `"flag"` (keep, mark in `$events$overlap`), `"drop"` (drop the
-#'   affected later events, keeping the earliest of each overlapping group), or
-#'   `"error"`.
+#'   window: `"flag"` (keep, mark in `$events$overlap` as
+#'   `"overlapping_event_window"`, `"contaminated_estimation"` or `"both"`),
+#'   `"drop"` (drop every event whose estimation window is contaminated, and
+#'   every event whose event window overlaps an earlier event of the same
+#'   firm), or `"error"`. The two conditions are checked independently.
+#' @param after_close Optional exchange closing time `"HH:MM"`. When
+#'   `event_date` holds date-times (POSIXct), events at or after this local
+#'   time are moved to the next calendar day before rolling to a trading day.
+#'   Date-times are converted to dates in their own time zone (`tzone`
+#'   attribute), never in UTC.
 #' @param quiet If `TRUE`, suppress the message that summarises dropped
 #'   events.
 #' @param source Optional data-source adapter: an [es_source()] object or
@@ -120,6 +131,11 @@
 #'     event columns.}
 #'   \item{spec}{list of the settings used.}
 #'   \item{calendar}{the trading calendar (calendar layout), else `NULL`.}
+#'   \item{returns, market}{calendar layout only: the full validated firm
+#'     return history (`firm`, `date`, `ret`) and the date-level
+#'     market/factor table, before any event filters. Used by
+#'     [es_calendar_time()], which must not inherit the estimation-window
+#'     requirements. `NULL` for the event-time layout.}
 #' }
 #'
 #' @references
@@ -158,6 +174,7 @@ es_data <- function(returns = NULL, events = NULL,
                     calendar = NULL,
                     nontrading_event = c("next", "previous", "drop"),
                     overlap = c("flag", "drop", "error"),
+                    after_close = NULL,
                     quiet = FALSE, source = NULL, source_args = list()) {
   if (!is.null(source)) {
     if (!is.null(returns) || !is.null(market_data) || !is.null(event_time)) {
@@ -184,7 +201,7 @@ es_data <- function(returns = NULL, events = NULL,
       estimation_window = estimation_window, event_window = event_window,
       min_estimation = min_estimation, max_missing_event = max_missing_event,
       calendar = calendar, nontrading_event = nontrading_event,
-      overlap = overlap, quiet = quiet
+      overlap = overlap, after_close = after_close, quiet = quiet
     )
     out$spec$source <- list(name = res$source$name, version = res$source$version,
                             contract = res$source$contract)
@@ -208,13 +225,18 @@ es_data <- function(returns = NULL, events = NULL,
   event_window <- check_window(event_window, "event_window")
   min_estimation <- check_count(min_estimation, "min_estimation", min = 1)
   max_missing_event <- check_count(max_missing_event, "max_missing_event", min = 0)
+  if (!is.null(after_close) && (!is.character(after_close) || length(after_close) != 1 ||
+                               !grepl("^([01][0-9]|2[0-3]):[0-5][0-9]$", after_close))) {
+    es_abort("`after_close` must be a time string \"HH:MM\" (24-hour), e.g. \"16:00\".",
+             type = "input", fix = "Use the exchange closing time in the event time zone, e.g. `after_close = \"16:00\"`.")
+  }
 
-  if (estimation_window[2] >= event_window[1]) {
+  if (!(estimation_window[2] < event_window[1] || estimation_window[1] > event_window[2])) {
     es_abort(
       sprintf("The estimation window %s overlaps or touches the event window %s.",
               window_label(estimation_window), window_label(event_window)),
       type = "window",
-      fix = sprintf("End the estimation window before the event window, e.g. `estimation_window = c(%d, %d)`.",
+      fix = sprintf("Make the windows disjoint, e.g. `estimation_window = c(%d, %d)`.",
                     estimation_window[1], event_window[1] - 1L)
     )
   }
@@ -237,6 +259,7 @@ es_data <- function(returns = NULL, events = NULL,
     max_missing_event = max_missing_event,
     nontrading_event = nontrading_event,
     overlap = overlap,
+    after_close = after_close,
     columns = list(firm = firm, date = date, ret = ret, event_date = event_date,
                    event_id = event_id, event_time = event_time),
     roles = roles
@@ -273,8 +296,7 @@ es_data <- function(returns = NULL, events = NULL,
              fix = "Use `overlap = \"flag\"` to keep and mark them, or `overlap = \"drop\"` to drop them.")
   }
   if (overlap == "drop") {
-    drop <- ev$overlap %in% c("overlapping_event_window", "contaminated_estimation") &
-      ev$status == "ok" & ev$overlap_drop
+    drop <- ev$overlap != "none" & ev$status == "ok" & ev$overlap_drop
     ev$status[drop] <- "dropped"
     ev$reason[drop] <- paste0("overlap: ", ev$overlap[drop])
   }
@@ -299,7 +321,9 @@ es_data <- function(returns = NULL, events = NULL,
     panel = tibble::as_tibble(panel),
     events = tibble::as_tibble(ev),
     spec = spec,
-    calendar = built$calendar
+    calendar = built$calendar,
+    returns = built$returns,
+    market = built$market
   )
   class(out) <- "es_data"
   out
@@ -423,6 +447,16 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
              type = "missing_value", fix = "Remove events with missing firm ids.")
   }
   ed <- as_date_strict(events[[event_date]], event_date, "event_date")
+  if (!is.null(spec$after_close)) {
+    raw <- events[[event_date]]
+    if (!inherits(raw, "POSIXt")) {
+      es_abort("`after_close` needs event date-times (POSIXct), but `event_date` holds dates.",
+               type = "column_type",
+               fix = "Store announcement times as POSIXct with their exchange time zone, or drop `after_close`.")
+    }
+    late <- !is.na(raw) & posix_hhmm(raw) >= spec$after_close
+    ed[late] <- ed[late] + 1L
+  }
   if (anyNA(ed)) {
     es_abort(sprintf("Column `%s` (`event_date`) in `events` has %d missing dates.",
                      event_date, sum(is.na(ed))),
@@ -515,7 +549,9 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
     for (rl in setdiff(names(dtab), "date")) panel[[rl]] <- dtab[[rl]][dpos]
   }
 
-  list(panel = panel, events = ev, calendar = cal)
+  list(panel = panel, events = ev, calendar = cal,
+       returns = tibble::as_tibble(r[c("firm", "date", "ret")]),
+       market = tibble::as_tibble(dtab))
 }
 
 reserved_event_cols <- c("event_id", "firm", "event_date", "trading_date",
@@ -677,13 +713,13 @@ flag_overlaps <- function(ev, spec) {
       lo <- d[j] + esw[1]
       hi <- d[j] + esw[2]
       cont <- others[(d[others] + ew[2]) >= lo & (d[others] + ew[1]) <= hi]
-      if (length(ov)) {
-        ev$overlap[ix[j]] <- "overlapping_event_window"
-        if (any(d[ov] < d[j] | (d[ov] == d[j] & ov < j))) ev$overlap_drop[ix[j]] <- TRUE
-      } else if (length(cont)) {
-        ev$overlap[ix[j]] <- "contaminated_estimation"
-        ev$overlap_drop[ix[j]] <- TRUE
-      }
+      # the two conditions are checked independently
+      has_ov <- length(ov) > 0
+      has_cont <- length(cont) > 0
+      ev$overlap[ix[j]] <- if (has_ov && has_cont) "both" else if (has_ov)
+        "overlapping_event_window" else if (has_cont) "contaminated_estimation" else "none"
+      later_in_group <- has_ov && any(d[ov] < d[j] | (d[ov] == d[j] & ov < j))
+      ev$overlap_drop[ix[j]] <- has_cont || later_in_group
     }
   }
   ev

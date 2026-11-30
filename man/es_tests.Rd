@@ -77,15 +77,19 @@ correlation when events share calendar dates.
 \item \strong{bmp}: Boehmer, Musumeci and Poulsen (1991) standardised
 cross-sectional test.
 \item \strong{kp}: Kolari and Pynnonen (2010) adjustment of BMP for average
-cross-correlation \eqn{\bar r} of estimation-window residuals. With
-calendar dates, residuals are aligned by calendar date and pairs of
-events sharing fewer than 30 estimation dates contribute
-\eqn{r_{ij}=0}; in the event-time layout they are aligned by relative
-day (i.e. events are treated as fully clustered).
+cross-correlation \eqn{\bar r} of estimation-window residuals (see
+\code{\link[=residual_correlation]{residual_correlation()}}). Whenever dates are available, residuals are
+aligned by calendar date, so partially clustered samples get the
+correlation of the days they actually share. Pairs sharing fewer than
+\verb{min(30, estimation length)} dates contribute \eqn{r_{ij}=0}. Without
+dates (event-time layout) residuals are aligned by relative day, which
+treats events as fully clustered. If \eqn{1 + (N-1)\bar r \le 0} the
+adjustment is undefined, and the statistic is \code{NA} with a warning.
 \item \strong{corrado}: Corrado (1989) rank test using the Corrado and Zivney
 (1992) uniform ranks \eqn{U_{it} = rank_{it}/(T_i+1) - 1/2} over the
 estimation and event windows, \eqn{\bar U_t} the cross-sectional mean
-on day \eqn{t} and \eqn{S_U = \sqrt{T^{-1}\sum_t \bar U_t^2}};
+on day \eqn{t} and \eqn{S_U = \sqrt{T^{-1}\sum_t (N_t/N)\bar U_t^2}}
+(the \eqn{N_t/N} weight only matters for unbalanced data);
 multi-day windows follow Cowan (1992).
 \item \strong{sign}: \eqn{w} = number of positive CARs, null proportion 1/2.
 \item \strong{gen_sign}: Cowan (1992) generalized sign test, \eqn{\hat p} the

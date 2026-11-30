@@ -10,9 +10,10 @@ event_study(
   ...,
   model = "market",
   test = NULL,
-  window = c(-1L, 1L),
+  window = NULL,
   alternative = c("two.sided", "greater", "less"),
   measure = c("car", "bhar"),
+  benchmark = c("model", "market"),
   quiet = FALSE
 )
 }
@@ -33,11 +34,16 @@ carried into \code{\link[=es_car]{es_car()}} output. \code{NULL} for the event-t
 list mixing both. Default: \code{\link[=es_default_tests]{es_default_tests()}} for the measure.}
 
 \item{window}{A window \code{c(start, end)} inside the event window, or a list
-of windows. Default \code{c(-1, 1)}.}
+of windows. Default (\code{NULL}): \code{c(-1, 1)} for CARs, the conventional
+three-day announcement window; for BHARs the post-event part of the
+event window, as in \code{\link[=es_bhar]{es_bhar()}}.}
 
 \item{alternative}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}.}
 
 \item{measure}{\code{"car"} (default) or \code{"bhar"}.}
+
+\item{benchmark}{For \code{measure = "bhar"}: \code{"model"} or \code{"market"}; see
+\code{\link[=es_bhar]{es_bhar()}}.}
 
 \item{quiet}{If \code{TRUE}, suppress the message that summarises dropped
 events.}
@@ -45,8 +51,9 @@ events.}
 \value{
 An object of class \code{event_study}: a list with \code{data} (\code{es_data}),
 \code{fit} (\code{es_fit}), \code{tests} (tibble from \code{\link[=es_test]{es_test()}}), \code{aar} (tibble from
-\code{\link[=es_aar]{es_aar()}}), \code{car} (tibble from \code{\link[=es_car]{es_car()}} for the first window) and
-\code{window}.
+\code{\link[=es_aar]{es_aar()}}), \code{car} (tibble from \code{\link[=es_car]{es_car()}} for the first window),
+\code{bhar} (tibble from \code{\link[=es_bhar]{es_bhar()}} when \code{measure = "bhar"}, else \code{NULL}),
+\code{measure} and \code{window}.
 }
 \description{
 \code{event_study()} is a convenience front door that runs

@@ -20,8 +20,9 @@
 #'
 #' @return An object of class `event_study`: a list with `data` (`es_data`),
 #'   `fit` (`es_fit`), `tests` (tibble from [es_test()]), `aar` (tibble from
-#'   [es_aar()]), `car` (tibble from [es_car()] for the first window) and
-#'   `window`.
+#'   [es_aar()]), `car` (tibble from [es_car()] for the first window),
+#'   `bhar` (tibble from [es_bhar()] when `measure = "bhar"`, else `NULL`),
+#'   `measure` and `window`.
 #' @family pipeline
 #' @export
 #' @examples
@@ -32,16 +33,21 @@
 #' tidy(es)
 #' autoplot(es)
 event_study <- function(returns, events = NULL, ..., model = "market",
-                        test = NULL, window = c(-1L, 1L),
+                        test = NULL, window = NULL,
                         alternative = c("two.sided", "greater", "less"),
-                        measure = c("car", "bhar"), quiet = FALSE) {
+                        measure = c("car", "bhar"), benchmark = c("model", "market"),
+                        quiet = FALSE) {
+  measure <- match_choice(measure, c("car", "bhar"), "measure")
+  benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
   d <- es_data(returns, events, ..., quiet = quiet)
   f <- es_fit(d, model = model, quiet = quiet)
+  if (is.null(window)) window <- default_window(f$spec, measure)
   tt <- es_test(f, test = test, window = window, alternative = alternative,
-                measure = measure)
-  w1 <- if (is.list(window)) window[[1]] else window
+                measure = measure, benchmark = benchmark)
+  w1 <- check_sub_window(if (is.list(window)) window[[1]] else window, f$spec)
   out <- list(data = d, fit = f, tests = tt, aar = es_aar(f),
-              car = es_car(f, window = w1), window = check_window(w1, "window"))
+              car = es_car(f, window = w1), window = w1, measure = measure,
+              bhar = if (measure == "bhar") es_bhar(f, window = w1, benchmark = benchmark))
   class(out) <- "event_study"
   out
 }
@@ -52,10 +58,16 @@ print.event_study <- function(x, ...) {
   cat(sprintf("<event_study> %d events, %s\n", nrow(f$params), f$model$label))
   cat(sprintf("  Estimation %s, event window %s\n",
               window_label(f$spec$estimation_window), window_label(f$spec$event_window)))
-  car <- x$car
-  cat(sprintf("  CAAR%s = %.4f (%.2f%%), median CAR = %.4f, %.0f%% positive\n",
-              window_label(x$window), mean(car$car), 100 * mean(car$car),
-              stats::median(car$car), 100 * mean(car$car > 0)))
+  if (identical(x$measure, "bhar")) {
+    v <- x$bhar$bhar[!is.na(x$bhar$bhar)]
+    lab <- c("Mean BHAR", "BHAR")
+  } else {
+    v <- x$car$car[!is.na(x$car$car)]
+    lab <- c("CAAR", "CAR")
+  }
+  cat(sprintf("  %s%s = %.4f (%.2f%%), median %s = %.4f, %.0f%% positive\n",
+              lab[1], window_label(x$window), mean(v), 100 * mean(v), lab[2],
+              stats::median(v), 100 * mean(v > 0)))
   tt <- x$tests
   cat("\n")
   show <- data.frame(test = tt$test, window = tt$window,

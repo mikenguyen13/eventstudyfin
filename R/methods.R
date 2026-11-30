@@ -75,7 +75,9 @@ glance.event_study <- function(x, ...) {
   g <- glance(x$fit)
   g$caar <- NULL
   g$window <- window_label(x$window)
-  g$caar_window <- mean(x$car$car)
+  g$measure <- x$measure %||% "car"
+  g$caar_window <- mean(x$car$car, na.rm = TRUE)
+  if (identical(g$measure, "bhar")) g$mean_bhar <- mean(x$bhar$bhar, na.rm = TRUE)
   g
 }
 

@@ -15,7 +15,9 @@
 #' @param test Character vector of test names, an `es_test_method`, or a
 #'   list mixing both. Default: [es_default_tests()] for the measure.
 #' @param window A window `c(start, end)` inside the event window, or a list
-#'   of windows. Default `c(-1, 1)`.
+#'   of windows. Default (`NULL`): `c(-1, 1)` for CARs, the conventional
+#'   three-day announcement window; for BHARs the post-event part of the
+#'   event window, as in [es_bhar()].
 #' @param alternative `"two.sided"` (default), `"greater"` or `"less"`.
 #' @param measure `"car"` (default) or `"bhar"`.
 #' @param benchmark For `measure = "bhar"`: `"model"` or `"market"`; see
@@ -32,7 +34,7 @@
 #' es_test(fit, window = c(-1, 1))
 #' es_test(fit, test = c("bmp", "kp"), window = list(c(0, 0), c(-1, 1), c(-5, 5)))
 #' es_test(fit, measure = "bhar", window = c(0, 10))
-es_test <- function(fit, test = NULL, window = c(-1L, 1L),
+es_test <- function(fit, test = NULL, window = NULL,
                     alternative = c("two.sided", "greater", "less"),
                     measure = c("car", "bhar"), benchmark = c("model", "market")) {
   check_fit(fit)
@@ -51,6 +53,7 @@ es_test <- function(fit, test = NULL, window = c(-1L, 1L),
                              fmt_vec(es_default_tests(measure))))
     }
   }
+  if (is.null(window)) window <- default_window(fit$spec, measure)
   windows <- if (is.list(window)) window else list(window)
   windows <- lapply(windows, check_sub_window, spec = fit$spec)
 
@@ -59,6 +62,12 @@ es_test <- function(fit, test = NULL, window = c(-1L, 1L),
     tb <- if (measure == "car") car_table(fit, w) else
       es_bhar(fit, window = w, benchmark = benchmark)
     values <- if (measure == "car") tb$car else tb$bhar
+    # every test (and the reported estimate) uses the same events: those with
+    # a defined measure (and, for CARs, a defined standardised CAR)
+    usable <- !is.na(values)
+    if (measure == "car") usable <- usable & !is.na(tb$scar)
+    tb <- tb[usable, , drop = FALSE]
+    values <- values[usable]
     ctx <- list(values = values, table = tb, ar = fit$ar, window = w,
                 measure = measure, fit = fit)
     for (tm in tests) {
@@ -98,4 +107,13 @@ run_test <- function(tm, ctx) {
   }
   res$statistic <- as.numeric(res$statistic)[1]
   res
+}
+
+default_window <- function(spec, measure) {
+  ew <- spec$event_window
+  if (measure == "bhar") return(c(max(0L, ew[1]), ew[2]))
+  w <- c(-1L, 1L)
+  if (w[1] < ew[1] || w[2] > ew[2]) w <- c(max(-1L, ew[1]), min(1L, ew[2]))
+  if (w[1] > w[2]) w <- ew
+  w
 }

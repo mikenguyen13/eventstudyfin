@@ -177,8 +177,11 @@ es_linear_model <- function(name, regressors = character(), intercept = TRUE,
     n <- length(y)
     k <- ncol(X)
     if (k == 0) {
+      # nothing estimated (e.g. market-adjusted): abnormal returns are y
+      # itself; sigma is their demeaned standard deviation with n - 1 degrees
+      # of freedom, as in Brown and Warner (1980, 1985)
       return(list(coef = stats::setNames(numeric(0), character(0)),
-                  sigma = sqrt(sum(y^2) / n), df = n, residuals = y,
+                  sigma = stats::sd(y), df = n - 1, residuals = y,
                   XtX_inv = matrix(numeric(0), 0, 0)))
     }
     q <- qr(X)

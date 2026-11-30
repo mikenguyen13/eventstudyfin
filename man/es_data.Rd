@@ -24,6 +24,7 @@ es_data(
   calendar = NULL,
   nontrading_event = c("next", "previous", "drop"),
   overlap = c("flag", "drop", "error"),
+  after_close = NULL,
   quiet = FALSE,
   source = NULL,
   source_args = list()
@@ -63,8 +64,10 @@ layout). Defaults to \code{"<firm>_<event_date>"} (calendar) or the firm id
 the event-time layout; \code{NULL} for the calendar layout.}
 
 \item{estimation_window, event_window}{Integer vectors \code{c(start, end)} in
-trading days relative to the event. The estimation window must end
-before the event window starts.}
+trading days relative to the event. The two windows must not overlap.
+The estimation window normally precedes the event window; a post-event
+estimation window (e.g. \code{c(11, 250)}) is allowed for samples where the
+pre-event period is unrepresentative, such as IPOs.}
 
 \item{min_estimation}{Minimum number of non-missing estimation-window
 returns required to keep an event.}
@@ -80,9 +83,17 @@ event.}
 
 \item{overlap}{How to treat events of the same firm whose event windows
 overlap, or whose estimation window contains another event's event
-window: \code{"flag"} (keep, mark in \verb{$events$overlap}), \code{"drop"} (drop the
-affected later events, keeping the earliest of each overlapping group), or
-\code{"error"}.}
+window: \code{"flag"} (keep, mark in \verb{$events$overlap} as
+\code{"overlapping_event_window"}, \code{"contaminated_estimation"} or \code{"both"}),
+\code{"drop"} (drop every event whose estimation window is contaminated, and
+every event whose event window overlaps an earlier event of the same
+firm), or \code{"error"}. The two conditions are checked independently.}
+
+\item{after_close}{Optional exchange closing time \code{"HH:MM"}. When
+\code{event_date} holds date-times (POSIXct), events at or after this local
+time are moved to the next calendar day before rolling to a trading day.
+Date-times are converted to dates in their own time zone (\code{tzone}
+attribute), never in UTC.}
 
 \item{quiet}{If \code{TRUE}, suppress the message that summarises dropped
 events.}
@@ -111,6 +122,11 @@ per available role.}
 event columns.}
 \item{spec}{list of the settings used.}
 \item{calendar}{the trading calendar (calendar layout), else \code{NULL}.}
+\item{returns, market}{calendar layout only: the full validated firm
+return history (\code{firm}, \code{date}, \code{ret}) and the date-level
+market/factor table, before any event filters. Used by
+\code{\link[=es_calendar_time]{es_calendar_time()}}, which must not inherit the estimation-window
+requirements. \code{NULL} for the event-time layout.}
 }
 }
 \description{
@@ -171,12 +187,14 @@ windows give more powerful tests when the event date is known
 (Brown and Warner 1985).
 \item \code{min_estimation = 100}: a conservative rule so that each event's
 variance estimate is based on enough data for standardised tests to
-behave (Patell's variance correction needs more than four degrees of
-freedom). Lower it for thinly traded samples and say so in your paper.
+behave (Patell's variance factor df/(df - 2) needs more than two
+residual degrees of freedom; with too few the factor and the t
+approximation are unstable). Lower it for thinly traded samples and say so in your paper.
 \item \code{max_missing_event = 0}: drop an event if any event-window return is
 missing, so every CAR covers the same number of days.
-\item \code{nontrading_event = "next"}: an event dated on a non-trading day (or
-after the close) is first priced on the next trading day.
+\item \code{nontrading_event = "next"}: an event dated on a non-trading day is
+first priced on the next trading day. Announcements after the close are
+moved to the next day only if you supply date-times and \code{after_close}.
 \item \code{overlap = "flag"}: overlapping events of the same firm are kept but
 flagged in \verb{$events$overlap}, so the decision stays visible.
 }

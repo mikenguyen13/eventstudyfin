@@ -38,15 +38,19 @@
 #' * **bmp**: Boehmer, Musumeci and Poulsen (1991) standardised
 #'   cross-sectional test.
 #' * **kp**: Kolari and Pynnonen (2010) adjustment of BMP for average
-#'   cross-correlation \eqn{\bar r} of estimation-window residuals. With
-#'   calendar dates, residuals are aligned by calendar date and pairs of
-#'   events sharing fewer than 30 estimation dates contribute
-#'   \eqn{r_{ij}=0}; in the event-time layout they are aligned by relative
-#'   day (i.e. events are treated as fully clustered).
+#'   cross-correlation \eqn{\bar r} of estimation-window residuals (see
+#'   [residual_correlation()]). Whenever dates are available, residuals are
+#'   aligned by calendar date, so partially clustered samples get the
+#'   correlation of the days they actually share. Pairs sharing fewer than
+#'   `min(30, estimation length)` dates contribute \eqn{r_{ij}=0}. Without
+#'   dates (event-time layout) residuals are aligned by relative day, which
+#'   treats events as fully clustered. If \eqn{1 + (N-1)\bar r \le 0} the
+#'   adjustment is undefined, and the statistic is `NA` with a warning.
 #' * **corrado**: Corrado (1989) rank test using the Corrado and Zivney
 #'   (1992) uniform ranks \eqn{U_{it} = rank_{it}/(T_i+1) - 1/2} over the
 #'   estimation and event windows, \eqn{\bar U_t} the cross-sectional mean
-#'   on day \eqn{t} and \eqn{S_U = \sqrt{T^{-1}\sum_t \bar U_t^2}};
+#'   on day \eqn{t} and \eqn{S_U = \sqrt{T^{-1}\sum_t (N_t/N)\bar U_t^2}}
+#'   (the \eqn{N_t/N} weight only matters for unbalanced data);
 #'   multi-day windows follow Cowan (1992).
 #' * **sign**: \eqn{w} = number of positive CARs, null proportion 1/2.
 #' * **gen_sign**: Cowan (1992) generalized sign test, \eqn{\hat p} the
@@ -227,7 +231,14 @@ es_test_kp <- function() {
     s <- ctx$table$scar[!is.na(ctx$table$scar)]
     n <- length(s)
     r <- residual_correlation(ctx$fit, ctx$table$event_id[!is.na(ctx$table$scar)])
-    adj <- sqrt((1 - r) / (1 + (n - 1) * r))
+    denom <- 1 + (n - 1) * r
+    if (!is.finite(r) || denom <= 0) {
+      es_warn(sprintf("Mean residual correlation %.4f is at or below -1/(N-1); the Kolari-Pynnonen adjustment is undefined, so the statistic is NA.", r),
+              type = "kp_undefined")
+      adj <- NA_real_
+    } else {
+      adj <- sqrt((1 - r) / denom)
+    }
     list(statistic = bmp_stat(s) * adj, distribution = "t", df = n - 1, n = n,
          extra = list(mean_correlation = r))
   }, label = "Kolari-Pynnonen adjusted BMP", reference = "Kolari and Pynnonen (2010)")
@@ -236,13 +247,16 @@ es_test_kp <- function() {
 #' Average pairwise correlation of estimation-window residuals
 #'
 #' Used by the Kolari-Pynnonen (2010) adjusted BMP test. Residuals are
-#' aligned by calendar date (calendar layout) or relative day (event-time
-#' layout). Pairs with fewer than `min_overlap` common observations
-#' contribute zero correlation.
+#' aligned by calendar date whenever dates are available (always in the
+#' calendar layout), otherwise by relative day. Pairs with fewer than
+#' `min_overlap` common observations contribute zero correlation.
 #'
 #' @param fit An `es_fit` object.
 #' @param event_ids Events to include (default: all fitted events).
 #' @param min_overlap Minimum common observations for a pair to count.
+#'   Default `NULL` means `min(30, estimation window length)`. A value larger
+#'   than the estimation window gives a warning, because it zeroes every pair
+#'   and turns KP into BMP.
 #' @return A single number, the average off-diagonal correlation.
 #' @family tests
 #' @export
@@ -250,13 +264,25 @@ es_test_kp <- function() {
 #' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 #' residual_correlation(fit)
 residual_correlation <- function(fit, event_ids = fit$params$event_id,
-                                 min_overlap = 30L) {
+                                 min_overlap = NULL) {
   check_fit(fit)
   n <- length(event_ids)
   if (n < 2) return(0)
+  est_len <- diff(fit$spec$estimation_window) + 1L
+  if (is.null(min_overlap)) {
+    min_overlap <- min(30L, est_len)
+  } else {
+    min_overlap <- check_count(min_overlap, "min_overlap", min = 2)
+    if (min_overlap > est_len) {
+      es_warn(sprintf("`min_overlap = %d` exceeds the estimation window length (%d), so every pair gets zero correlation and the KP test reduces to BMP.",
+                      min_overlap, est_len), type = "min_overlap")
+    }
+  }
   est <- fit$ar[fit$ar$window == "estimation" & fit$ar$event_id %in% event_ids &
                   !is.na(fit$ar$ar), , drop = FALSE]
-  use_date <- identical(fit$spec$layout, "calendar") && !anyNA(est$date)
+  # align on calendar dates whenever they exist, else on relative days
+  use_date <- "date" %in% names(est) && any(!is.na(est$date))
+  if (use_date) est <- est[!is.na(est$date), , drop = FALSE]
   key <- if (use_date) as.numeric(est$date) else est$event_time
   rows <- sort(unique(key))
   W <- matrix(NA_real_, length(rows), n)
@@ -275,7 +301,9 @@ es_test_corrado <- function() {
     ar <- ctx$ar[ctx$ar$event_id %in% ctx$table$event_id & !is.na(ctx$ar$ar), , drop = FALSE]
     U <- stats::ave(ar$ar, ar$event_id, FUN = function(a) rank(a) / (length(a) + 1) - 0.5)
     Ubar <- tapply(U, ar$event_time, mean)
-    S <- sqrt(mean(Ubar^2))
+    Nt <- tapply(U, ar$event_time, length)
+    # weight days by N_t / N so that thin days do not dominate (as in grank)
+    S <- sqrt(mean((Nt / length(unique(ar$event_id))) * Ubar^2))
     tt <- as.integer(names(Ubar))
     inw <- tt >= ctx$window[1] & tt <= ctx$window[2]
     L <- sum(inw)

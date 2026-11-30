@@ -9,17 +9,32 @@
 #' and its t-statistic is robust to cross-sectional correlation, because the
 #' portfolio is a single time series.
 #'
+#' **No survivorship filter.** The portfolio is built from the full return
+#' history stored in `x` (`x$returns`), not from the event panel. A firm is
+#' in the portfolio on every date of its holding window on which it has a
+#' return, and leaves when its returns stop (for example at delisting). No
+#' estimation window is needed, so newly listed firms (IPOs) and later
+#' delisted firms are kept. Every event with a known firm and a trading date
+#' counts, including events that [es_data()] dropped under its
+#' estimation-window or event-window rules. A firm counts once per date even
+#' if two of its events overlap.
+#'
+#' **Excess returns.** Factor models with `excess = TRUE` (`"ff3"`,
+#' `"carhart"`, `"ff5"`) regress \eqn{R_p - R_f} on the factors. For
+#' `model = "market"`, if an `rf` role is available the regression is run in
+#' excess returns, \eqn{R_p - R_f = \alpha + \beta (R_m - R_f)} (Jensen's
+#' alpha; Fama 1998). Without `rf` it uses raw returns, and the printed
+#' output says so.
+#'
 #' Only OLS factor models with an intercept (built-in `"market"`, `"ff3"`,
-#' `"carhart"`, `"ff5"`, or your own [es_linear_model()]) are allowed. The
-#' portfolio uses the event-window returns already in `x`, so set
-#' `event_window` in [es_data()] wide enough to contain `window`. Standard
-#' errors are classical OLS; value weighting, WLS and HAC errors are on the
-#' roadmap.
+#' `"carhart"`, `"ff5"`, or your own [es_linear_model()]) are allowed.
+#' Standard errors are classical OLS; value weighting, WLS and HAC errors are
+#' on the roadmap.
 #'
 #' @param x An `es_data` object in the calendar layout.
 #' @param window Holding period `c(start, end)` in trading days relative to
-#'   each event (inside the event window). Default: post-event part of the
-#'   event window, `c(1, end)`.
+#'   each event. It need not lie inside the event window. Default `c(1, 250)`,
+#'   about one trading year after the event.
 #' @param model An OLS factor model with intercept (name or object).
 #'   Default `"ff3"`, as in Mitchell and Stafford (2000).
 #' @param min_firms Minimum number of firms in the portfolio for a date to
@@ -28,7 +43,8 @@
 #' @return An object of class `es_calendar_time` with elements `coef`
 #'   (tibble: `term`, `estimate`, `std_error`, `statistic`, `df`, `p_value`),
 #'   `portfolio` (tibble of daily portfolio returns and firm counts),
-#'   `model`, `window`, `sigma` and `r_squared`.
+#'   `model`, `window`, `sigma`, `r_squared`, `n_days`, `n_events` and
+#'   `excess` (whether returns were measured in excess of `rf`).
 #'
 #' @references
 #' Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
@@ -37,22 +53,24 @@
 #' Jaffe, J. F. (1974). Special information and insider trading. *Journal of
 #' Business*, 47(3), 410-428.
 #'
+#' Jensen, M. C. (1968). The performance of mutual funds in the period
+#' 1945-1964. *Journal of Finance*, 23(2), 389-416.
+#'
 #' Mitchell, M. L., & Stafford, E. (2000). Managerial decisions and long-term
 #' stock price performance. *Journal of Business*, 73(3), 287-329.
 #' @family outputs
 #' @export
 #' @examples
-#' d <- es_data(sim_returns, sim_events, market = "mkt",
-#'              event_window = c(-5, 60))
+#' d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf")
 #' ct <- es_calendar_time(d, window = c(1, 60), model = "market")
 #' ct
 #' tidy(ct)
-es_calendar_time <- function(x, window = NULL, model = "ff3", min_firms = 1L) {
+es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms = 1L) {
   if (!inherits(x, "es_data")) {
     es_abort("`x` must be an es_data object.", type = "input",
              fix = "Create it with es_data(returns, events, ...).")
   }
-  if (!identical(x$spec$layout, "calendar")) {
+  if (!identical(x$spec$layout, "calendar") || is.null(x$returns)) {
     es_abort("Calendar-time portfolios need calendar dates.", type = "input",
              fix = "Build `x` with the calendar layout (dates plus an `events` table).")
   }
@@ -62,34 +80,55 @@ es_calendar_time <- function(x, window = NULL, model = "ff3", min_firms = 1L) {
              type = "model",
              fix = "Use \"market\", \"ff3\", \"carhart\", \"ff5\" or es_linear_model(..., intercept = TRUE).")
   }
-  need <- setdiff(model$requires, available_roles(x))
+  have <- setdiff(names(x$market), "date")
+  # Jensen's alpha: run the market model in excess returns when rf exists
+  if (identical(model$linear$regressors, "market") && !model$linear$excess &&
+      is.null(model$linear$offset) && all(c("rf", "mktrf") %in% have)) {
+    model <- es_linear_model("market_excess", regressors = "mktrf", excess = TRUE,
+                             label = "Market model (excess returns)",
+                             reference = "Jensen (1968); Fama (1998)")
+  }
+  need <- setdiff(model$requires, have)
   if (length(need)) {
     es_abort(sprintf("Model `%s` needs role%s %s.", model$name,
                      if (length(need) > 1) "s" else "", fmt_vec(need)),
              type = "missing_role", fix = role_fix(need))
   }
-  if (is.null(window)) window <- c(1L, x$spec$event_window[2])
-  window <- check_sub_window(window, x$spec)
+  window <- check_window(window, "window")
   min_firms <- check_count(min_firms, "min_firms", min = 1)
 
-  p <- x$panel[x$panel$window == "event" & x$panel$event_time >= window[1] &
-                 x$panel$event_time <= window[2] & !is.na(x$panel$ret) &
-                 !is.na(x$panel$date), , drop = FALSE]
-  if (!nrow(p)) {
-    es_abort("No event-firm returns fall inside the holding window.", type = "no_events",
-             fix = "Check `window` and `event_window`.")
+  cal <- x$calendar
+  ev <- x$events[!is.na(x$events$trading_date) & x$events$firm %in% x$returns$firm, ,
+                 drop = FALSE]
+  if (!nrow(ev)) {
+    es_abort("No events with a known firm and trading date.", type = "no_events",
+             fix = "Check the `events` table against `returns`.")
   }
+  r <- x$returns[!is.na(x$returns$ret), , drop = FALSE]
+  r_day <- match(r$date, cal)
+  by_firm <- split(seq_len(nrow(r)), r$firm)
+  e_day <- match(ev$trading_date, cal)
+  rows <- unlist(lapply(seq_len(nrow(ev)), function(i) {
+    ix <- by_firm[[ev$firm[i]]]
+    rel <- r_day[ix] - e_day[i]
+    ix[rel >= window[1] & rel <= window[2]]
+  }), use.names = FALSE)
+  if (!length(rows)) {
+    es_abort("No event-firm returns fall inside the holding window.", type = "no_events",
+             fix = "Check `window` against the return history.")
+  }
+  p <- r[rows, , drop = FALSE]
   # one firm counts once per date even if it has two overlapping events
-  p <- p[!duplicated(p[c("firm", "date")]), , drop = FALSE]
-  port_ret <- tapply(p$ret, p$date, mean)
-  n_firms <- tapply(p$ret, p$date, length)
-  dates <- as.Date(names(port_ret))
-  roles <- setdiff(model$requires, character())
-  fac <- p[!duplicated(p$date), c("date", roles), drop = FALSE]
-  fac <- fac[match(dates, fac$date), , drop = FALSE]
+  p <- p[!duplicated(paste(p$firm, as.numeric(p$date))), , drop = FALSE]
+  key <- as.numeric(p$date)
+  port_ret <- tapply(p$ret, key, mean)
+  n_firms <- tapply(p$ret, key, length)
+  dates <- as.Date(as.numeric(names(port_ret)), origin = "1970-01-01")
+  roles <- model$requires
   port <- data.frame(date = dates, n_firms = as.integer(n_firms),
                      ret = as.numeric(port_ret), stringsAsFactors = FALSE)
-  for (r in roles) port[[r]] <- fac[[r]]
+  m <- match(dates, x$market$date)
+  for (rl in roles) port[[rl]] <- x$market[[rl]][m]
   port <- port[order(port$date), , drop = FALSE]
   use <- port$n_firms >= min_firms & stats::complete.cases(port[c("ret", roles)])
   reg <- port[use, , drop = FALSE]
@@ -111,7 +150,8 @@ es_calendar_time <- function(x, window = NULL, model = "ff3", min_firms = 1L) {
   r2 <- 1 - sum(f$residuals^2) / sum((y - mean(y))^2)
   out <- list(coef = coef, portfolio = tibble::as_tibble(port), model = model,
               window = window, sigma = f$sigma, r_squared = r2,
-              n_days = nrow(reg), min_firms = min_firms)
+              n_days = nrow(reg), n_events = nrow(ev),
+              excess = isTRUE(model$linear$excess), min_firms = min_firms)
   class(out) <- "es_calendar_time"
   out
 }
@@ -121,10 +161,12 @@ print.es_calendar_time <- function(x, ...) {
   a <- x$coef[x$coef$term == "alpha", ]
   cat(sprintf("<es_calendar_time> %s, holding window %s\n", x$model$label,
               window_label(x$window)))
-  cat(sprintf("  %d portfolio days, mean %.1f firms per day, R-squared %.3f\n",
-              x$n_days, mean(x$portfolio$n_firms), x$r_squared))
-  cat(sprintf("  Daily alpha = %.5f (t = %.2f, p = %s)\n", a$estimate, a$statistic,
-              format.pval(a$p_value, digits = 3, eps = 1e-4)))
+  cat(sprintf("  %d events, %d portfolio days, mean %.1f firms per day, R-squared %.3f\n",
+              x$n_events %||% NA_integer_, x$n_days, mean(x$portfolio$n_firms), x$r_squared))
+  cat(sprintf("  Daily alpha = %.5f (t = %.2f, p = %s)%s\n", a$estimate, a$statistic,
+              format.pval(a$p_value, digits = 3, eps = 1e-4),
+              if (isTRUE(x$excess)) ", excess returns" else
+                ", raw returns (no `rf` role supplied)"))
   invisible(x)
 }
 
@@ -137,7 +179,8 @@ tidy.es_calendar_time <- function(x, ...) x$coef
 glance.es_calendar_time <- function(x, ...) {
   a <- x$coef[x$coef$term == "alpha", ]
   tibble::tibble(model = x$model$name, window = window_label(x$window),
-                 n_days = x$n_days, mean_firms = mean(x$portfolio$n_firms),
+                 n_events = x$n_events, n_days = x$n_days,
+                 mean_firms = mean(x$portfolio$n_firms), excess = x$excess,
                  alpha = a$estimate, alpha_statistic = a$statistic,
                  alpha_p_value = a$p_value, sigma = x$sigma, r_squared = x$r_squared)
 }

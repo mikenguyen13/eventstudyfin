@@ -32,6 +32,11 @@
 #' @param estimation For `es_ar()`: also return estimation-window residuals?
 #' @param benchmark For `es_bhar()`: `"model"` (fitted expected returns) or
 #'   `"market"` (the market role).
+#' @param missing For `es_bhar()`: how to treat missing firm returns inside
+#'   the window (thin trading, or delisting when `max_missing_event` allows
+#'   it). `"benchmark"` (default) fills them with the benchmark return, so the
+#'   position is assumed reinvested in the benchmark (Lyon, Barber and Tsai
+#'   1999); `"drop"` skips those days in both products.
 #'
 #' @return A tibble. See Details for columns.
 #'
@@ -42,6 +47,10 @@
 #'
 #' Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 #' of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+#'
+#' Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
+#' tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
+#' 165-201.
 #'
 #' MacKinlay, A. C. (1997). Event studies in economics and finance.
 #' *Journal of Economic Literature*, 35(1), 13-39.
@@ -132,6 +141,7 @@ car_table <- function(fit, window) {
     s2 <- fit$params$sigma[j]^2
     v <- s2 * sum(Csub)
     car <- sum(r$ar[keep])
+    if (!any(keep)) return(c(n_days = 0, car = NA_real_, var_car = NA_real_))
     c(n_days = sum(keep), car = car, var_car = v)
   })
   out <- as.data.frame(do.call(rbind, out))
@@ -149,9 +159,11 @@ car_table <- function(fit, window) {
 
 #' @rdname es_aggregate
 #' @export
-es_bhar <- function(fit, window = NULL, benchmark = c("model", "market")) {
+es_bhar <- function(fit, window = NULL, benchmark = c("model", "market"),
+                    missing = c("benchmark", "drop")) {
   check_fit(fit)
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
+  missing <- match_choice(missing, c("benchmark", "drop"), "missing")
   if (is.null(window)) {
     ew <- fit$spec$event_window
     window <- c(max(0L, ew[1]), ew[2])
@@ -172,8 +184,13 @@ es_bhar <- function(fit, window = NULL, benchmark = c("model", "market")) {
   sp <- split(seq_len(nrow(ar)), ar$event_id)[ids]
   out <- lapply(sp, function(ix) {
     r <- ar[ix, , drop = FALSE]
-    keep <- !is.na(r$ret) & !is.na(r$bench)
-    bh <- prod(1 + r$ret[keep]) - 1
+    ret <- r$ret
+    if (missing == "benchmark") ret[is.na(ret)] <- r$bench[is.na(ret)]
+    keep <- !is.na(ret) & !is.na(r$bench)
+    if (!any(keep)) {
+      return(c(n_days = 0, bhr = NA_real_, benchmark_bhr = NA_real_, bhar = NA_real_))
+    }
+    bh <- prod(1 + ret[keep]) - 1
     bb <- prod(1 + r$bench[keep]) - 1
     c(n_days = sum(keep), bhr = bh, benchmark_bhr = bb, bhar = bh - bb)
   })

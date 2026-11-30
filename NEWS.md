@@ -36,6 +36,35 @@ First release candidate (v0.1 feature set).
 * `print()`, `summary()`, `tidy()`, `glance()`, `autoplot()` and `plot()`
   methods.
 
+## Fixes from independent review
+
+* `overlap`: overlap with another event and contamination of the estimation
+  window are now checked independently (new flag value `"both"`). Before,
+  an event that overlapped a later event was never checked for
+  contamination.
+* Date-times are converted to dates in their own time zone, not UTC. The new
+  `after_close = "HH:MM"` argument moves announcements made after the close
+  to the next day.
+* CARs and BHARs over windows with no observed returns are `NA`, not 0. All
+  tests, and the reported estimate, now use the same set of events.
+* `es_calendar_time()` builds portfolios from the full return history, so
+  firms without an estimation window (IPOs) and delisted firms are no longer
+  dropped. The holding window no longer has to lie inside the event window.
+  With an `rf` role, `model = "market"` estimates Jensen's alpha in excess
+  returns.
+* `es_bhar(missing = "benchmark")` (the default) fills missing returns with
+  the benchmark return, as in Lyon, Barber and Tsai (1999).
+* The Kolari-Pynnonen correlation is aligned by calendar date whenever dates
+  exist. `min_overlap` defaults to `min(30, estimation length)` and warns
+  when it zeroes every pair. The statistic is `NA` with a warning when the
+  adjustment is undefined.
+* The Corrado rank test weights days by `N_t / N` on unbalanced data.
+* Market-adjusted model: sigma is the demeaned standard deviation with n - 1
+  degrees of freedom (Brown and Warner).
+* Post-event estimation windows are allowed. `es_test(measure = "bhar")`
+  and `es_bhar()` share the same default window. `event_study()` passes
+  `benchmark` through and reports BHARs when `measure = "bhar"`.
+
 ## Validation
 
 * `es_simulate()` and `es_brown_warner()` for size and power studies;

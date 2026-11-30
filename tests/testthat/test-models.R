@@ -43,8 +43,8 @@ test_that("constant-mean and market-adjusted models", {
   evt <- p[p$window == "event", ]
   expect_equal(ar$ar, evt$ret - evt$market)
   e <- (p$ret - p$market)[p$window == "estimation" & !is.na(p$ret)]
-  expect_equal(fa$params$sigma[2], sqrt(sum(e^2) / length(e)))
-  expect_equal(fa$params$df[2], length(e))
+  expect_equal(fa$params$sigma[2], sd(e))
+  expect_equal(fa$params$df[2], length(e) - 1)
 })
 
 test_that("factor models match lm() on excess returns", {

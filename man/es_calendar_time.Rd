@@ -4,14 +4,14 @@
 \alias{es_calendar_time}
 \title{Calendar-time portfolio regression}
 \usage{
-es_calendar_time(x, window = NULL, model = "ff3", min_firms = 1L)
+es_calendar_time(x, window = c(1L, 250L), model = "ff3", min_firms = 1L)
 }
 \arguments{
 \item{x}{An \code{es_data} object in the calendar layout.}
 
 \item{window}{Holding period \code{c(start, end)} in trading days relative to
-each event (inside the event window). Default: post-event part of the
-event window, \code{c(1, end)}.}
+each event. It need not lie inside the event window. Default \code{c(1, 250)},
+about one trading year after the event.}
 
 \item{model}{An OLS factor model with intercept (name or object).
 Default \code{"ff3"}, as in Mitchell and Stafford (2000).}
@@ -23,7 +23,8 @@ enter the regression.}
 An object of class \code{es_calendar_time} with elements \code{coef}
 (tibble: \code{term}, \code{estimate}, \code{std_error}, \code{statistic}, \code{df}, \code{p_value}),
 \code{portfolio} (tibble of daily portfolio returns and firm counts),
-\code{model}, \code{window}, \code{sigma} and \code{r_squared}.
+\code{model}, \code{window}, \code{sigma}, \code{r_squared}, \code{n_days}, \code{n_events} and
+\code{excess} (whether returns were measured in excess of \code{rf}).
 }
 \description{
 The calendar-time portfolio (CTP) approach (Jaffe 1974; Mandelker 1974;
@@ -36,16 +37,30 @@ and its t-statistic is robust to cross-sectional correlation, because the
 portfolio is a single time series.
 }
 \details{
+\strong{No survivorship filter.} The portfolio is built from the full return
+history stored in \code{x} (\code{x$returns}), not from the event panel. A firm is
+in the portfolio on every date of its holding window on which it has a
+return, and leaves when its returns stop (for example at delisting). No
+estimation window is needed, so newly listed firms (IPOs) and later
+delisted firms are kept. Every event with a known firm and a trading date
+counts, including events that \code{\link[=es_data]{es_data()}} dropped under its
+estimation-window or event-window rules. A firm counts once per date even
+if two of its events overlap.
+
+\strong{Excess returns.} Factor models with \code{excess = TRUE} (\code{"ff3"},
+\code{"carhart"}, \code{"ff5"}) regress \eqn{R_p - R_f} on the factors. For
+\code{model = "market"}, if an \code{rf} role is available the regression is run in
+excess returns, \eqn{R_p - R_f = \alpha + \beta (R_m - R_f)} (Jensen's
+alpha; Fama 1998). Without \code{rf} it uses raw returns, and the printed
+output says so.
+
 Only OLS factor models with an intercept (built-in \code{"market"}, \code{"ff3"},
-\code{"carhart"}, \code{"ff5"}, or your own \code{\link[=es_linear_model]{es_linear_model()}}) are allowed. The
-portfolio uses the event-window returns already in \code{x}, so set
-\code{event_window} in \code{\link[=es_data]{es_data()}} wide enough to contain \code{window}. Standard
-errors are classical OLS; value weighting, WLS and HAC errors are on the
-roadmap.
+\code{"carhart"}, \code{"ff5"}, or your own \code{\link[=es_linear_model]{es_linear_model()}}) are allowed.
+Standard errors are classical OLS; value weighting, WLS and HAC errors are
+on the roadmap.
 }
 \examples{
-d <- es_data(sim_returns, sim_events, market = "mkt",
-             event_window = c(-5, 60))
+d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf")
 ct <- es_calendar_time(d, window = c(1, 60), model = "market")
 ct
 tidy(ct)
@@ -56,6 +71,9 @@ finance. \emph{Journal of Financial Economics}, 49(3), 283-306.
 
 Jaffe, J. F. (1974). Special information and insider trading. \emph{Journal of
 Business}, 47(3), 410-428.
+
+Jensen, M. C. (1968). The performance of mutual funds in the period
+1945-1964. \emph{Journal of Finance}, 23(2), 389-416.
 
 Mitchell, M. L., & Stafford, E. (2000). Managerial decisions and long-term
 stock price performance. \emph{Journal of Business}, 73(3), 287-329.

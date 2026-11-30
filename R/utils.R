@@ -137,7 +137,7 @@ check_return_scale <- function(x, col, arg) {
 
 as_date_strict <- function(x, col, arg) {
   if (inherits(x, "Date")) return(x)
-  if (inherits(x, "POSIXt")) return(as.Date(x))
+  if (inherits(x, "POSIXt")) return(posix_to_date(x))
   if (is.character(x) || is.factor(x)) {
     out <- suppressWarnings(as.Date(as.character(x), optional = TRUE))
     bad <- !is.na(x) & is.na(out)
@@ -194,3 +194,28 @@ sig_stars <- function(p) {
 window_label <- function(w) sprintf("(%d,%d)", w[1], w[2])
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
+
+# Calendar date of a date-time in its own time zone (not UTC): an
+# announcement at 21:00 New York time on 2 March is a 2 March event.
+posix_to_date <- function(x) {
+  x <- as.POSIXct(x)
+  tz <- attr(x, "tzone")
+  tz <- if (is.null(tz) || !nzchar(tz[1])) "" else tz[1]
+  as.Date(format(x, "%Y-%m-%d", tz = tz))
+}
+
+posix_hhmm <- function(x) {
+  x <- as.POSIXct(x)
+  tz <- attr(x, "tzone")
+  tz <- if (is.null(tz) || !nzchar(tz[1])) "" else tz[1]
+  format(x, "%H:%M", tz = tz)
+}
+
+es_warn <- function(message, type = "warning") {
+  cond <- structure(
+    class = c(paste0("eventstudyfin_warning_", type), "eventstudyfin_warning",
+              "warning", "condition"),
+    list(message = message, call = NULL)
+  )
+  warning(cond)
+}

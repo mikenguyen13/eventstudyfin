@@ -4,23 +4,26 @@
 \alias{residual_correlation}
 \title{Average pairwise correlation of estimation-window residuals}
 \usage{
-residual_correlation(fit, event_ids = fit$params$event_id, min_overlap = 30L)
+residual_correlation(fit, event_ids = fit$params$event_id, min_overlap = NULL)
 }
 \arguments{
 \item{fit}{An \code{es_fit} object.}
 
 \item{event_ids}{Events to include (default: all fitted events).}
 
-\item{min_overlap}{Minimum common observations for a pair to count.}
+\item{min_overlap}{Minimum common observations for a pair to count.
+Default \code{NULL} means \verb{min(30, estimation window length)}. A value larger
+than the estimation window gives a warning, because it zeroes every pair
+and turns KP into BMP.}
 }
 \value{
 A single number, the average off-diagonal correlation.
 }
 \description{
 Used by the Kolari-Pynnonen (2010) adjusted BMP test. Residuals are
-aligned by calendar date (calendar layout) or relative day (event-time
-layout). Pairs with fewer than \code{min_overlap} common observations
-contribute zero correlation.
+aligned by calendar date whenever dates are available (always in the
+calendar layout), otherwise by relative day. Pairs with fewer than
+\code{min_overlap} common observations contribute zero correlation.
 }
 \examples{
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
