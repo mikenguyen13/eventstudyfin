@@ -67,24 +67,18 @@ is_es_test_method <- function(x) inherits(x, "es_test_method")
 is_es_source <- function(x) inherits(x, "es_source")
 
 check_fields <- function(x, cls, fields, columns = list()) {
-  if (!inherits(x, cls)) {
-    es_abort(sprintf("Expected an object of class `%s`, got `%s`.", cls,
-                     paste(class(x), collapse = "/")),
-             type = "class", fix = sprintf("Create it with the eventstudyfin constructor for `%s`.", cls))
-  }
+  es_check(inherits(x, cls),
+           sprintf("Expected an object of class `%s`, got `%s`.", cls, paste(class(x), collapse = "/")),
+           type = "class", fix = sprintf("Create it with the eventstudyfin constructor for `%s`.", cls))
   miss <- setdiff(fields, names(x))
-  if (length(miss)) {
-    es_abort(sprintf("`%s` object is missing field%s %s.", cls,
-                     if (length(miss) > 1) "s" else "", fmt_vec(miss)),
-             type = "class", fix = "Do not remove documented fields; see ?es_classes.")
-  }
+  es_check(!length(miss), sprintf("`%s` object is missing field%s %s.", cls, plural(length(miss)),
+                                  fmt_vec(miss)),
+           type = "class", fix = "Do not remove documented fields; see ?es_classes.")
   for (f in names(columns)) {
     mc <- setdiff(columns[[f]], names(x[[f]]))
-    if (length(mc)) {
-      es_abort(sprintf("`%s$%s` is missing column%s %s.", cls, f,
-                       if (length(mc) > 1) "s" else "", fmt_vec(mc)),
-               type = "class", fix = "Do not remove documented columns; see ?es_classes.")
-    }
+    es_check(!length(mc), sprintf("`%s$%s` is missing column%s %s.", cls, f, plural(length(mc)),
+                                  fmt_vec(mc)),
+             type = "class", fix = "Do not remove documented columns; see ?es_classes.")
   }
   invisible(x)
 }
@@ -104,13 +98,9 @@ validate_es_fit <- function(x) {
                list(ar = c("event_id", "firm", "event_time", "window", "ret", "expected",
                            "ar", "var_ar", "sar"),
                     params = c("event_id", "firm", "n_estimation", "df", "sigma")))
-  if (!is_es_model(x$model)) {
-    es_abort("`es_fit$model` must be an es_model.", type = "class")
-  }
-  miss <- setdiff(x$params$event_id, names(x$cov))
-  if (length(miss)) {
-    es_abort(sprintf("`es_fit$cov` lacks matrices for %d events.", length(miss)), type = "class",
-             fix = "Every fitted event needs an event-window prediction-error matrix.")
-  }
+  es_check(is_es_model(x$model), "`es_fit$model` must be an es_model.", type = "class")
+  es_check(all(x$params$event_id %in% names(x$cov)),
+           "`es_fit$cov` lacks prediction-error matrices for some events.", type = "class",
+           fix = "Every fitted event needs an event-window prediction-error matrix.")
   invisible(x)
 }

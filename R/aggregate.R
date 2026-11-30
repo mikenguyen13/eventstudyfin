@@ -68,15 +68,16 @@ NULL
 #' @export
 es_ar <- function(fit, window = NULL, estimation = FALSE) {
   check_fit(fit)
+  w <- if (is.null(window)) fit$spec$event_window else check_sub_window(window, fit$spec)
+  in_evt <- fit$ar$window == "event" & fit$ar$event_time >= w[1] & fit$ar$event_time <= w[2]
+  fit$ar[in_evt | (estimation & fit$ar$window == "estimation"), , drop = FALSE]
+}
+
+# Event-window rows of fit$ar inside `window`.
+event_rows <- function(fit, window) {
   ar <- fit$ar
-  if (!estimation) ar <- ar[ar$window == "event", , drop = FALSE]
-  if (!is.null(window)) {
-    window <- check_sub_window(window, fit$spec)
-    ar <- ar[ar$window == "event" & ar$event_time >= window[1] &
-               ar$event_time <= window[2] | (estimation & ar$window == "estimation"), ,
-             drop = FALSE]
-  }
-  ar
+  ar[ar$window == "event" & ar$event_time >= window[1] & ar$event_time <= window[2], ,
+     drop = FALSE]
 }
 
 #' @rdname es_aggregate
@@ -84,77 +85,59 @@ es_ar <- function(fit, window = NULL, estimation = FALSE) {
 es_aar <- function(fit, window = NULL, level = 0.95) {
   check_fit(fit)
   window <- if (is.null(window)) fit$spec$event_window else check_sub_window(window, fit$spec)
-  check_level(level)
-  ar <- fit$ar[fit$ar$window == "event" & fit$ar$event_time >= window[1] &
-                 fit$ar$event_time <= window[2], , drop = FALSE]
+  es_check(is.numeric(level) && length(level) == 1 && level > 0 && level < 1,
+           "`level` must be a single number between 0 and 1.", fix = "Use e.g. `level = 0.95`.")
+  ar <- event_rows(fit, window)
   ar <- ar[order(ar$event_id, ar$event_time), , drop = FALSE]
-  # cumulative AR per event from the window start (missing days count as 0
-  # only when max_missing_event > 0 allowed them)
-  ar$cum <- stats::ave(ifelse(is.na(ar$ar), 0, ar$ar), ar$event_id, FUN = cumsum)
-  days <- seq(window[1], window[2])
-  res <- lapply(days, function(d) {
-    a <- ar$ar[ar$event_time == d]
-    a <- a[!is.na(a)]
-    cm <- ar$cum[ar$event_time == d]
-    n <- length(a)
-    m <- if (n) mean(a) else NA_real_
-    s <- if (n > 1) stats::sd(a) else NA_real_
-    se <- s / sqrt(n)
-    cmm <- if (length(cm)) mean(cm) else NA_real_
-    cse <- if (length(cm) > 1) stats::sd(cm) / sqrt(length(cm)) else NA_real_
-    c(event_time = d, n = n, aar = m, sd = s, se = se, caar = cmm, caar_se = cse)
-  })
-  res <- as.data.frame(do.call(rbind, res))
-  q <- stats::qt(1 - (1 - level) / 2, df = pmax(res$n - 1, 1))
-  res$t <- res$aar / res$se
-  res$p_value <- 2 * stats::pt(-abs(res$t), df = pmax(res$n - 1, 1))
-  res$conf_low <- res$aar - q * res$se
-  res$conf_high <- res$aar + q * res$se
-  res$caar_low <- res$caar - q * res$caar_se
-  res$caar_high <- res$caar + q * res$caar_se
-  res$event_time <- as.integer(res$event_time)
-  res$n <- as.integer(res$n)
-  tibble::as_tibble(res[c("event_time", "n", "aar", "sd", "se", "t", "p_value",
-                          "conf_low", "conf_high", "caar", "caar_se",
-                          "caar_low", "caar_high")])
+  # Cumulative AR of each event from the window start. A missing day adds 0
+  # (possible only when max_missing_event > 0).
+  cum <- stats::ave(ifelse(is.na(ar$ar), 0, ar$ar), ar$event_id, FUN = cumsum)
+  day <- factor(ar$event_time, levels = seq(window[1], window[2]))
+  n <- as.vector(tapply(!is.na(ar$ar), day, sum, default = 0))
+  aar <- as.vector(tapply(ar$ar, day, mean, na.rm = TRUE))
+  aar[n == 0] <- NA_real_
+  sd <- as.vector(tapply(ar$ar, day, stats::sd, na.rm = TRUE))
+  caar <- as.vector(tapply(cum, day, mean))
+  # CAAR band from the cross-section of cumulative ARs (Brown and Warner 1985)
+  caar_se <- as.vector(tapply(cum, day, function(x) stats::sd(x) / sqrt(length(x))))
+  se <- sd / sqrt(n)
+  df <- pmax(n - 1, 1)
+  q <- stats::qt(1 - (1 - level) / 2, df)
+  t <- aar / se
+  tibble::tibble(event_time = as.integer(levels(day)), n = as.integer(n), aar = aar,
+                 sd = sd, se = se, t = t, p_value = 2 * stats::pt(-abs(t), df),
+                 conf_low = aar - q * se, conf_high = aar + q * se,
+                 caar = caar, caar_se = caar_se,
+                 caar_low = caar - q * caar_se, caar_high = caar + q * caar_se)
 }
 
 #' @rdname es_aggregate
 #' @export
 es_car <- function(fit, window = c(-1L, 1L)) {
   check_fit(fit)
-  window <- check_sub_window(window, fit$spec)
-  car_table(fit, window)
+  car_table(fit, check_sub_window(window, fit$spec))
 }
 
 car_table <- function(fit, window) {
-  ar <- fit$ar[fit$ar$window == "event" & fit$ar$event_time >= window[1] &
-                 fit$ar$event_time <= window[2], , drop = FALSE]
+  ar <- event_rows(fit, window)
   ids <- fit$params$event_id
-  sp <- split(seq_len(nrow(ar)), ar$event_id)[ids]
-  out <- lapply(seq_along(ids), function(j) {
-    r <- ar[sp[[j]], , drop = FALSE]
-    keep <- !is.na(r$ar)
-    C <- fit$cov[[ids[j]]]
-    tt <- as.character(r$event_time[keep])
-    Csub <- C[tt, tt, drop = FALSE]
-    s2 <- fit$params$sigma[j]^2
-    v <- s2 * sum(Csub)
-    car <- sum(r$ar[keep])
-    if (!any(keep)) return(c(n_days = 0, car = NA_real_, var_car = NA_real_))
-    c(n_days = sum(keep), car = car, var_car = v)
-  })
-  out <- as.data.frame(do.call(rbind, out))
-  res <- data.frame(event_id = ids, firm = fit$params$firm,
-                    window_start = window[1], window_end = window[2],
-                    n_days = as.integer(out$n_days), car = out$car,
-                    var_car = out$var_car, stringsAsFactors = FALSE)
+  rows <- split(seq_len(nrow(ar)), ar$event_id)[ids]
+  out <- vapply(seq_along(ids), function(j) {
+    r <- ar[rows[[j]], , drop = FALSE]
+    t <- as.character(r$event_time[!is.na(r$ar)])
+    if (!length(t)) return(c(0, NA, NA))   # no observed return in the window
+    # var(CAR) = sigma^2 * 1' C 1 over the observed days (MacKinlay 1997, eq. 13)
+    c(length(t), sum(r$ar, na.rm = TRUE),
+      fit$params$sigma[j]^2 * sum(fit$cov[[ids[j]]][t, t, drop = FALSE]))
+  }, numeric(3))
+  res <- data.frame(event_id = ids, firm = fit$params$firm, window_start = window[1],
+                    window_end = window[2], n_days = as.integer(out[1, ]), car = out[2, ],
+                    var_car = out[3, ], stringsAsFactors = FALSE)
   res$sd_car <- sqrt(res$var_car)
   res$scar <- res$car / res$sd_car
   res$df <- fit$params$df
   res$n_estimation <- fit$params$n_estimation
-  res <- add_event_covariates(res, fit$events)
-  tibble::as_tibble(res)
+  tibble::as_tibble(add_event_covariates(res, fit$events))
 }
 
 #' @rdname es_aggregate
@@ -164,78 +147,51 @@ es_bhar <- function(fit, window = NULL, benchmark = c("model", "market"),
   check_fit(fit)
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
   missing <- match_choice(missing, c("benchmark", "drop"), "missing")
-  if (is.null(window)) {
-    ew <- fit$spec$event_window
-    window <- c(max(0L, ew[1]), ew[2])
-  }
-  window <- check_sub_window(window, fit$spec)
-  ar <- fit$ar[fit$ar$window == "event" & fit$ar$event_time >= window[1] &
-                 fit$ar$event_time <= window[2], , drop = FALSE]
-  if (benchmark == "market") {
-    if (!"market" %in% names(ar)) {
-      es_abort("`benchmark = \"market\"` needs the market role.", type = "missing_role",
-               fix = "Supply `market =` in es_data().")
-    }
-    ar$bench <- ar$market
-  } else {
-    ar$bench <- ar$expected
-  }
+  window <- check_sub_window(window %||% default_window(fit$spec, "bhar"), fit$spec)
+  ar <- event_rows(fit, window)
+  es_check(benchmark == "model" || "market" %in% names(ar),
+           "`benchmark = \"market\"` needs the market role.", type = "missing_role",
+           fix = "Supply `market =` in es_data().")
+  bench <- if (benchmark == "market") ar$market else ar$expected
+  ret <- ar$ret
+  # Missing returns (thin trading, delisting): reinvest in the benchmark
+  # (Lyon, Barber and Tsai 1999), or skip the day in both products.
+  if (missing == "benchmark") ret <- ifelse(is.na(ret), bench, ret)
+  ok <- !is.na(ret) & !is.na(bench)
   ids <- fit$params$event_id
-  sp <- split(seq_len(nrow(ar)), ar$event_id)[ids]
-  out <- lapply(sp, function(ix) {
-    r <- ar[ix, , drop = FALSE]
-    ret <- r$ret
-    if (missing == "benchmark") ret[is.na(ret)] <- r$bench[is.na(ret)]
-    keep <- !is.na(ret) & !is.na(r$bench)
-    if (!any(keep)) {
-      return(c(n_days = 0, bhr = NA_real_, benchmark_bhr = NA_real_, bhar = NA_real_))
-    }
-    bh <- prod(1 + ret[keep]) - 1
-    bb <- prod(1 + r$bench[keep]) - 1
-    c(n_days = sum(keep), bhr = bh, benchmark_bhr = bb, bhar = bh - bb)
-  })
-  out <- as.data.frame(do.call(rbind, out))
-  res <- data.frame(event_id = ids, firm = fit$params$firm,
-                    window_start = window[1], window_end = window[2],
-                    n_days = as.integer(out$n_days), bhr = out$bhr,
-                    benchmark_bhr = out$benchmark_bhr, bhar = out$bhar,
+  rows <- split(seq_len(nrow(ar)), ar$event_id)[ids]
+  out <- vapply(rows, function(ix) {
+    ix <- ix[ok[ix]]
+    if (!length(ix)) return(c(0, NA, NA))
+    c(length(ix), prod(1 + ret[ix]) - 1, prod(1 + bench[ix]) - 1)
+  }, numeric(3))
+  res <- data.frame(event_id = ids, firm = fit$params$firm, window_start = window[1],
+                    window_end = window[2], n_days = as.integer(out[1, ]), bhr = out[2, ],
+                    benchmark_bhr = out[3, ], bhar = out[2, ] - out[3, ],
                     stringsAsFactors = FALSE)
-  res <- add_event_covariates(res, fit$events)
-  tibble::as_tibble(res)
+  tibble::as_tibble(add_event_covariates(res, fit$events))
 }
 
+# Carry the user's event columns (e.g. firm characteristics) into the output.
 add_event_covariates <- function(res, events) {
-  extra <- setdiff(names(events), c(reserved_event_cols, "event_day"))
-  if (!length(extra)) return(res)
   m <- match(res$event_id, events$event_id)
-  for (e in extra) res[[e]] <- events[[e]][m]
+  for (e in setdiff(names(events), reserved_event_cols)) res[[e]] <- events[[e]][m]
   res
 }
 
 check_fit <- function(fit) {
-  if (!inherits(fit, "es_fit")) {
-    es_abort("`fit` must be an es_fit object.", type = "input",
-             fix = "Create it with es_fit(es_data(...)).")
-  }
-  invisible(fit)
-}
-
-check_level <- function(level) {
-  if (!is.numeric(level) || length(level) != 1 || level <= 0 || level >= 1) {
-    es_abort("`level` must be a single number between 0 and 1.", type = "input",
-             fix = "Use e.g. `level = 0.95`.")
-  }
+  es_check(inherits(fit, "es_fit"), "`fit` must be an es_fit object.",
+           fix = "Create it with es_fit(es_data(...)).")
 }
 
 check_sub_window <- function(window, spec, arg = "window") {
   window <- check_window(window, arg)
   ew <- spec$event_window
-  if (window[1] < ew[1] || window[2] > ew[2]) {
-    es_abort(sprintf("`%s = %s` is not inside the event window %s.", arg,
-                     window_label(window), window_label(ew)),
-             type = "window",
-             fix = sprintf("Choose a window within %s, or widen `event_window` in es_data() to c(%d, %d).",
-                           window_label(ew), min(ew[1], window[1]), max(ew[2], window[2])))
-  }
+  es_check(window[1] >= ew[1] && window[2] <= ew[2],
+           sprintf("`%s = %s` is not inside the event window %s.", arg, window_label(window),
+                   window_label(ew)),
+           type = "window",
+           fix = sprintf("Choose a window within %s, or widen `event_window` in es_data() to c(%d, %d).",
+                         window_label(ew), min(ew[1], window[1]), max(ew[2], window[2])))
   window
 }

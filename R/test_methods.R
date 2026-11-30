@@ -148,14 +148,10 @@ NULL
 es_test_method <- function(name, fn, measures = "car", label = name,
                            reference = "") {
   check_string(name, "name")
-  if (!is.function(fn)) {
-    es_abort("`fn` must be a function(ctx).", type = "test",
-             fix = "See ?es_test_method for the context object passed to `fn`.")
-  }
-  bad <- setdiff(measures, c("car", "bhar"))
-  if (length(bad) || !length(measures)) {
-    es_abort("`measures` must be \"car\", \"bhar\" or both.", type = "test")
-  }
+  es_check(is.function(fn), "`fn` must be a function(ctx).", type = "test",
+           fix = "See ?es_test_method for the context object passed to `fn`.")
+  es_check(length(measures) && all(measures %in% c("car", "bhar")),
+           "`measures` must be \"car\", \"bhar\" or both.", type = "test")
   structure(list(name = name, label = label, fn = fn, measures = measures,
                  reference = reference),
             class = "es_test_method")
@@ -170,16 +166,25 @@ print.es_test_method <- function(x, ...) {
 }
 
 # ---------------------------------------------------------------------------
-# Built-in tests
+# Built-in tests. es_test() passes only events with a defined measure (and,
+# for CARs, a defined SCAR), so ctx$values and ctx$table need no NA filtering.
+
+# Corrado-Zivney uniform ranks, centred at zero: rank / (T + 1) - 1/2.
+urank <- function(a) rank(a) / (length(a) + 1) - 0.5
+
+# Estimation-window residual rows of the events being tested.
+est_rows <- function(ctx) {
+  ctx$ar[ctx$ar$window == "estimation" & !is.na(ctx$ar$ar) &
+           ctx$ar$event_id %in% ctx$table$event_id, , drop = FALSE]
+}
 
 #' @rdname es_tests
 #' @export
 es_test_t <- function() {
   es_test_method("t", function(ctx) {
-    x <- ctx$values[!is.na(ctx$values)]
-    n <- length(x)
-    list(statistic = mean(x) / (stats::sd(x) / sqrt(n)), distribution = "t",
-         df = n - 1, n = n)
+    x <- ctx$values
+    list(statistic = mean(x) / (stats::sd(x) / sqrt(length(x))), distribution = "t",
+         df = length(x) - 1)
   }, measures = c("car", "bhar"), label = "Cross-sectional t",
   reference = "Brown and Warner (1985)")
 }
@@ -188,13 +193,12 @@ es_test_t <- function() {
 #' @export
 es_test_crude <- function() {
   es_test_method("crude", function(ctx) {
-    est <- ctx$ar[ctx$ar$window == "estimation" & !is.na(ctx$ar$ar), , drop = FALSE]
-    aar_est <- tapply(est$ar, est$event_time, mean)
-    s <- stats::sd(aar_est)
+    # time-series SD of the estimation-window average residual
+    aar <- tapply(ctx$ar$ar[ctx$ar$window == "estimation"],
+                  ctx$ar$event_time[ctx$ar$window == "estimation"], mean, na.rm = TRUE)
     L <- diff(ctx$window) + 1
-    x <- ctx$values[!is.na(ctx$values)]
-    list(statistic = mean(x) / (sqrt(L) * s), distribution = "t",
-         df = length(aar_est) - 1, n = length(x))
+    list(statistic = mean(ctx$values) / (sqrt(L) * stats::sd(aar, na.rm = TRUE)),
+         distribution = "t", df = sum(!is.na(aar)) - 1)
   }, label = "Crude dependence adjustment", reference = "Brown and Warner (1980, 1985)")
 }
 
@@ -202,13 +206,11 @@ es_test_crude <- function() {
 #' @export
 es_test_patell <- function() {
   es_test_method("patell", function(ctx) {
-    tb <- ctx$table[!is.na(ctx$table$scar), , drop = FALSE]
-    if (any(tb$df <= 2)) {
-      es_abort("Patell test needs more than 2 residual degrees of freedom per event.",
-               type = "test", fix = "Increase `min_estimation`.")
-    }
-    z <- sum(tb$scar) / sqrt(sum(tb$df / (tb$df - 2)))
-    list(statistic = z, distribution = "normal", n = nrow(tb))
+    tb <- ctx$table
+    es_check(all(tb$df > 2), "Patell test needs more than 2 residual degrees of freedom per event.",
+             type = "test", fix = "Increase `min_estimation`.")
+    # each SCAR is t(df) under H0, with variance df / (df - 2)
+    list(statistic = sum(tb$scar) / sqrt(sum(tb$df / (tb$df - 2))), distribution = "normal")
   }, label = "Patell standardised residual", reference = "Patell (1976)")
 }
 
@@ -216,9 +218,7 @@ es_test_patell <- function() {
 #' @export
 es_test_bmp <- function() {
   es_test_method("bmp", function(ctx) {
-    s <- ctx$table$scar[!is.na(ctx$table$scar)]
-    n <- length(s)
-    list(statistic = bmp_stat(s), distribution = "t", df = n - 1, n = n)
+    list(statistic = bmp_stat(ctx$table$scar), distribution = "t", df = nrow(ctx$table) - 1)
   }, label = "Boehmer-Musumeci-Poulsen", reference = "Boehmer, Musumeci and Poulsen (1991)")
 }
 
@@ -228,18 +228,16 @@ bmp_stat <- function(s) mean(s) / (stats::sd(s) / sqrt(length(s)))
 #' @export
 es_test_kp <- function() {
   es_test_method("kp", function(ctx) {
-    s <- ctx$table$scar[!is.na(ctx$table$scar)]
-    n <- length(s)
-    r <- residual_correlation(ctx$fit, ctx$table$event_id[!is.na(ctx$table$scar)])
-    denom <- 1 + (n - 1) * r
-    if (!is.finite(r) || denom <= 0) {
+    n <- nrow(ctx$table)
+    r <- residual_correlation(ctx$fit, ctx$table$event_id)
+    # the adjustment needs 1 + (N - 1) r > 0 (positive-definite correlation)
+    ok <- is.finite(r) && 1 + (n - 1) * r > 0
+    if (!ok) {
       es_warn(sprintf("Mean residual correlation %.4f is at or below -1/(N-1); the Kolari-Pynnonen adjustment is undefined, so the statistic is NA.", r),
               type = "kp_undefined")
-      adj <- NA_real_
-    } else {
-      adj <- sqrt((1 - r) / denom)
     }
-    list(statistic = bmp_stat(s) * adj, distribution = "t", df = n - 1, n = n,
+    adj <- if (ok) sqrt((1 - r) / (1 + (n - 1) * r)) else NA_real_
+    list(statistic = bmp_stat(ctx$table$scar) * adj, distribution = "t", df = n - 1,
          extra = list(mean_correlation = r))
   }, label = "Kolari-Pynnonen adjusted BMP", reference = "Kolari and Pynnonen (2010)")
 }
@@ -263,8 +261,7 @@ es_test_kp <- function() {
 #' @examples
 #' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 #' residual_correlation(fit)
-residual_correlation <- function(fit, event_ids = fit$params$event_id,
-                                 min_overlap = NULL) {
+residual_correlation <- function(fit, event_ids = fit$params$event_id, min_overlap = NULL) {
   check_fit(fit)
   n <- length(event_ids)
   if (n < 2) return(0)
@@ -280,16 +277,16 @@ residual_correlation <- function(fit, event_ids = fit$params$event_id,
   }
   est <- fit$ar[fit$ar$window == "estimation" & fit$ar$event_id %in% event_ids &
                   !is.na(fit$ar$ar), , drop = FALSE]
-  # align on calendar dates whenever they exist, else on relative days
-  use_date <- "date" %in% names(est) && any(!is.na(est$date))
+  # Correlation arises from shared calendar days, so align by date whenever
+  # dates exist; relative days are the fallback (treated as fully clustered).
+  use_date <- any(!is.na(est$date))
   if (use_date) est <- est[!is.na(est$date), , drop = FALSE]
   key <- if (use_date) as.numeric(est$date) else est$event_time
   rows <- sort(unique(key))
   W <- matrix(NA_real_, length(rows), n)
   W[cbind(match(key, rows), match(est$event_id, event_ids))] <- est$ar
-  cnt <- crossprod(!is.na(W))
   R <- suppressWarnings(stats::cor(W, use = "pairwise.complete.obs"))
-  R[cnt < min_overlap | is.na(R)] <- 0
+  R[crossprod(!is.na(W)) < min_overlap | is.na(R)] <- 0
   diag(R) <- 0
   sum(R) / (n * (n - 1))
 }
@@ -299,16 +296,14 @@ residual_correlation <- function(fit, event_ids = fit$params$event_id,
 es_test_corrado <- function() {
   es_test_method("corrado", function(ctx) {
     ar <- ctx$ar[ctx$ar$event_id %in% ctx$table$event_id & !is.na(ctx$ar$ar), , drop = FALSE]
-    U <- stats::ave(ar$ar, ar$event_id, FUN = function(a) rank(a) / (length(a) + 1) - 0.5)
+    # ranks over each event's estimation + event window
+    U <- stats::ave(ar$ar, ar$event_id, FUN = urank)
     Ubar <- tapply(U, ar$event_time, mean)
     Nt <- tapply(U, ar$event_time, length)
-    # weight days by N_t / N so that thin days do not dominate (as in grank)
-    S <- sqrt(mean((Nt / length(unique(ar$event_id))) * Ubar^2))
-    tt <- as.integer(names(Ubar))
-    inw <- tt >= ctx$window[1] & tt <= ctx$window[2]
-    L <- sum(inw)
-    list(statistic = sum(Ubar[inw]) / (sqrt(L) * S), distribution = "normal",
-         n = length(unique(ar$event_id)))
+    S <- sqrt(mean((Nt / nrow(ctx$table)) * Ubar^2))   # N_t / N weights thin days
+    t <- as.integer(names(Ubar))
+    inw <- t >= ctx$window[1] & t <= ctx$window[2]
+    list(statistic = sum(Ubar[inw]) / (sqrt(sum(inw)) * S), distribution = "normal")
   }, label = "Corrado rank", reference = "Corrado (1989); Corrado and Zivney (1992); Cowan (1992)")
 }
 
@@ -316,10 +311,8 @@ es_test_corrado <- function() {
 #' @export
 es_test_sign <- function() {
   es_test_method("sign", function(ctx) {
-    x <- ctx$values[!is.na(ctx$values)]
-    n <- length(x)
-    w <- sum(x > 0)
-    list(statistic = (w - n / 2) / sqrt(n / 4), distribution = "normal", n = n)
+    n <- length(ctx$values)
+    list(statistic = (sum(ctx$values > 0) - n / 2) / sqrt(n / 4), distribution = "normal")
   }, measures = c("car", "bhar"), label = "Sign", reference = "Cowan (1992)")
 }
 
@@ -327,17 +320,12 @@ es_test_sign <- function() {
 #' @export
 es_test_gen_sign <- function() {
   es_test_method("gen_sign", function(ctx) {
-    ok <- !is.na(ctx$values)
-    x <- ctx$values[ok]
-    ids <- ctx$table$event_id[ok]
-    est <- ctx$ar[ctx$ar$window == "estimation" & ctx$ar$event_id %in% ids &
-                    !is.na(ctx$ar$ar), , drop = FALSE]
-    p_i <- tapply(est$ar > 0, est$event_id, mean)
-    p <- mean(p_i)
-    n <- length(x)
-    w <- sum(x > 0)
-    list(statistic = (w - n * p) / sqrt(n * p * (1 - p)), distribution = "normal",
-         n = n, extra = list(p_hat = p))
+    est <- est_rows(ctx)
+    # null share of positive returns, from each event's estimation window
+    p <- mean(tapply(est$ar > 0, est$event_id, mean))
+    n <- length(ctx$values)
+    list(statistic = (sum(ctx$values > 0) - n * p) / sqrt(n * p * (1 - p)),
+         distribution = "normal", extra = list(p_hat = p))
   }, label = "Generalized sign", reference = "Cowan (1992)")
 }
 
@@ -345,26 +333,22 @@ es_test_gen_sign <- function() {
 #' @export
 es_test_grank <- function() {
   es_test_method("grank", function(ctx) {
-    tb <- ctx$table[!is.na(ctx$table$scar), , drop = FALSE]
+    tb <- ctx$table
     n <- nrow(tb)
-    gsar0 <- tb$scar / stats::sd(tb$scar)
-    est <- ctx$ar[ctx$ar$window == "estimation" & ctx$ar$event_id %in% tb$event_id &
-                    !is.na(ctx$ar$ar), , drop = FALSE]
-    # sentinel relative day for the cumulated event "day"
+    est <- est_rows(ctx)
+    # The CAR enters as one extra "day" (re-standardised SCAR) ranked with the
+    # estimation-window standardised residuals; day0 is a placeholder label.
     day0 <- max(ctx$fit$spec$event_window) + 1L
-    all <- data.frame(event_id = c(est$event_id, tb$event_id),
-                      t = c(est$event_time, rep(day0, n)),
-                      g = c(est$sar, gsar0), stringsAsFactors = FALSE)
-    all$U <- stats::ave(all$g, all$event_id,
-                        FUN = function(a) rank(a) / (length(a) + 1) - 0.5)
-    Ubar <- tapply(all$U, all$t, mean)
-    Nt <- tapply(all$U, all$t, length)
+    g <- data.frame(id = c(est$event_id, tb$event_id),
+                    t = c(est$event_time, rep(day0, n)),
+                    x = c(est$sar, tb$scar / stats::sd(tb$scar)))
+    U <- stats::ave(g$x, g$id, FUN = urank)
+    Ubar <- tapply(U, g$t, mean)
+    Nt <- tapply(U, g$t, length)
     Tn <- length(Ubar)
-    S <- sqrt(sum((Nt / n) * Ubar^2) / Tn)
-    Z <- Ubar[[as.character(day0)]] / S
-    stat <- Z * sqrt((Tn - 2) / (Tn - 1 - Z^2))
-    list(statistic = stat, distribution = "t", df = Tn - 2, n = n,
-         extra = list(z = Z))
+    Z <- Ubar[[as.character(day0)]] / sqrt(sum((Nt / n) * Ubar^2) / Tn)
+    list(statistic = Z * sqrt((Tn - 2) / (Tn - 1 - Z^2)), distribution = "t",
+         df = Tn - 2, extra = list(z = Z))
   }, label = "Kolari-Pynnonen generalized rank", reference = "Kolari and Pynnonen (2011)")
 }
 
@@ -372,14 +356,12 @@ es_test_grank <- function() {
 #' @export
 es_test_skew_adj_t <- function() {
   es_test_method("skew_adj_t", function(ctx) {
-    x <- ctx$values[!is.na(ctx$values)]
+    x <- ctx$values
     n <- length(x)
-    m <- mean(x)
-    s <- stats::sd(x)
-    S <- m / s
-    g <- sum((x - m)^3) / (n * s^3)
-    list(statistic = sqrt(n) * (S + g * S^2 / 3 + g / (6 * n)),
-         distribution = "normal", n = n, extra = list(skewness = g))
+    S <- mean(x) / stats::sd(x)
+    g <- mean((x - mean(x))^3) / stats::sd(x)^3   # sample skewness
+    list(statistic = sqrt(n) * (S + g * S^2 / 3 + g / (6 * n)), distribution = "normal",
+         extra = list(skewness = g))
   }, measures = c("car", "bhar"), label = "Skewness-adjusted t",
   reference = "Johnson (1978); Lyon, Barber and Tsai (1999)")
 }
@@ -420,20 +402,8 @@ es_default_tests <- function(measure = "car") {
 #' @rdname es_register_model
 #' @export
 es_register_test <- function(test, overwrite = FALSE) {
-  if (!inherits(test, "es_test_method")) {
-    es_abort("`test` must be an es_test_method object.", type = "test",
-             fix = "Create one with es_test_method().")
-  }
-  if (test$name %in% names(builtin_tests())) {
-    es_abort(sprintf("`%s` is a built-in test name and cannot be replaced.", test$name),
-             type = "registry", fix = "Choose a different `name`.")
-  }
-  if (!overwrite && test$name %in% names(.es_registry$tests)) {
-    es_abort(sprintf("A test named `%s` is already registered.", test$name),
-             type = "registry", fix = "Use `overwrite = TRUE` or a different name.")
-  }
-  .es_registry$tests[[test$name]] <- test
-  invisible(test)
+  registry_add("tests", test, "es_test_method", builtin_tests(), overwrite,
+               fix = "Create one with es_test_method().")
 }
 
 #' List available tests
@@ -457,15 +427,4 @@ es_list_tests <- function() {
   )
 }
 
-resolve_test <- function(test) {
-  if (inherits(test, "es_test_method")) return(test)
-  if (is.character(test) && length(test) == 1) {
-    b <- builtin_tests()
-    if (test %in% names(b)) return(b[[test]]())
-    if (test %in% names(.es_registry$tests)) return(.es_registry$tests[[test]])
-    es_abort(sprintf("Unknown test `%s`.", test), type = "test",
-             fix = sprintf("Use one of %s, or pass an es_test_method object.",
-                           fmt_vec(c(names(b), names(.es_registry$tests)), 12)))
-  }
-  es_abort("Each `test` must be a test name or an es_test_method object.", type = "test")
-}
+resolve_test <- function(test) registry_get("tests", test, "es_test_method", builtin_tests(), "test")
