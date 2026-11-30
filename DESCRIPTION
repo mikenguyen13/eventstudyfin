@@ -1,7 +1,7 @@
 Package: eventstudyfin
 Type: Package
 Title: Finance Event Studies: Abnormal Returns, CAR, BHAR and Test Statistics
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R:
     person("Mike", "Nguyen", , "mikenguyen.contact@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-3432-8595"))
@@ -20,7 +20,13 @@ Description: Tools for finance event studies in the tradition of Fama,
     <doi:10.1093/rfs/hhq072>, Corrado (1989)
     <doi:10.1016/0304-405X(89)90064-0>, Cowan (1992) <doi:10.1007/BF00939016>
     and the Kolari and Pynnonen (2011) <doi:10.1016/j.jempfin.2011.08.003>
-    generalized rank test, plus simulation tools to check size and power.
+    generalized rank test. Following Goldsmith-Pinkham and Lyu (2025)
+    <doi:10.48550/arXiv.2511.15123>, also estimates the average effect on
+    the treated with control-firm counterfactuals (difference in means,
+    difference in differences, synthetic control, synthetic difference in
+    differences, generalized synthetic control) and placebo or
+    event-date clustered inference, plus simulation tools to check size,
+    power, bias and coverage.
 License: MIT + file LICENSE
 URL: https://mikenguyen13.github.io/eventstudyfin/, https://github.com/mikenguyen13/eventstudyfin
 BugReports: https://github.com/mikenguyen13/eventstudyfin/issues
@@ -36,7 +42,9 @@ Suggests:
     aws.s3,
     DBI,
     frenchdata,
+    gsynth,
     knitr,
+    nnls,
     quantmod,
     readxl,
     rmarkdown,

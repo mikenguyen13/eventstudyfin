@@ -148,7 +148,32 @@ es_brown_warner(n_sims = 500, abnormal = c(0, 0.01), clustered = TRUE,
                 cross_correlation = 0.1, seed = 1)
 ```
 
+## 4. Control-firm estimators against reference packages
+
+The control-firm models of Goldsmith-Pinkham and Lyu (2025) are checked
+against independent implementations, for one treated firm and the same
+control panel (`tests/testthat/test-causal.R`):
+
+* `"synth"` against non-negative least squares from the `nnls` package
+  (Lawson-Hanson active set): event-window abnormal returns agree to
+  \(10^{-6}\);
+* `"sdid"` against `synthdid::synthdid_estimate()` (Arkhangelsky et al.
+  2021): the average event-window abnormal return equals the SDID estimate
+  to \(10^{-5}\), including the Frank-Wolfe solver, its sparsification step
+  and the default regularisation;
+* `"gsynth"` against `gsynth::gsynth()` with a fixed number of factors (0
+  and 2): abnormal returns agree to \(10^{-8}\);
+* `"control"`, `"did"`, the event-date clustered test and the cohort
+  weights of `es_att()` against hand computations.
+
+Bias and coverage of every model under factor-model misspecification are in
+`vignette("causal-event-studies")`.
+
 ## References
+
+Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., and Wager, S.
+(2021). Synthetic difference-in-differences. *American Economic Review*,
+111(12), 4088-4118.
 
 Boehmer, E., Musumeci, J., and Poulsen, A. B. (1991). Event-study methodology
 under conditions of event-induced variance. *Journal of Financial Economics*,
@@ -163,6 +188,9 @@ performance in event studies. *Journal of Financial Economics*, 23(2),
 
 Cowan, A. R. (1992). Nonparametric event study tests. *Review of
 Quantitative Finance and Accounting*, 2(4), 343-358.
+
+Goldsmith-Pinkham, P., and Lyu, T. (2025). Causal inference in financial
+event studies. arXiv:2511.15123.
 
 Kolari, J. W., and Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. *Review of Financial

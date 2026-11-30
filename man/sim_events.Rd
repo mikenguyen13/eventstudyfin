@@ -18,6 +18,7 @@ One event per firm in \link{sim_returns}.
 \seealso{
 Other datasets: 
 \code{\link{bw_results}},
+\code{\link{causal_sim_results}},
 \code{\link{sim_event_time}},
 \code{\link{sim_factors}},
 \code{\link{sim_returns}}

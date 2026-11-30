@@ -22,6 +22,7 @@
 #' | `"sign"` | \eqn{(w - N/2)/\sqrt{N/4}} | \eqn{N(0,1)} | non-normality |
 #' | `"gen_sign"` | \eqn{(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}} | \eqn{N(0,1)} | non-normality, skewness |
 #' | `"grank"` | \eqn{Z\sqrt{(T-2)/(T-1-Z^2)}} | \eqn{t_{T-2}} | non-normality, event-induced variance, multi-day CARs |
+#' | `"cluster"` | \eqn{\overline{CAR}/se_{CR}}, \eqn{se_{CR}} clustered by event date | \eqn{t_{G-1}} | cross-correlation of same-date events |
 #' | `"skew_adj_t"` | \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))} | \eqn{N(0,1)} | skewness (BHAR) |
 #'
 #' Details:
@@ -59,6 +60,11 @@
 #'   treated as one day: \eqn{SCAR_i^* = SCAR_i/s_{SCAR}} is ranked together
 #'   with the estimation-window standardised residuals; \eqn{Z = \bar U_0/S_{\bar U}},
 #'   \eqn{S_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2}.
+#' * **cluster**: cross-sectional t with CR1 standard errors clustered by
+#'   the event's trading date (\eqn{G} dates), so events on the same date,
+#'   which share market and omitted-factor shocks, are not treated as
+#'   independent; Goldsmith-Pinkham and Lyu (2025, Remark 2) recommend
+#'   clustering on event timing. `NA` (with a warning) for one date.
 #' * **skew_adj_t**: Johnson (1978) skewness-adjusted t as used for BHAR by
 #'   Lyon, Barber and Tsai (1999); \eqn{S = \bar x / s_x},
 #'   \eqn{\hat\gamma} the sample skewness. (Their bootstrapped version is on
@@ -366,8 +372,22 @@ es_test_skew_adj_t <- function() {
   reference = "Johnson (1978); Lyon, Barber and Tsai (1999)")
 }
 
+#' @rdname es_tests
+#' @export
+es_test_cluster <- function() {
+  es_test_method("cluster", function(ctx) {
+    ev <- ctx$fit$events
+    cl <- format(ev$trading_date[match(ctx$table$event_id, ev$event_id)])
+    G <- length(unique(cl))
+    if (G < 2) es_warn("The event-date clustered test needs at least two event dates; it is NA.")
+    se <- cluster_se(ctx$values, rep(1, length(cl)), cl)
+    list(statistic = mean(ctx$values) / se, distribution = "t", df = max(G - 1, 1))
+  }, measures = c("car", "bhar"), label = "Event-date clustered t",
+  reference = "Goldsmith-Pinkham and Lyu (2025)")
+}
+
 builtin_tests <- function() {
-  list(t = es_test_t, crude = es_test_crude, patell = es_test_patell,
+  list(t = es_test_t, crude = es_test_crude, patell = es_test_patell, cluster = es_test_cluster,
        bmp = es_test_bmp, kp = es_test_kp, corrado = es_test_corrado,
        sign = es_test_sign, gen_sign = es_test_gen_sign, grank = es_test_grank,
        skew_adj_t = es_test_skew_adj_t)

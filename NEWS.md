@@ -1,3 +1,40 @@
+# eventstudyfin (development version)
+
+## Causal event studies (Goldsmith-Pinkham and Lyu 2025)
+
+Goldsmith-Pinkham and Lyu (2025, arXiv:2511.15123) show that factor-model
+abnormal returns are inconsistent for the average treatment effect on the
+treated when the factor model is misspecified, and propose control-firm
+counterfactuals with placebo inference. This release implements them.
+
+* Control-firm expected-return models (`?es_control_models`): difference in
+  means (`"control"`, optionally matched on pre-event returns with
+  `n_match`), difference in differences (`"did"`), synthetic control
+  (`"synth"`: non-negative weights, no intercept, no adding-up constraint,
+  as in the paper; Abadie-style variants via `sum_to_one`/`intercept`),
+  synthetic difference in differences (`"sdid"`, Arkhangelsky et al. 2021)
+  and the generalized synthetic control (`"gsynth"`, Xu 2017, factors chosen
+  by cross-validation). They are ordinary `es_model`s, so every
+  `es_test()` statistic, `es_aar()` and `es_car()` work with them. Controls
+  are "clean" firms with no event of their own around the event; pass
+  `controls` to restrict the pool or give each event a matched set.
+* `es_att()`: cohort ATT path and cumulative ATT with cohort weights
+  \(N_s/N\), at cohort-portfolio or event level, with placebo inference
+  (Arkhangelsky et al. 2021, Algorithm 4) or standard errors clustered by
+  event date. `print()`, `tidy()` and `autoplot()` methods.
+* New test `"cluster"`: cross-sectional t with standard errors clustered by
+  event date.
+* `es_simulate_panel()` simulates a firm universe with latent factors,
+  selection on latent loadings and factor moves on event dates;
+  `es_causal_sim()` reports bias, RMSE and interval coverage by model.
+  `causal_sim_results` holds a precomputed 50-replication study.
+* New vignette "Causal event studies".
+* `?es_aggregate` warns that BHARs are hard to read causally (the paper's
+  Lemma 1), with a demonstration in the vignette.
+* Validation: `"synth"` matches `nnls`, `"sdid"` matches `synthdid` and
+  `"gsynth"` matches `gsynth` (fixed number of factors) for a single
+  treated firm, to numerical precision.
+
 # eventstudyfin 0.1.0
 
 First release (v0.1 feature set).

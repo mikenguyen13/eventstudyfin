@@ -12,6 +12,7 @@
 \alias{es_test_gen_sign}
 \alias{es_test_grank}
 \alias{es_test_skew_adj_t}
+\alias{es_test_cluster}
 \title{Event-study test statistics}
 \usage{
 es_test_t()
@@ -33,6 +34,8 @@ es_test_gen_sign()
 es_test_grank()
 
 es_test_skew_adj_t()
+
+es_test_cluster()
 }
 \value{
 An \code{es_test_method} object.
@@ -59,6 +62,7 @@ event's estimation regression, \eqn{T} the estimation-window length.\tabular{lll
    \code{"sign"} \tab \eqn{(w - N/2)/\sqrt{N/4}} \tab \eqn{N(0,1)} \tab non-normality \cr
    \code{"gen_sign"} \tab \eqn{(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}} \tab \eqn{N(0,1)} \tab non-normality, skewness \cr
    \code{"grank"} \tab \eqn{Z\sqrt{(T-2)/(T-1-Z^2)}} \tab \eqn{t_{T-2}} \tab non-normality, event-induced variance, multi-day CARs \cr
+   \code{"cluster"} \tab \eqn{\overline{CAR}/se_{CR}}, \eqn{se_{CR}} clustered by event date \tab \eqn{t_{G-1}} \tab cross-correlation of same-date events \cr
    \code{"skew_adj_t"} \tab \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))} \tab \eqn{N(0,1)} \tab skewness (BHAR) \cr
 }
 
@@ -98,6 +102,11 @@ average fraction of positive estimation-window abnormal returns.
 treated as one day: \eqn{SCAR_i^* = SCAR_i/s_{SCAR}} is ranked together
 with the estimation-window standardised residuals; \eqn{Z = \bar U_0/S_{\bar U}},
 \eqn{S_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2}.
+\item \strong{cluster}: cross-sectional t with CR1 standard errors clustered by
+the event's trading date (\eqn{G} dates), so events on the same date,
+which share market and omitted-factor shocks, are not treated as
+independent; Goldsmith-Pinkham and Lyu (2025, Remark 2) recommend
+clustering on event timing. \code{NA} (with a warning) for one date.
 \item \strong{skew_adj_t}: Johnson (1978) skewness-adjusted t as used for BHAR by
 Lyon, Barber and Tsai (1999); \eqn{S = \bar x / s_x},
 \eqn{\hat\gamma} the sample skewness. (Their bootstrapped version is on
