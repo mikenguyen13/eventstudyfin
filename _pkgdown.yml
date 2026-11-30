@@ -14,6 +14,7 @@ articles:
       - eventstudyfin
       - choosing-a-model
       - choosing-a-test
+      - causal-event-studies
       - extending
       - building-on-eventstudyfin
       - vietnam
@@ -37,6 +38,10 @@ reference:
       - es_linear_model
       - es_model
       - es_list_models
+  - title: Control-firm (causal) models
+    contents:
+      - es_control_models
+      - es_att
   - title: Test statistics
     contents:
       - es_tests
@@ -75,6 +80,8 @@ reference:
     contents:
       - es_simulate
       - es_brown_warner
+      - es_simulate_panel
+      - es_causal_sim
   - title: Datasets
     contents:
       - sim_returns
@@ -82,6 +89,7 @@ reference:
       - sim_factors
       - sim_event_time
       - bw_results
+      - causal_sim_results
   - title: Package
     contents:
       - eventstudyfin-package
