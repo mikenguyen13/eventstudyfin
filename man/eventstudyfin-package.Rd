@@ -34,6 +34,7 @@ A machine-readable API summary for AI tools ships with the package:
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://mikenguyen13.github.io/eventstudyfin/}
   \item \url{https://github.com/mikenguyen13/eventstudyfin}
   \item Report bugs at \url{https://github.com/mikenguyen13/eventstudyfin/issues}
 }

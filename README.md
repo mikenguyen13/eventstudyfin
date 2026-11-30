@@ -2,12 +2,13 @@
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/mikenguyen13/eventstudyfin/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mikenguyen13/eventstudyfin/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/mikenguyen13/eventstudyfin/graph/badge.svg)](https://app.codecov.io/gh/mikenguyen13/eventstudyfin)
+[![pkgdown](https://github.com/mikenguyen13/eventstudyfin/actions/workflows/pkgdown.yaml/badge.svg)](https://mikenguyen13.github.io/eventstudyfin/)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
 Finance event studies in R: abnormal returns, CAR, CAAR, BHAR,
 calendar-time portfolios, and a validated battery of test statistics.
+Documentation: <https://mikenguyen13.github.io/eventstudyfin/>.
 
 **eventstudyfin** is for the finance tradition of event studies (Fama,
 Fisher, Jensen and Roll 1969; Brown and Warner 1985; MacKinlay 1997): did an
@@ -51,6 +52,7 @@ es_car(fit, c(-1, 1))       # per-event CARs with covariates
 | Outputs | `es_ar()`, `es_aar()`, `es_car()`, `es_bhar()`, `es_calendar_time()` |
 | Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`; your own via `es_test_method()` |
 | Reporting | `print()`, `summary()`, `tidy()`, `glance()`, `autoplot()` |
+| Data sources | Vietnam (`es_source_vn()`), CRSP via DBI, Kenneth French factors, Yahoo; local factors with `es_build_factors()` |
 | Validation | `es_simulate()`, `es_brown_warner()` size/power simulation |
 
 ## Design
@@ -82,8 +84,8 @@ minimal; connection code belongs in adapters. See
 ## For AI assistants
 
 A compact, machine-readable API summary ships with the package:
-`system.file("llms.txt", package = "eventstudyfin")`, also at
-[`inst/llms.txt`](inst/llms.txt).
+`system.file("llms.txt", package = "eventstudyfin")`, and
+[on the website](https://mikenguyen13.github.io/eventstudyfin/llms.txt).
 
 ## Roadmap
 
