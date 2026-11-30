@@ -89,13 +89,16 @@ Core `Imports` stay minimal. Data access lives in adapters built on the
 v0.1 source interface (`es_source()`), shipped as separate packages or behind
 `Suggests`, so no vendor or connection code enters the estimation engine.
 
-- [ ] Factor data adapter (Kenneth French data library, daily/monthly, with
-      caching and percent-to-decimal conversion), wrapping `frenchdata`
-      (Suggests) where available.
-- [ ] WRDS / CRSP adapter: build `returns` and `events` from CRSP daily and
-      monthly stock files (PERMNO, delisting returns, share and exchange
-      codes) via a user-supplied DBI connection; no credentials stored by the
-      package.
+- [x] Kenneth French factors (`es_french_factors()`), CRSP via DBI with
+      delisting returns (`es_source_crsp()`), Yahoo (`es_source_yahoo()`).
+- [x] Vietnam adapter for daily prices and corporate events from files or
+      S3 storage (`es_source_vn()`), and local Fama-French factors
+      (`es_build_factors()`).
+- [ ] Caching of downloads; CRSP share and exchange code filters, monthly
+      files and CIZ-format defaults.
+- [ ] Vietnam: price-limit-hit flags, Dimson and Scholes-Williams betas for
+      thin trading, a risk-free helper from bond yields, a value-weighted
+      market from shares outstanding.
 - [ ] Compustat / IBES event-date adapters (earnings announcement dates
       with after-hours adjustment) in the same style.
 - [ ] Adapter conformance test kit (`es_check_source()`) so third-party
