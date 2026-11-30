@@ -35,7 +35,7 @@ Guidance: event-induced variance -> bmp/t/grank; clustered event dates (cross-co
 - `es_aar(fit, window = NULL, level = 0.95)`: event_time, n, aar, sd, se, t, p_value, conf_low, conf_high, caar, caar_se, caar_low, caar_high.
 - `es_car(fit, window = c(-1, 1))`: event_id, firm, window_start, window_end, n_days, car, var_car, sd_car, scar, df, n_estimation, + event covariates.
 - `es_bhar(fit, window = NULL, benchmark = "model" | "market")`: bhr, benchmark_bhr, bhar per event.
-- `es_test()`: test, label, measure, window, window_start, window_end, n, estimate, statistic, df, distribution, p_value, alternative, stars.
+- `es_test()`: test, window, n, estimate, statistic, p_value, stars, then label, measure, window_start, window_end, df, distribution, alternative.
 - `es_calendar_time(d, window = NULL, model = "ff3", min_firms = 1)`: daily equal-weighted portfolio regression; `tidy()` gives alpha and betas.
 - Event status: `d$events` / `fit$events` columns status ("ok"/"dropped"), reason, overlap.
 - Methods: print, summary, tidy (es_fit: what = "aar"|"car"|"ar"|"params"|"events"), glance, autoplot (type = "caar"|"aar"|"car_dist"), plot.

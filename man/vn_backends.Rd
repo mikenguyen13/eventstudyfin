@@ -19,7 +19,8 @@ vn_s3(
 \item{dir}{Local folder.}
 
 \item{tables}{Named list: file-name pattern (local) or key prefix (S3) of
-the \code{prices} and \code{events} tables.}
+the \code{prices} and \code{events} tables; any other table name (e.g.
+\code{"fundamentals"}) defaults to its own name.}
 
 \item{bucket}{Bucket name.}
 
@@ -59,6 +60,7 @@ Other data sources:
 \code{\link{es_source_yahoo}()},
 \code{\link{vn_columns}()},
 \code{\link{vn_example_files}()},
-\code{\link{vn_index_symbols}()}
+\code{\link{vn_index_symbols}()},
+\code{\link{vn_prices}()}
 }
 \concept{data sources}

@@ -2,6 +2,20 @@
 
 First release (v0.1 feature set).
 
+## Documentation and output
+
+* `es_test()` lists the key columns first (`test`, `window`, `n`,
+  `estimate`, `statistic`, `p_value`, `stars`), so p-values show when the
+  result is printed.
+* `vn_prices()` returns adjusted prices and returns for a Vietnamese stock
+  universe. `vn_example_files()` now also writes listings, fundamentals and
+  a bond-yield series, so the Vietnam vignette builds local factors end to
+  end. `vn_files()` and `vn_s3()` read any table by name.
+* `bw_results` regenerated after the v0.1 review fixes, with a clustered
+  scenario and every CAR test.
+* Documentation fixes: runnable Vietnam factor example, wrapped code lines,
+  links that work on the website, and corrected simulation text.
+
 ## Data sources and factors
 
 * `es_source_vn()` adapter for Vietnamese daily prices and corporate events

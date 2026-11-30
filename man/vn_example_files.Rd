@@ -15,12 +15,26 @@ vn_example_files(n_firms = 20L, seed = 1L)
 The folder path.
 }
 \description{
-Writes small synthetic \code{prices.csv} and \code{events.csv} files in the default
-\code{\link[=vn_columns]{vn_columns()}} layout to a temporary folder, for examples and tests that
-must run offline. Prices follow a market model against a \code{VNINDEX} series,
-the calendar skips Tet, returns respect a +/-7\% price limit, one split
-per stock is handled through the adjustment factor, and cash-dividend
-announcements carry a positive abnormal return.
+Writes small synthetic tables in the default \code{\link[=vn_columns]{vn_columns()}} layout to a
+temporary folder, for examples and tests that must run offline:
+}
+\details{
+\itemize{
+\item \code{prices.csv}: daily \code{symbol}, \code{date}, \code{close_price} (thousand VND),
+\code{adj_ratio}, \code{unit}, from January 2021 to December 2023, plus a
+\code{VNINDEX} series. The calendar skips Tet, returns respect a +/-7\% price
+limit, and each stock has one 2-for-1 split handled by \code{adj_ratio}.
+\item \code{events.csv}: one cash-dividend announcement (\code{DIV}) per stock in 2023,
+with a positive abnormal return, and \code{dd/mm/yyyy} ex- and record dates.
+\item \code{listings.csv}: \code{symbol}, \code{exchange} (HOSE, HNX, UPCOM) and \code{shares}
+(millions, split-adjusted to the latest share count, so market
+capitalisation is adjusted close times shares).
+\item \code{fundamentals.csv}: \code{symbol}, \code{fiscal_year} (2020 to 2022),
+\code{book_equity} (same units as market capitalisation), operating
+profitability \code{op} and asset growth \code{inv}.
+\item \code{yields.csv}: \code{date} and a one-year government bond yield \code{yield_1y}
+(annual, decimal).
+}
 }
 \examples{
 list.files(vn_example_files())
@@ -34,6 +48,7 @@ Other data sources:
 \code{\link{es_source_yahoo}()},
 \code{\link{vn_backends}},
 \code{\link{vn_columns}()},
-\code{\link{vn_index_symbols}()}
+\code{\link{vn_index_symbols}()},
+\code{\link{vn_prices}()}
 }
 \concept{data sources}

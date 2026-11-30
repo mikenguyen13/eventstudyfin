@@ -32,10 +32,10 @@ event window, as in \code{\link[=es_bhar]{es_bhar()}}.}
 \code{\link[=es_bhar]{es_bhar()}}.}
 }
 \value{
-A tibble with one row per test and window: \code{test}, \code{label},
-\code{measure}, \code{window}, \code{window_start}, \code{window_end}, \code{n}, \code{estimate}
-(mean CAR or BHAR), \code{statistic}, \code{df}, \code{distribution}, \code{p_value},
-\code{alternative}, \code{stars} (\code{*} p < 0.10, \verb{**} p < 0.05, \verb{***} p < 0.01).
+A tibble with one row per test and window: \code{test}, \code{window}, \code{n},
+\code{estimate} (mean CAR or BHAR), \code{statistic}, \code{p_value}, \code{stars} (\code{*}
+p < 0.10, \verb{**} p < 0.05, \verb{***} p < 0.01), then \code{label}, \code{measure},
+\code{window_start}, \code{window_end}, \code{df}, \code{distribution} and \code{alternative}.
 }
 \description{
 Step three of the pipeline \code{\link[=es_data]{es_data()}} -> \code{\link[=es_fit]{es_fit()}} -> \code{es_test()}.

@@ -63,8 +63,9 @@ lad_market <- es_model(
       b <- qr.coef(qr(X * sqrt(w[, 1])), data$ret * sqrt(w[, 1]))
     }
     e <- as.vector(data$ret - X %*% b)
-    list(coef = c(alpha = b[1], beta = b[2]), sigma = sqrt(sum(e^2) / (nrow(X) - 2)),
-         df = nrow(X) - 2, residuals = e)
+    df <- nrow(X) - 2
+    list(coef = c(alpha = b[1], beta = b[2]), sigma = sqrt(sum(e^2) / df),
+         df = df, residuals = e)
   },
   predict = function(fitted, newdata) {
     fitted$coef[["alpha"]] + fitted$coef[["beta"]] * newdata$market
@@ -124,7 +125,8 @@ pipelines can react to them:
 ```{r}
 res <- tryCatch(es_fit(d, "ff5"),
                 eventstudyfin_error_missing_role = function(e) {
-                  message("Missing roles: ", paste(e$missing_roles, collapse = ", "))
+                  message("Missing roles: ",
+                          paste(e$missing_roles, collapse = ", "))
                   NULL
                 })
 ```
