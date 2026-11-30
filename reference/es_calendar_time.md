@@ -89,7 +89,8 @@ long-term stock price performance. *Journal of Business*, 73(3),
 ## See also
 
 Other outputs:
-[`es_aggregate`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+[`es_aggregate`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md),
+[`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md)
 
 ## Examples
 

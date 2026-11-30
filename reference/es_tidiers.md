@@ -8,11 +8,17 @@ one-row summary. Both follow the broom conventions.
 ## Usage
 
 ``` r
+# S3 method for class 'es_att'
+tidy(x, what = c("estimate", "path"), ...)
+
 # S3 method for class 'es_calendar_time'
 tidy(x, ...)
 
 # S3 method for class 'es_calendar_time'
 glance(x, ...)
+
+# S3 method for class 'es_causal_sim'
+tidy(x, ...)
 
 # S3 method for class 'es_fit'
 tidy(
@@ -41,13 +47,13 @@ tidy(x, ...)
 
   An `es_fit`, `event_study` or `es_calendar_time` object.
 
-- ...:
-
-  Unused.
-
 - what:
 
   Which table (for `es_fit`).
+
+- ...:
+
+  Unused.
 
 - window:
 

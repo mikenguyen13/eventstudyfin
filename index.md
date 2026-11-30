@@ -37,6 +37,12 @@ es_test(fit, test = c("t", "bmp", "kp", "grank"),
         window = list(c(0, 0), c(-1, 1)))
 es_aar(fit)                 # AAR / CAAR with confidence bands
 es_car(fit, c(-1, 1))       # per-event CARs with covariates
+
+# Factor models are misspecified in practice; control-firm counterfactuals
+# (Goldsmith-Pinkham and Lyu 2025) need non-event firms in `returns`
+sim <- es_simulate_panel(n_firms = 300, seed = 1)
+d2  <- es_data(sim$returns, sim$events, market = "mkt", event_window = c(-5, 10))
+es_att(d2, model = "synth", window = c(0, 5), n_placebo = 50)
 ```
 
 ## What is in the box
@@ -44,12 +50,12 @@ es_car(fit, c(-1, 1))       # per-event CARs with covariates
 | Step | Functions |
 |----|----|
 | Data | [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md): long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors |
-| Models | `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; your own via [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md) / [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md) |
-| Outputs | [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md) |
-| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`; your own via [`es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md) |
+| Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; control-firm models `"control"`, `"did"`, `"synth"`, `"sdid"`, `"gsynth"` (Goldsmith-Pinkham and Lyu 2025); your own via [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md) / [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md) |
+| Outputs | [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md), [`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md) (cohort ATT with placebo or event-date clustered inference) |
+| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`, `"cluster"`; your own via [`es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md) |
 | Reporting | [`print()`](https://rdrr.io/r/base/print.html), [`summary()`](https://rdrr.io/r/base/summary.html), [`tidy()`](https://generics.r-lib.org/reference/tidy.html), [`glance()`](https://generics.r-lib.org/reference/glance.html), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) |
 | Data sources | Vietnam ([`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md)), CRSP via DBI, Kenneth French factors, Yahoo; local factors with [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md) |
-| Validation | [`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md), [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md) size/power simulation |
+| Validation | [`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md), [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md) size/power simulation; [`es_simulate_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate_panel.md), [`es_causal_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_causal_sim.md) bias and coverage under factor-model misspecification |
 
 ## Design
 

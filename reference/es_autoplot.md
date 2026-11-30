@@ -9,6 +9,9 @@ result.
 ## Usage
 
 ``` r
+# S3 method for class 'es_att'
+autoplot(object, cumulative = TRUE, ...)
+
 # S3 method for class 'es_fit'
 autoplot(
   object,
@@ -45,6 +48,16 @@ autoplot(object, ...)
 
   An `es_fit` or `event_study` object.
 
+- cumulative:
+
+  For `es_att`: plot the cumulative ATT (default) or the daily ATT.
+
+- ...:
+
+  Passed from [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+  to
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+
 - type:
 
   `"caar"`, `"aar"` or `"car_dist"`.
@@ -61,12 +74,6 @@ autoplot(object, ...)
 
   Window for `type = "car_dist"`. For an `event_study` the default is
   its test window.
-
-- ...:
-
-  Passed from [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
-  to
-  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
 
 - x:
 

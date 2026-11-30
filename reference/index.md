@@ -38,6 +38,17 @@
 - [`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md)
   : List available models
 
+## Control-firm (causal) models
+
+- [`es_model_control()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md)
+  [`es_model_did()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md)
+  [`es_model_synth()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md)
+  [`es_model_sdid()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md)
+  [`es_model_gsynth()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md)
+  : Control-firm expected-return models
+- [`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md)
+  : Average treatment effect on the treated, with placebo inference
+
 ## Test statistics
 
 - [`es_test_t()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
@@ -50,6 +61,7 @@
   [`es_test_gen_sign()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
   [`es_test_grank()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
   [`es_test_skew_adj_t()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_cluster()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
   : Event-study test statistics
 - [`es_default_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_default_tests.md)
   : Default test batteries
@@ -119,15 +131,18 @@ For data providers and downstream packages.
 - [`summary(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.md)
   [`summary(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.md)
   : Summaries
-- [`tidy(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+- [`tidy(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_causal_sim>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_brown_warner>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   : Tidy and glance methods
-- [`autoplot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+- [`autoplot(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`plot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`plot(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
@@ -140,6 +155,11 @@ For data providers and downstream packages.
   : Simulate event-study data
 - [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md)
   : Brown-Warner style size and power simulation
+- [`es_simulate_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate_panel.md)
+  : Simulate a firm panel where factor models are misspecified
+- [`es_causal_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_causal_sim.md)
+  : Bias, RMSE and coverage of event-study estimators under
+  misspecification
 
 ## Datasets
 
@@ -159,6 +179,9 @@ For data providers and downstream packages.
 
 - [`bw_results`](https://mikenguyen13.github.io/eventstudyfin/reference/bw_results.md)
   : Precomputed Brown-Warner simulation
+
+- [`causal_sim_results`](https://mikenguyen13.github.io/eventstudyfin/reference/causal_sim_results.md)
+  : Precomputed Monte Carlo of causal event-study estimators
 
 ## Package
 

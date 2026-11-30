@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
+    <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
     <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
@@ -65,7 +66,7 @@
       <h1>Validation: how eventstudyfin is checked</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/v0.1.0/vignettes/validation.Rmd" class="external-link"><code>vignettes/validation.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/vignettes/validation.Rmd" class="external-link"><code>vignettes/validation.Rmd</code></a></small>
       <div class="d-none name"><code>validation.Rmd</code></div>
     </div>
 
@@ -278,8 +279,42 @@ above 15%.</p>
 <span>                cross_correlation <span class="op">=</span> <span class="fl">0.1</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="control-firm-estimators-against-reference-packages">4. Control-firm estimators against reference packages<a class="anchor" aria-label="anchor" href="#control-firm-estimators-against-reference-packages"></a>
+</h2>
+<p>The control-firm models of Goldsmith-Pinkham and Lyu (2025) are
+checked against independent implementations, for one treated firm and
+the same control panel (<code>tests/testthat/test-causal.R</code>):</p>
+<ul>
+<li>
+<code>"synth"</code> against non-negative least squares from the
+<code>nnls</code> package (Lawson-Hanson active set): event-window
+abnormal returns agree to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><annotation encoding="application/x-tex">10^{-6}</annotation></semantics></math>;</li>
+<li>
+<code>"sdid"</code> against
+<code>synthdid::synthdid_estimate()</code> (Arkhangelsky et al. 2021):
+the average event-window abnormal return equals the SDID estimate to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup><annotation encoding="application/x-tex">10^{-5}</annotation></semantics></math>,
+including the Frank-Wolfe solver, its sparsification step and the
+default regularisation;</li>
+<li>
+<code>"gsynth"</code> against <code>gsynth::gsynth()</code> with a
+fixed number of factors (0 and 2): abnormal returns agree to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><annotation encoding="application/x-tex">10^{-8}</annotation></semantics></math>;</li>
+<li>
+<code>"control"</code>, <code>"did"</code>, the event-date clustered
+test and the cohort weights of <code><a href="../reference/es_att.html">es_att()</a></code> against hand
+computations.</li>
+</ul>
+<p>Bias and coverage of every model under factor-model misspecification
+are in <code><a href="../articles/causal-event-studies.html">vignette("causal-event-studies")</a></code>.</p>
+</div>
+<div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., and
+Wager, S. (2021). Synthetic difference-in-differences. <em>American
+Economic Review</em>, 111(12), 4088-4118.</p>
 <p>Boehmer, E., Musumeci, J., and Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. <em>Journal of
 Financial Economics</em>, 30(2), 253-272.</p>
@@ -291,6 +326,8 @@ security-price performance in event studies. <em>Journal of Financial
 Economics</em>, 23(2), 385-395.</p>
 <p>Cowan, A. R. (1992). Nonparametric event study tests. <em>Review of
 Quantitative Finance and Accounting</em>, 2(4), 343-358.</p>
+<p>Goldsmith-Pinkham, P., and Lyu, T. (2025). Causal inference in
+financial event studies. arXiv:2511.15123.</p>
 <p>Kolari, J. W., and Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. <em>Review of Financial
 Studies</em>, 23(11), 3996-4025.</p>

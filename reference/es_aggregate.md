@@ -84,6 +84,17 @@ Warner 1985). `var_car` is \\\sigma_i^2 \iota' C \iota\\ (MacKinlay
 with \\E\[R\_{it}\]\\ from the fitted model (`benchmark = "model"`) or
 the market return (`benchmark = "market"`).
 
+**BHAR caution.** Goldsmith-Pinkham and Lyu (2025, Lemma 1) show that
+BHARs are hard to read causally: a buy-and-hold counterfactual must
+match the event firm's return volatility as well as its mean, and a
+diversified index is far less volatile than one stock. So BHARs against
+an index can be systematically non-zero, and are right-skewed with a
+negative median, without any treatment effect. Prefer cumulative
+(arithmetic) measures for causal claims, ideally with control-firm
+counterfactuals
+([es_control_models](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md),
+[`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md)).
+
 ## References
 
 Barber, B. M., & Lyon, J. D. (1997). Detecting long-run abnormal stock
@@ -92,6 +103,9 @@ returns: The empirical power and specification of test statistics.
 
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The
 case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+
+Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
+event studies. arXiv:2511.15123.
 
 Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
 tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
@@ -103,6 +117,7 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 ## See also
 
 Other outputs:
+[`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md),
 [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md)
 
 ## Examples

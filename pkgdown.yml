@@ -3,6 +3,7 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   building-on-eventstudyfin: building-on-eventstudyfin.html
+  causal-event-studies: causal-event-studies.html
   choosing-a-model: choosing-a-model.html
   choosing-a-test: choosing-a-test.html
   eventstudyfin: eventstudyfin.html
@@ -10,7 +11,7 @@ articles:
   us-data-sources: us-data-sources.html
   validation: validation.html
   vietnam: vietnam.html
-last_built: 2026-11-30T20:09Z
+last_built: 2026-11-30T23:44Z
 urls:
   reference: https://mikenguyen13.github.io/eventstudyfin/reference
   article: https://mikenguyen13.github.io/eventstudyfin/articles

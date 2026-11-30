@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,6 +21,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
+    <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
     <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
@@ -40,7 +41,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Abnormal returns and their aggregates</h1>
-      <small class="dont-index">Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/v0.1.0/R/aggregate.R" class="external-link"><code>R/aggregate.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/aggregate.R" class="external-link"><code>R/aggregate.R</code></a></small>
       <div class="d-none name"><code>es_aggregate.Rd</code></div>
     </div>
 
@@ -126,6 +127,14 @@ and \(SCAR_i = CAR_i / \sqrt{var\_car_i}\).
 \(BHAR_i = \prod_t (1+R_{it}) - \prod_t (1+E[R_{it}])\)
 (Barber and Lyon 1997), with \(E[R_{it}]\) from the fitted model
 (<code>benchmark = "model"</code>) or the market return (<code>benchmark = "market"</code>).</p>
+<p><strong>BHAR caution.</strong> Goldsmith-Pinkham and Lyu (2025, Lemma 1) show that
+BHARs are hard to read causally: a buy-and-hold counterfactual must match
+the event firm's return volatility as well as its mean, and a diversified
+index is far less volatile than one stock. So BHARs against an index can
+be systematically non-zero, and are right-skewed with a negative median,
+without any treatment effect. Prefer cumulative (arithmetic) measures for
+causal claims, ideally with control-firm counterfactuals
+(<a href="es_control_models.html">es_control_models</a>, <code><a href="es_att.html">es_att()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -134,6 +143,8 @@ returns: The empirical power and specification of test statistics.
 <em>Journal of Financial Economics</em>, 43(3), 341-372.</p>
 <p>Brown, S. J., &amp; Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. <em>Journal of Financial Economics</em>, 14(1), 3-31.</p>
+<p>Goldsmith-Pinkham, P., &amp; Lyu, T. (2025). Causal inference in financial
+event studies. arXiv:2511.15123.</p>
 <p>Lyon, J. D., Barber, B. M., &amp; Tsai, C.-L. (1999). Improved methods for
 tests of long-run abnormal stock returns. <em>Journal of Finance</em>, 54(1),
 165-201.</p>
@@ -143,6 +154,7 @@ tests of long-run abnormal stock returns. <em>Journal of Finance</em>, 54(1),
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other outputs:
+<code><a href="es_att.html">es_att()</a></code>,
 <code><a href="es_calendar_time.html">es_calendar_time()</a></code></p></div>
     </div>
 

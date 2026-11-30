@@ -1,0 +1,215 @@
+# Control-firm expected-return models
+
+Expected-return models whose counterfactual comes from the returns of
+*control firms* rather than from a factor model. Goldsmith-Pinkham and
+Lyu (2025) show that when the factor model is misspecified (always, in
+practice), abnormal returns from factor models are inconsistent for the
+average treatment effect on the treated: the bias grows with the
+realisation of the omitted factors on event dates and compounds over
+long windows, and it does not average out with more events when event
+timing or the choice of treated firms is related to the omitted factors.
+Estimators that build the counterfactual from control firms' realised
+returns difference those factors out.
+
+## Usage
+
+``` r
+es_model_control(n_match = NULL, controls = NULL, min_controls = 10L)
+
+es_model_did(n_match = NULL, controls = NULL, min_controls = 10L)
+
+es_model_synth(
+  intercept = FALSE,
+  sum_to_one = FALSE,
+  penalty = 0,
+  controls = NULL,
+  min_controls = 10L
+)
+
+es_model_sdid(zeta = NULL, controls = NULL, min_controls = 10L)
+
+es_model_gsynth(
+  r = NULL,
+  r_max = 5L,
+  force = c("unit", "two-way"),
+  controls = NULL,
+  min_controls = 10L
+)
+```
+
+## Arguments
+
+- n_match:
+
+  For `"control"`/`"did"`: `NULL` for all controls, or the number of
+  controls with the smallest mean squared estimation-window return gap
+  to the event firm.
+
+- controls:
+
+  `NULL` (every clean firm in `returns`), a character vector of
+  candidate control firm ids, or a data frame with columns `event_id`
+  and `firm` (per-event control sets).
+
+- min_controls:
+
+  Minimum number of eligible controls per event.
+
+- intercept, sum_to_one:
+
+  For `"synth"`: estimate an intercept, and restrict the weights to sum
+  to one?
+
+- penalty:
+
+  For `"synth"`: ridge penalty \\\eta \ge 0\\ on the weights, as
+  \\\eta\\ T_0 \\w\\^2\\. Default 0.
+
+- zeta:
+
+  For `"sdid"`: unit-weight regularisation; `NULL` uses the Arkhangelsky
+  et al. (2021) default above.
+
+- r:
+
+  For `"gsynth"`: number of factors, or `NULL` to cross-validate.
+
+- r_max:
+
+  For `"gsynth"`: largest number of factors tried.
+
+- force:
+
+  For `"gsynth"`: `"unit"` (unit intercepts, the default as in the
+  gsynth package) or `"two-way"` (unit intercepts and time effects).
+
+## Value
+
+An `es_model` object.
+
+## Details
+
+|  |  |  |
+|----|----|----|
+| name | counterfactual \\\hat R\_{it}\\ | fitted on the estimation window |
+| `"control"` | \\\bar R\_{Ct}\\ (mean of the controls) | nothing |
+| `"did"` | \\\hat\alpha_i + \bar R\_{Ct}\\ | \\\hat\alpha_i\\ |
+| `"synth"` | \\\sum_j w_j R\_{jt}\\, \\w_j \ge 0\\ | \\w\\ |
+| `"sdid"` | \\\sum_j \omega_j R\_{jt} + \sum_s \lambda_s (R\_{is} - \sum_j \omega_j R\_{js})\\ | \\\omega, \lambda\\ |
+| `"gsynth"` | \\\hat\alpha_i + \hat\lambda_i' \hat F_t\\ | \\\hat F\\ from controls, \\\hat\alpha_i, \hat\lambda_i\\ |
+
+- **control**: difference in means against an equal-weighted portfolio
+  of the controls (or of the `n_match` controls whose estimation-window
+  returns are closest to the event firm's). Consistent when treatment is
+  as good as randomly assigned across firms. Pass `controls` for
+  characteristic-matched controls (size, book-to-market, industry).
+
+- **did**: difference in differences: as `"control"` plus the event
+  firm's average estimation-window return gap.
+
+- **synth**: synthetic control, Goldsmith-Pinkham and Lyu (2025,
+  Definition 5): least squares on the estimation window with
+  non-negative weights, no intercept and no adding-up constraint, so the
+  synthetic portfolio can match the event firm's volatility (a weighted
+  average of returns is less volatile than any one stock). Set
+  `sum_to_one = TRUE` and/or `intercept = TRUE` for the Abadie, Diamond
+  and Hainmueller (2010) and Doudchenko and Imbens (2016) variants.
+
+- **sdid**: synthetic difference in differences (Arkhangelsky et
+  al. 2021) for one treated firm: unit weights \\\omega\\ on the simplex
+  with an intercept and ridge penalty \\\zeta^2 T_0 \\\omega\\^2\\,
+  \\\zeta = T_1^{1/4}\\\mathrm{sd}(\Delta R_C)\\; time weights
+  \\\lambda\\ on the simplex that match the controls' event-window mean.
+  Abnormal returns on each event day equal the SDID estimate for that
+  day.
+
+- **gsynth**: generalized synthetic control (Xu 2017): \\r\\ latent
+  factors estimated by principal components from the controls over the
+  estimation and event windows (unit means removed, \\\hat F'\hat F/T =
+  I_r\\), then the event firm's intercept and loadings by OLS on the
+  estimation window. \\r \in \\0, \dots, r\_{max}\\\\ is chosen per
+  event by leave-one-out cross-validation on the estimation window
+  unless `r` is given. `force = "two-way"` adds time effects (the
+  controls' mean return) with loading one.
+
+## Control firms
+
+Controls come from the `returns` passed to
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+(calendar layout only), so include non-event firms there: the market
+universe, an industry, or a matched sample. By default every firm in
+`returns` is a candidate, except the event firm and any firm with an
+event (in the `events` table, kept or dropped) whose trading date falls
+between the start of this event's estimation window and the end of its
+event window, so that controls are untreated over the whole span ("clean
+controls"). A control must have a return on every date of that span.
+`controls` can restrict the pool: a character vector of firm ids, or a
+data frame with `event_id` and `firm` columns giving each event its own
+control set (for characteristic matching). Events with fewer than
+`min_controls` eligible controls are dropped by
+[`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
+with a reason.
+
+## Inference
+
+Abnormal returns from these models plug into every
+[`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
+statistic and into
+[`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md),
+[`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md).
+The residual standard deviation \\\sigma_i\\ is from the
+estimation-window fit, with degrees of freedom reduced by the number of
+estimated parameters (non-zero weights for the synthetic estimators).
+Because the controls absorb common shocks, the cross-sectional tests are
+better behaved than with factor models, but events on the same date
+still share control-portfolio noise: prefer the event-date clustered
+test (`test = "cluster"`) or the placebo inference of
+[`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md),
+which Goldsmith-Pinkham and Lyu (2025) use, following Arkhangelsky et
+al. (2021).
+
+## References
+
+Abadie, A., Diamond, A., & Hainmueller, J. (2010). Synthetic control
+methods for comparative case studies. *Journal of the American
+Statistical Association*, 105(490), 493-505.
+
+Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., & Wager,
+S. (2021). Synthetic difference-in-differences. *American Economic
+Review*, 111(12), 4088-4118.
+
+Doudchenko, N., & Imbens, G. W. (2016). Balancing, regression,
+difference-in-differences and synthetic control methods: A synthesis.
+NBER Working Paper 22791.
+
+Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
+event studies. arXiv:2511.15123.
+
+Xu, Y. (2017). Generalized synthetic control method: Causal inference
+with interactive fixed effects models. *Political Analysis*, 25(1),
+57-76.
+
+## See also
+
+Other models:
+[`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md),
+[`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md),
+[`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md),
+[`es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+
+## Examples
+
+``` r
+sim <- es_simulate_panel(n_firms = 120, seed = 1)
+d <- es_data(sim$returns, sim$events, market = "mkt", quiet = TRUE)
+fit <- es_fit(d, model = es_model_synth())
+es_test(fit, test = c("t", "cluster"), window = c(0, 0))
+#> Warning: The event-date clustered test needs at least two event dates; it is NA.
+#> # A tibble: 2 × 14
+#>   test    window     n estimate statistic   p_value stars label          measure
+#>   <chr>   <chr>  <int>    <dbl>     <dbl>     <dbl> <chr> <chr>          <chr>  
+#> 1 t       (0,0)     12   0.0317      5.58  0.000166 "***" Cross-section… car    
+#> 2 cluster (0,0)     12   0.0317     NA    NA        ""    Event-date cl… car    
+#> # ℹ 5 more variables: window_start <int>, window_end <int>, df <dbl>,
+#> #   distribution <chr>, alternative <chr>
+```

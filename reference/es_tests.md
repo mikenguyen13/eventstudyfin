@@ -30,6 +30,8 @@ es_test_gen_sign()
 es_test_grank()
 
 es_test_skew_adj_t()
+
+es_test_cluster()
 ```
 
 ## Value
@@ -57,6 +59,7 @@ regression, \\T\\ the estimation-window length.
 | `"sign"` | \\(w - N/2)/\sqrt{N/4}\\ | \\N(0,1)\\ | non-normality |
 | `"gen_sign"` | \\(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}\\ | \\N(0,1)\\ | non-normality, skewness |
 | `"grank"` | \\Z\sqrt{(T-2)/(T-1-Z^2)}\\ | \\t\_{T-2}\\ | non-normality, event-induced variance, multi-day CARs |
+| `"cluster"` | \\\overline{CAR}/se\_{CR}\\, \\se\_{CR}\\ clustered by event date | \\t\_{G-1}\\ | cross-correlation of same-date events |
 | `"skew_adj_t"` | \\\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))\\ | \\N(0,1)\\ | skewness (BHAR) |
 
 Details:
@@ -103,6 +106,12 @@ Details:
   is treated as one day: \\SCAR_i^\* = SCAR_i/s\_{SCAR}\\ is ranked
   together with the estimation-window standardised residuals; \\Z = \bar
   U_0/S\_{\bar U}\\, \\S\_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2\\.
+
+- **cluster**: cross-sectional t with CR1 standard errors clustered by
+  the event's trading date (\\G\\ dates), so events on the same date,
+  which share market and omitted-factor shocks, are not treated as
+  independent; Goldsmith-Pinkham and Lyu (2025, Remark 2) recommend
+  clustering on event timing. `NA` (with a warning) for one date.
 
 - **skew_adj_t**: Johnson (1978) skewness-adjusted t as used for BHAR by
   Lyon, Barber and Tsai (1999); \\S = \bar x / s_x\\, \\\hat\gamma\\ the
@@ -161,19 +170,20 @@ Other tests:
 
 ``` r
 es_list_tests()
-#> # A tibble: 10 × 5
+#> # A tibble: 11 × 5
 #>    name       label                            measures  source   reference     
 #>    <chr>      <chr>                            <chr>     <chr>    <chr>         
 #>  1 t          Cross-sectional t                car, bhar built-in Brown and War…
 #>  2 crude      Crude dependence adjustment      car       built-in Brown and War…
 #>  3 patell     Patell standardised residual     car       built-in Patell (1976) 
-#>  4 bmp        Boehmer-Musumeci-Poulsen         car       built-in Boehmer, Musu…
-#>  5 kp         Kolari-Pynnonen adjusted BMP     car       built-in Kolari and Py…
-#>  6 corrado    Corrado rank                     car       built-in Corrado (1989…
-#>  7 sign       Sign                             car, bhar built-in Cowan (1992)  
-#>  8 gen_sign   Generalized sign                 car       built-in Cowan (1992)  
-#>  9 grank      Kolari-Pynnonen generalized rank car       built-in Kolari and Py…
-#> 10 skew_adj_t Skewness-adjusted t              car, bhar built-in Johnson (1978…
+#>  4 cluster    Event-date clustered t           car, bhar built-in Goldsmith-Pin…
+#>  5 bmp        Boehmer-Musumeci-Poulsen         car       built-in Boehmer, Musu…
+#>  6 kp         Kolari-Pynnonen adjusted BMP     car       built-in Kolari and Py…
+#>  7 corrado    Corrado rank                     car       built-in Corrado (1989…
+#>  8 sign       Sign                             car, bhar built-in Cowan (1992)  
+#>  9 gen_sign   Generalized sign                 car       built-in Cowan (1992)  
+#> 10 grank      Kolari-Pynnonen generalized rank car       built-in Kolari and Py…
+#> 11 skew_adj_t Skewness-adjusted t              car, bhar built-in Johnson (1978…
 es_test_bmp()
 #> <es_test_method> bmp: Boehmer-Musumeci-Poulsen
 #>   Measures: car

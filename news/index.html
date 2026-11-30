@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,6 +21,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
+    <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
     <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
@@ -40,9 +41,26 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/v0.1.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="eventstudyfin-development-version">eventstudyfin (development version)<a class="anchor" aria-label="anchor" href="#eventstudyfin-development-version"></a></h2>
+<div class="section level3">
+<h3 id="causal-event-studies-goldsmith-pinkham-and-lyu-development-version">Causal event studies (Goldsmith-Pinkham and Lyu 2025)<a class="anchor" aria-label="anchor" href="#causal-event-studies-goldsmith-pinkham-and-lyu-development-version"></a></h3>
+<p>Goldsmith-Pinkham and Lyu (2025, arXiv:2511.15123) show that factor-model abnormal returns are inconsistent for the average treatment effect on the treated when the factor model is misspecified, and propose control-firm counterfactuals with placebo inference. This release implements them.</p>
+<ul><li>Control-firm expected-return models (<code><a href="../reference/es_control_models.html">?es_control_models</a></code>): difference in means (<code>"control"</code>, optionally matched on pre-event returns with <code>n_match</code>), difference in differences (<code>"did"</code>), synthetic control (<code>"synth"</code>: non-negative weights, no intercept, no adding-up constraint, as in the paper; Abadie-style variants via <code>sum_to_one</code>/<code>intercept</code>), synthetic difference in differences (<code>"sdid"</code>, Arkhangelsky et al. 2021) and the generalized synthetic control (<code>"gsynth"</code>, Xu 2017, factors chosen by cross-validation). They are ordinary <code>es_model</code>s, so every <code><a href="../reference/es_test.html">es_test()</a></code> statistic, <code><a href="../reference/es_aggregate.html">es_aar()</a></code> and <code><a href="../reference/es_aggregate.html">es_car()</a></code> work with them. Controls are “clean” firms with no event of their own around the event; pass <code>controls</code> to restrict the pool or give each event a matched set.</li>
+<li>
+<code><a href="../reference/es_att.html">es_att()</a></code>: cohort ATT path and cumulative ATT with cohort weights (N_s/N), at cohort-portfolio or event level, with placebo inference (Arkhangelsky et al. 2021, Algorithm 4) or standard errors clustered by event date. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> methods.</li>
+<li>New test <code>"cluster"</code>: cross-sectional t with standard errors clustered by event date.</li>
+<li>
+<code><a href="../reference/es_simulate_panel.html">es_simulate_panel()</a></code> simulates a firm universe with latent factors, selection on latent loadings and factor moves on event dates; <code><a href="../reference/es_causal_sim.html">es_causal_sim()</a></code> reports bias, RMSE and interval coverage by model. <code>causal_sim_results</code> holds a precomputed 50-replication study.</li>
+<li>New vignette “Causal event studies”.</li>
+<li>
+<code><a href="../reference/es_aggregate.html">?es_aggregate</a></code> warns that BHARs are hard to read causally (the paper’s Lemma 1), with a demonstration in the vignette.</li>
+<li>Validation: <code>"synth"</code> matches <code>nnls</code>, <code>"sdid"</code> matches <code>synthdid</code> and <code>"gsynth"</code> matches <code>gsynth</code> (fixed number of factors) for a single treated firm, to numerical precision.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="eventstudyfin-010">eventstudyfin 0.1.0<a class="anchor" aria-label="anchor" href="#eventstudyfin-010"></a></h2>
 <p>First release (v0.1 feature set).</p>

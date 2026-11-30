@@ -49,6 +49,7 @@ A tibble with columns:
 
 Other datasets:
 [`bw_results`](https://mikenguyen13.github.io/eventstudyfin/reference/bw_results.md),
+[`causal_sim_results`](https://mikenguyen13.github.io/eventstudyfin/reference/causal_sim_results.md),
 [`sim_event_time`](https://mikenguyen13.github.io/eventstudyfin/reference/sim_event_time.md),
 [`sim_events`](https://mikenguyen13.github.io/eventstudyfin/reference/sim_events.md),
 [`sim_factors`](https://mikenguyen13.github.io/eventstudyfin/reference/sim_factors.md)

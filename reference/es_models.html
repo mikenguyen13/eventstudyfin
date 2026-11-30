@@ -13,7 +13,7 @@ es_linear_model() (any OLS factor model) or es_model() (anything else)."></head>
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,6 +27,7 @@ es_linear_model() (any OLS factor model) or es_model() (anything else)."></head>
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
+    <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
     <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
@@ -46,7 +47,7 @@ es_linear_model() (any OLS factor model) or es_model() (anything else)."></head>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Expected-return models</h1>
-      <small class="dont-index">Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/v0.1.0/R/models.R" class="external-link"><code>R/models.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/models.R" class="external-link"><code>R/models.R</code></a></small>
       <div class="d-none name"><code>es_models.Rd</code></div>
     </div>
 
@@ -111,6 +112,7 @@ under conditions of risk. <em>Journal of Finance</em>, 19(3), 425-442.</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other models:
+<code><a href="es_control_models.html">es_control_models</a></code>,
 <code><a href="es_linear_model.html">es_linear_model()</a></code>,
 <code><a href="es_list_models.html">es_list_models()</a></code>,
 <code><a href="es_model.html">es_model()</a></code></p></div>
@@ -124,16 +126,21 @@ under conditions of risk. <em>Journal of Finance</em>, 19(3), 425-442.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   OLS with intercept, regressors: market</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Reference: MacKinlay (1997); Fama, Fisher, Jensen and Roll (1969)</span>
 <span class="r-in"><span><span class="fu"><a href="es_list_models.html">es_list_models</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 7 × 5</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   name            label                                requires source reference</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> mean            Constant mean return                 <span style="color: #949494;">""</span>       built… MacKinla…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> market_adjusted Market-adjusted return               <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… Brown an…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> market          Market model                         <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… MacKinla…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> capm            CAPM (zero intercept, excess return… <span style="color: #949494;">"</span>mktrf,… built… Sharpe (…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> ff3             Fama-French three-factor             <span style="color: #949494;">"</span>mktrf,… built… Fama and…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> carhart         Carhart four-factor                  <span style="color: #949494;">"</span>mktrf,… built… Carhart …</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">7</span> ff5             Fama-French five-factor              <span style="color: #949494;">"</span>mktrf,… built… Fama and…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 12 × 5</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    name            label                               requires source reference</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                               <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> mean            Constant mean return                <span style="color: #949494;">""</span>       built… MacKinla…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> market_adjusted Market-adjusted return              <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… Brown an…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> market          Market model                        <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… MacKinla…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> capm            CAPM (zero intercept, excess retur… <span style="color: #949494;">"</span>mktrf,… built… Sharpe (…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> ff3             Fama-French three-factor            <span style="color: #949494;">"</span>mktrf,… built… Fama and…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> carhart         Carhart four-factor                 <span style="color: #949494;">"</span>mktrf,… built… Carhart …</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> ff5             Fama-French five-factor             <span style="color: #949494;">"</span>mktrf,… built… Fama and…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> control         Difference in means (control firms) <span style="color: #949494;">""</span>       built… Goldsmit…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> did             Difference in differences (control… <span style="color: #949494;">""</span>       built… Goldsmit…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> synth           Synthetic control (w &gt;= 0)          <span style="color: #949494;">""</span>       built… Goldsmit…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> sdid            Synthetic difference in differences <span style="color: #949494;">""</span>       built… Arkhange…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> gsynth          Generalized synthetic control (r b… <span style="color: #949494;">""</span>       built… Xu (2017…</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

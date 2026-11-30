@@ -90,7 +90,21 @@ and Brown-Warner (1985) style size/power simulation
 
 Vignettes, `llms.txt`, pkgdown site, GitHub Actions.
 
-## v0.2: inference robustness
+## v0.2: inference robustness and causal estimators
+
+Control-firm counterfactuals robust to factor-model misspecification
+(Goldsmith-Pinkham and Lyu 2025): difference in means, DiD, synthetic
+control, synthetic DiD, generalized synthetic control; cohort ATT
+([`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md))
+with placebo and event-date clustered inference; the `"cluster"` test;
+misspecification simulator and Monte Carlo.
+
+Negative synthetic-control weights with regularisation, and
+characteristic-matched control helpers (size, book-to-market, industry)
+that build `controls` tables.
+
+Parametric bootstrap for Gsynth (Xu 2017), as an alternative to placebo
+inference.
 
 Event-date clustering corrections: portfolio (calendar-day) aggregation
 of clustered events, Kolari-Pynnonen adjustment for the Patell test,

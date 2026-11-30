@@ -20,6 +20,7 @@ A tibble with columns `firm`, `event_time` (integer, 0 = event day),
 
 Other datasets:
 [`bw_results`](https://mikenguyen13.github.io/eventstudyfin/reference/bw_results.md),
+[`causal_sim_results`](https://mikenguyen13.github.io/eventstudyfin/reference/causal_sim_results.md),
 [`sim_events`](https://mikenguyen13.github.io/eventstudyfin/reference/sim_events.md),
 [`sim_factors`](https://mikenguyen13.github.io/eventstudyfin/reference/sim_factors.md),
 [`sim_returns`](https://mikenguyen13.github.io/eventstudyfin/reference/sim_returns.md)
