@@ -1,3 +1,102 @@
 # eventstudyfin
 
-Finance event studies in R: abnormal returns, CAR/BHAR, and a full battery of test statistics.
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/mikenguyen13/eventstudyfin/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mikenguyen13/eventstudyfin/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/mikenguyen13/eventstudyfin/graph/badge.svg)](https://app.codecov.io/gh/mikenguyen13/eventstudyfin)
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+<!-- badges: end -->
+
+Finance event studies in R: abnormal returns, CAR, CAAR, BHAR,
+calendar-time portfolios, and a validated battery of test statistics.
+
+**eventstudyfin** is for the finance tradition of event studies (Fama,
+Fisher, Jensen and Roll 1969; Brown and Warner 1985; MacKinlay 1997): did an
+announcement move stock prices more than they would normally have moved? For
+difference-in-differences style "event study" designs, see
+[causalverse](https://github.com/mikenguyen13/causalverse).
+
+## Installation
+
+```r
+# install.packages("remotes")
+remotes::install_github("mikenguyen13/eventstudyfin")
+```
+
+## Example
+
+```r
+library(eventstudyfin)
+
+# One call ...
+es <- event_study(sim_returns, sim_events, market = "mkt",
+                  model = "market", window = c(-1, 1))
+es
+autoplot(es)
+
+# ... or the same thing as three inspectable steps
+d   <- es_data(sim_returns, sim_events, market = "mkt",
+               estimation_window = c(-250, -11), event_window = c(-10, 10))
+fit <- es_fit(d, model = "market")
+es_test(fit, test = c("t", "bmp", "kp", "grank"), window = list(c(0, 0), c(-1, 1)))
+es_aar(fit)                 # AAR / CAAR with confidence bands
+es_car(fit, c(-1, 1))       # per-event CARs with covariates
+```
+
+## What is in the box
+
+| Step | Functions |
+|---|---|
+| Data | `es_data()`: long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors |
+| Models | `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; your own via `es_linear_model()` / `es_model()` |
+| Outputs | `es_ar()`, `es_aar()`, `es_car()`, `es_bhar()`, `es_calendar_time()` |
+| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`; your own via `es_test_method()` |
+| Reporting | `print()`, `summary()`, `tidy()`, `glance()`, `autoplot()` |
+| Validation | `es_simulate()`, `es_brown_warner()` size/power simulation |
+
+## Design
+
+* **One pipeline, one front door.** `es_data()` -> `es_fit()` -> `es_test()`,
+  with `event_study()` taking the same arguments. Re-fit with another model
+  or re-test other windows without rebuilding anything.
+* **Same names everywhere.** `window`, `estimation_window`, `event_window`,
+  `model`, `test`, `measure`; tidy tibbles out.
+* **Documented, cited defaults.** Every default in `?es_data`, `?es_models`
+  and `?es_tests` says where it comes from.
+* **Errors that say what to fix.** Every error has class
+  `eventstudyfin_error_<type>` and ends with an `i Fix:` line.
+* **Validated.** Statistics are checked against hand computations, against
+  the archived `estudy2` package (exact agreement except two documented
+  convention differences), and by Brown-Warner size/power simulations. See
+  `vignette("validation")`.
+
+## Building on eventstudyfin
+
+Data access is separate from estimation. A documented, versioned input
+contract (`es_contract()`, `es_validate()`) and a small adapter interface
+(`es_source()`, `es_data(source = )`) let data providers and downstream
+packages plug in their own data without forking; result objects are
+documented, extensible S3 classes (`?es_classes`). Core `Imports` are kept
+minimal; connection code belongs in adapters. See
+`vignette("building-on-eventstudyfin")`.
+
+## For AI assistants
+
+A compact, machine-readable API summary ships with the package:
+`system.file("llms.txt", package = "eventstudyfin")`, also at
+[`inst/llms.txt`](inst/llms.txt).
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md): event-clustering corrections, bootstrap
+inference, data-source adapters (factor data, WRDS/CRSP, Compustat/IBES), multi-country
+calendars, and intraday events.
+
+## Citation
+
+```r
+citation("eventstudyfin")
+```
+
+## License
+
+MIT (c) eventstudyfin authors

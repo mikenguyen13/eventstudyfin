@@ -1,0 +1,104 @@
+#' Test for abnormal returns
+#'
+#' Step three of the pipeline [es_data()] -> [es_fit()] -> `es_test()`.
+#' Runs one or more test statistics (see [es_tests]) on cumulative
+#' (`measure = "car"`) or buy-and-hold (`measure = "bhar"`) abnormal returns
+#' over one or more windows.
+#'
+#' Which test? In short: report the cross-sectional `"t"` and `"bmp"` for
+#' short windows; prefer `"kp"` when events cluster in calendar time;
+#' add `"corrado"`, `"gen_sign"` or `"grank"` when returns are fat-tailed or
+#' samples small; use `"skew_adj_t"` for BHARs. See
+#' `vignette("choosing-a-test", package = "eventstudyfin")`.
+#'
+#' @param fit An `es_fit` object.
+#' @param test Character vector of test names, an `es_test_method`, or a
+#'   list mixing both. Default: [es_default_tests()] for the measure.
+#' @param window A window `c(start, end)` inside the event window, or a list
+#'   of windows. Default (`NULL`): `c(-1, 1)` for CARs, the conventional
+#'   three-day announcement window; for BHARs the post-event part of the
+#'   event window, as in [es_bhar()].
+#' @param alternative `"two.sided"` (default), `"greater"` or `"less"`.
+#' @param measure `"car"` (default) or `"bhar"`.
+#' @param benchmark For `measure = "bhar"`: `"model"` or `"market"`; see
+#'   [es_bhar()].
+#'
+#' @return A tibble with one row per test and window: `test`, `label`,
+#'   `measure`, `window`, `window_start`, `window_end`, `n`, `estimate`
+#'   (mean CAR or BHAR), `statistic`, `df`, `distribution`, `p_value`,
+#'   `alternative`, `stars` (`*` p < 0.10, `**` p < 0.05, `***` p < 0.01).
+#' @family pipeline
+#' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, window = c(-1, 1))
+#' es_test(fit, test = c("bmp", "kp"), window = list(c(0, 0), c(-1, 1), c(-5, 5)))
+#' es_test(fit, measure = "bhar", window = c(0, 10))
+es_test <- function(fit, test = NULL, window = NULL,
+                    alternative = c("two.sided", "greater", "less"),
+                    measure = c("car", "bhar"), benchmark = c("model", "market")) {
+  check_fit(fit)
+  alternative <- match_choice(alternative, c("two.sided", "greater", "less"), "alternative")
+  measure <- match_choice(measure, c("car", "bhar"), "measure")
+  benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
+  test <- test %||% es_default_tests(measure)
+  if (inherits(test, "es_test_method")) test <- list(test)
+  tests <- lapply(as.list(test), resolve_test)
+  for (tm in tests) {
+    es_check(measure %in% tm$measures,
+             sprintf("Test `%s` does not apply to measure `%s` (it supports: %s).",
+                     tm$name, measure, paste(tm$measures, collapse = ", ")),
+             type = "test",
+             fix = sprintf("For %s use tests such as %s.", measure, fmt_vec(es_default_tests(measure))))
+  }
+  window <- window %||% default_window(fit$spec, measure)
+  windows <- lapply(if (is.list(window)) window else list(window), check_sub_window, spec = fit$spec)
+
+  out <- do.call(rbind, lapply(windows, function(w) {
+    tb <- if (measure == "car") car_table(fit, w) else es_bhar(fit, w, benchmark = benchmark)
+    # Every test, and the reported estimate, uses the same events: those with
+    # a defined measure (and, for CARs, a defined standardised CAR).
+    values <- if (measure == "car") tb$car else tb$bhar
+    usable <- !is.na(values) & (if (measure == "car") !is.na(tb$scar) else TRUE)
+    ctx <- list(values = values[usable], table = tb[usable, , drop = FALSE], ar = fit$ar,
+                window = w, measure = measure, fit = fit)
+    do.call(rbind, lapply(tests, function(tm) {
+      res <- run_test(tm, ctx)
+      data.frame(test = tm$name, label = tm$label, measure = measure,
+                 window = window_label(w), window_start = w[1], window_end = w[2],
+                 n = as.integer(res$n %||% sum(usable)),
+                 estimate = res$estimate %||% mean(ctx$values),
+                 statistic = res$statistic, df = res$df %||% NA_real_,
+                 distribution = res$distribution,
+                 p_value = p_value(res$statistic, res$distribution, res$df %||% NA_real_, alternative),
+                 alternative = alternative, stringsAsFactors = FALSE)
+    }))
+  }))
+  out$stars <- sig_stars(out$p_value)
+  tibble::as_tibble(out)
+}
+
+# Run a test function and check it returned a usable result.
+run_test <- function(tm, ctx) {
+  res <- tm$fn(ctx)
+  es_check(is.list(res) && !is.null(res$statistic) && !is.null(res$distribution),
+           sprintf("Test `%s` must return a list with `statistic` and `distribution`.", tm$name),
+           type = "test", fix = "See ?es_test_method.")
+  es_check(res$distribution %in% c("normal", "t"),
+           sprintf("Test `%s` returned unknown distribution `%s`.", tm$name, res$distribution),
+           type = "test", fix = "Use \"normal\" or \"t\" (with `df`).")
+  es_check(res$distribution == "normal" || !is.null(res$df),
+           sprintf("Test `%s` uses a t distribution but returned no `df`.", tm$name),
+           type = "test", fix = "Return `df` along with the statistic.")
+  res$statistic <- as.numeric(res$statistic)[1]
+  res
+}
+
+# Default test window: the three-day announcement window c(-1, 1) for CARs
+# (clipped to the event window); the post-event window for BHARs.
+default_window <- function(spec, measure) {
+  ew <- spec$event_window
+  if (measure == "bhar") return(c(max(0L, ew[1]), ew[2]))
+  w <- c(max(-1L, ew[1]), min(1L, ew[2]))
+  if (w[1] > w[2]) ew else w
+}
