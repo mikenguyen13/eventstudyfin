@@ -23,7 +23,8 @@ jobs:
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release'}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
-          - {os: ubuntu-latest,  r: '4.1'}
+          # current ggplot2 needs S7, which needs a newer R; test R 4.1 with ggplot2 3.5
+          - {os: ubuntu-latest,  r: '4.1', pkgs: 'ggplot2@3.5.2'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -45,7 +46,9 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          extra-packages: |
+            any::rcmdcheck
+            ${{ matrix.config.pkgs }}
           needs: check
 
       - uses: r-lib/actions/check-r-package@v2
