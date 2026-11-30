@@ -36,6 +36,15 @@ model the package uses the exact prediction-error variance
 | `ff3` | \(R_f + \alpha_i + b' (MKT, SMB, HML)\) | Fama and French (1993); long windows, size/value tilted samples. |
 | `carhart` | FF3 + momentum | Carhart (1997); momentum-sorted samples. |
 | `ff5` | FF3 + RMW + CMA | Fama and French (2015). |
+| `control`, `did` | mean return of control firms (+ pre-event gap) | Treatment as good as random across firms (Goldsmith-Pinkham and Lyu 2025). |
+| `synth`, `sdid`, `gsynth` | weighted control firms, or factors estimated from them | Treated firms differ from the market, or events fall on volatile days; see `vignette("causal-event-studies")`. |
+
+Every factor model assumes that it captures all common variation in
+returns. When it does not, and the omitted factors move on event dates or
+treated firms load on them differently, factor-model abnormal returns are
+biased, and more events do not fix it (Goldsmith-Pinkham and Lyu 2025). The
+control-firm models build the counterfactual from the realised returns of
+untreated firms instead, so they need non-event firms in `returns`.
 
 For short windows (a few days) the choice of model rarely changes
 conclusions, because day-to-day variation in expected returns is tiny
@@ -108,6 +117,9 @@ stocks and bonds. *Journal of Financial Economics*, 33(1), 3-56.
 
 Fama, E. F., and French, K. R. (2015). A five-factor asset pricing model.
 *Journal of Financial Economics*, 116(1), 1-22.
+
+Goldsmith-Pinkham, P., and Lyu, T. (2025). Causal inference in financial
+event studies. arXiv:2511.15123.
 
 Jaffe, J. F. (1974). Special information and insider trading. *Journal of
 Business*, 47(3), 410-428.

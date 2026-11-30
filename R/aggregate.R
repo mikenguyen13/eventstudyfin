@@ -23,6 +23,15 @@
 #' (Barber and Lyon 1997), with \eqn{E[R_{it}]} from the fitted model
 #' (`benchmark = "model"`) or the market return (`benchmark = "market"`).
 #'
+#' **BHAR caution.** Goldsmith-Pinkham and Lyu (2025, Lemma 1) show that
+#' BHARs are hard to read causally: a buy-and-hold counterfactual must match
+#' the event firm's return volatility as well as its mean, and a diversified
+#' index is far less volatile than one stock. So BHARs against an index can
+#' be systematically non-zero, and are right-skewed with a negative median,
+#' without any treatment effect. Prefer cumulative (arithmetic) measures for
+#' causal claims, ideally with control-firm counterfactuals
+#' ([es_control_models], [es_att()]).
+#'
 #' @param fit An `es_fit` object.
 #' @param window Integer vector `c(start, end)` inside the event window.
 #'   `NULL` (`es_ar()`, `es_aar()`) means the whole event window. Default for
@@ -47,6 +56,9 @@
 #'
 #' Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 #' of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+#'
+#' Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
+#' event studies. arXiv:2511.15123.
 #'
 #' Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
 #' tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),

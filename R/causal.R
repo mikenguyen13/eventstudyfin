@@ -1,0 +1,431 @@
+#' Control-firm expected-return models
+#'
+#' Expected-return models whose counterfactual comes from the returns of
+#' *control firms* rather than from a factor model. Goldsmith-Pinkham and
+#' Lyu (2025) show that when the factor model is misspecified (always, in
+#' practice), abnormal returns from factor models are inconsistent for the
+#' average treatment effect on the treated: the bias grows with the
+#' realisation of the omitted factors on event dates and compounds over long
+#' windows, and it does not average out with more events when event timing
+#' or the choice of treated firms is related to the omitted factors.
+#' Estimators that build the counterfactual from control firms' realised
+#' returns difference those factors out.
+#'
+#' | name | counterfactual \eqn{\hat R_{it}} | fitted on the estimation window |
+#' |---|---|---|
+#' | `"control"` | \eqn{\bar R_{Ct}} (mean of the controls) | nothing |
+#' | `"did"` | \eqn{\hat\alpha_i + \bar R_{Ct}} | \eqn{\hat\alpha_i} |
+#' | `"synth"` | \eqn{\sum_j w_j R_{jt}}, \eqn{w_j \ge 0} | \eqn{w} |
+#' | `"sdid"` | \eqn{\sum_j \omega_j R_{jt} + \sum_s \lambda_s (R_{is} - \sum_j \omega_j R_{js})} | \eqn{\omega, \lambda} |
+#' | `"gsynth"` | \eqn{\hat\alpha_i + \hat\lambda_i' \hat F_t} | \eqn{\hat F} from controls, \eqn{\hat\alpha_i, \hat\lambda_i} |
+#'
+#' * **control**: difference in means against an equal-weighted portfolio
+#'   of the controls (or of the `n_match` controls whose estimation-window
+#'   returns are closest to the event firm's). Consistent when treatment is
+#'   as good as randomly assigned across firms. Pass `controls` for
+#'   characteristic-matched controls (size, book-to-market, industry).
+#' * **did**: difference in differences: as `"control"` plus the event
+#'   firm's average estimation-window return gap.
+#' * **synth**: synthetic control, Goldsmith-Pinkham and Lyu (2025,
+#'   Definition 5): least squares on the estimation window with
+#'   non-negative weights, no intercept and no adding-up constraint, so the
+#'   synthetic portfolio can match the event firm's volatility (a weighted
+#'   average of returns is less volatile than any one stock). Set
+#'   `sum_to_one = TRUE` and/or `intercept = TRUE` for the Abadie,
+#'   Diamond and Hainmueller (2010) and Doudchenko and Imbens (2016)
+#'   variants.
+#' * **sdid**: synthetic difference in differences (Arkhangelsky et al.
+#'   2021) for one treated firm: unit weights \eqn{\omega} on the simplex
+#'   with an intercept and ridge penalty \eqn{\zeta^2 T_0 \|\omega\|^2},
+#'   \eqn{\zeta = T_1^{1/4}\,\mathrm{sd}(\Delta R_C)}; time weights
+#'   \eqn{\lambda} on the simplex that match the controls' event-window
+#'   mean. Abnormal returns on each event day equal the SDID estimate for
+#'   that day.
+#' * **gsynth**: generalized synthetic control (Xu 2017): \eqn{r} latent
+#'   factors estimated by principal components from the controls over the
+#'   estimation and event windows (unit means removed,
+#'   \eqn{\hat F'\hat F/T = I_r}), then the event firm's intercept and
+#'   loadings by OLS on the estimation window. \eqn{r \in \{0, \dots,
+#'   r_{max}\}} is chosen per event by leave-one-out cross-validation on the
+#'   estimation window unless `r` is given. `force = "two-way"` adds time
+#'   effects (the controls' mean return) with loading one.
+#'
+#' @section Control firms:
+#' Controls come from the `returns` passed to [es_data()] (calendar layout
+#' only), so include non-event firms there: the market universe, an
+#' industry, or a matched sample. By default every firm in `returns` is a
+#' candidate, except the event firm and any firm with an event (in the
+#' `events` table, kept or dropped) whose trading date falls between the
+#' start of this event's estimation window and the end of its event window,
+#' so that controls are untreated over the whole span ("clean controls").
+#' A control must have a return on every date of that span. `controls` can
+#' restrict the pool: a character vector of firm ids, or a data frame with
+#' `event_id` and `firm` columns giving each event its own control set (for
+#' characteristic matching). Events with fewer than `min_controls` eligible
+#' controls are dropped by [es_fit()] with a reason.
+#'
+#' @section Inference:
+#' Abnormal returns from these models plug into every [es_test()] statistic
+#' and into [es_aar()], [es_car()]. The residual standard deviation
+#' \eqn{\sigma_i} is from the estimation-window fit, with degrees of freedom
+#' reduced by the number of estimated parameters (non-zero weights for the
+#' synthetic estimators). Because the controls absorb common shocks, the
+#' cross-sectional tests are better behaved than with factor models, but
+#' events on the same date still share control-portfolio noise: prefer the
+#' event-date clustered test (`test = "cluster"`) or the placebo inference
+#' of [es_att()], which Goldsmith-Pinkham and Lyu (2025) use, following
+#' Arkhangelsky et al. (2021).
+#'
+#' @param controls `NULL` (every clean firm in `returns`), a character
+#'   vector of candidate control firm ids, or a data frame with columns
+#'   `event_id` and `firm` (per-event control sets).
+#' @param min_controls Minimum number of eligible controls per event.
+#' @param n_match For `"control"`/`"did"`: `NULL` for all controls, or the
+#'   number of controls with the smallest mean squared estimation-window
+#'   return gap to the event firm.
+#' @param intercept,sum_to_one For `"synth"`: estimate an intercept, and
+#'   restrict the weights to sum to one?
+#' @param penalty For `"synth"`: ridge penalty \eqn{\eta \ge 0} on the
+#'   weights, as \eqn{\eta\, T_0 \|w\|^2}. Default 0.
+#' @param zeta For `"sdid"`: unit-weight regularisation; `NULL` uses the
+#'   Arkhangelsky et al. (2021) default above.
+#' @param r For `"gsynth"`: number of factors, or `NULL` to cross-validate.
+#' @param r_max For `"gsynth"`: largest number of factors tried.
+#' @param force For `"gsynth"`: `"unit"` (unit intercepts, the default as in
+#'   the gsynth package) or `"two-way"` (unit intercepts and time effects).
+#'
+#' @references
+#' Abadie, A., Diamond, A., & Hainmueller, J. (2010). Synthetic control
+#' methods for comparative case studies. *Journal of the American
+#' Statistical Association*, 105(490), 493-505.
+#'
+#' Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., & Wager, S.
+#' (2021). Synthetic difference-in-differences. *American Economic Review*,
+#' 111(12), 4088-4118.
+#'
+#' Doudchenko, N., & Imbens, G. W. (2016). Balancing, regression,
+#' difference-in-differences and synthetic control methods: A synthesis.
+#' NBER Working Paper 22791.
+#'
+#' Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
+#' event studies. arXiv:2511.15123.
+#'
+#' Xu, Y. (2017). Generalized synthetic control method: Causal inference
+#' with interactive fixed effects models. *Political Analysis*, 25(1),
+#' 57-76.
+#'
+#' @name es_control_models
+#' @family models
+#' @return An `es_model` object.
+#' @examples
+#' sim <- es_simulate_panel(n_firms = 120, seed = 1)
+#' d <- es_data(sim$returns, sim$events, market = "mkt", quiet = TRUE)
+#' fit <- es_fit(d, model = es_model_synth())
+#' es_test(fit, test = c("t", "cluster"), window = c(0, 0))
+NULL
+
+#' @rdname es_control_models
+#' @export
+es_model_control <- function(n_match = NULL, controls = NULL, min_controls = 10L) {
+  control_mean_model("control", n_match, did = FALSE, controls, min_controls)
+}
+
+#' @rdname es_control_models
+#' @export
+es_model_did <- function(n_match = NULL, controls = NULL, min_controls = 10L) {
+  control_mean_model("did", n_match, did = TRUE, controls, min_controls)
+}
+
+control_mean_model <- function(name, n_match, did, controls, min_controls) {
+  if (!is.null(n_match)) n_match <- check_count(n_match, "n_match", min = 1)
+  fit <- function(data, Yc, ...) {
+    if (!is.null(n_match) && ncol(Yc) > n_match) {
+      gap <- colMeans((data$ret - Yc)^2)
+      Yc <- Yc[, order(gap)[seq_len(n_match)], drop = FALSE]
+    }
+    keep <- colnames(Yc)
+    gap <- data$ret - rowMeans(Yc)
+    a <- if (did) mean(gap) else 0
+    e <- gap - a
+    # Nothing (control) or one mean (did) estimated: sigma is the demeaned SD
+    # with n - 1 df, as for the market-adjusted model (Brown and Warner 1985).
+    list(coef = c(if (did) c(alpha = a), n_controls = length(keep)),
+         sigma = stats::sd(e),
+         df = length(e) - 1, residuals = e, keep = keep, a = a, n = length(e))
+  }
+  predict <- function(fitted, Yc, ...) as.vector(fitted$a + rowMeans(Yc[, fitted$keep, drop = FALSE]))
+  forecast_cov <- function(fitted, L, ...) diag(L) + if (did) matrix(1 / fitted$n, L, L) else 0
+  es_control_model(name, fit, predict, forecast_cov, controls, min_controls,
+                   label = if (did) "Difference in differences (control firms)" else
+                     "Difference in means (control firms)",
+                   reference = "Goldsmith-Pinkham and Lyu (2025)")
+}
+
+#' @rdname es_control_models
+#' @export
+es_model_synth <- function(intercept = FALSE, sum_to_one = FALSE, penalty = 0,
+                           controls = NULL, min_controls = 10L) {
+  es_check(is.numeric(penalty) && length(penalty) == 1 && penalty >= 0,
+           "`penalty` must be a non-negative number.", type = "model")
+  fit <- function(data, Yc, ...) {
+    y <- data$ret
+    n <- length(y)
+    # An intercept is profiled out by demeaning over time.
+    A <- if (intercept) sweep(Yc, 2, colMeans(Yc)) else Yc
+    b <- if (intercept) y - mean(y) else y
+    w <- if (sum_to_one) simplex_ls(A, b, penalty * n) else nnls_fista(A, b, penalty * n)
+    a <- if (intercept) mean(y) - sum(colMeans(Yc) * w) else 0
+    keep <- which(w > 1e-8)
+    e <- as.vector(y - a - Yc[, keep, drop = FALSE] %*% w[keep])
+    # Unpenalised NNLS keeps at most n non-zero weights (active set), each a
+    # parameter; ridge-shrunk weights are not free, so only the intercept counts.
+    k <- if (penalty > 0) intercept + 0L else length(keep) + intercept
+    es_check(n > k, "Synthetic control uses as many parameters as estimation days.",
+             type = "model", fix = "Use a longer estimation window or `penalty > 0`.")
+    list(coef = c(if (intercept) c(alpha = a), n_donors = length(keep)),
+         sigma = sqrt(sum(e^2) / (n - k)), df = n - k, residuals = e,
+         keep = colnames(Yc)[keep], w = w[keep], a = a)
+  }
+  predict <- function(fitted, Yc, ...) as.vector(fitted$a + Yc[, fitted$keep, drop = FALSE] %*% fitted$w)
+  es_control_model("synth", fit, predict, NULL, controls, min_controls,
+                   label = sprintf("Synthetic control (w >= 0%s%s)",
+                                   if (sum_to_one) ", sum to one" else "",
+                                   if (intercept) ", intercept" else ""),
+                   reference = "Goldsmith-Pinkham and Lyu (2025); Abadie, Diamond and Hainmueller (2010)")
+}
+
+#' @rdname es_control_models
+#' @export
+es_model_sdid <- function(zeta = NULL, controls = NULL, min_controls = 10L) {
+  fit <- function(data, Yc, Yc_post, ...) {
+    y <- data$ret
+    n <- length(y)
+    # Unit weights: demeaned SC on the simplex with ridge zeta^2 * T0,
+    # zeta = T1^(1/4) * sd(first differences of control returns), N_tr = 1.
+    noise <- stats::sd(as.vector(diff(Yc)))
+    z <- zeta %||% (nrow(Yc_post)^(1 / 4) * noise)
+    omega <- simplex_ls(sweep(Yc, 2, colMeans(Yc)), y - mean(y), z^2 * n)
+    # Time weights: estimation days whose control returns best reproduce each
+    # control's event-window mean, with the near-zero ridge of synthdid.
+    At <- t(Yc)
+    bt <- colMeans(Yc_post)
+    lambda <- simplex_ls(sweep(At, 2, colMeans(At)), bt - mean(bt), (1e-6 * noise)^2 * ncol(Yc))
+    synth <- as.vector(Yc %*% omega)
+    a <- sum(lambda * (y - synth))
+    e <- y - synth - a
+    keep <- which(omega > 1e-8)
+    # Ridge-shrunk simplex weights are not free parameters, so only the
+    # intercept costs a degree of freedom.
+    k <- 1
+    list(coef = c(alpha = a, n_donors = length(keep), n_time = sum(lambda > 1e-8)),
+         sigma = sqrt(sum(e^2) / (n - k)), df = n - k, residuals = e,
+         keep = colnames(Yc)[keep], w = omega[keep], a = a)
+  }
+  predict <- function(fitted, Yc, ...) as.vector(fitted$a + Yc[, fitted$keep, drop = FALSE] %*% fitted$w)
+  es_control_model("sdid", fit, predict, NULL, controls, min_controls, post = TRUE,
+                   label = "Synthetic difference in differences",
+                   reference = "Arkhangelsky et al. (2021); Goldsmith-Pinkham and Lyu (2025)")
+}
+
+#' @rdname es_control_models
+#' @export
+es_model_gsynth <- function(r = NULL, r_max = 5L, force = c("unit", "two-way"),
+                            controls = NULL, min_controls = 10L) {
+  if (!is.null(r)) r <- check_count(r, "r", min = 0)
+  r_max <- check_count(r_max, "r_max", min = 0)
+  force <- match_choice(force, c("unit", "two-way"), "force")
+  fit <- function(data, Yc, Yc_post, ...) {
+    y <- data$ret
+    n <- length(y)
+    Y <- rbind(Yc, Yc_post)
+    pre <- seq_len(n)
+    # Interactive fixed effects on controls only (Xu 2017): remove unit means
+    # (and time means for two-way), then principal components with F'F/T = I.
+    Z <- sweep(Y, 2, colMeans(Y))
+    xi <- if (force == "two-way") rowMeans(Z) else rep(0, nrow(Z))
+    Z <- Z - xi
+    rr <- min(r %||% r_max, ncol(Z) - 1L, n - 3L)
+    sv <- svd(Z, nu = max(rr, 1L), nv = 0)
+    Fhat <- sqrt(nrow(Z)) * sv$u[, seq_len(rr), drop = FALSE]
+    yt <- y - xi[pre]
+    design <- function(k, rows) cbind(1, Fhat[rows, seq_len(k), drop = FALSE])
+    if (is.null(r)) {
+      # Leave-one-day-out CV on the estimation window via the hat matrix.
+      cv <- vapply(0:rr, function(k) {
+        X <- design(k, pre)
+        q <- qr(X)
+        h <- rowSums(qr.Q(q)^2)
+        mean((qr.resid(q, yt) / (1 - h))^2)
+      }, numeric(1))
+      rr <- which.min(cv) - 1L
+    }
+    X <- design(rr, pre)
+    q <- qr(X)
+    b <- qr.coef(q, yt)
+    e <- as.vector(qr.resid(q, yt))
+    XtX_inv <- chol2inv(qr.R(q))[order(q$pivot), order(q$pivot), drop = FALSE]
+    list(coef = c(alpha = b[[1]], r = rr), sigma = sqrt(sum(e^2) / (n - ncol(X))),
+         df = n - ncol(X), residuals = e, b = b, XtX_inv = XtX_inv,
+         F_post = cbind(1, Fhat[-pre, seq_len(rr), drop = FALSE]), xi_post = xi[-pre])
+  }
+  # Factors exist only on the dates they were estimated on, so prediction
+  # indexes the event-window rows (idx) rather than using control returns.
+  predict <- function(fitted, Yc, idx) {
+    as.vector(fitted$xi_post[idx] + fitted$F_post[idx, , drop = FALSE] %*% fitted$b)
+  }
+  forecast_cov <- function(fitted, L, idx) {
+    X0 <- fitted$F_post[idx, , drop = FALSE]
+    diag(L) + X0 %*% fitted$XtX_inv %*% t(X0)
+  }
+  es_control_model("gsynth", fit, predict, forecast_cov, controls, min_controls, post = TRUE,
+                   label = sprintf("Generalized synthetic control (%s)",
+                                   if (is.null(r)) sprintf("r by CV, r_max = %d", r_max) else sprintf("r = %d", r)),
+                   reference = "Xu (2017); Goldsmith-Pinkham and Lyu (2025)")
+}
+
+# ---------------------------------------------------------------------------
+# Shared machinery. A control model is an es_model with a `prepare` hook:
+# es_fit() calls prepare(x) once, which builds the date x firm matrix of
+# control returns and returns a model whose fit/predict see it.
+
+es_control_model <- function(name, fit, predict, forecast_cov, controls, min_controls,
+                             post = FALSE, label = name, reference = "") {
+  min_controls <- check_count(min_controls, "min_controls", min = 1)
+  es_check(is.null(controls) || is.character(controls) ||
+             (is.data.frame(controls) && all(c("event_id", "firm") %in% names(controls))),
+           "`controls` must be NULL, a character vector of firm ids, or a data frame with `event_id` and `firm`.",
+           type = "model", fix = "See ?es_control_models.")
+  unprepared <- function(...) {
+    es_abort(sprintf("Model `%s` needs control firms; use it through es_fit().", name),
+             type = "model", fix = "Call es_fit(es_data(...), model = ...).")
+  }
+  m <- es_model(name, fit = unprepared, predict = unprepared, label = label,
+                reference = reference)
+  m$control <- list(controls = controls, min_controls = min_controls)
+  m$prepare <- function(x) {
+    pool <- control_pool(x, controls)
+    m$fit <- function(data) {
+      eid <- data$event_id[1]
+      ctrl <- pool$eligible(eid)
+      es_check(length(ctrl) >= min_controls,
+               sprintf("only %d clean control firms (min_controls = %d)", length(ctrl), min_controls),
+               type = "model")
+      post_dates <- pool$event_dates[[eid]]
+      Y <- pool$Y[, ctrl, drop = FALSE]
+      f <- fit(data, Y[match(as.numeric(data$date), pool$dates), , drop = FALSE],
+               Y[match(as.numeric(post_dates), pool$dates), , drop = FALSE])
+      f$post_dates <- post_dates
+      f
+    }
+    m$predict <- function(fitted, newdata) {
+      predict(fitted, pool$Y[match(as.numeric(newdata$date), pool$dates), , drop = FALSE],
+              idx = match(newdata$date, fitted$post_dates))
+    }
+    m$forecast_cov <- function(fitted, newdata) {
+      if (is.null(forecast_cov)) return(diag(nrow(newdata)))
+      forecast_cov(fitted, nrow(newdata), idx = match(newdata$date, fitted$post_dates))
+    }
+    m$prepare <- NULL
+    m
+  }
+  m
+}
+
+# Date x firm matrix of candidate control returns over the panel dates, and a
+# per-event rule for which columns are clean and complete.
+control_pool <- function(x, controls) {
+  es_check(identical(x$spec$layout, "calendar") && !is.null(x$returns),
+           "Control-firm models need calendar dates and the full return history.",
+           type = "model",
+           fix = "Use the calendar layout of es_data() and include non-event firms in `returns`.")
+  r <- x$returns
+  if (is.character(controls)) r <- r[r$firm %in% controls, , drop = FALSE]
+  p <- x$panel[!is.na(x$panel$date), , drop = FALSE]
+  dates <- sort(unique(as.numeric(p$date)))
+  rd <- as.numeric(r$date)
+  keep <- rd %in% dates & !is.na(r$ret)
+  r <- r[keep, , drop = FALSE]
+  rd <- rd[keep]
+  firms <- sort(unique(r$firm))
+  Y <- matrix(NA_real_, length(dates), length(firms), dimnames = list(NULL, firms))
+  Y[cbind(match(rd, dates), match(r$firm, firms))] <- r$ret
+  ev <- x$events[!is.na(x$events$trading_date), c("firm", "trading_date")]
+  # es_att() passes the original events when it rebuilds the data around cohorts.
+  if (!is.null(x$exclude_events)) ev <- rbind(ev, x$exclude_events[c("firm", "trading_date")])
+  span <- split(p$date, p$event_id)
+  evt <- p$window == "event"
+  eligible <- function(eid) {
+    d <- span[[eid]]
+    # Clean controls: no event of their own anywhere in this event's
+    # estimation-to-event span, which also excludes the event firm.
+    busy <- ev$firm[ev$trading_date >= min(d) & ev$trading_date <= max(d)]
+    ok <- !firms %in% busy & colSums(is.na(Y[match(as.numeric(d), dates), , drop = FALSE])) == 0
+    if (is.data.frame(controls)) ok <- ok & firms %in% controls$firm[controls$event_id == eid]
+    which(ok)
+  }
+  list(Y = Y, dates = dates, eligible = eligible,
+       event_dates = split(p$date[evt], p$event_id[evt]))
+}
+
+# min ||b - A w||^2 + pen ||w||^2 subject to w >= 0, by accelerated
+# projected gradient (FISTA) on the Gram matrix; the problem is convex, so
+# any stationary point is a global optimum.
+nnls_fista <- function(A, b, pen = 0, max_iter = 20000L, tol = 1e-8) {
+  G <- crossprod(A)
+  diag(G) <- diag(G) + pen
+  h <- as.vector(crossprod(A, b))
+  # Lipschitz constant = largest eigenvalue of G, by power iteration.
+  v <- rep(1, ncol(G))
+  for (i in 1:100) v <- as.vector(G %*% v) / sqrt(sum(v^2))
+  L <- sqrt(sum(v^2)) * 1.01
+  w <- y <- numeric(ncol(G))
+  t <- 1
+  for (i in seq_len(max_iter)) {
+    w_new <- pmax(0, y - (as.vector(G %*% y) - h) / L)
+    t_new <- (1 + sqrt(1 + 4 * t^2)) / 2
+    # Gradient-mapping restart (O'Donoghue and Candes 2015): drop momentum
+    # when it points against the projected-gradient step.
+    if (sum((y - w_new) * (w_new - w)) > 0) t_new <- 1
+    y <- w_new + (t - 1) / t_new * (w_new - w)
+    done <- max(abs(w_new - w)) <= tol * max(1, max(w_new))
+    w <- w_new
+    t <- t_new
+    if (done) break
+  }
+  w
+}
+
+# min ||b - A w||^2 + pen ||w||^2 over the simplex by Frank-Wolfe, following
+# synthdid::sc.weight.fw: 100 iterations, drop weights below max/4, then
+# iterate until the objective (scaled by 1/nrow(A)) falls by less than
+# min_decrease^2.
+simplex_ls <- function(A, b, pen = 0, min_decrease = 1e-5 * stats::sd(b),
+                       max_iter = 10000L) {
+  G <- crossprod(A)
+  diag(G) <- diag(G) + pen
+  h <- as.vector(crossprod(A, b))
+  n <- nrow(A)
+  bb <- sum(b^2)
+  run <- function(w, iters, stop) {
+    Gw <- as.vector(G %*% w)
+    val <- (sum(w * Gw) - 2 * sum(h * w) + bb) / n
+    for (i in seq_len(iters)) {
+      g <- Gw - h
+      j <- which.min(g)
+      gd <- g[j] - sum(g * w)
+      dGd <- G[j, j] - 2 * Gw[j] + sum(w * Gw)
+      if (gd >= 0 || dGd <= 0) break
+      s <- min(1, -gd / dGd)
+      w <- (1 - s) * w
+      w[j] <- w[j] + s
+      Gw <- (1 - s) * Gw + s * G[, j]
+      new <- (sum(w * Gw) - 2 * sum(h * w) + bb) / n
+      if (stop && val - new <= min_decrease^2) break
+      val <- new
+    }
+    w
+  }
+  w <- run(rep(1 / ncol(A), ncol(A)), 100L, stop = TRUE)
+  w[w <= max(w) / 4] <- 0
+  run(w / sum(w), max_iter, stop = TRUE)
+}

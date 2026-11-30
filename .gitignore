@@ -6,3 +6,4 @@ docs/
 inst/doc
 *.Rcheck/
 eventstudyfin_*.tar.gz
+data-raw/causal_sim_parts/

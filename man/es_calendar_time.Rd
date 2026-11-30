@@ -80,6 +80,7 @@ stock price performance. \emph{Journal of Business}, 73(3), 287-329.
 }
 \seealso{
 Other outputs: 
-\code{\link{es_aggregate}}
+\code{\link{es_aggregate}},
+\code{\link{es_att}()}
 }
 \concept{outputs}

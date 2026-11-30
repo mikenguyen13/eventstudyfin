@@ -285,7 +285,9 @@ print.es_model <- function(x, ...) {
 builtin_models <- function() {
   list(mean = es_model_mean, market_adjusted = es_model_market_adjusted,
        market = es_model_market, capm = es_model_capm, ff3 = es_model_ff3,
-       carhart = es_model_carhart, ff5 = es_model_ff5)
+       carhart = es_model_carhart, ff5 = es_model_ff5, control = es_model_control,
+       did = es_model_did, synth = es_model_synth, sdid = es_model_sdid,
+       gsynth = es_model_gsynth)
 }
 
 #' Register a model or test under a name

@@ -41,6 +41,12 @@ es_test(fit, test = c("t", "bmp", "kp", "grank"),
         window = list(c(0, 0), c(-1, 1)))
 es_aar(fit)                 # AAR / CAAR with confidence bands
 es_car(fit, c(-1, 1))       # per-event CARs with covariates
+
+# Factor models are misspecified in practice; control-firm counterfactuals
+# (Goldsmith-Pinkham and Lyu 2025) need non-event firms in `returns`
+sim <- es_simulate_panel(n_firms = 300, seed = 1)
+d2  <- es_data(sim$returns, sim$events, market = "mkt", event_window = c(-5, 10))
+es_att(d2, model = "synth", window = c(0, 5), n_placebo = 50)
 ```
 
 ## What is in the box
@@ -48,12 +54,12 @@ es_car(fit, c(-1, 1))       # per-event CARs with covariates
 | Step | Functions |
 |---|---|
 | Data | `es_data()`: long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors |
-| Models | `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; your own via `es_linear_model()` / `es_model()` |
-| Outputs | `es_ar()`, `es_aar()`, `es_car()`, `es_bhar()`, `es_calendar_time()` |
-| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`; your own via `es_test_method()` |
+| Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; control-firm models `"control"`, `"did"`, `"synth"`, `"sdid"`, `"gsynth"` (Goldsmith-Pinkham and Lyu 2025); your own via `es_linear_model()` / `es_model()` |
+| Outputs | `es_ar()`, `es_aar()`, `es_car()`, `es_bhar()`, `es_calendar_time()`, `es_att()` (cohort ATT with placebo or event-date clustered inference) |
+| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`, `"cluster"`; your own via `es_test_method()` |
 | Reporting | `print()`, `summary()`, `tidy()`, `glance()`, `autoplot()` |
 | Data sources | Vietnam (`es_source_vn()`), CRSP via DBI, Kenneth French factors, Yahoo; local factors with `es_build_factors()` |
-| Validation | `es_simulate()`, `es_brown_warner()` size/power simulation |
+| Validation | `es_simulate()`, `es_brown_warner()` size/power simulation; `es_simulate_panel()`, `es_causal_sim()` bias and coverage under factor-model misspecification |
 
 ## Design
 

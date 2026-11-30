@@ -86,6 +86,8 @@ es
 }
 \seealso{
 Other simulation: 
-\code{\link{es_brown_warner}()}
+\code{\link{es_brown_warner}()},
+\code{\link{es_causal_sim}()},
+\code{\link{es_simulate_panel}()}
 }
 \concept{simulation}
