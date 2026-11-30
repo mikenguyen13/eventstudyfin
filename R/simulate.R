@@ -61,15 +61,11 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
   post_days <- check_count(post_days, "post_days", min = 0)
   abnormal_window <- check_window(abnormal_window, "abnormal_window")
   dist <- match_choice(dist, c("normal", "t"), "dist")
-  if (!is.numeric(cross_correlation) || cross_correlation < 0 || cross_correlation >= 1) {
-    es_abort("`cross_correlation` must be in [0, 1).", type = "input")
-  }
-  if (!is.numeric(event_variance) || event_variance <= 0) {
-    es_abort("`event_variance` must be positive.", type = "input")
-  }
-  if (dist == "t" && (!is.numeric(t_df) || t_df <= 2)) {
-    es_abort("`t_df` must exceed 2 so the variance exists.", type = "input")
-  }
+  es_check(is.numeric(cross_correlation) && cross_correlation >= 0 && cross_correlation < 1,
+           "`cross_correlation` must be in [0, 1).")
+  es_check(is.numeric(event_variance) && event_variance > 0, "`event_variance` must be positive.")
+  es_check(dist == "normal" || (is.numeric(t_df) && t_df > 2),
+           "`t_df` must exceed 2 so the variance exists.")
   with_seed(seed, {
     spread <- if (clustered) 0L else max(250L, n_events * 5L)
     n_days <- pre_days + spread + post_days + 1L
@@ -185,9 +181,7 @@ es_brown_warner <- function(n_sims = 250L, n_events = 50L, abnormal = c(0, 0.005
                             alpha = 0.05, estimation_window = c(-250L, -11L),
                             event_window = c(-10L, 10L), ..., seed = NULL) {
   n_sims <- check_count(n_sims, "n_sims", min = 1)
-  if (!is.numeric(abnormal) || !length(abnormal)) {
-    es_abort("`abnormal` must be a numeric vector.", type = "input")
-  }
+  es_check(is.numeric(abnormal) && length(abnormal) > 0, "`abnormal` must be a numeric vector.")
   sim_args <- list(...)
   sim_args$pre_days <- sim_args$pre_days %||% max(-estimation_window[1], -event_window[1]) + 5L
   sim_args$post_days <- sim_args$post_days %||% max(event_window[2], 0L) + 5L

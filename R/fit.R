@@ -47,158 +47,120 @@
 #' fit
 #' head(es_aar(fit))
 es_fit <- function(x, model = "market", quiet = FALSE) {
-  if (!inherits(x, "es_data")) {
-    es_abort("`x` must be an es_data object.", type = "input",
-             fix = "Create it first with es_data(returns, events, ...).")
-  }
+  es_check(inherits(x, "es_data"), "`x` must be an es_data object.",
+           fix = "Create it first with es_data(returns, events, ...).")
   model <- resolve_model(model)
   have <- available_roles(x)
   need <- setdiff(model$requires, have)
-  if (length(need)) {
-    es_abort(
-      sprintf("Model `%s` needs role%s %s, but the data only provide %s.",
-              model$name, if (length(need) > 1) "s" else "", fmt_vec(need),
-              if (length(have)) fmt_vec(have) else "(no market or factor roles)"),
-      type = "missing_role",
-      fix = role_fix(need),
-      data = list(missing_roles = need)
-    )
-  }
+  es_check(!length(need),
+           sprintf("Model `%s` needs role%s %s, but the data only provide %s.", model$name,
+                   plural(length(need)), fmt_vec(need),
+                   if (length(have)) fmt_vec(have) else "(no market or factor roles)"),
+           type = "missing_role", fix = role_fix(need), data = list(missing_roles = need))
 
-  spec <- x$spec
-  cols <- c("ret", model$requires)
   panel <- as.data.frame(x$panel)
-  n_all <- nrow(panel)
-  by_event <- split(seq_len(n_all), panel$event_id)
   ids <- x$events$event_id[x$events$status == "ok"]
-  by_event <- by_event[ids]
-  cc_all <- stats::complete.cases(panel[cols])
-  is_est <- panel$window == "estimation"
+  rows <- split(seq_len(nrow(panel)), panel$event_id)[ids]
+  fits <- lapply(rows, fit_event, panel = panel, model = model, spec = x$spec)
 
-  expected <- rep(NA_real_, n_all)
-  arv <- rep(NA_real_, n_all)
-  var_ar <- rep(NA_real_, n_all)
-  keep_row <- logical(n_all)
-  par_list <- vector("list", length(ids))
-  cov_list <- vector("list", length(ids))
-  names(cov_list) <- ids
-  drop_reason <- stats::setNames(rep(NA_character_, length(ids)), ids)
-
-  for (j in seq_along(ids)) {
-    idx <- by_event[[j]]
-    ie <- idx[is_est[idx]]
-    iv <- idx[!is_est[idx]]
-    ie_c <- ie[cc_all[ie]]
-    if (length(ie_c) < spec$min_estimation) {
-      drop_reason[j] <- sprintf("insufficient estimation data for model `%s` (%d < min_estimation = %d)",
-                                model$name, length(ie_c), spec$min_estimation)
-      next
-    }
-    est_c <- panel[ie_c, , drop = FALSE]
-    fitted <- tryCatch(model$fit(est_c), error = function(e) e)
-    if (inherits(fitted, "error")) {
-      drop_reason[j] <- paste("model fit failed:", conditionMessage(fitted))
-      next
-    }
-    validate_fitted(fitted, est_c, model)
-    if (!is.finite(fitted$sigma) || fitted$sigma <= 0) {
-      drop_reason[j] <- "zero or undefined residual variance in the estimation window"
-      next
-    }
-    ok_evt <- cc_all[iv]
-    n_bad <- sum(!ok_evt)
-    if (n_bad > spec$max_missing_event) {
-      drop_reason[j] <- sprintf("missing event-window returns or factors (%d > max_missing_event = %d)",
-                                n_bad, spec$max_missing_event)
-      next
-    }
-    iv_ok <- iv[ok_evt]
-    evt_ok <- panel[iv_ok, , drop = FALSE]
-    # expected returns wherever the model inputs exist (also on days without a
-    # firm return, so BHAR can fill missing returns with the benchmark)
-    iv_pred <- if (length(model$requires)) iv[stats::complete.cases(panel[iv, model$requires, drop = FALSE])] else iv
-    expected[iv_pred] <- model$predict(fitted, panel[iv_pred, , drop = FALSE])
-    C <- matrix(NA_real_, length(iv), length(iv))
-    C[ok_evt, ok_evt] <- if (is.null(model$forecast_cov)) diag(length(iv_ok)) else
-      model$forecast_cov(fitted, evt_ok)
-    tt <- panel$event_time[iv]
-    dimnames(C) <- list(tt, tt)
-    cov_list[[j]] <- C
-
-    s2 <- fitted$sigma^2
-    arv[ie_c] <- fitted$residuals
-    expected[ie_c] <- panel$ret[ie_c] - fitted$residuals
-    arv[iv] <- panel$ret[iv] - expected[iv]
-    var_ar[ie] <- s2
-    var_ar[iv] <- s2 * diag(C)
-    keep_row[idx] <- TRUE
-    par_list[[j]] <- c(list(event_id = ids[j], firm = panel$firm[idx[1]],
-                            n_estimation = length(ie_c), df = fitted$df,
-                            sigma = fitted$sigma), as.list(fitted$coef))
-  }
-
-  kept <- is.na(drop_reason)
+  # A fit is either a result list or a drop reason (a string).
+  dropped <- vapply(fits, is.character, logical(1))
   events <- x$events
-  if (any(!kept)) {
-    m <- match(names(drop_reason)[!kept], events$event_id)
-    events$status[m] <- "dropped"
-    events$reason[m] <- drop_reason[!kept]
-  }
-  if (!any(kept)) {
-    es_abort(sprintf("Model `%s` could not be fitted for any event (%s).", model$name,
-                     summarise_reasons(events)),
-             type = "no_events",
-             fix = "Check that the model's factor columns are non-missing in the estimation window.")
-  }
-  if (any(!kept)) {
-    es_inform(sprintf("es_fit(): dropped %d of %d events (%s).", sum(!kept),
-                      length(kept), summarise_reasons(events[m, , drop = FALSE])), quiet)
+  m <- match(ids[dropped], events$event_id)
+  events$status[m] <- "dropped"
+  events$reason[m] <- unlist(fits[dropped])
+  es_check(!all(dropped),
+           sprintf("Model `%s` could not be fitted for any event (%s).", model$name,
+                   summarise_reasons(events)),
+           type = "no_events",
+           fix = "Check that the model's factor columns are non-missing in the estimation window.")
+  if (any(dropped)) {
+    es_inform(sprintf("es_fit(): dropped %d of %d events (%s).", sum(dropped), length(ids),
+                      summarise_reasons(events[m, , drop = FALSE])), quiet)
   }
 
-  base_cols <- intersect(c("event_id", "firm", "event_time", "date", "window", "ret"), names(panel))
-  ar <- panel[keep_row, base_cols, drop = FALSE]
-  ar$expected <- expected[keep_row]
-  ar$ar <- arv[keep_row]
-  ar$var_ar <- var_ar[keep_row]
-  if ("market" %in% names(panel)) ar$market <- panel$market[keep_row]
-  rownames(ar) <- NULL
+  fits <- fits[!dropped]
+  ar <- do.call(rbind, lapply(fits, `[[`, "ar"))
   ar$sar <- ar$ar / sqrt(ar$var_ar)
-  params <- bind_rows_fill(par_list[kept])
+  rownames(ar) <- NULL
+  structure(list(ar = tibble::as_tibble(ar),
+                 params = tibble::as_tibble(bind_rows_fill(lapply(fits, `[[`, "params"))),
+                 events = events, model = model, cov = lapply(fits, `[[`, "cov"),
+                 spec = x$spec, calendar = x$calendar),
+            class = "es_fit")
+}
 
-  out <- list(
-    ar = tibble::as_tibble(ar),
-    params = tibble::as_tibble(params),
-    events = events,
-    model = model,
-    cov = cov_list[kept],
-    spec = spec,
-    calendar = x$calendar
-  )
-  class(out) <- "es_fit"
-  out
+# Fit one event: estimate on the estimation window, predict the event window.
+# Returns list(ar, params, cov), or a drop reason as a string.
+fit_event <- function(idx, panel, model, spec) {
+  rows <- panel[idx, , drop = FALSE]
+  cols <- c("ret", model$requires)
+  usable <- stats::complete.cases(rows[cols])
+  est <- rows$window == "estimation"
+  est_c <- rows[est & usable, , drop = FALSE]
+  if (nrow(est_c) < spec$min_estimation) {
+    return(sprintf("insufficient estimation data for model `%s` (%d < min_estimation = %d)",
+                   model$name, nrow(est_c), spec$min_estimation))
+  }
+  fitted <- tryCatch(model$fit(est_c), error = function(e) e)
+  if (inherits(fitted, "error")) return(paste("model fit failed:", conditionMessage(fitted)))
+  validate_fitted(fitted, est_c, model)
+  if (!is.finite(fitted$sigma) || fitted$sigma <= 0) {
+    return("zero or undefined residual variance in the estimation window")
+  }
+  evt <- !est
+  n_bad <- sum(evt & !usable)
+  if (n_bad > spec$max_missing_event) {
+    return(sprintf("missing event-window returns or factors (%d > max_missing_event = %d)",
+                   n_bad, spec$max_missing_event))
+  }
+
+  # Expected returns wherever the model inputs exist, also on days without a
+  # firm return, so BHAR can fill missing returns with the benchmark.
+  expected <- rep(NA_real_, nrow(rows))
+  pred <- evt & (if (length(model$requires)) stats::complete.cases(rows[model$requires]) else TRUE)
+  expected[pred] <- model$predict(fitted, rows[pred, , drop = FALSE])
+  expected[est & usable] <- est_c$ret - fitted$residuals
+
+  # Prediction-error matrix C, Cov(AR) = sigma^2 C, over event days with an AR;
+  # standardised tests need it (MacKinlay 1997, eq. 7-8).
+  ok <- evt & usable
+  C <- matrix(NA_real_, sum(evt), sum(evt), dimnames = rep(list(rows$event_time[evt]), 2))
+  C[ok[evt], ok[evt]] <- if (is.null(model$forecast_cov)) diag(sum(ok)) else
+    model$forecast_cov(fitted, rows[ok, , drop = FALSE])
+
+  s2 <- fitted$sigma^2
+  var_ar <- rep(s2, nrow(rows))
+  var_ar[evt] <- s2 * diag(C)
+  ar <- rows[intersect(c("event_id", "firm", "event_time", "date", "window", "ret"), names(rows))]
+  ar$expected <- expected
+  ar$ar <- rows$ret - expected
+  ar$var_ar <- var_ar
+  if ("market" %in% names(rows)) ar$market <- rows$market
+  list(ar = ar, cov = C,
+       params = c(list(event_id = rows$event_id[1], firm = rows$firm[1],
+                       n_estimation = nrow(est_c), df = fitted$df, sigma = fitted$sigma),
+                  as.list(fitted$coef)))
 }
 
 validate_fitted <- function(fitted, est, model) {
-  need <- c("coef", "sigma", "df", "residuals")
-  miss <- setdiff(need, names(fitted))
-  if (length(miss)) {
-    es_abort(sprintf("The `fit` function of model `%s` did not return %s.", model$name,
-                     fmt_vec(miss)),
-             type = "model", fix = "See ?es_model for the required return value.")
-  }
-  if (length(fitted$residuals) != nrow(est)) {
-    es_abort(sprintf("Model `%s` returned %d residuals for %d estimation rows.", model$name,
-                     length(fitted$residuals), nrow(est)),
-             type = "model", fix = "Return one residual per estimation-window row.")
-  }
-  invisible(TRUE)
+  miss <- setdiff(c("coef", "sigma", "df", "residuals"), names(fitted))
+  es_check(!length(miss),
+           sprintf("The `fit` function of model `%s` did not return %s.", model$name, fmt_vec(miss)),
+           type = "model", fix = "See ?es_model for the required return value.")
+  es_check(length(fitted$residuals) == nrow(est),
+           sprintf("Model `%s` returned %d residuals for %d estimation rows.", model$name,
+                   length(fitted$residuals), nrow(est)),
+           type = "model", fix = "Return one residual per estimation-window row.")
 }
 
+# Tell the user which es_data() arguments supply the missing roles.
 role_fix <- function(need) {
-  parts <- character()
-  if ("market" %in% need) parts <- c(parts, "`market = \"<market return column>\"`")
-  if ("rf" %in% need) parts <- c(parts, "`rf = \"<risk-free column>\"`")
-  if ("mktrf" %in% need) parts <- c(parts, "`mktrf` (from `market` and `rf`, or `factors = c(mktrf = \"Mkt-RF\")`)")
+  parts <- c(
+    if ("market" %in% need) "`market = \"<market return column>\"`",
+    if ("rf" %in% need) "`rf = \"<risk-free column>\"`",
+    if ("mktrf" %in% need) "`mktrf` (from `market` and `rf`, or `factors = c(mktrf = \"Mkt-RF\")`)"
+  )
   other <- setdiff(need, c("market", "rf", "mktrf"))
   if (length(other)) {
     parts <- c(parts, sprintf("`factors = c(%s)`",
@@ -207,14 +169,11 @@ role_fix <- function(need) {
   paste0("Supply ", paste(parts, collapse = " and "), " in es_data().")
 }
 
+# rbind named lists whose names differ (models with different coefficients).
 bind_rows_fill <- function(lst) {
   nms <- unique(unlist(lapply(lst, names)))
-  cols <- lapply(nms, function(n) {
-    vals <- lapply(lst, function(l) if (is.null(l[[n]])) NA else l[[n]])
-    unlist(vals)
-  })
-  names(cols) <- nms
-  as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
+  cols <- lapply(nms, function(n) unlist(lapply(lst, function(l) l[[n]] %||% NA)))
+  as.data.frame(stats::setNames(cols, nms), stringsAsFactors = FALSE, check.names = FALSE)
 }
 
 #' @export

@@ -89,36 +89,27 @@ es_validate <- function(x, table = c("returns", "events", "market_data")) {
                  events = c(firm = "firm", event_date = "event_date"),
                  market_data = c(date = "date"))
   check_columns(x, need, table)
-  if ("firm" %in% need && anyNA(x$firm)) {
-    es_abort(sprintf("`%s$firm` has missing ids.", table), type = "missing_value",
-             fix = "Every row needs a security id.")
-  }
+  es_check(!"firm" %in% need || !anyNA(x$firm), sprintf("`%s$firm` has missing ids.", table),
+           type = "missing_value", fix = "Every row needs a security id.")
   date_col <- if (table == "events") "event_date" else "date"
   d <- as_date_strict(x[[date_col]], date_col, date_col)
-  if (anyNA(d)) {
-    es_abort(sprintf("`%s$%s` has missing dates.", table, date_col), type = "missing_value",
-             fix = "Remove rows without a date.")
-  }
+  es_check(!anyNA(d), sprintf("`%s$%s` has missing dates.", table, date_col),
+           type = "missing_value", fix = "Remove rows without a date.")
   if (table == "returns") {
     check_numeric_col(x$ret, "ret", "ret")
     check_return_scale(x$ret, "ret", "ret")
-    key <- match(as.character(x$firm), unique(as.character(x$firm))) * 1e6 + as.numeric(d)
-    if (anyDuplicated(key)) {
-      es_abort("`returns` has duplicated firm-date rows.", type = "duplicate",
-               fix = "Keep one return per firm and date.")
-    }
+    es_check(!anyDuplicated(match(x$firm, unique(x$firm)) * 1e6 + as.numeric(d)),
+             "`returns` has duplicated firm-date rows.", type = "duplicate",
+             fix = "Keep one return per firm and date.")
   }
   if (table == "events" && "event_id" %in% names(x)) {
-    if (anyNA(x$event_id) || anyDuplicated(x$event_id)) {
-      es_abort("`events$event_id` must be unique and non-missing.", type = "duplicate",
-               fix = "Make the event id unique, e.g. paste firm and date.")
-    }
+    es_check(!anyNA(x$event_id) && !anyDuplicated(x$event_id),
+             "`events$event_id` must be unique and non-missing.", type = "duplicate",
+             fix = "Make the event id unique, e.g. paste firm and date.")
   }
   if (table == "market_data") {
-    if (anyDuplicated(d)) {
-      es_abort("`market_data` has duplicated dates.", type = "duplicate",
-               fix = "Keep one row per trading date.")
-    }
+    es_check(!anyDuplicated(d), "`market_data` has duplicated dates.", type = "duplicate",
+             fix = "Keep one row per trading date.")
     for (r in contract_roles(x)) {
       check_numeric_col(x[[r]], r, r)
       check_return_scale(x[[r]], r, r)
@@ -179,16 +170,14 @@ contract_roles <- function(x, returns = FALSE) {
 es_source <- function(name, fetch, label = name, description = "",
                       version = "0.0.0", contract = es_contract_version()) {
   check_string(name, "name")
-  if (!is.function(fetch)) {
-    es_abort("`fetch` must be a function(events = NULL, ...).", type = "source",
-             fix = "See ?es_source for the required return value.")
-  }
-  major <- function(v) strsplit(as.character(v), ".", fixed = TRUE)[[1]][1]
-  if (!identical(major(contract), major(es_contract_version()))) {
-    es_abort(sprintf("Source `%s` targets contract %s, but this eventstudyfin implements contract %s.",
-                     name, contract, es_contract_version()),
-             type = "source", fix = "Update the adapter or eventstudyfin so their major contract versions match.")
-  }
+  es_check(is.function(fetch), "`fetch` must be a function(events = NULL, ...).", type = "source",
+           fix = "See ?es_source for the required return value.")
+  # Semantic versioning: only a different major version breaks the contract.
+  major <- function(v) sub("[.].*$", "", v)
+  es_check(major(contract) == major(es_contract_version()),
+           sprintf("Source `%s` targets contract %s, but this eventstudyfin implements contract %s.",
+                   name, contract, es_contract_version()),
+           type = "source", fix = "Update the adapter or eventstudyfin so their major contract versions match.")
   structure(list(name = name, label = label, fetch = fetch, description = description,
                  version = version, contract = contract),
             class = "es_source")
@@ -207,16 +196,7 @@ print.es_source <- function(x, ...) {
 #' @param overwrite Replace an existing registration of the same name?
 #' @export
 es_register_source <- function(source, overwrite = FALSE) {
-  if (!inherits(source, "es_source")) {
-    es_abort("`source` must be an es_source object.", type = "source",
-             fix = "Create one with es_source().")
-  }
-  if (!overwrite && source$name %in% names(.es_registry$sources)) {
-    es_abort(sprintf("A source named `%s` is already registered.", source$name),
-             type = "registry", fix = "Use `overwrite = TRUE` or a different name.")
-  }
-  .es_registry$sources[[source$name]] <- source
-  invisible(source)
+  registry_add("sources", source, "es_source", list(), overwrite, fix = "Create one with es_source().")
 }
 
 #' @rdname es_source
@@ -232,19 +212,10 @@ es_list_sources <- function() {
   )
 }
 
-resolve_source <- function(source) {
-  if (inherits(source, "es_source")) return(source)
-  if (is.character(source) && length(source) == 1) {
-    if (source %in% names(.es_registry$sources)) return(.es_registry$sources[[source]])
-    es_abort(sprintf("Unknown data source `%s`.", source), type = "source",
-             fix = if (length(.es_registry$sources))
-               sprintf("Registered sources: %s.", fmt_vec(names(.es_registry$sources)))
-             else "No sources are registered; load the adapter package or pass an es_source object.")
-  }
-  es_abort("`source` must be a source name or an es_source object.", type = "source")
-}
+resolve_source <- function(source) registry_get("sources", source, "es_source", list(), "source")
 
-# Fetch from a source and return validated canonical tables.
+# Fetch from a source and return validated canonical tables. Adapter
+# failures are rethrown as eventstudyfin_error_source naming the adapter.
 fetch_source <- function(source, events, source_args) {
   src <- resolve_source(source)
   res <- tryCatch(do.call(src$fetch, c(list(events = events), source_args)),
@@ -253,10 +224,9 @@ fetch_source <- function(source, events, source_args) {
                     es_abort(sprintf("Data source `%s` failed: %s", src$name, conditionMessage(e)),
                              type = "source", fix = "Check the arguments passed via `source_args`.")
                   })
-  if (!is.list(res) || is.data.frame(res) || is.null(res$returns) || is.null(res$events)) {
-    es_abort(sprintf("Data source `%s` must return a list with `returns` and `events`.", src$name),
-             type = "source", fix = "See ?es_source for the required return value.")
-  }
+  es_check(is.list(res) && !is.data.frame(res) && !is.null(res$returns) && !is.null(res$events),
+           sprintf("Data source `%s` must return a list with `returns` and `events`.", src$name),
+           type = "source", fix = "See ?es_source for the required return value.")
   es_validate(res$returns, "returns")
   es_validate(res$events, "events")
   if (!is.null(res$market_data)) es_validate(res$market_data, "market_data")

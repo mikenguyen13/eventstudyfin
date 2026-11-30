@@ -66,20 +66,15 @@
 #' ct
 #' tidy(ct)
 es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms = 1L) {
-  if (!inherits(x, "es_data")) {
-    es_abort("`x` must be an es_data object.", type = "input",
-             fix = "Create it with es_data(returns, events, ...).")
-  }
-  if (!identical(x$spec$layout, "calendar") || is.null(x$returns)) {
-    es_abort("Calendar-time portfolios need calendar dates.", type = "input",
-             fix = "Build `x` with the calendar layout (dates plus an `events` table).")
-  }
+  es_check(inherits(x, "es_data"), "`x` must be an es_data object.",
+           fix = "Create it with es_data(returns, events, ...).")
+  es_check(identical(x$spec$layout, "calendar") && !is.null(x$returns),
+           "Calendar-time portfolios need calendar dates.",
+           fix = "Build `x` with the calendar layout (dates plus an `events` table).")
   model <- resolve_model(model)
-  if (is.null(model$linear) || !isTRUE(model$linear$intercept)) {
-    es_abort(sprintf("Model `%s` is not an OLS factor model with an intercept.", model$name),
-             type = "model",
-             fix = "Use \"market\", \"ff3\", \"carhart\", \"ff5\" or es_linear_model(..., intercept = TRUE).")
-  }
+  es_check(isTRUE(model$linear$intercept),
+           sprintf("Model `%s` is not an OLS factor model with an intercept.", model$name),
+           type = "model", fix = "Use \"market\", \"ff3\", \"carhart\", \"ff5\" or es_linear_model(..., intercept = TRUE).")
   have <- setdiff(names(x$market), "date")
   # Jensen's alpha: run the market model in excess returns when rf exists
   if (identical(model$linear$regressors, "market") && !model$linear$excess &&
@@ -89,21 +84,17 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
                              reference = "Jensen (1968); Fama (1998)")
   }
   need <- setdiff(model$requires, have)
-  if (length(need)) {
-    es_abort(sprintf("Model `%s` needs role%s %s.", model$name,
-                     if (length(need) > 1) "s" else "", fmt_vec(need)),
-             type = "missing_role", fix = role_fix(need))
-  }
+  es_check(!length(need), sprintf("Model `%s` needs role%s %s.", model$name, plural(length(need)),
+                                  fmt_vec(need)),
+           type = "missing_role", fix = role_fix(need))
   window <- check_window(window, "window")
   min_firms <- check_count(min_firms, "min_firms", min = 1)
 
   cal <- x$calendar
   ev <- x$events[!is.na(x$events$trading_date) & x$events$firm %in% x$returns$firm, ,
                  drop = FALSE]
-  if (!nrow(ev)) {
-    es_abort("No events with a known firm and trading date.", type = "no_events",
-             fix = "Check the `events` table against `returns`.")
-  }
+  es_check(nrow(ev) > 0, "No events with a known firm and trading date.", type = "no_events",
+           fix = "Check the `events` table against `returns`.")
   r <- x$returns[!is.na(x$returns$ret), , drop = FALSE]
   r_day <- match(r$date, cal)
   by_firm <- split(seq_len(nrow(r)), r$firm)
@@ -113,10 +104,8 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
     rel <- r_day[ix] - e_day[i]
     ix[rel >= window[1] & rel <= window[2]]
   }), use.names = FALSE)
-  if (!length(rows)) {
-    es_abort("No event-firm returns fall inside the holding window.", type = "no_events",
-             fix = "Check `window` against the return history.")
-  }
+  es_check(length(rows) > 0, "No event-firm returns fall inside the holding window.",
+           type = "no_events", fix = "Check `window` against the return history.")
   p <- r[rows, , drop = FALSE]
   # one firm counts once per date even if it has two overlapping events
   p <- p[!duplicated(paste(p$firm, as.numeric(p$date))), , drop = FALSE]
@@ -133,11 +122,9 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   use <- port$n_firms >= min_firms & stats::complete.cases(port[c("ret", roles)])
   reg <- port[use, , drop = FALSE]
   k <- length(model$linear$regressors) + 1L
-  if (nrow(reg) <= k + 1) {
-    es_abort(sprintf("Only %d portfolio days are available, too few for %d coefficients.",
-                     nrow(reg), k), type = "no_events",
-             fix = "Use more events, a longer holding window, or a lower `min_firms`.")
-  }
+  es_check(nrow(reg) > k + 1,
+           sprintf("Only %d portfolio days are available, too few for %d coefficients.", nrow(reg), k),
+           type = "no_events", fix = "Use more events, a longer holding window, or a lower `min_firms`.")
   f <- model$fit(reg)
   se <- f$sigma * sqrt(diag(f$XtX_inv))
   stat <- f$coef / se

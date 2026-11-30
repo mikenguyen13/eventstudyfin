@@ -146,72 +146,57 @@ es_linear_model <- function(name, regressors = character(), intercept = TRUE,
                             excess = FALSE, offset = NULL, label = name,
                             reference = "") {
   check_string(name, "name")
-  if (!is.character(regressors)) {
-    es_abort("`regressors` must be a character vector of role names.", type = "model",
-             fix = "Use e.g. `regressors = c(\"market\")`.")
-  }
   check_string(offset, "offset", null_ok = TRUE)
-  if (!intercept && !length(regressors) && is.null(offset)) {
-    es_abort("A model without intercept, regressors or offset predicts zero returns.",
-             type = "model", fix = "Add an intercept, regressors, or an offset role.")
-  }
+  es_check(is.character(regressors), "`regressors` must be a character vector of role names.",
+           type = "model", fix = "Use e.g. `regressors = c(\"market\")`.")
+  es_check(intercept || length(regressors) || !is.null(offset),
+           "A model without intercept, regressors or offset predicts zero returns.",
+           type = "model", fix = "Add an intercept, regressors, or an offset role.")
   requires <- unique(c(regressors, if (excess) "rf", offset))
   coef_names <- c(if (intercept) "alpha", if (length(regressors)) paste0("beta_", regressors))
 
+  # y = ret - base = X b + e, where base holds the parts with known coefficient 1
   design <- function(data) {
-    X <- matrix(numeric(0), nrow = nrow(data), ncol = 0)
-    if (intercept) X <- cbind(X, alpha = 1)
-    for (r in regressors) X <- cbind(X, data[[r]])
+    X <- do.call(cbind, c(if (intercept) list(rep(1, nrow(data))), unname(as.list(data[regressors]))))
+    if (is.null(X)) X <- matrix(numeric(0), nrow(data), 0)
     colnames(X) <- coef_names
     X
   }
   base <- function(data) {
-    b <- numeric(nrow(data))
-    if (excess) b <- b + data[["rf"]]
-    if (!is.null(offset)) b <- b + data[[offset]]
-    b
+    (if (excess) data$rf else 0) + (if (is.null(offset)) 0 else data[[offset]])
   }
   fit <- function(data) {
-    y <- data[["ret"]] - base(data)
+    y <- data$ret - base(data)
     X <- design(data)
     n <- length(y)
     k <- ncol(X)
     if (k == 0) {
-      # nothing estimated (e.g. market-adjusted): abnormal returns are y
-      # itself; sigma is their demeaned standard deviation with n - 1 degrees
-      # of freedom, as in Brown and Warner (1980, 1985)
-      return(list(coef = stats::setNames(numeric(0), character(0)),
-                  sigma = stats::sd(y), df = n - 1, residuals = y,
+      # Nothing estimated (market-adjusted): the abnormal returns are y itself,
+      # and sigma is their demeaned SD with n - 1 df (Brown and Warner 1980, 1985).
+      return(list(coef = numeric(0), sigma = stats::sd(y), df = n - 1, residuals = y,
                   XtX_inv = matrix(numeric(0), 0, 0)))
     }
+    es_check(n > k, "Not enough estimation observations for the number of coefficients.",
+             type = "model")
     q <- qr(X)
-    if (q$rank < k) {
-      es_abort("Regressors are collinear in the estimation window.", type = "collinear",
-               fix = "Check for constant or duplicated factor columns.")
-    }
+    es_check(q$rank == k, "Regressors are collinear in the estimation window.",
+             type = "collinear", fix = "Check for constant or duplicated factor columns.")
     b <- qr.coef(q, y)
     e <- as.vector(y - X %*% b)
-    if (n - k < 1) {
-      es_abort("Not enough estimation observations for the number of coefficients.",
-               type = "model")
-    }
-    Rinv <- backsolve(qr.R(q), diag(k))
-    piv <- order(q$pivot)
-    XtX_inv <- (Rinv %*% t(Rinv))[piv, piv, drop = FALSE]
+    # (X'X)^-1 from the QR factor, kept for the prediction-error variance
+    XtX_inv <- chol2inv(qr.R(q))[order(q$pivot), order(q$pivot), drop = FALSE]
     dimnames(XtX_inv) <- list(coef_names, coef_names)
-    list(coef = stats::setNames(as.vector(b), coef_names),
-         sigma = sqrt(sum(e^2) / (n - k)), df = n - k, residuals = e,
-         XtX_inv = XtX_inv)
+    list(coef = stats::setNames(b, coef_names), sigma = sqrt(sum(e^2) / (n - k)),
+         df = n - k, residuals = e, XtX_inv = XtX_inv)
   }
   predict <- function(fitted, newdata) {
     X <- design(newdata)
     as.vector(base(newdata) + if (ncol(X)) X %*% fitted$coef else 0)
   }
+  # Cov(AR) = sigma^2 (I + X0 (X'X)^-1 X0'), MacKinlay (1997) eq. 7-8
   forecast_cov <- function(fitted, newdata) {
     X <- design(newdata)
-    L <- nrow(newdata)
-    if (!ncol(X)) return(diag(L))
-    diag(L) + X %*% fitted$XtX_inv %*% t(X)
+    diag(nrow(X)) + if (ncol(X)) X %*% fitted$XtX_inv %*% t(X) else 0
   }
   m <- es_model(name, fit = fit, predict = predict, requires = requires,
                 forecast_cov = forecast_cov, label = label, reference = reference)
@@ -259,13 +244,10 @@ es_linear_model <- function(name, regressors = character(), intercept = TRUE,
 es_model <- function(name, fit, predict, requires = character(),
                      forecast_cov = NULL, label = name, reference = "") {
   check_string(name, "name")
-  if (!is.function(fit) || !is.function(predict)) {
-    es_abort("`fit` and `predict` must be functions.", type = "model",
-             fix = "See ?es_model for the required signatures.")
-  }
-  if (!is.null(forecast_cov) && !is.function(forecast_cov)) {
-    es_abort("`forecast_cov` must be a function or NULL.", type = "model")
-  }
+  es_check(is.function(fit) && is.function(predict), "`fit` and `predict` must be functions.",
+           type = "model", fix = "See ?es_model for the required signatures.")
+  es_check(is.null(forecast_cov) || is.function(forecast_cov),
+           "`forecast_cov` must be a function or NULL.", type = "model")
   structure(list(name = name, label = label, fit = fit, predict = predict,
                  requires = as.character(requires), forecast_cov = forecast_cov,
                  reference = reference),
@@ -322,20 +304,8 @@ builtin_models <- function() {
 #' "mkt_only_beta" %in% es_list_models()$name
 #' es_unregister("mkt_only_beta", what = "model")
 es_register_model <- function(model, overwrite = FALSE) {
-  if (!inherits(model, "es_model")) {
-    es_abort("`model` must be an es_model object.", type = "model",
-             fix = "Create one with es_model() or es_linear_model().")
-  }
-  if (model$name %in% names(builtin_models())) {
-    es_abort(sprintf("`%s` is a built-in model name and cannot be replaced.", model$name),
-             type = "registry", fix = "Choose a different `name`.")
-  }
-  if (!overwrite && model$name %in% names(.es_registry$models)) {
-    es_abort(sprintf("A model named `%s` is already registered.", model$name),
-             type = "registry", fix = "Use `overwrite = TRUE` or a different name.")
-  }
-  .es_registry$models[[model$name]] <- model
-  invisible(model)
+  registry_add("models", model, "es_model", builtin_models(), overwrite,
+               fix = "Create one with es_model() or es_linear_model().")
 }
 
 #' @rdname es_register_model
@@ -370,16 +340,4 @@ es_list_models <- function() {
   )
 }
 
-resolve_model <- function(model) {
-  if (inherits(model, "es_model")) return(model)
-  if (is.character(model) && length(model) == 1) {
-    b <- builtin_models()
-    if (model %in% names(b)) return(b[[model]]())
-    if (model %in% names(.es_registry$models)) return(.es_registry$models[[model]])
-    es_abort(sprintf("Unknown model `%s`.", model), type = "model",
-             fix = sprintf("Use one of %s, or pass an es_model object.",
-                           fmt_vec(c(names(b), names(.es_registry$models)), 12)))
-  }
-  es_abort("`model` must be a model name or an es_model object.", type = "model",
-           fix = "e.g. `model = \"market\"` or `model = es_model_ff3()`.")
-}
+resolve_model <- function(model) registry_get("models", model, "es_model", builtin_models(), "model")
