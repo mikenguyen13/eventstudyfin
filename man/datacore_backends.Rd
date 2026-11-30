@@ -18,7 +18,7 @@ datacore_api(
 
 datacore_s3(
   bucket = Sys.getenv("MINIO_BUCKET"),
-  keys = list(),
+  keys = list(dataset_historical_price = "historycal_price/"),
   list_keys = NULL,
   read_object = NULL
 )
@@ -34,14 +34,16 @@ datacore_files(dir)
 \item{page_size}{Rows per request (1 to 1000).}
 
 \item{perform}{Function sending one request body (a list) and returning
-the parsed response (\code{fields}, \code{rows}, \code{totalPage}). Default: an
-\pkg{httr2} POST. Replace it in tests to avoid the network.}
+the parsed response: \code{data} holding \code{fields}, \code{dataDetail} (rows as
+positional arrays of strings; \code{null} for missing) and \code{totalPage}.
+Default: a JSON POST with \pkg{httr2}. Replace it in tests to avoid the
+network.}
 
 \item{bucket}{S3 bucket; default \code{MINIO_BUCKET}.}
 
 \item{keys}{Named list mapping dataset codes to object-key prefixes in the
-bucket, e.g. \code{list(dataset_historical_price = "historycal_price/")}.
-Missing datasets default to their own name as prefix.}
+bucket. The default maps prices to DataCore's \verb{historycal_price/} folder
+(sic); other datasets default to their own name as prefix.}
 
 \item{list_keys, read_object}{Functions listing keys under a prefix and
 reading one object into a data frame; default \pkg{aws.s3}. Replace
@@ -62,11 +64,14 @@ any of them.
 }
 \details{
 \itemize{
+\item \code{datacore_s3()} (the primary, documented route) reads DataCore's
+partitioned CSV/XLSX files from its S3-compatible MinIO storage. Needs
+\pkg{aws.s3} (and \pkg{readxl} for XLSX).
 \item \code{datacore_api()} sends the query as JSON to DataCore's query API and
-follows its pages (at most 1000 rows each). Needs \pkg{httr2}.
-\item \code{datacore_s3()} reads DataCore's partitioned CSV/XLSX files from its
-S3-compatible MinIO storage. Needs \pkg{aws.s3} (and \pkg{readxl} for
-XLSX).
+follows its pages (at most 1000 rows, 20 fields and 20 conditions per
+request). The endpoint, method and auth header depend on your DataCore
+subscription: set \code{url}, \code{auth_header} and \code{auth_prefix} to match it.
+Needs \pkg{httr2}.
 \item \code{datacore_files()} reads the same files from a local folder, one file
 or sub-folder per dataset (e.g. \code{dataset_historical_price.csv}).
 }

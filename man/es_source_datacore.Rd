@@ -5,7 +5,7 @@
 \title{DataCore (Vietnam) data source}
 \usage{
 es_source_datacore(
-  backend = datacore_api(),
+  backend = datacore_s3(),
   event_codes = "DIV",
   market = NULL,
   factors = NULL,
@@ -44,16 +44,18 @@ and returns both in the shape of \code{\link[=es_contract]{es_contract()}}, so
 }
 \details{
 \strong{Backends.} How the rows are fetched is a separate, swappable piece:
-\code{\link[=datacore_api]{datacore_api()}} (JSON query API), \code{\link[=datacore_s3]{datacore_s3()}} (DataCore's
-S3-compatible MinIO storage) or \code{\link[=datacore_files]{datacore_files()}} (files you have
-downloaded). All three answer the same query, so the adapter code is
+\code{\link[=datacore_s3]{datacore_s3()}} (the default: DataCore's S3-compatible MinIO storage,
+the documented access route), \code{\link[=datacore_api]{datacore_api()}} (JSON query API; configure
+the endpoint per your DataCore subscription) or \code{\link[=datacore_files]{datacore_files()}} (files
+you have downloaded). All three answer the same query, so the adapter code is
 identical whichever you use.
 
 \strong{Returns.} DataCore has no return column. The return on day t is
 \eqn{P_t a_t / (P_{t-1} a_{t-1}) - 1}, with \eqn{P} = \code{close_price} and
 \eqn{a} = \code{adj_ratio} (the cumulative adjustment for splits, stock
 dividends and rights), computed per symbol over consecutive trading
-observations.
+observations. Prices are quoted in thousand VND (field \code{unit}), which does
+not affect returns.
 
 \strong{Events.} \code{dataset_stock_events} lists corporate actions and meetings
 (\code{event_code} such as \code{"DIV"}, \code{"ISS"}, \code{"AIS"}, \code{"AGME"}). Its public

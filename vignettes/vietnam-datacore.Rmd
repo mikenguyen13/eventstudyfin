@@ -28,13 +28,15 @@ DataCore can be reached in two ways. Both read credentials from environment
 variables, which you set once in `~/.Renviron` and never write in scripts:
 
 ```{r, eval = FALSE}
-# JSON query API (needs httr2)
+# Primary route: S3-compatible MinIO storage with the partitioned CSV/XLSX
+# files (needs aws.s3)
+#   MINIO_ENDPOINT=...  MINIO_ACCESS_KEY=...  MINIO_SECRET_KEY=...  MINIO_BUCKET=...
+backend <- datacore_s3()
+
+# JSON query API (needs httr2). Endpoint, method and auth header depend on
+# your DataCore subscription; set them via url, auth_header and auth_prefix.
 #   DATACORE_API_URL=...   DATACORE_API_KEY=...
 backend <- datacore_api()
-
-# S3-compatible MinIO storage with the partitioned CSV/XLSX files (needs aws.s3)
-#   MINIO_ENDPOINT=...  MINIO_ACCESS_KEY=...  MINIO_SECRET_KEY=...  MINIO_BUCKET=...
-backend <- datacore_s3(keys = list(dataset_historical_price = "historycal_price/"))
 ```
 
 Here we use the offline stand-in:

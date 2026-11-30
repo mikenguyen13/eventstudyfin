@@ -7,16 +7,18 @@
 #' `es_data(source = es_source_datacore(...))` works like any other input.
 #'
 #' **Backends.** How the rows are fetched is a separate, swappable piece:
-#' [datacore_api()] (JSON query API), [datacore_s3()] (DataCore's
-#' S3-compatible MinIO storage) or [datacore_files()] (files you have
-#' downloaded). All three answer the same query, so the adapter code is
+#' [datacore_s3()] (the default: DataCore's S3-compatible MinIO storage,
+#' the documented access route), [datacore_api()] (JSON query API; configure
+#' the endpoint per your DataCore subscription) or [datacore_files()] (files
+#' you have downloaded). All three answer the same query, so the adapter code is
 #' identical whichever you use.
 #'
 #' **Returns.** DataCore has no return column. The return on day t is
 #' \eqn{P_t a_t / (P_{t-1} a_{t-1}) - 1}, with \eqn{P} = `close_price` and
 #' \eqn{a} = `adj_ratio` (the cumulative adjustment for splits, stock
 #' dividends and rights), computed per symbol over consecutive trading
-#' observations.
+#' observations. Prices are quoted in thousand VND (field `unit`), which does
+#' not affect returns.
 #'
 #' **Events.** `dataset_stock_events` lists corporate actions and meetings
 #' (`event_code` such as `"DIV"`, `"ISS"`, `"AIS"`, `"AGME"`). Its public
@@ -65,7 +67,7 @@
 #' d <- es_data(source = src, estimation_window = c(-120, -11),
 #'              event_window = c(-5, 10), min_estimation = 60)
 #' es_test(es_fit(d), test = c("t", "bmp"), window = c(0, 3))
-es_source_datacore <- function(backend = datacore_api(), event_codes = "DIV", market = NULL,
+es_source_datacore <- function(backend = datacore_s3(), event_codes = "DIV", market = NULL,
                                factors = NULL, buffer_days = 420L) {
   es_check(is.function(backend), "`backend` must be a DataCore backend function.", type = "source",
            fix = "Use datacore_api(), datacore_s3() or datacore_files().")
@@ -129,6 +131,10 @@ datacore_returns <- function(p) {
   p <- p[order(p$firm, p$date), , drop = FALSE]
   p$adj[!is.finite(p$adj) | p$adj <= 0] <- NA
   p$ret <- stats::ave(p$adj, p$firm, FUN = function(x) c(NA, x[-1] / x[-length(x)] - 1))
+  # as in the data chapter of Tidy Finance Vietnam: non-finite returns are
+  # missing, and returns are floored at -99% (limited liability)
+  p$ret[!is.finite(p$ret)] <- NA
+  p$ret <- pmax(p$ret, -0.99)
   p[!is.na(p$ret), c("firm", "date", "ret")]
 }
 
@@ -149,11 +155,14 @@ dc_date_conds <- function(field, from, to) {
 #' `LESS_THAN_EQUAL`, and `conditionValue`). [es_source_datacore()] uses
 #' any of them.
 #'
+#' * `datacore_s3()` (the primary, documented route) reads DataCore's
+#'   partitioned CSV/XLSX files from its S3-compatible MinIO storage. Needs
+#'   \pkg{aws.s3} (and \pkg{readxl} for XLSX).
 #' * `datacore_api()` sends the query as JSON to DataCore's query API and
-#'   follows its pages (at most 1000 rows each). Needs \pkg{httr2}.
-#' * `datacore_s3()` reads DataCore's partitioned CSV/XLSX files from its
-#'   S3-compatible MinIO storage. Needs \pkg{aws.s3} (and \pkg{readxl} for
-#'   XLSX).
+#'   follows its pages (at most 1000 rows, 20 fields and 20 conditions per
+#'   request). The endpoint, method and auth header depend on your DataCore
+#'   subscription: set `url`, `auth_header` and `auth_prefix` to match it.
+#'   Needs \pkg{httr2}.
 #' * `datacore_files()` reads the same files from a local folder, one file
 #'   or sub-folder per dataset (e.g. `dataset_historical_price.csv`).
 #'
@@ -168,12 +177,14 @@ dc_date_conds <- function(field, from, to) {
 #'   `Authorization: Bearer <key>`.
 #' @param page_size Rows per request (1 to 1000).
 #' @param perform Function sending one request body (a list) and returning
-#'   the parsed response (`fields`, `rows`, `totalPage`). Default: an
-#'   \pkg{httr2} POST. Replace it in tests to avoid the network.
+#'   the parsed response: `data` holding `fields`, `dataDetail` (rows as
+#'   positional arrays of strings; `null` for missing) and `totalPage`.
+#'   Default: a JSON POST with \pkg{httr2}. Replace it in tests to avoid the
+#'   network.
 #' @param bucket S3 bucket; default `MINIO_BUCKET`.
 #' @param keys Named list mapping dataset codes to object-key prefixes in the
-#'   bucket, e.g. `list(dataset_historical_price = "historycal_price/")`.
-#'   Missing datasets default to their own name as prefix.
+#'   bucket. The default maps prices to DataCore's `historycal_price/` folder
+#'   (sic); other datasets default to their own name as prefix.
 #' @param list_keys,read_object Functions listing keys under a prefix and
 #'   reading one object into a data frame; default \pkg{aws.s3}. Replace
 #'   them in tests.
@@ -194,27 +205,18 @@ datacore_api <- function(url = Sys.getenv("DATACORE_API_URL"), key = Sys.getenv(
                          page_size = 1000L, perform = NULL) {
   page_size <- check_count(page_size, "page_size", min = 1)
   es_check(page_size <= 1000, "`page_size` must be at most 1000.", fix = "Use `page_size = 1000`.")
-  if (is.null(perform)) {
-    perform <- function(body) {
-      es_check(requireNamespace("httr2", quietly = TRUE), "datacore_api() needs the httr2 package.",
-               type = "source", fix = "install.packages(\"httr2\")")
-      es_check(nzchar(url) && nzchar(key), "DataCore API credentials are not set.", type = "source",
-               fix = "Set DATACORE_API_URL and DATACORE_API_KEY in ~/.Renviron, then restart R.")
-      req <- httr2::request(url)
-      # the key goes in a redacted header, so it never appears in printed requests
-      req <- do.call(httr2::req_headers, c(list(req), stats::setNames(list(paste0(auth_prefix, key)), auth_header),
-                                           list(.redact = auth_header)))
-      httr2::resp_body_json(httr2::req_perform(httr2::req_body_json(req, body)), simplifyVector = FALSE)
-    }
-  }
+  perform <- perform %||% function(body) .datacore_request(body, url, key, auth_header, auth_prefix)
   function(dataset, fields, conditions) {
     es_check(length(fields) <= 20, "The DataCore API returns at most 20 fields per query.",
              type = "source", fix = "Request fewer fields.")
+    es_check(length(conditions) <= 20, "The DataCore API accepts at most 20 conditions per query.",
+             type = "source", fix = "Split the query.")
     pages <- list()
     page <- 1L
     repeat {
       res <- perform(list(dataSetCode = dataset, selectFields = as.list(fields),
                           conditions = conditions, limit = page_size, page = page))
+      res <- res$data %||% res   # rows sit under `data` in API responses
       pages[[page]] <- dc_rows(res, fields)
       if (page >= (res$totalPage %||% 1L)) break
       page <- page + 1L
@@ -223,21 +225,41 @@ datacore_api <- function(url = Sys.getenv("DATACORE_API_URL"), key = Sys.getenv(
   }
 }
 
-# API response -> data frame with the requested fields as columns.
+# The only code that knows the endpoint, HTTP method and auth scheme. These
+# depend on your DataCore subscription: configure them via `url`,
+# `auth_header` and `auth_prefix` (or replace `perform` in datacore_api()).
+.datacore_request <- function(body, url, key, auth_header, auth_prefix) {
+  es_check(requireNamespace("httr2", quietly = TRUE), "datacore_api() needs the httr2 package.",
+           type = "source", fix = "install.packages(\"httr2\")")
+  es_check(nzchar(url) && nzchar(key), "DataCore API credentials are not set.", type = "source",
+           fix = "Set DATACORE_API_URL and DATACORE_API_KEY in ~/.Renviron (per your DataCore subscription), then restart R.")
+  req <- httr2::req_body_json(httr2::request(url), body)
+  # redacted header: the key never appears when a request is printed
+  req <- do.call(httr2::req_headers, c(list(req), stats::setNames(list(paste0(auth_prefix, key)), auth_header),
+                                       list(.redact = auth_header)))
+  httr2::resp_body_json(httr2::req_perform(req), simplifyVector = FALSE)
+}
+
+# API page -> data frame of the requested fields. Rows are positional arrays
+# keyed by `fields` (named lists are accepted too); every value arrives as a
+# string and missing values as JSON null.
 dc_rows <- function(res, fields) {
   nm <- unlist(res$fields %||% fields)
-  rows <- res$rows %||% list()
+  rows <- res$dataDetail %||% res$rows %||% list()
   if (!length(rows)) return(as.data.frame(stats::setNames(rep(list(character()), length(fields)), fields)))
   cols <- lapply(seq_along(nm), function(j) {
-    vapply(rows, function(r) { v <- if (is.null(names(r))) r[[j]] else r[[nm[j]]]
-                               if (is.null(v)) NA_character_ else as.character(v) }, "")
+    vapply(rows, function(r) {
+      v <- if (is.null(names(r))) r[[j]] else r[[nm[j]]]
+      if (is.null(v)) NA_character_ else as.character(v)
+    }, "")
   })
   as.data.frame(stats::setNames(cols, nm), stringsAsFactors = FALSE)[fields]
 }
 
 #' @rdname datacore_backends
 #' @export
-datacore_s3 <- function(bucket = Sys.getenv("MINIO_BUCKET"), keys = list(),
+datacore_s3 <- function(bucket = Sys.getenv("MINIO_BUCKET"),
+                        keys = list(dataset_historical_price = "historycal_price/"),
                         list_keys = NULL, read_object = NULL) {
   if (is.null(list_keys) || is.null(read_object)) {
     es_check(requireNamespace("aws.s3", quietly = TRUE), "datacore_s3() needs the aws.s3 package.",

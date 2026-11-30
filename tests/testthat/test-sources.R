@@ -53,6 +53,35 @@ test_that("DataCore API backend pages, maps fields and sends the documented quer
   expect_error(datacore_api(page_size = 5000), class = "eventstudyfin_error_input")
 })
 
+test_that("DataCore API backend parses the real response layout", {
+  # shape of a real response: rows under data$dataDetail as positional string
+  # arrays, numbers as strings (some in scientific notation), null = missing
+  resp <- list(dataSetCode = "dataset_stock_events", data = list(
+    fields = list("symbol", "date", "event_code", "date_exr"),
+    dataDetail = list(list("FPT", "2023-08-16", "DIV", "24/08/2023"),
+                      list("FPT", "2023-08-09", "AIS", NULL)),
+    num = 2, totalPage = 1, currentPage = 1, cursor = "MTEyNDE="))
+  be <- datacore_api(url = "u", key = "k", perform = function(body) resp)
+  ev <- be("dataset_stock_events", c("symbol", "date", "event_code", "date_exr"), list())
+  expect_equal(ev$date_exr, c("24/08/2023", NA))
+  # the adapter asks for more fields than this fake response carries
+  be_full <- function(dataset, fields, conditions) {
+    x <- be(dataset, intersect(fields, unlist(resp$data$fields)), conditions)
+    x[setdiff(fields, names(x))] <- NA
+    x
+  }
+  out <- datacore_events(be_full, "DIV", NULL, NULL, NULL)
+  expect_equal(out$ex_date, as.Date(c("2023-08-24", NA)))
+  expect_equal(out$event_date, as.Date(c("2023-08-16", "2023-08-09")))
+  px <- list(data = list(fields = list("symbol", "date", "close_price", "adj_ratio"),
+                         dataDetail = list(list("FPT", "2010-01-04", "82.5", "1.41938E1"),
+                                           list("FPT", "2010-01-05", "85.0", "1.41938E1")),
+                         totalPage = 1))
+  bp <- datacore_api(url = "u", key = "k", perform = function(body) px)
+  r <- datacore_returns(bp("dataset_historical_price", c("symbol", "date", "close_price", "adj_ratio"), list()))
+  expect_equal(r$ret, 85 / 82.5 - 1, tolerance = 1e-12)
+})
+
 test_that("missing credentials give an actionable error and are never echoed", {
   withr::local_envvar(DATACORE_API_URL = "", DATACORE_API_KEY = "")
   skip_if_not_installed("httr2")
