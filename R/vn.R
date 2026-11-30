@@ -137,8 +137,8 @@ vn_events <- function(ev, cl, codes, symbols, from, to) {
   out[!duplicated(out[c("firm", "event_date")]), , drop = FALSE]
 }
 
-# Price table -> adjusted-close returns per symbol.
-vn_returns <- function(p, cl) {
+# Price table -> adjusted-close returns per symbol (and the adjusted close).
+vn_returns <- function(p, cl, keep_price = FALSE) {
   check_columns(p, c(symbol = cl$symbol, date = cl$date, close = cl$close, adj = cl$adj), "prices table")
   adj <- if (is.null(cl$adj)) 1 else as.numeric(p[[cl$adj]])
   p <- data.frame(firm = toupper(trimws(p[[cl$symbol]])),
@@ -150,7 +150,32 @@ vn_returns <- function(p, cl) {
   p$ret <- stats::ave(p$px, p$firm, FUN = function(x) c(NA, x[-1] / x[-length(x)] - 1))
   p$ret[!is.finite(p$ret)] <- NA
   p$ret <- pmax(p$ret, -0.99)
+  if (keep_price) {
+    names(p)[names(p) == "px"] <- "adj_close"
+    return(p[!is.na(p$ret), c("firm", "date", "adj_close", "ret")])
+  }
   p[!is.na(p$ret), c("firm", "date", "ret")]
+}
+
+#' Daily adjusted prices and returns from a Vietnamese price table
+#'
+#' Reads the `prices` table of a backend and returns `firm`, `date`,
+#' `adj_close` (close times the adjustment factor) and the simple return
+#' `ret`, computed as in [es_source_vn()]. Use it to build stock universes,
+#' market capitalisation and inputs for [es_build_factors()].
+#'
+#' @inheritParams es_source_vn
+#' @param indices Keep index symbols ([vn_index_symbols()])?
+#' @return A tibble.
+#' @family data sources
+#' @export
+#' @examples
+#' head(vn_prices(vn_files(vn_example_files())))
+vn_prices <- function(backend, columns = vn_columns(), indices = FALSE) {
+  out <- vn_returns(backend("prices"), columns, keep_price = TRUE)
+  if (!indices) out <- out[!out$firm %in% vn_index_symbols(), , drop = FALSE]
+  rownames(out) <- NULL
+  tibble::as_tibble(out)
 }
 
 #' Backends for Vietnamese price and event tables
@@ -170,7 +195,8 @@ vn_returns <- function(p, cl) {
 #' @param dir Local folder.
 #' @param bucket Bucket name.
 #' @param tables Named list: file-name pattern (local) or key prefix (S3) of
-#'   the `prices` and `events` tables.
+#'   the `prices` and `events` tables; any other table name (e.g.
+#'   `"fundamentals"`) defaults to its own name.
 #' @param list_keys,read_object Functions listing keys under a prefix and
 #'   reading one object into a data frame; default \pkg{aws.s3}. Replace them
 #'   in tests.
@@ -189,8 +215,8 @@ vn_files <- function(dir, tables = list(prices = "prices", events = "events")) {
   function(table) {
     fs <- list.files(dir, pattern = "\\.(csv|xlsx)$", recursive = TRUE, full.names = TRUE,
                      ignore.case = TRUE)
-    fs <- fs[grepl(tables[[table]], basename(dirname(fs)), fixed = TRUE) |
-               grepl(tables[[table]], basename(fs), fixed = TRUE)]
+    pat <- tables[[table]] %||% table   # other tables default to their own name
+    fs <- fs[grepl(pat, basename(dirname(fs)), fixed = TRUE) | grepl(pat, basename(fs), fixed = TRUE)]
     es_check(length(fs) > 0, sprintf("No CSV/XLSX files for the %s table in `%s`.", table, dir),
              type = "source", fix = "Name files or folders after the table, or set `tables`.")
     do.call(rbind, lapply(fs, read_table_file))
@@ -212,7 +238,7 @@ vn_s3 <- function(bucket, tables = list(prices = "prices/", events = "events/"),
     read_object <- read_object %||% function(k) aws.s3::s3read_using(read_table_file, object = k, bucket = bucket)
   }
   function(table) {
-    ks <- list_keys(tables[[table]])
+    ks <- list_keys(tables[[table]] %||% paste0(table, "/"))
     ks <- ks[grepl("\\.(csv|xlsx)$", ks, ignore.case = TRUE)]
     es_check(length(ks) > 0, sprintf("No CSV/XLSX objects for the %s table in the bucket.", table),
              type = "source", fix = "Set `tables` to the table's key prefix.")
@@ -231,12 +257,23 @@ read_table_file <- function(f) {
 
 #' Synthetic Vietnamese example files
 #'
-#' Writes small synthetic `prices.csv` and `events.csv` files in the default
-#' [vn_columns()] layout to a temporary folder, for examples and tests that
-#' must run offline. Prices follow a market model against a `VNINDEX` series,
-#' the calendar skips Tet, returns respect a +/-7% price limit, one split
-#' per stock is handled through the adjustment factor, and cash-dividend
-#' announcements carry a positive abnormal return.
+#' Writes small synthetic tables in the default [vn_columns()] layout to a
+#' temporary folder, for examples and tests that must run offline:
+#'
+#' * `prices.csv`: daily `symbol`, `date`, `close_price` (thousand VND),
+#'   `adj_ratio`, `unit`, from January 2021 to December 2023, plus a
+#'   `VNINDEX` series. The calendar skips Tet, returns respect a +/-7% price
+#'   limit, and each stock has one 2-for-1 split handled by `adj_ratio`.
+#' * `events.csv`: one cash-dividend announcement (`DIV`) per stock in 2023,
+#'   with a positive abnormal return, and `dd/mm/yyyy` ex- and record dates.
+#' * `listings.csv`: `symbol`, `exchange` (HOSE, HNX, UPCOM) and `shares`
+#'   (millions, split-adjusted to the latest share count, so market
+#'   capitalisation is adjusted close times shares).
+#' * `fundamentals.csv`: `symbol`, `fiscal_year` (2020 to 2022),
+#'   `book_equity` (same units as market capitalisation), operating
+#'   profitability `op` and asset growth `inv`.
+#' * `yields.csv`: `date` and a one-year government bond yield `yield_1y`
+#'   (annual, decimal).
 #'
 #' @param n_firms Number of synthetic symbols.
 #' @param seed Random seed (the global RNG state is restored).
@@ -250,34 +287,52 @@ vn_example_files <- function(n_firms = 20L, seed = 1L) {
   if (dir.exists(dir)) return(dir)
   dir.create(dir)
   with_seed(seed, {
-    days <- seq(as.Date("2022-01-03"), as.Date("2023-12-29"), by = "day")
+    days <- seq(as.Date("2021-01-04"), as.Date("2023-12-29"), by = "day")
     days <- days[as.POSIXlt(days)$wday %in% 1:5]
-    # Tet holidays (approximate) are not trading days
-    days <- days[!(days >= as.Date("2022-01-31") & days <= as.Date("2022-02-04")) &
-                   !(days >= as.Date("2023-01-20") & days <= as.Date("2023-01-26"))]
+    tet <- list(c("2021-02-10", "2021-02-16"), c("2022-01-31", "2022-02-04"),
+                c("2023-01-20", "2023-01-26"))   # approximate Tet closures
+    for (h in tet) days <- days[days < as.Date(h[1]) | days > as.Date(h[2])]
     n <- length(days)
     mkt <- stats::rnorm(n, 0.0003, 0.012)
     syms <- sprintf("S%02d", seq_len(n_firms))
-    ev_day <- sample(300:(n - 40), n_firms, replace = TRUE)
+    ev_day <- sample((n - 220):(n - 40), n_firms, replace = TRUE)   # events in 2023
+    shares <- round(exp(stats::rnorm(n_firms, 4, 1)), 1)
     rows <- lapply(seq_len(n_firms), function(i) {
       r <- stats::runif(1, 0.6, 1.4) * mkt + stats::rnorm(n, 0, 0.02)
       r[ev_day[i]] <- r[ev_day[i]] + 0.03
-      r <- pmin(pmax(r, -0.07), 0.07)                     # HOSE-style price limit
-      price <- 20 * cumprod(1 + r)                        # thousand VND
+      r <- pmin(pmax(r, -0.07), 0.07)                    # HOSE-style price limit
+      price <- 20 * cumprod(1 + r)                       # thousand VND
       adj <- rep(1, n)
-      adj[seq_len(sample(50:(n - 50), 1) - 1)] <- 0.5    # 2-for-1 split
+      adj[seq_len(sample(50:(n - 50), 1) - 1)] <- 0.5   # 2-for-1 split
       data.frame(symbol = syms[i], date = format(days), close_price = round(price / adj, 2),
                  adj_ratio = adj, unit = 1000)
     })
     idx <- data.frame(symbol = "VNINDEX", date = format(days), close_price = 1000 * cumprod(1 + mkt),
                       adj_ratio = 1, unit = 1)
-    utils::write.csv(do.call(rbind, c(rows, list(idx))), file.path(dir, "prices.csv"), row.names = FALSE)
+    prices <- do.call(rbind, rows)
+    utils::write.csv(rbind(prices, idx), file.path(dir, "prices.csv"), row.names = FALSE)
     ev <- data.frame(symbol = syms, date = format(days[ev_day]), event_code = "DIV",
                      event_title = "Cash dividend announcement",
                      date_exr = format(days[pmin(ev_day + 10, n)], "%d/%m/%Y"),
                      date_record = format(days[pmin(ev_day + 11, n)], "%d/%m/%Y"),
                      exchange = "HOSE")
     utils::write.csv(ev, file.path(dir, "events.csv"), row.names = FALSE)
+    utils::write.csv(data.frame(symbol = syms, exchange = sample(c("HOSE", "HNX", "UPCOM"), n_firms,
+                                                                 replace = TRUE, prob = c(.5, .3, .2)),
+                                shares = shares),
+                     file.path(dir, "listings.csv"), row.names = FALSE)
+    # book equity scaled to each firm's December market capitalisation
+    dec <- prices[format(as.Date(prices$date), "%m") == "12", ]
+    dec_cap <- tapply(dec$close_price * dec$adj_ratio * shares[match(dec$symbol, syms)],
+                      list(dec$symbol, format(as.Date(dec$date), "%Y")), mean)
+    fund <- expand.grid(symbol = syms, fiscal_year = 2020:2022, stringsAsFactors = FALSE)
+    cap <- dec_cap[cbind(fund$symbol, as.character(pmax(fund$fiscal_year, 2021)))]
+    fund$book_equity <- round(cap * exp(stats::rnorm(nrow(fund), -0.3, 0.5)), 1)
+    fund$op <- round(stats::rnorm(nrow(fund), 0.12, 0.06), 4)
+    fund$inv <- round(stats::rnorm(nrow(fund), 0.08, 0.10), 4)
+    utils::write.csv(fund, file.path(dir, "fundamentals.csv"), row.names = FALSE)
+    utils::write.csv(data.frame(date = format(days), yield_1y = round(0.03 + cumsum(stats::rnorm(n, 0, 2e-4)), 5)),
+                     file.path(dir, "yields.csv"), row.names = FALSE)
   })
   dir
 }

@@ -51,7 +51,7 @@ window of trading days -250 to -11, an event window of -10 to +10, at least
 100 estimation observations, the market model, and a battery of tests on the
 three-day CAR(-1, +1).
 
-```{r}
+```{r, fig.alt = "Cumulative average abnormal return by trading day around the event, with a confidence band; it jumps on day 0."}
 autoplot(es)
 ```
 
@@ -68,7 +68,8 @@ d
 fit <- es_fit(d, model = "market")
 fit
 
-es_test(fit, window = list(c(0, 0), c(-1, 1), c(0, 5)), test = c("t", "bmp", "kp"))
+es_test(fit, test = c("t", "bmp", "kp"),
+        window = list(c(0, 0), c(-1, 1), c(0, 5)))
 ```
 
 Tidy outputs for your own tables and plots:
@@ -125,6 +126,8 @@ es_test(fit_ff3, test = c("t", "bmp"))
 * `vignette("choosing-a-test")`: which test statistic for which problem.
 * `vignette("extending")`: your own models and tests.
 * `vignette("building-on-eventstudyfin")`: data-source adapters and downstream packages.
+* `vignette("vietnam")`: a Vietnamese event study with locally built factors.
+* `vignette("us-data-sources")`: CRSP, the Kenneth French library and Yahoo.
 * `vignette("validation")`: how the package is checked (hand computations,
   `estudy2` reference values, size and power simulations).
 

@@ -84,14 +84,14 @@ csv_source <- function(dir) {
 # write a small example directory in contract shape
 dir <- file.path(tempdir(), "es_csv_demo")
 dir.create(dir, showWarnings = FALSE)
-utils::write.csv(sim_returns[c("firm", "date", "ret")], file.path(dir, "returns.csv"),
-                 row.names = FALSE)
-utils::write.csv(sim_events[c("firm", "event_date", "size")], file.path(dir, "events.csv"),
-                 row.names = FALSE)
-utils::write.csv(data.frame(date = sim_factors$date, market = sim_factors$mkt,
-                            rf = sim_factors$rf, smb = sim_factors$smb,
-                            hml = sim_factors$hml),
-                 file.path(dir, "market.csv"), row.names = FALSE)
+write_csv <- function(x, name) {
+  utils::write.csv(x, file.path(dir, name), row.names = FALSE)
+}
+write_csv(sim_returns[c("firm", "date", "ret")], "returns.csv")
+write_csv(sim_events[c("firm", "event_date", "size")], "events.csv")
+mk <- sim_factors
+write_csv(data.frame(date = mk$date, market = mk$mkt, rf = mk$rf,
+                     smb = mk$smb, hml = mk$hml), "market.csv")
 
 src <- csv_source(dir)
 src
@@ -133,11 +133,12 @@ internal fields where possible, and can add behaviour by prepending a class:
 
 ```{r}
 fit <- es_fit(d)
-class(fit) <- c("platform_fit", class(fit))
-print.platform_fit <- function(x, ...) {
-  cat("Platform report for", nrow(x$params), "events\n")
+class(fit) <- c("my_fit", class(fit))
+# register the method (in a package, roxygen's @export does this)
+.S3method("print", "my_fit", function(x, ...) {
+  cat("Custom report for", nrow(x$params), "events\n")
   invisible(x)
-}
+})
 fit
 validate_es_fit(fit)            # still satisfies the contract
 es_test(fit, test = "bmp")      # and works with every engine function

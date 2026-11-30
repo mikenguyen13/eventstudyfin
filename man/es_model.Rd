@@ -54,9 +54,12 @@ median_model <- es_model(
     list(coef = c(median = m), sigma = stats::sd(e), df = nrow(data) - 1,
          residuals = e)
   },
-  predict = function(fitted, newdata) rep(fitted$coef[["median"]], nrow(newdata))
+  predict = function(fitted, newdata) {
+    rep(fitted$coef[["median"]], nrow(newdata))
+  }
 )
-fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"), model = median_model)
+d <- es_data(sim_returns, sim_events, market = "mkt")
+fit <- es_fit(d, model = median_model)
 }
 \seealso{
 Other models: 

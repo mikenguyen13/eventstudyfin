@@ -18,15 +18,19 @@ sim_event_time <- tibble::as_tibble(
 )
 names(sim_event_time)[names(sim_event_time) == "market"] <- "mkt"
 
-bw_normal <- es_brown_warner(n_sims = bw_n, n_events = 50,
-                             abnormal = c(0, 0.005, 0.01, 0.02), seed = 1)$summary
-bw_stress <- es_brown_warner(n_sims = bw_n, n_events = 50,
-                             abnormal = c(0, 0.005, 0.01, 0.02), dist = "t",
-                             t_df = 4, event_variance = 2, seed = 2)$summary
-bw_results <- rbind(
-  cbind(scenario = "normal", bw_normal),
-  cbind(scenario = "t4 + 2x event variance", bw_stress)
+# Size and power of every CAR test under three scenarios (500 replications of
+# 50 events, market model, event-day abnormal return, 5% two-sided tests).
+bw_tests <- c(es_default_tests(), "crude", "sign", "skew_adj_t")
+scenarios <- list(
+  "normal" = list(),
+  "t4 + 2x event variance" = list(dist = "t", t_df = 4, event_variance = 2),
+  "clustered, correlation 0.2" = list(clustered = TRUE, cross_correlation = 0.2)
 )
+bw_results <- do.call(rbind, Map(function(name, args, seed) {
+  s <- do.call(es_brown_warner, c(list(n_sims = bw_n, n_events = 50, test = bw_tests,
+                                       abnormal = c(0, 0.005, 0.01, 0.02), seed = seed), args))
+  cbind(scenario = name, s$summary)
+}, names(scenarios), scenarios, seq_along(scenarios)))
 bw_results <- tibble::as_tibble(bw_results)
 
 usethis::use_data(sim_returns, sim_events, sim_factors, sim_event_time, bw_results,

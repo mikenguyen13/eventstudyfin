@@ -51,9 +51,11 @@ line each:
 ```{r}
 d <- es_data(sim_returns[c("firm", "date", "ret")], sim_events,
              market_data = sim_factors, market = "mkt", rf = "rf",
-             factors = c(smb = "smb", hml = "hml", rmw = "rmw", cma = "cma", umd = "umd"))
+             factors = c(smb = "smb", hml = "hml", rmw = "rmw", cma = "cma",
+                         umd = "umd"))
 
-models <- c("mean", "market_adjusted", "market", "capm", "ff3", "carhart", "ff5")
+models <- c("mean", "market_adjusted", "market", "capm", "ff3", "carhart",
+            "ff5")
 cmp <- do.call(rbind, lapply(models, function(m) {
   f <- es_fit(d, model = m)
   tt <- es_test(f, test = "bmp", window = c(-1, 1))

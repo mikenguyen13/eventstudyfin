@@ -13,10 +13,12 @@ bw_results
 }
 \description{
 Output of \code{\link[=es_brown_warner]{es_brown_warner()}} with 500 replications of 50 events for
-abnormal returns of 0, 0.5\%, 1\% and 2\% on day 0, market model, all
-default CAR tests, normal shocks; and the same with fat tails
-(\eqn{t_4}) and event-induced variance (2x). Used in the validation
-vignette; regenerate with \code{data-raw/datasets.R}.
+abnormal returns of 0, 0.5\%, 1\% and 2\% on day 0, market model and all ten
+CAR tests, in three scenarios: \code{"normal"} (normal shocks, dispersed event
+dates), \code{"t4 + 2x event variance"} (fat tails, event-day variance doubled)
+and \code{"clustered, correlation 0.2"} (one common event date, residual
+correlation 0.2). Used in the validation vignette; regenerate with
+\code{data-raw/datasets.R}.
 }
 \seealso{
 Other datasets: 

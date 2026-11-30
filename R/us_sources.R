@@ -103,10 +103,12 @@ seq_month_end <- function(first) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(RPostgres::Postgres(), host = "wrds-pgdata.wharton.upenn.edu",
+#' con <- DBI::dbConnect(RPostgres::Postgres(),
+#'                       host = "wrds-pgdata.wharton.upenn.edu",
 #'                       port = 9737, dbname = "wrds", sslmode = "require",
 #'                       user = Sys.getenv("WRDS_USER"))
-#' ev <- data.frame(firm = c(14593, 10107), event_date = as.Date(c("2020-09-15", "2020-10-22")))
+#' ev <- data.frame(firm = c(14593, 10107),
+#'                  event_date = as.Date(c("2020-09-15", "2020-10-22")))
 #' d <- es_data(events = ev, source = es_source_crsp(con))
 #' }
 es_source_crsp <- function(con, stock_table = "crsp.dsf", index_table = "crsp.dsi",
@@ -165,7 +167,8 @@ es_source_crsp <- function(con, stock_table = "crsp.dsf", index_table = "crsp.ds
 #' @export
 #' @examples
 #' \dontrun{
-#' ev <- data.frame(firm = c("AAPL", "MSFT"), event_date = as.Date(c("2023-08-03", "2023-07-25")))
+#' ev <- data.frame(firm = c("AAPL", "MSFT"),
+#'                  event_date = as.Date(c("2023-08-03", "2023-07-25")))
 #' d <- es_data(events = ev, source = es_source_yahoo())
 #' }
 es_source_yahoo <- function(market = "^GSPC", buffer_days = 420L, get = NULL) {
