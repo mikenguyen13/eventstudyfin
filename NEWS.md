@@ -1,5 +1,21 @@
 # eventstudyfin 0.0.0.9000
 
+## Data sources and factors
+
+* `es_source_datacore()` adapter for Vietnamese data from DataCore, with
+  interchangeable backends for the JSON query API (`datacore_api()`), MinIO
+  storage (`datacore_s3()`) and local files (`datacore_files()`).
+  Credentials are read only from environment variables.
+  `datacore_example_files()` writes synthetic files in the same layout for
+  offline use.
+* `es_build_factors()` builds Fama-French style factors (MKT, SMB, HML, RMW,
+  CMA, UMD) from stock-level data, for markets without a factor library.
+* US sources: `es_french_factors()` (Kenneth French data library via
+  frenchdata), `es_source_crsp()` (CRSP through any DBI connection, with
+  delisting returns) and `es_source_yahoo()` (free, via quantmod).
+* New vignettes "Event studies in Vietnam with DataCore" and "US data
+  sources".
+
 First release candidate (v0.1 feature set).
 
 ## Data layer

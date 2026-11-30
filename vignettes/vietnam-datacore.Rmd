@@ -1,0 +1,160 @@
+---
+title: "Event studies in Vietnam with DataCore"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Event studies in Vietnam with DataCore}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+```
+
+This vignette runs a Vietnamese event study end to end with
+[DataCore](https://datacore.vn) as the data source. The code runs offline:
+`datacore_example_files()` writes **synthetic** files laid out like
+DataCore's datasets, so you can see every step without credentials. With a
+subscription, swap in the live backend shown in each section. Nothing else
+changes.
+
+```{r}
+library(eventstudyfin)
+```
+
+## 1. Connect
+
+DataCore can be reached in two ways. Both read credentials from environment
+variables, which you set once in `~/.Renviron` and never write in scripts:
+
+```{r, eval = FALSE}
+# JSON query API (needs httr2)
+#   DATACORE_API_URL=...   DATACORE_API_KEY=...
+backend <- datacore_api()
+
+# S3-compatible MinIO storage with the partitioned CSV/XLSX files (needs aws.s3)
+#   MINIO_ENDPOINT=...  MINIO_ACCESS_KEY=...  MINIO_SECRET_KEY=...  MINIO_BUCKET=...
+backend <- datacore_s3(keys = list(dataset_historical_price = "historycal_price/"))
+```
+
+Here we use the offline stand-in:
+
+```{r}
+backend <- datacore_files(datacore_example_files())
+```
+
+## 2. Events and returns
+
+`es_source_datacore()` turns DataCore's `dataset_stock_events` into the event
+table and `dataset_historical_price` into returns. Returns are computed from
+`close_price * adj_ratio`, so splits, bonus shares and rights issues do not
+look like price jumps. The event file's dates come in two formats: the
+public date `date` is ISO, while `date_exr` (ex-date) and `date_record` are
+`dd/mm/yyyy`. The adapter parses each format explicitly.
+
+```{r}
+src <- es_source_datacore(backend, event_codes = "DIV", market = "VNINDEX")
+d <- es_data(source = src, estimation_window = c(-120, -11), event_window = c(-5, 10),
+             min_estimation = 60)
+d
+head(d$events[c("event_id", "event_date", "ex_date", "event_code")])
+```
+
+Any `event_code` in the event file can be studied (for example `"AGME"` for
+annual general meetings or `"ISS"` for share issues), as can your own event
+table: pass `events = data.frame(firm = <symbol>, event_date = <date>)` to
+`es_data()`.
+
+## 3. Vietnamese market features
+
+**Trading calendar.** Event time counts trading days on the market's
+calendar, which comes from the dates with an index return. Tet and the
+national holidays therefore drop out automatically:
+
+```{r}
+range(diff(d$calendar))   # a gap of more than 3 days spans a holiday
+```
+
+**Price limits.** Daily price changes are capped at +/-7% on HOSE, +/-10% on
+HNX and +/-15% on UPCoM. A large announcement effect can be spread over
+several limit days, so test a few days after the event as well as day 0:
+
+```{r}
+fit <- es_fit(d, model = "market")
+es_test(fit, test = c("t", "bmp", "grank"), window = list(c(0, 0), c(0, 3)))
+```
+
+**Thin trading.** Many UPCoM stocks do not trade every day. Missing returns
+stay missing and never shift a stock's event clock. Allow some with
+`max_missing_event`, and fill them with the benchmark in BHARs
+(`es_bhar(missing = "benchmark")`). For very illiquid samples, consider
+longer windows; Dimson and Scholes-Williams betas are on the roadmap.
+
+**Settlement.** T+2 settlement does not change the event day (prices react
+on the announcement day), but it matters if you study ex-dates: use
+`ex_date` as the event date to study the ex-dividend price drop.
+
+```{r}
+autoplot(fit)
+```
+
+## 4. Vietnamese factors, built from Vietnamese data
+
+Do not borrow US Fama-French factors for Vietnamese stocks: they do not
+price the local market. `es_build_factors()` builds the factors from local
+data with the Fama and French conventions: 2 x 3 sorts on size (median) and
+characteristics (30th/70th percentiles), value-weighted with lagged market
+capitalisation. You set the timing. The convention below forms portfolios
+each July from June size and fiscal-year t-1 accounting data over December
+market equity, so the accounts were public at formation.
+
+```{r, eval = FALSE}
+# monthly: firm, date, ret, mktcap (e.g. from dataset_historical_price and
+# shares outstanding); annual fundamentals: firm, fiscal_year, be, op, inv
+june <- monthly[format(monthly$date, "%m") == "06", ]
+dec <- monthly[format(monthly$date, "%m") == "12", ]
+chars <- data.frame(
+  firm = june$firm,
+  formation_date = as.Date(paste0(format(june$date, "%Y"), "-07-01")),
+  size = june$mktcap
+)
+dec$formation_date <- as.Date(paste0(as.integer(format(dec$date, "%Y")) + 1, "-07-01"))
+fund$formation_date <- as.Date(paste0(fund$fiscal_year + 1, "-07-01"))
+chars <- merge(chars, dec[c("firm", "formation_date", "mktcap")], by = c("firm", "formation_date"))
+chars <- merge(chars, fund[c("firm", "formation_date", "be", "op", "inv")], by = c("firm", "formation_date"))
+chars$bm <- chars$be / chars$mktcap   # put BE and ME in the same units
+
+factors_vn <- es_build_factors(daily, chars, rf = rf_vn,
+                               bm = "bm", op = "op", inv = "inv", sort = "dependent",
+                               breakpoint_universe = "is_hose")   # HOSE breakpoints, like NYSE
+```
+
+`breakpoint_universe` plays the role of NYSE breakpoints in the US: it
+computes breakpoints from main-board (HOSE) stocks only, so the many small
+UPCoM stocks do not set the size median. The result has columns `market`,
+`rf`, `mktrf`, `smb`, `hml`, `rmw` and `cma`, so it plugs straight in:
+
+```{r, eval = FALSE}
+src <- es_source_datacore(backend, event_codes = "DIV", market = "VNINDEX",
+                          factors = factors_vn[c("date", "rf", "mktrf", "smb", "hml", "rmw", "cma")])
+fit_ff5 <- es_fit(es_data(source = src), model = "ff5")
+```
+
+## 5. The risk-free rate
+
+Vietnam has no single standard risk-free series. Common proxies are short
+government bond yields and the interbank rate. Convert an annual yield (in
+decimals) into a daily rate over the number of trading days in the year
+before passing it as `rf`:
+
+```{r, eval = FALSE}
+rf_vn <- data.frame(date = yields$date, rf = (1 + yields$yield_1y)^(1 / 250) - 1)
+```
+
+## References
+
+Fama, E. F., and French, K. R. (1993). Common risk factors in the returns on
+stocks and bonds. *Journal of Financial Economics*, 33(1), 3-56.
+
+Fama, E. F., and French, K. R. (2015). A five-factor asset pricing model.
+*Journal of Financial Economics*, 116(1), 1-22.

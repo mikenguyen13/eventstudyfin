@@ -86,16 +86,20 @@ Reporting and validation
 ## v0.3: data helpers (outside the core)
 
 Core `Imports` stay minimal. Data access lives in adapters built on the
-v0.1 source interface (`es_source()`), shipped as separate packages or behind
+v0.1 source interface (`es_source()`), with their dependencies in
 `Suggests`, so no vendor or connection code enters the estimation engine.
+The adapters can move to sibling packages later without API changes.
 
-- [ ] Factor data adapter (Kenneth French data library, daily/monthly, with
-      caching and percent-to-decimal conversion), wrapping `frenchdata`
-      (Suggests) where available.
-- [ ] WRDS / CRSP adapter: build `returns` and `events` from CRSP daily and
-      monthly stock files (PERMNO, delisting returns, share and exchange
-      codes) via a user-supplied DBI connection; no credentials stored by the
-      package.
+- [x] DataCore (Vietnam) adapter: API, MinIO and file backends, event file
+      with explicit date formats, adjusted-close returns.
+- [x] `es_build_factors()`: local Fama-French factors (Vietnam worked case).
+- [x] Kenneth French factors (`es_french_factors()`), CRSP via DBI with
+      delisting returns (`es_source_crsp()`), Yahoo (`es_source_yahoo()`).
+- [ ] Caching of downloaded data; CRSP share and exchange code filters and
+      monthly files; CIZ-format defaults.
+- [ ] Vietnam: price-limit-hit flags, Dimson and Scholes-Williams betas for
+      thin trading, a risk-free helper from bond yields, VN-Index and
+      value-weighted market from DataCore shares outstanding.
 - [ ] Compustat / IBES event-date adapters (earnings announcement dates
       with after-hours adjustment) in the same style.
 - [ ] Adapter conformance test kit (`es_check_source()`) so third-party
