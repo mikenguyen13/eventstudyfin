@@ -7,7 +7,7 @@
 es_test(
   fit,
   test = NULL,
-  window = c(-1L, 1L),
+  window = NULL,
   alternative = c("two.sided", "greater", "less"),
   measure = c("car", "bhar"),
   benchmark = c("model", "market")
@@ -20,7 +20,9 @@ es_test(
 list mixing both. Default: \code{\link[=es_default_tests]{es_default_tests()}} for the measure.}
 
 \item{window}{A window \code{c(start, end)} inside the event window, or a list
-of windows. Default \code{c(-1, 1)}.}
+of windows. Default (\code{NULL}): \code{c(-1, 1)} for CARs, the conventional
+three-day announcement window; for BHARs the post-event part of the
+event window, as in \code{\link[=es_bhar]{es_bhar()}}.}
 
 \item{alternative}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}.}
 

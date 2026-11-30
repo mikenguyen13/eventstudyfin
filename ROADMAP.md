@@ -73,7 +73,11 @@ Reporting and validation
       Newey-West / HC standard errors, rolling factor loadings
       (Mitchell and Stafford 2000; Fama 1998).
 - [ ] Matched control-firm and reference-portfolio benchmarks for BHAR
-      (size/book-to-market matching; Barber and Lyon 1997).
+      (size/book-to-market matching; Barber and Lyon 1997). Together with
+      a market/reference benchmark computed straight from `es_data()`, this
+      lets BHAR studies keep events without an estimation window (IPOs);
+      today `es_bhar()` needs a fitted model, while `es_calendar_time()`
+      already keeps such events.
 - [ ] Wilcoxon signed-rank and Campbell-Wasley rank variants; Kolari-Pynnonen
       adjusted Patell; Lamb (1995) and Sanders-Robins tests.
 - [ ] Cross-sectional regression of CARs on firm characteristics

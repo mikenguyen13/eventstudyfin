@@ -14,7 +14,12 @@ es_aar(fit, window = NULL, level = 0.95)
 
 es_car(fit, window = c(-1L, 1L))
 
-es_bhar(fit, window = NULL, benchmark = c("model", "market"))
+es_bhar(
+  fit,
+  window = NULL,
+  benchmark = c("model", "market"),
+  missing = c("benchmark", "drop")
+)
 }
 \arguments{
 \item{fit}{An \code{es_fit} object.}
@@ -30,6 +35,12 @@ for \code{es_bhar()} it is the post-event part of the event window.}
 
 \item{benchmark}{For \code{es_bhar()}: \code{"model"} (fitted expected returns) or
 \code{"market"} (the market role).}
+
+\item{missing}{For \code{es_bhar()}: how to treat missing firm returns inside
+the window (thin trading, or delisting when \code{max_missing_event} allows
+it). \code{"benchmark"} (default) fills them with the benchmark return, so the
+position is assumed reinvested in the benchmark (Lyon, Barber and Tsai
+1999); \code{"drop"} skips those days in both products.}
 }
 \value{
 A tibble. See Details for columns.
@@ -74,6 +85,10 @@ returns: The empirical power and specification of test statistics.
 
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
+
+Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
+tests of long-run abnormal stock returns. \emph{Journal of Finance}, 54(1),
+165-201.
 
 MacKinlay, A. C. (1997). Event studies in economics and finance.
 \emph{Journal of Economic Literature}, 35(1), 13-39.

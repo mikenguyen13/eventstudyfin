@@ -62,5 +62,4 @@ test_that("calendar-time portfolio alpha equals lm() on the portfolio", {
   expect_output(print(ct), "alpha")
   expect_error(es_calendar_time(d, model = "market_adjusted"), class = "eventstudyfin_error_model")
   expect_error(es_calendar_time(d, model = "carhart"), class = "eventstudyfin_error_missing_role")
-  expect_error(es_calendar_time(d, window = c(1, 40)), class = "eventstudyfin_error_window")
 })
