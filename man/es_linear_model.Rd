@@ -57,6 +57,7 @@ m
 }
 \seealso{
 Other models: 
+\code{\link{es_control_models}},
 \code{\link{es_list_models}()},
 \code{\link{es_model}()},
 \code{\link{es_models}}

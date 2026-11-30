@@ -18,6 +18,7 @@ event, illustrating \code{es_data(event_time = )}.
 \seealso{
 Other datasets: 
 \code{\link{bw_results}},
+\code{\link{causal_sim_results}},
 \code{\link{sim_events}},
 \code{\link{sim_factors}},
 \code{\link{sim_returns}}

@@ -50,6 +50,8 @@ es_fit <- function(x, model = "market", quiet = FALSE) {
   es_check(inherits(x, "es_data"), "`x` must be an es_data object.",
            fix = "Create it first with es_data(returns, events, ...).")
   model <- resolve_model(model)
+  # Control-firm models build their control matrix from the data first.
+  if (is.function(model$prepare)) model <- model$prepare(x)
   have <- available_roles(x)
   need <- setdiff(model$requires, have)
   es_check(!length(need),
