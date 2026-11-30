@@ -16,6 +16,8 @@ articles:
       - choosing-a-test
       - extending
       - building-on-eventstudyfin
+      - vietnam
+      - us-data-sources
       - validation
 
 reference:
@@ -42,6 +44,17 @@ reference:
       - es_test_method
       - es_list_tests
       - residual_correlation
+  - title: Data sources and factors
+    contents:
+      - es_source_vn
+      - vn_backends
+      - vn_columns
+      - vn_index_symbols
+      - vn_example_files
+      - es_source_crsp
+      - es_source_yahoo
+      - es_french_factors
+      - es_build_factors
   - title: Data contract, sources and classes
     desc: For data providers and downstream packages.
     contents:

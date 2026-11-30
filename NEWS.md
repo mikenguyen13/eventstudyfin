@@ -1,6 +1,20 @@
-# eventstudyfin 0.0.0.9000
+# eventstudyfin 0.1.0
 
-First release candidate (v0.1 feature set).
+First release (v0.1 feature set).
+
+## Data sources and factors
+
+* `es_source_vn()` adapter for Vietnamese daily prices and corporate events
+  (HOSE, HNX, UPCoM) from local files (`vn_files()`) or S3-compatible storage
+  (`vn_s3()`), with configurable columns (`vn_columns()`), explicit date
+  formats, adjusted-close returns and index symbols (`vn_index_symbols()`).
+  `vn_example_files()` writes synthetic files for offline use.
+* `es_build_factors()` builds Fama-French style factors (MKT, SMB, HML, RMW,
+  CMA, UMD) from stock-level data, for markets without a factor library.
+* US sources: `es_french_factors()` (Kenneth French data library via
+  frenchdata), `es_source_crsp()` (CRSP through any DBI connection, with
+  delisting returns) and `es_source_yahoo()` (free, via quantmod).
+* New vignettes "Event studies in Vietnam" and "US data sources".
 
 ## Data layer
 
