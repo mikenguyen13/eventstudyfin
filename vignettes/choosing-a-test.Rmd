@@ -71,17 +71,19 @@ residual correlation 0.2, and the event doubles the variance:
 ```{r, cache = FALSE}
 bw <- es_brown_warner(n_sims = 50, n_events = 40, abnormal = 0,
                       clustered = TRUE, cross_correlation = 0.2,
-                      event_variance = 2,
-                      test = c("t", "patell", "bmp", "kp", "corrado", "grank"),
+                      test = c("t", "patell", "bmp", "kp", "crude",
+                               "corrado", "grank"),
                       seed = 1)
 bw$summary[c("test", "rejection_rate", "mc_se")]
 ```
 
 The nominal size is 5%. With correlated, clustered events, the tests that
-ignore correlation (t, Patell, BMP) over-reject; `kp` is much closer to 5%.
-Corrado absorbs the correlation but not the doubled event-day variance. (Fifty
-replications keep this vignette fast; see `vignette("validation")` for the
-500-replication results.)
+ignore correlation (t, Patell, BMP) reject more than half the time, while
+`kp`, `crude`, `corrado` and `grank` stay near 5%. Fifty replications keep
+this vignette fast but leave a Monte Carlo standard error of 3 to 5
+percentage points; `vignette("validation")` has 500-replication results for
+every test, including the event-induced-variance case where `crude` and
+`corrado` over-reject.
 
 ## Multi-day windows
 
@@ -90,7 +92,8 @@ windows at once:
 
 ```{r}
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
-es_test(fit, test = c("bmp", "grank"), window = list(c(0, 0), c(-1, 1), c(-5, 5)))
+es_test(fit, test = c("bmp", "grank"),
+        window = list(c(0, 0), c(-1, 1), c(-5, 5)))
 ```
 
 ## References

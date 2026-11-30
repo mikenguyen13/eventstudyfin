@@ -51,10 +51,12 @@
 #' Precomputed Brown-Warner simulation
 #'
 #' Output of [es_brown_warner()] with 500 replications of 50 events for
-#' abnormal returns of 0, 0.5%, 1% and 2% on day 0, market model, all
-#' default CAR tests, normal shocks; and the same with fat tails
-#' (\eqn{t_4}) and event-induced variance (2x). Used in the validation
-#' vignette; regenerate with `data-raw/datasets.R`.
+#' abnormal returns of 0, 0.5%, 1% and 2% on day 0, market model and all ten
+#' CAR tests, in three scenarios: `"normal"` (normal shocks, dispersed event
+#' dates), `"t4 + 2x event variance"` (fat tails, event-day variance doubled)
+#' and `"clustered, correlation 0.2"` (one common event date, residual
+#' correlation 0.2). Used in the validation vignette; regenerate with
+#' `data-raw/datasets.R`.
 #'
 #' @format A tibble with columns `scenario`, `abnormal`, `test`, `n_sims`,
 #'   `rejection_rate`, `mc_se`, `mean_statistic`, `sd_statistic`.

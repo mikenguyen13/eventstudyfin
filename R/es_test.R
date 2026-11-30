@@ -23,10 +23,10 @@
 #' @param benchmark For `measure = "bhar"`: `"model"` or `"market"`; see
 #'   [es_bhar()].
 #'
-#' @return A tibble with one row per test and window: `test`, `label`,
-#'   `measure`, `window`, `window_start`, `window_end`, `n`, `estimate`
-#'   (mean CAR or BHAR), `statistic`, `df`, `distribution`, `p_value`,
-#'   `alternative`, `stars` (`*` p < 0.10, `**` p < 0.05, `***` p < 0.01).
+#' @return A tibble with one row per test and window: `test`, `window`, `n`,
+#'   `estimate` (mean CAR or BHAR), `statistic`, `p_value`, `stars` (`*`
+#'   p < 0.10, `**` p < 0.05, `***` p < 0.01), then `label`, `measure`,
+#'   `window_start`, `window_end`, `df`, `distribution` and `alternative`.
 #' @family pipeline
 #' @export
 #' @examples
@@ -75,7 +75,9 @@ es_test <- function(fit, test = NULL, window = NULL,
     }))
   }))
   out$stars <- sig_stars(out$p_value)
-  tibble::as_tibble(out)
+  # key columns first so they show when the tibble is printed
+  key <- c("test", "window", "n", "estimate", "statistic", "p_value", "stars")
+  tibble::as_tibble(out[c(key, setdiff(names(out), key))])
 }
 
 # Run a test function and check it returned a usable result.
