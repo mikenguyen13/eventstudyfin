@@ -67,9 +67,12 @@ test_that("gsynth matches the gsynth package for fixed r", {
   long <- data.frame(id = rep(rownames(w$Y), ncol(w$Y)),
                      time = rep(seq_len(ncol(w$Y)), each = nrow(w$Y)), y = as.vector(w$Y))
   long$D <- as.integer(long$id == rownames(w$Y)[nrow(w$Y)] & long$time > w$T0)
+  # gsynth's dependency tree does not install on every supported R version,
+  # so it is looked up at run time rather than declared in Suggests.
+  gs <- getExportedValue("gsynth", "gsynth")
   for (r in c(0, 2)) {
-    g <- suppressMessages(gsynth::gsynth(y ~ D, data = long, index = c("id", "time"),
-                                         force = "unit", CV = FALSE, r = r, se = FALSE))
+    g <- suppressMessages(gs(y ~ D, data = long, index = c("id", "time"),
+                             force = "unit", CV = FALSE, r = r, se = FALSE))
     f <- es_fit(x$d, es_model_gsynth(r = r))
     expect_equal(event_ar(f, w$ev), unname(g$att[-seq_len(w$T0)]), tolerance = 1e-8)
   }
