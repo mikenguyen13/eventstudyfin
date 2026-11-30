@@ -42,7 +42,6 @@ Suggests:
     aws.s3,
     DBI,
     frenchdata,
-    gsynth,
     knitr,
     nnls,
     quantmod,
