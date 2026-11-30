@@ -47,10 +47,12 @@ a local copy.
 }
 \examples{
 \dontrun{
-con <- DBI::dbConnect(RPostgres::Postgres(), host = "wrds-pgdata.wharton.upenn.edu",
+con <- DBI::dbConnect(RPostgres::Postgres(),
+                      host = "wrds-pgdata.wharton.upenn.edu",
                       port = 9737, dbname = "wrds", sslmode = "require",
                       user = Sys.getenv("WRDS_USER"))
-ev <- data.frame(firm = c(14593, 10107), event_date = as.Date(c("2020-09-15", "2020-10-22")))
+ev <- data.frame(firm = c(14593, 10107),
+                 event_date = as.Date(c("2020-09-15", "2020-10-22")))
 d <- es_data(events = ev, source = es_source_crsp(con))
 }
 }
@@ -67,6 +69,7 @@ Other data sources:
 \code{\link{vn_backends}},
 \code{\link{vn_columns}()},
 \code{\link{vn_example_files}()},
-\code{\link{vn_index_symbols}()}
+\code{\link{vn_index_symbols}()},
+\code{\link{vn_prices}()}
 }
 \concept{data sources}

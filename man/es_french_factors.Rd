@@ -45,6 +45,7 @@ Other data sources:
 \code{\link{vn_backends}},
 \code{\link{vn_columns}()},
 \code{\link{vn_example_files}()},
-\code{\link{vn_index_symbols}()}
+\code{\link{vn_index_symbols}()},
+\code{\link{vn_prices}()}
 }
 \concept{data sources}

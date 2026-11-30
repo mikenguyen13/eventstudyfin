@@ -23,7 +23,7 @@ test_that("returns use close * adjustment factor (no jump at a split)", {
   adj <- as.numeric(s1$close_price) * as.numeric(s1$adj_ratio)
   expect_equal(r$ret[r$firm == "S01"], adj[-1] / adj[-nrow(s1)] - 1, tolerance = 1e-12)
   naive <- as.numeric(s1$close_price[-1]) / as.numeric(s1$close_price[-nrow(s1)]) - 1
-  expect_gt(max(abs(naive)), 0.5)                  # unadjusted prices jump at the split
+  expect_gt(max(abs(naive)), 0.4)                  # unadjusted prices halve at the split
   expect_lt(max(abs(r$ret[r$firm == "S01"])), 0.1)
   r2 <- vn_returns(data.frame(symbol = "A", date = c("2024-01-02", "2024-01-03"), close_price = c("10", "0.01")),
                    vn_columns(adj = NULL))
