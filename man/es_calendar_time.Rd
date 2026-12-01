@@ -4,7 +4,15 @@
 \alias{es_calendar_time}
 \title{Calendar-time portfolio regression}
 \usage{
-es_calendar_time(x, window = c(1L, 250L), model = "ff3", min_firms = 1L)
+es_calendar_time(
+  x,
+  window = c(1L, 250L),
+  model = "ff3",
+  min_firms = 1L,
+  weights = NULL,
+  se = c("classical", "HC1", "HAC"),
+  lag = NULL
+)
 }
 \arguments{
 \item{x}{An \code{es_data} object in the calendar layout.}
@@ -18,13 +26,22 @@ Default \code{"ff3"}, as in Mitchell and Stafford (2000).}
 
 \item{min_firms}{Minimum number of firms in the portfolio for a date to
 enter the regression.}
+
+\item{weights}{\code{NULL} (equal weights) or the name of a positive numeric
+event column used as value weights.}
+
+\item{se}{\code{"classical"} (default), \code{"HC1"} or \code{"HAC"} (Newey-West).}
+
+\item{lag}{Number of lags for \code{se = "HAC"}; default
+\eqn{\lfloor 4 (T/100)^{2/9} \rfloor}.}
 }
 \value{
 An object of class \code{es_calendar_time} with elements \code{coef}
 (tibble: \code{term}, \code{estimate}, \code{std_error}, \code{statistic}, \code{df}, \code{p_value}),
 \code{portfolio} (tibble of daily portfolio returns and firm counts),
-\code{model}, \code{window}, \code{sigma}, \code{r_squared}, \code{n_days}, \code{n_events} and
-\code{excess} (whether returns were measured in excess of \code{rf}).
+\code{model}, \code{window}, \code{sigma}, \code{r_squared}, \code{n_days}, \code{n_events},
+\code{excess} (whether returns were measured in excess of \code{rf}), \code{weights},
+\code{se} and \code{lag}.
 }
 \description{
 The calendar-time portfolio (CTP) approach (Jaffe 1974; Mandelker 1974;
@@ -56,16 +73,37 @@ output says so.
 
 Only OLS factor models with an intercept (built-in \code{"market"}, \code{"ff3"},
 \code{"carhart"}, \code{"ff5"}, or your own \code{\link[=es_linear_model]{es_linear_model()}}) are allowed.
-Standard errors are classical OLS; value weighting, WLS and HAC errors are
-on the roadmap.
+
+\strong{Weighting.} Portfolios are equal-weighted by default. \verb{weights =}
+names an event column (for example market capitalisation at the event
+date) for a value-weighted portfolio: each event firm keeps that weight
+throughout its holding period. Fama (1998) and Mitchell and Stafford
+(2000) stress that equal- and value-weighted results can differ a lot,
+because long-run anomalies concentrate in small firms; report both.
+
+\strong{Standard errors.} \code{se = "classical"} (default) is OLS; \code{"HC1"} is
+White's heteroskedasticity-robust estimator, useful because the number
+of firms in the portfolio, and so its variance, changes over time;
+\code{"HAC"} is Newey and West (1987) with a Bartlett kernel and \code{lag} lags
+(default \eqn{\lfloor 4 (T/100)^{2/9} \rfloor}), robust also to the
+autocorrelation that overlapping holding periods create. WLS by
+portfolio size remains on the roadmap.
 }
 \examples{
 d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf")
 ct <- es_calendar_time(d, window = c(1, 60), model = "market")
 ct
 tidy(ct)
+# value-weighted (size is log market cap in sim_events), Newey-West errors
+d$events$mcap <- exp(d$events$size)
+es_calendar_time(d, window = c(1, 60), model = "market", weights = "mcap",
+                 se = "HAC")
 }
 \references{
+Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite,
+heteroskedasticity and autocorrelation consistent covariance matrix.
+\emph{Econometrica}, 55(3), 703-708.
+
 Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
 finance. \emph{Journal of Financial Economics}, 49(3), 283-306.
 

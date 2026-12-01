@@ -68,6 +68,25 @@
   (drawn after the returns, so returns are unchanged for a given seed).
 * New guide "Volume and volatility event studies".
 
+## Robustness and inference
+
+* `es_bootstrap()`: bootstrap-t, percentile, or Lyon-Barber-Tsai (1999)
+  skewness-adjusted bootstrap of the mean CAR or BHAR, resampling events
+  or whole event dates (clustered), with p-values `(1 + #)/(B + 1)`.
+* `es_placebo()`: pseudo-event (random-date) studies on the same firms,
+  giving each test's size and, with injected abnormal returns, power on
+  your own data (Brown and Warner 1980, 1985), plus an empirical p-value
+  for the actual result. `autoplot()` draws power curves.
+* `es_sensitivity()`: reruns the study over estimation-window lengths and
+  gaps, returned as an `es_compare()` object.
+* `es_power()`: Brown-Warner power and size curves for several sample
+  sizes.
+* `es_calendar_time()` gains value weighting (`weights =` an event column
+  such as market cap) and `se = "HC1"` or `"HAC"` (Newey-West, `lag`),
+  matching `sandwich` exactly; the coefficient table gains `stars`.
+* New guides "Robustness checks and inference" and "Long-horizon event
+  studies: BHAR versus calendar time".
+
 ## Causal event studies (Goldsmith-Pinkham and Lyu 2025)
 
 Goldsmith-Pinkham and Lyu (2025, arXiv:2511.15123) show that factor-model
