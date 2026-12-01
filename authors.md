@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/mikenguyen13/eventstudyfin/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/mikenguyen13/eventstudyfin/blob/v0.2.0/inst/CITATION)
 
 Nguyen, M. (2026). eventstudyfin: Finance Event Studies: Abnormal
 Returns, CAR, BHAR and Test Statistics. R package version 0.2.0.
