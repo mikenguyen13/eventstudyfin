@@ -33,14 +33,23 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
+    <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
+    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Developers</h6></li>
     <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
-    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
-    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
-    <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -193,6 +202,7 @@ eventstudyfin never stores them.</p>
 <span><span class="co">#&gt;   Events:            40 usable of 40 (40 firms)</span></span>
 <span><span class="co">#&gt;   Estimation window: (-250,-11), min 100 obs</span></span>
 <span><span class="co">#&gt;   Event window:      (-10,10)</span></span>
+<span><span class="co">#&gt;   Returns:           simple</span></span>
 <span><span class="co">#&gt;   Roles available:   market, rf, smb, hml, mktrf</span></span>
 <span><span class="co">#&gt;   Trading calendar:  568 days, 2015-01-02 to 2017-03-07</span></span>
 <span><span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d</span>, <span class="st">"ff3"</span><span class="op">)</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span><span class="op">)</span><span class="op">)</span></span>

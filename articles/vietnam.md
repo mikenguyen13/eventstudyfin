@@ -88,6 +88,7 @@ d
 #>   Events:            20 usable of 20 (20 firms)
 #>   Estimation window: (-120,-11), min 60 obs
 #>   Event window:      (-5,10)
+#>   Returns:           simple
 #>   Roles available:   market
 #>   Trading calendar:  502 days, 2022-01-13 to 2023-12-29
 head(d$events[c("event_id", "event_date", "ex_date", "event_code")])

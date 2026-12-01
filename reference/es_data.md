@@ -33,6 +33,14 @@ es_data(
   nontrading_event = c("next", "previous", "drop"),
   overlap = c("flag", "drop", "error"),
   after_close = NULL,
+  return_type = c("simple", "log"),
+  excess = FALSE,
+  price = NULL,
+  dividend = NULL,
+  adjust = NULL,
+  winsorize = NULL,
+  trim = NULL,
+  max_zero_returns = 1,
   quiet = FALSE,
   source = NULL,
   source_args = list()
@@ -139,6 +147,39 @@ es_data(
   converted to dates in their own time zone (`tzone` attribute), never
   in UTC.
 
+- return_type:
+
+  `"simple"` (default) or `"log"` returns for the analysis. See the
+  section "Return definitions".
+
+- excess:
+
+  If `TRUE`, analyse returns in excess of the `rf` role.
+
+- price:
+
+  Optional column of closing prices (calendar layout). If given, firm
+  returns are built with
+  [`es_returns_from_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_returns_from_prices.md)
+  and the `ret` column is not used.
+
+- dividend, adjust:
+
+  Optional columns of cash dividends (on the ex-date) and of the
+  cumulative price adjustment factor (CRSP `cfacpr` convention), used
+  with `price`.
+
+- winsorize, trim:
+
+  Optional tail proportion(s) for firm returns: one number for both
+  tails (e.g. `0.01`: 1st and 99th percentiles) or `c(lower, upper)`.
+  Use at most one of them.
+
+- max_zero_returns:
+
+  Maximum share of zero returns among non-missing estimation-window
+  returns (thin-trading screen). Default 1, no screen.
+
 - quiet:
 
   If `TRUE`, suppress the message that summarises dropped events.
@@ -218,7 +259,46 @@ mapped to *roles* that models refer to: `market` (total market return),
 models use the roles `market`, `rf`, `mktrf`, `smb`, `hml`, `rmw`, `cma`
 and `umd`. If `market` and `rf` are supplied and no `mktrf` factor is,
 `mktrf` is derived as `market - rf`. All returns must be **simple
-returns in decimal units** (0.01 = 1%).
+returns in decimal units** (0.01 = 1%); see "Return definitions" for log
+and excess returns and for building returns from prices.
+
+## Return definitions
+
+Inputs are simple decimal returns (or prices, see `price`). Three
+choices then define the returns every later step works with, applied in
+this order to firm, market and risk-free returns alike:
+
+1.  **Scale** (`return_type`). `"simple"` (default) or `"log"`
+    (\\\log(1+R)\\). Log returns add up over time, so a log CAR is an
+    exact multi-day return and is less skewed; simple returns aggregate
+    across firms, so portfolio and calendar-time results need them
+    (Campbell, Lo and MacKinlay 1997, ch. 1 and 4). Long-short factors
+    (`smb`, `hml`, ...) are left as supplied; `mktrf` is derived from
+    the rescaled `market` and `rf` unless you supply it.
+
+2.  **Excess returns** (`excess = TRUE`). Subtract `rf` from firm and
+    market returns. The `rf` role is then zero, so models that already
+    work in excess returns (`"capm"`, `"ff3"`, ...) are unchanged, while
+    `"mean"` and `"market"` become their excess-return versions (Jensen
+    1968).
+
+3.  **Outliers** (`winsorize` or `trim`). Pooled over all firm-day
+    returns in `returns`. Winsorizing clips returns to the tail
+    percentiles; trimming sets them to missing, so the missing-data
+    rules apply. To winsorize CARs across events instead, use the
+    arguments of the same name in
+    [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md).
+
+[`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+sums abnormal returns on either scale;
+[`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+always compounds on the simple scale.
+
+**Thin trading.** `min_estimation` drops events with too few non-missing
+estimation returns; `max_zero_returns` also drops events whose share of
+zero returns in the estimation window is too high, the usual sign of a
+stock that rarely trades (Lesmond, Ogden and Trzcinka 1999). The share
+is reported in `$events$zero_share`.
 
 ## Trading calendar
 
@@ -266,6 +346,15 @@ does not shift its own event clock.
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The
 case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
 
+Campbell, J. Y., Lo, A. W., & MacKinlay, A. C. (1997). *The Econometrics
+of Financial Markets*. Princeton University Press.
+
+Jensen, M. C. (1968). The performance of mutual funds in the period
+1945-1964. *Journal of Finance*, 23(2), 389-416.
+
+Lesmond, D. A., Ogden, J. P., & Trzcinka, C. A. (1999). A new estimate
+of transaction costs. *Review of Financial Studies*, 12(5), 1113-1141.
+
 MacKinlay, A. C. (1997). Event studies in economics and finance.
 *Journal of Economic Literature*, 35(1), 13-39.
 
@@ -273,7 +362,8 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
 [`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md),
-[`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md).
+[`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md),
+[`es_returns_from_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_returns_from_prices.md).
 
 Other pipeline:
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
@@ -290,6 +380,7 @@ d
 #>   Events:            40 usable of 40 (40 firms)
 #>   Estimation window: (-250,-11), min 100 obs
 #>   Event window:      (-10,10)
+#>   Returns:           simple
 #>   Roles available:   market
 #>   Trading calendar:  568 days, 2015-01-02 to 2017-03-07
 

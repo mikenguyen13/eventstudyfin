@@ -11,6 +11,11 @@
 - [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
   : Test for abnormal returns
 
+## Returns
+
+- [`es_returns_from_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_returns_from_prices.md)
+  : Build daily returns from prices
+
 ## Outputs
 
 - [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)

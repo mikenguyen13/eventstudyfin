@@ -84,6 +84,15 @@ Warner 1985). `var_car` is \\\sigma_i^2 \iota' C \iota\\ (MacKinlay
 with \\E\[R\_{it}\]\\ from the fitted model (`benchmark = "model"`) or
 the market return (`benchmark = "market"`).
 
+**Return scale.** With `es_data(return_type = "log")` abnormal returns
+are log returns and the CAR is their sum, which is exact for log
+returns: \\\exp(CAR_i) - 1\\ is the gross abnormal return ratio minus
+one. With simple returns the CAR is the usual arithmetic sum. BHARs
+always compound on the simple scale, \\\prod_t(1+R\_{it}) = \exp(\sum_t
+\log(1+R\_{it}))\\, so a BHAR is the same number whichever `return_type`
+you analyse in (up to the benchmark, which is fitted on that scale).
+With `excess = TRUE` both legs compound excess returns.
+
 **BHAR caution.** Goldsmith-Pinkham and Lyu (2025, Lemma 1) show that
 BHARs are hard to read causally: a buy-and-hold counterfactual must
 match the event firm's return volatility as well as its mean, and a

@@ -88,6 +88,7 @@ d
 #>   Events:            30 usable of 30 (30 firms)
 #>   Estimation window: (-250,-11), min 100 obs
 #>   Event window:      (-5,10)
+#>   Returns:           simple
 #>   Roles available:   market, rf, smb, hml, mktrf
 #>   Trading calendar:  276 days, 2015-01-01 to 2016-01-21
 ```

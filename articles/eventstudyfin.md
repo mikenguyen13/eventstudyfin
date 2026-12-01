@@ -103,6 +103,7 @@ d
 #>   Events:            40 usable of 40 (40 firms)
 #>   Estimation window: (-250,-11), min 100 obs
 #>   Event window:      (-10,10)
+#>   Returns:           simple
 #>   Roles available:   market
 #>   Trading calendar:  568 days, 2015-01-02 to 2017-03-07
 

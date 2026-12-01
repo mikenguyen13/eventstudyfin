@@ -18,7 +18,9 @@ es_test(
   window = NULL,
   alternative = c("two.sided", "greater", "less"),
   measure = c("car", "bhar"),
-  benchmark = c("model", "market")
+  benchmark = c("model", "market"),
+  winsorize = NULL,
+  trim = NULL
 )
 ```
 
@@ -55,6 +57,17 @@ es_test(
 
   For `measure = "bhar"`: `"model"` or `"market"`; see
   [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md).
+
+- winsorize, trim:
+
+  Optional tail proportion(s) applied to the cross-section of CARs (or
+  BHARs) in each window before testing: one number for both tails or
+  `c(lower, upper)`. Winsorizing clips values to the percentiles
+  (standardised CARs are recomputed from the clipped CARs); trimming
+  drops the events. Tests that rank daily abnormal returns (`"corrado"`)
+  are unaffected. Daily returns are winsorized in
+  [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+  instead.
 
 ## Value
 

@@ -27,14 +27,23 @@ Nothing is estimated here."></head><body>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
+    <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
+    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Developers</h6></li>
     <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
-    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
-    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
-    <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -84,6 +93,14 @@ Nothing is estimated here.</p>
 <span>  nontrading_event <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"next"</span>, <span class="st">"previous"</span>, <span class="st">"drop"</span><span class="op">)</span>,</span>
 <span>  overlap <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"flag"</span>, <span class="st">"drop"</span>, <span class="st">"error"</span><span class="op">)</span>,</span>
 <span>  after_close <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  return_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"simple"</span>, <span class="st">"log"</span><span class="op">)</span>,</span>
+<span>  excess <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  price <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  dividend <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  adjust <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  winsorize <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  trim <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  max_zero_returns <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  source <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  source_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -192,6 +209,38 @@ Date-times are converted to dates in their own time zone (<code>tzone</code>
 attribute), never in UTC.</p></dd>
 
 
+<dt id="arg-return-type">return_type<a class="anchor" aria-label="anchor" href="#arg-return-type"></a></dt>
+<dd><p><code>"simple"</code> (default) or <code>"log"</code> returns for the
+analysis. See the section "Return definitions".</p></dd>
+
+
+<dt id="arg-excess">excess<a class="anchor" aria-label="anchor" href="#arg-excess"></a></dt>
+<dd><p>If <code>TRUE</code>, analyse returns in excess of the <code>rf</code> role.</p></dd>
+
+
+<dt id="arg-price">price<a class="anchor" aria-label="anchor" href="#arg-price"></a></dt>
+<dd><p>Optional column of closing prices (calendar layout). If
+given, firm returns are built with <code><a href="es_returns_from_prices.html">es_returns_from_prices()</a></code> and the
+<code>ret</code> column is not used.</p></dd>
+
+
+<dt id="arg-dividend-adjust">dividend, adjust<a class="anchor" aria-label="anchor" href="#arg-dividend-adjust"></a></dt>
+<dd><p>Optional columns of cash dividends (on the ex-date)
+and of the cumulative price adjustment factor (CRSP <code>cfacpr</code>
+convention), used with <code>price</code>.</p></dd>
+
+
+<dt id="arg-winsorize-trim">winsorize, trim<a class="anchor" aria-label="anchor" href="#arg-winsorize-trim"></a></dt>
+<dd><p>Optional tail proportion(s) for firm returns: one
+number for both tails (e.g. <code>0.01</code>: 1st and 99th percentiles) or
+<code>c(lower, upper)</code>. Use at most one of them.</p></dd>
+
+
+<dt id="arg-max-zero-returns">max_zero_returns<a class="anchor" aria-label="anchor" href="#arg-max-zero-returns"></a></dt>
+<dd><p>Maximum share of zero returns among non-missing
+estimation-window returns (thin-trading screen). Default 1, no screen.</p></dd>
+
+
 <dt id="arg-quiet">quiet<a class="anchor" aria-label="anchor" href="#arg-quiet"></a></dt>
 <dd><p>If <code>TRUE</code>, suppress the message that summarises dropped
 events.</p></dd>
@@ -266,7 +315,39 @@ mapped to <em>roles</em> that models refer to:
 Built-in models use the roles <code>market</code>, <code>rf</code>, <code>mktrf</code>, <code>smb</code>, <code>hml</code>, <code>rmw</code>,
 <code>cma</code> and <code>umd</code>. If <code>market</code> and <code>rf</code> are supplied and no <code>mktrf</code> factor
 is, <code>mktrf</code> is derived as <code>market - rf</code>. All returns must be <strong>simple
-returns in decimal units</strong> (0.01 = 1%).</p>
+returns in decimal units</strong> (0.01 = 1%); see "Return definitions" for log
+and excess returns and for building returns from prices.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="return-definitions">Return definitions<a class="anchor" aria-label="anchor" href="#return-definitions"></a></h2>
+
+
+<p>Inputs are simple decimal returns (or prices, see <code>price</code>). Three
+choices then define the returns every later step works with, applied in
+this order to firm, market and risk-free returns alike:</p><ol><li><p><strong>Scale</strong> (<code>return_type</code>). <code>"simple"</code> (default) or <code>"log"</code>
+(\(\log(1+R)\)). Log returns add up over time, so a log CAR is an
+exact multi-day return and is less skewed; simple returns aggregate
+across firms, so portfolio and calendar-time results need them
+(Campbell, Lo and MacKinlay 1997, ch. 1 and 4). Long-short factors
+(<code>smb</code>, <code>hml</code>, ...) are left as supplied; <code>mktrf</code> is derived from the
+rescaled <code>market</code> and <code>rf</code> unless you supply it.</p></li>
+<li><p><strong>Excess returns</strong> (<code>excess = TRUE</code>). Subtract <code>rf</code> from firm and
+market returns. The <code>rf</code> role is then zero, so models that already
+work in excess returns (<code>"capm"</code>, <code>"ff3"</code>, ...) are unchanged, while
+<code>"mean"</code> and <code>"market"</code> become their excess-return versions (Jensen
+1968).</p></li>
+<li><p><strong>Outliers</strong> (<code>winsorize</code> or <code>trim</code>). Pooled over all firm-day
+returns in <code>returns</code>. Winsorizing clips returns to the tail
+percentiles; trimming sets them to missing, so the missing-data rules
+apply. To winsorize CARs across events instead, use the arguments of
+the same name in <code><a href="es_test.html">es_test()</a></code>.</p></li>
+</ol><p><code><a href="es_aggregate.html">es_car()</a></code> sums abnormal returns on either scale; <code><a href="es_aggregate.html">es_bhar()</a></code> always
+compounds on the simple scale.</p>
+<p><strong>Thin trading.</strong> <code>min_estimation</code> drops events with too few
+non-missing estimation returns; <code>max_zero_returns</code> also drops events
+whose share of zero returns in the estimation window is too high, the
+usual sign of a stock that rarely trades (Lesmond, Ogden and Trzcinka
+1999). The share is reported in <code>$events$zero_share</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="trading-calendar">Trading calendar<a class="anchor" aria-label="anchor" href="#trading-calendar"></a></h2>
@@ -310,12 +391,19 @@ flagged in <code>$events$overlap</code>, so the decision stays visible.</p></li>
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Brown, S. J., &amp; Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. <em>Journal of Financial Economics</em>, 14(1), 3-31.</p>
+<p>Campbell, J. Y., Lo, A. W., &amp; MacKinlay, A. C. (1997). <em>The Econometrics
+of Financial Markets</em>. Princeton University Press.</p>
+<p>Jensen, M. C. (1968). The performance of mutual funds in the period
+1945-1964. <em>Journal of Finance</em>, 23(2), 389-416.</p>
+<p>Lesmond, D. A., Ogden, J. P., &amp; Trzcinka, C. A. (1999). A new estimate of
+transaction costs. <em>Review of Financial Studies</em>, 12(5), 1113-1141.</p>
 <p>MacKinlay, A. C. (1997). Event studies in economics and finance.
 <em>Journal of Economic Literature</em>, 35(1), 13-39.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="es_fit.html">es_fit()</a></code>, <code><a href="event_study.html">event_study()</a></code>, <code><a href="es_simulate.html">es_simulate()</a></code>.</p>
+    <div class="dont-index"><p><code><a href="es_fit.html">es_fit()</a></code>, <code><a href="event_study.html">event_study()</a></code>, <code><a href="es_simulate.html">es_simulate()</a></code>,
+<code><a href="es_returns_from_prices.html">es_returns_from_prices()</a></code>.</p>
 <p>Other pipeline:
 <code><a href="es_fit.html">es_fit()</a></code>,
 <code><a href="es_test.html">es_test()</a></code>,
@@ -331,6 +419,7 @@ of event studies. <em>Journal of Financial Economics</em>, 14(1), 3-31.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Events:            40 usable of 40 (40 firms)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimation window: (-250,-11), min 100 obs</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Event window:      (-10,10)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Returns:           simple</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Roles available:   market</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Trading calendar:  568 days, 2015-01-02 to 2017-03-07</span>
 <span class="r-in"><span></span></span>

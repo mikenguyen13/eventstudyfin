@@ -2,6 +2,33 @@
 
 ## eventstudyfin (development version)
 
+### Return definitions
+
+- [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+  gains `return_type = c("simple", "log")` and `excess` (returns in
+  excess of `rf`; the `rf` role is then zero so excess-return models do
+  not subtract it twice). Log CARs sum log ARs;
+  [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+  always compounds on the simple scale, so log and simple BHARs against
+  the market agree exactly.
+  [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md)
+  refuses log returns.
+- Returns from prices: `es_data(price = , dividend = , adjust = )` and
+  the new
+  [`es_returns_from_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_returns_from_prices.md)
+  (cash dividends on the ex-date, CRSP `cfacpr`-style adjustment factor,
+  negative CRSP prices, no multi-day returns across non-trading days).
+- Outliers: `winsorize`/`trim` in
+  [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+  (pooled daily firm returns) and in
+  [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
+  (cross-section of CARs or BHARs per window).
+- Thin trading: `es_data(max_zero_returns = )` drops events with too
+  many zero estimation-window returns; the share is in
+  `$events$zero_share`.
+- New guide “Return definitions”. Articles are now grouped into Get
+  started, Methods, Analyses, Data and Developers.
+
 ### Causal event studies (Goldsmith-Pinkham and Lyu 2025)
 
 Goldsmith-Pinkham and Lyu (2025, arXiv:2511.15123) show that

@@ -19,14 +19,23 @@
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
+    <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
+    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Developers</h6></li>
     <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
     <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
-    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
-    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
-    <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -46,6 +55,15 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="eventstudyfin-development-version">eventstudyfin (development version)<a class="anchor" aria-label="anchor" href="#eventstudyfin-development-version"></a></h2>
+<div class="section level3">
+<h3 id="return-definitions-development-version">Return definitions<a class="anchor" aria-label="anchor" href="#return-definitions-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/es_data.html">es_data()</a></code> gains <code>return_type = c("simple", "log")</code> and <code>excess</code> (returns in excess of <code>rf</code>; the <code>rf</code> role is then zero so excess-return models do not subtract it twice). Log CARs sum log ARs; <code><a href="../reference/es_aggregate.html">es_bhar()</a></code> always compounds on the simple scale, so log and simple BHARs against the market agree exactly. <code><a href="../reference/es_calendar_time.html">es_calendar_time()</a></code> refuses log returns.</li>
+<li>Returns from prices: <code>es_data(price = , dividend = , adjust = )</code> and the new <code><a href="../reference/es_returns_from_prices.html">es_returns_from_prices()</a></code> (cash dividends on the ex-date, CRSP <code>cfacpr</code>-style adjustment factor, negative CRSP prices, no multi-day returns across non-trading days).</li>
+<li>Outliers: <code>winsorize</code>/<code>trim</code> in <code><a href="../reference/es_data.html">es_data()</a></code> (pooled daily firm returns) and in <code><a href="../reference/es_test.html">es_test()</a></code> (cross-section of CARs or BHARs per window).</li>
+<li>Thin trading: <code>es_data(max_zero_returns = )</code> drops events with too many zero estimation-window returns; the share is in <code>$events$zero_share</code>.</li>
+<li>New guide “Return definitions”. Articles are now grouped into Get started, Methods, Analyses, Data and Developers.</li>
+</ul></div>
 <div class="section level3">
 <h3 id="causal-event-studies-goldsmith-pinkham-and-lyu-development-version">Causal event studies (Goldsmith-Pinkham and Lyu 2025)<a class="anchor" aria-label="anchor" href="#causal-event-studies-goldsmith-pinkham-and-lyu-development-version"></a></h3>
 <p>Goldsmith-Pinkham and Lyu (2025, arXiv:2511.15123) show that factor-model abnormal returns are inconsistent for the average treatment effect on the treated when the factor model is misspecified, and propose control-firm counterfactuals with placebo inference. This release implements them.</p>
