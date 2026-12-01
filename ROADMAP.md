@@ -73,15 +73,26 @@ Reporting and validation
       industry) that build `controls` tables.
 - [ ] Parametric bootstrap for Gsynth (Xu 2017), as an alternative to
       placebo inference.
+- [x] Return definitions: log/excess returns, returns from prices with
+      dividends and splits, winsorizing/trimming, thin-trading screen.
+- [x] Comparison and publication tables (`es_compare()`, `es_table()`,
+      `es_windows()`, `es_attrition()`).
+- [x] Clustered/two-way standard errors for CAR regressions; Sefcik-Thompson
+      portfolio inference (`es_cross_section()`); subsample difference
+      tests (`es_split()`).
 - [ ] Event-date clustering corrections: portfolio (calendar-day) aggregation
       of clustered events, Kolari-Pynnonen adjustment for the Patell test,
-      cross-sectional-correlation-robust tests (crude dependence by
-      calendar date), clustered/two-way standard errors for CAR regressions.
-- [ ] Bootstrap tests: skewness-adjusted bootstrap for BHAR (Lyon, Barber
-      and Tsai 1999), wild bootstrap for CARs.
-- [ ] Calendar-time portfolios: value weighting, WLS by portfolio size,
-      Newey-West / HC standard errors, rolling factor loadings
+      crude dependence by calendar date.
+- [x] Bootstrap: skewness-adjusted bootstrap for BHAR (Lyon, Barber and
+      Tsai 1999), bootstrap-t and percentile with event or date
+      resampling (`es_bootstrap()`); placebo studies (`es_placebo()`),
+      estimation-window sensitivity, power curves.
+- [ ] Wild bootstrap for CARs.
+- [x] Calendar-time portfolios: value weighting, HC and Newey-West standard
+      errors.
+- [ ] Calendar-time WLS by portfolio size and rolling factor loadings
       (Mitchell and Stafford 2000; Fama 1998).
+- [x] Abnormal volume and volatility (`es_volume()`, `es_volatility()`).
 - [ ] Matched control-firm and reference-portfolio benchmarks for BHAR
       (size/book-to-market matching; Barber and Lyon 1997). Together with
       a market/reference benchmark computed straight from `es_data()`, this
@@ -90,7 +101,7 @@ Reporting and validation
       already keeps such events.
 - [ ] Wilcoxon signed-rank and Campbell-Wasley rank variants; Kolari-Pynnonen
       adjusted Patell; Lamb (1995) and Sanders-Robins tests.
-- [ ] Cross-sectional regression of CARs on firm characteristics
+- [x] Cross-sectional regression of CARs on firm characteristics
       (`es_cross_section()`), with WLS on 1/var(CAR).
 
 ## v0.3: data helpers (outside the core)
@@ -128,8 +139,8 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
 
 - [ ] Intraday event windows (minute/second data) with timestamps and
       time zones, overnight gaps, and market-hours calendars.
-- [ ] Volatility and volume event studies (abnormal volume, abnormal
-      volatility, GARCH-based expected returns).
+- [ ] Intraday volatility and volume (daily abnormal volume and
+      volatility shipped in v0.2); GARCH-based expected returns.
 
 ## v1.0: stable API
 

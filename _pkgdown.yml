@@ -12,6 +12,8 @@ articles:
     navbar: Get started
     contents:
       - eventstudyfin
+      - earnings-announcements
+      - reporting
   - title: Methods
     navbar: Methods
     contents:
@@ -110,6 +112,7 @@ reference:
       - es_compare
       - es_windows
       - es_table
+      - es_attrition
   - title: Reporting
     contents:
       - es_summary

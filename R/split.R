@@ -23,8 +23,10 @@
 #'   `group` then the [es_test()] columns), `difference` (tibble, one row per
 #'   window: `comparison`, `difference`, Welch `t_statistic`, `t_df`,
 #'   `t_p_value`, Wilcoxon `w_statistic`, `w_p_value`, Kruskal-Wallis
-#'   `kw_p_value`) and `groups` (event id and group). `es_table()` makes a
-#'   table of the group results.
+#'   `kw_p_value`), `groups` (event id and group) and `fits` (one `es_fit`
+#'   per group). `es_table()` makes a
+#'   table of the group results; `autoplot()` draws the CAAR path of each
+#'   group.
 #'
 #' @references
 #' Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion
@@ -67,8 +69,9 @@ es_split <- function(fit, by, groups = 3L, compare = NULL, test = c("t", "bmp"),
   window <- window %||% default_window(fit$spec, measure)
   windows <- if (is.list(window)) window else list(window)
   ids <- split(ev$event_id, g)
+  fits <- lapply(stats::setNames(lev, lev), function(l) subset_fit(fit, ids[[l]]))
   res <- do.call(rbind, lapply(lev, function(l) {
-    cbind(group = l, es_test(subset_fit(fit, ids[[l]]), test = test, window = windows,
+    cbind(group = l, es_test(fits[[l]], test = test, window = windows,
                              measure = measure, ...), stringsAsFactors = FALSE)
   }))
   diff <- do.call(rbind, lapply(windows, function(w) {
@@ -89,7 +92,7 @@ es_split <- function(fit, by, groups = 3L, compare = NULL, test = c("t", "bmp"),
   }))
   structure(list(results = tibble::as_tibble(res), difference = tibble::as_tibble(diff),
                  groups = tibble::tibble(event_id = ev$event_id, group = as.character(g)),
-                 by = by, measure = measure),
+                 fits = fits, by = by, measure = measure),
             class = "es_split")
 }
 
@@ -112,3 +115,21 @@ print.es_split <- function(x, ...) {
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
 tidy.es_split <- function(x, ...) x$results
+
+#' @rdname es_autoplot
+#' @exportS3Method ggplot2::autoplot
+autoplot.es_split <- function(object, window = NULL, level = 0.95, ...) {
+  a <- do.call(rbind, Map(function(f, g) cbind(group = g, es_aar(f, window = window, level = level)),
+                          object$fits, names(object$fits)))
+  a$group <- factor(a$group, levels = names(object$fits))
+  ggplot2::ggplot(a, ggplot2::aes(x = .data$event_time, y = .data$caar, colour = .data$group,
+                                  fill = .data$group)) +
+    ggplot2::geom_hline(yintercept = 0, colour = "grey50") +
+    ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
+    ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$caar_low, ymax = .data$caar_high),
+                         alpha = 0.12, colour = NA) +
+    ggplot2::geom_line(linewidth = 0.8) +
+    ggplot2::labs(x = "Trading day relative to event", y = "CAAR", colour = object$by,
+                  fill = object$by, title = sprintf("CAAR by %s", object$by)) +
+    ggplot2::theme_minimal(base_size = 11)
+}

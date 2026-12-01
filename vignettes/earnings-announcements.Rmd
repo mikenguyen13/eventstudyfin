@@ -1,0 +1,204 @@
+---
+title: "Worked example: earnings announcements"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Worked example: earnings announcements}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+```
+
+This guide walks through a complete study in the style of the classic
+earnings-announcement papers (Ball and Brown 1968; Beaver 1968; MacKinlay
+1997): sample construction, the average price reaction, which firms react
+more, trading volume and volatility, and robustness. Every step runs offline
+on simulated data with a known truth, so you can see each tool recover it.
+Swap in your own `returns` and `events` (CRSP, Yahoo or local files, see
+the Data guides) and the code is unchanged.
+
+```{r}
+library(eventstudyfin)
+```
+
+## 1. Data
+
+We simulate 200 quarterly announcements. Each has a standardised
+unexpected earnings (SUE) score; the two-day price reaction is 1.5% per
+unit of SUE, and the market reacts more to small firms. Announcements raise
+return variance by half and trading volume by about 80% on days 0 and 1.
+
+```{r}
+set.seed(2024)
+n <- 200
+sue <- round(rnorm(n), 2)
+size <- round(rnorm(n, 7, 1.5), 2)
+sim <- es_simulate(n_events = n, abnormal = 0.015 * sue * (1 + 0.3 * (size < 6)),
+                   abnormal_window = c(0, 1), event_variance = 1.5,
+                   volume = TRUE, abnormal_volume = 0.6, post_days = 150, seed = 12)
+returns <- sim$returns
+events <- data.frame(firm = sim$events$firm, sue = sue, size = size,
+                     btm = round(exp(rnorm(n, -0.5, 0.5)), 2))
+```
+
+**Announcement timing.** Many firms announce after the close, so the
+market can only react the next trading day. Here 40% of announcements are
+stamped 16:30 on the previous trading day; the rest at 08:00 on the event
+day. `es_data(after_close = "16:00")` moves late announcements to the next
+day.
+
+```{r}
+cal <- sort(unique(returns$date))
+day0 <- sim$events$event_date
+late <- runif(n) < 0.4
+stamp <- ifelse(late, format(cal[match(day0, cal) - 1]), format(day0))
+events$announced <- as.POSIXct(paste(stamp, ifelse(late, "16:30", "08:00")),
+                               tz = "America/New_York")
+head(events)
+```
+
+## 2. Sample construction
+
+```{r}
+d <- es_data(returns, events, event_date = "announced", after_close = "16:00",
+             market = "mkt", rf = "rf", factors = c(smb = "smb", hml = "hml"),
+             volume = "turnover", estimation_window = c(-250, -21),
+             event_window = c(-20, 20), min_estimation = 120,
+             max_zero_returns = 0.2, quiet = TRUE)
+d
+es_attrition(d)
+```
+
+## 3. The average reaction
+
+Earnings news can be good or bad, so the *average* reaction is close to
+zero; the information shows up in the sign-adjusted reaction and in the
+cross-section. A standard first table splits by the sign of the surprise:
+
+```{r}
+fit <- es_fit(d, "market")
+fit$events$news <- ifelse(fit$events$sue > 0, "Good news", "Bad news")
+by_news <- es_split(fit, by = "news", test = c("t", "bmp", "corrado"),
+                    window = list(c(0, 1), c(-1, 1), c(-20, -2), c(2, 20)),
+                    compare = c("Good news", "Bad news"))
+es_table(by_news, test = c("t", "bmp", "corrado"))
+```
+
+Good news earns about +1.5% over days (0,1), bad news about -1.5%, and the
+difference is highly significant; there is no reaction before the
+announcement (-20,-2) and no drift after it (2,20), as simulated.
+
+```{r, fig.alt = "CAAR paths for good-news and bad-news announcements; flat before day 0, then diverging by about three percentage points."}
+autoplot(by_news)
+```
+
+Did the after-close adjustment matter? Without it, late announcements are
+dated a day early and the reaction spreads over days 0 and 1 of the
+*wrong* clock:
+
+```{r}
+d_naive <- es_data(returns, transform(events, announced = as.Date(stamp)),
+                   event_date = "announced", market = "mkt", event_window = c(-20, 20),
+                   estimation_window = c(-250, -21), quiet = TRUE)
+f_naive <- es_fit(d_naive, "market")
+f_naive$events$news <- ifelse(f_naive$events$sue > 0, "Good news", "Bad news")
+es_table(es_split(f_naive, by = "news", test = "t", window = list(c(0, 0), c(0, 1)),
+                  compare = c("Good news", "Bad news")))
+```
+
+## 4. Robustness of the main result
+
+Good and bad news cancel in the full-sample average, so check models,
+tests and bootstrap inference on the good-news subsample (the slope across
+all events is in the next section):
+
+```{r}
+d_good <- es_data(returns, events[events$sue > 0, ], event_date = "announced",
+                  after_close = "16:00", market = "mkt", rf = "rf",
+                  factors = c(smb = "smb", hml = "hml"),
+                  estimation_window = c(-250, -21), event_window = c(-20, 20),
+                  min_estimation = 120, quiet = TRUE)
+cmp_good <- es_compare(d_good, models = c("mean", "market", "ff3"),
+                       test = c("t", "bmp", "kp", "grank"),
+                       windows = list(c(0, 1), c(-1, 1)))
+es_table(cmp_good)
+es_bootstrap(es_fit(d_good, "market"), window = c(0, 1), cluster = "date",
+             n_boot = 999, seed = 1)
+```
+
+## 5. Which firms react more?
+
+```{r}
+m1 <- es_cross_section(fit, car ~ sue, window = c(0, 1))
+m2 <- es_cross_section(fit, car ~ sue * I(size < 6) + log(btm), window = c(0, 1))
+m3 <- es_cross_section(fit, car ~ sue * I(size < 6) + log(btm), window = c(0, 1),
+                       weights = "wls")
+m4 <- es_cross_section(fit, car ~ sue * I(size < 6) + log(btm), window = c(0, 1),
+                       se = "cluster", cluster = "date")
+es_table(list("(1) OLS" = m1, "(2) OLS" = m2, "(3) WLS" = m3, "(4) Date-clustered" = m4))
+```
+
+The earnings response coefficient is close to the simulated 0.015 per unit
+of SUE. The small-firm interaction is positive, as simulated (0.0045), but
+estimated imprecisely: 200 events cannot pin down a modest difference in
+slopes. Book-to-market adds nothing, as simulated, and
+clustering by date barely matters here because
+few announcements share a day.
+
+## 6. Volume and volatility
+
+```{r}
+av <- es_volume(d, model = "market")
+es_table(es_test(av, test = c("t", "corrado"), window = list(c(0, 1), c(-20, -2))),
+         percent = FALSE)
+es_volatility(fit, window = c(0, 1))
+```
+
+Abnormal log turnover over days (0,1) is about 1.1 (the simulated 0.6 a
+day). Return variance is clearly higher around the announcement: partly the
+simulated 1.5-fold rise, partly the dispersion of the reaction itself across
+good and bad news, which is exactly the event-induced variance that BMP
+estimates from the event-window cross-section.
+Because of the variance increase, rely on `bmp`, `t` or rank tests rather
+than `patell`.
+
+## 7. Placebo check
+
+Random dates for the same firms should show no "effect" and correct test
+size:
+
+```{r}
+pl <- es_placebo(d_good, n_sims = 20, test = c("t", "bmp"), window = c(0, 1), seed = 5)
+pl$summary[c("test", "rejection_rate", "mc_se")]
+pl$actual[c("test", "statistic", "p_value", "empirical_p")]
+```
+
+With 20 placebo samples a rejection rate of 10% is within noise of 5%
+(see `mc_se`), and the actual result is more extreme than every placebo
+sample (the smallest possible empirical p-value with 20 samples is 1/21).
+Use a few hundred samples in a paper.
+
+## 8. Writing it up
+
+A methods paragraph, filled in from the objects above: *We study `r sum(d$events$status == "ok")`
+earnings announcements. Announcements after 16:00 are assigned to the next
+trading day. Normal returns come from the market model estimated over
+trading days -250 to -21 (at least 120 returns). We report the
+cross-sectional t, BMP and Kolari-Pynnonen tests and the generalized rank
+test, and regress two-day CARs on SUE with heteroskedasticity-robust and
+date-clustered standard errors.* Then: the attrition table, the news-split
+table and CAAR figure, the regression table, volume and volatility, and the
+robustness checks.
+
+## References
+
+Ball, R., & Brown, P. (1968). An empirical evaluation of accounting income
+numbers. *Journal of Accounting Research*, 6(2), 159-178.
+
+Beaver, W. H. (1968). The information content of annual earnings
+announcements. *Journal of Accounting Research*, 6, 67-92.
+
+MacKinlay, A. C. (1997). Event studies in economics and finance. *Journal
+of Economic Literature*, 35(1), 13-39.
