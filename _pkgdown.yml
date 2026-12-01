@@ -16,10 +16,15 @@ articles:
     navbar: Methods
     contents:
       - return-definitions
+      - event-windows
       - choosing-a-model
       - choosing-a-test
       - causal-event-studies
       - validation
+  - title: Analyses
+    navbar: Analyses
+    contents:
+      - comparing-models-and-tests
   - title: Data
     navbar: Data
     contents:
@@ -84,6 +89,11 @@ reference:
   - title: Extending
     contents:
       - es_register_model
+  - title: Comparison and publication tables
+    contents:
+      - es_compare
+      - es_windows
+      - es_table
   - title: Reporting
     contents:
       - es_summary

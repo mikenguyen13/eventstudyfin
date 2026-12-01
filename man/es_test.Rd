@@ -45,7 +45,10 @@ returns (\code{"corrado"}) are unaffected. Daily returns are winsorized in
 A tibble with one row per test and window: \code{test}, \code{window}, \code{n},
 \code{estimate} (mean CAR or BHAR), \code{statistic}, \code{p_value}, \code{stars} (\code{*}
 p < 0.10, \verb{**} p < 0.05, \verb{***} p < 0.01), then \code{label}, \code{measure},
-\code{window_start}, \code{window_end}, \code{df}, \code{distribution} and \code{alternative}.
+\code{window_start}, \code{window_end}, \code{df}, \code{distribution}, \code{alternative},
+\code{median} (median CAR or BHAR) and \code{pct_positive} (share of events with
+a positive measure). See \code{\link[=es_compare]{es_compare()}} and \code{\link[=es_table]{es_table()}} for
+comparison and publication tables.
 }
 \description{
 Step three of the pipeline \code{\link[=es_data]{es_data()}} -> \code{\link[=es_fit]{es_fit()}} -> \code{es_test()}.

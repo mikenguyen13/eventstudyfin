@@ -43,6 +43,7 @@ Suggests:
     DBI,
     frenchdata,
     knitr,
+    gt,
     nnls,
     quantmod,
     readxl,

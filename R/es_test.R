@@ -33,7 +33,10 @@
 #' @return A tibble with one row per test and window: `test`, `window`, `n`,
 #'   `estimate` (mean CAR or BHAR), `statistic`, `p_value`, `stars` (`*`
 #'   p < 0.10, `**` p < 0.05, `***` p < 0.01), then `label`, `measure`,
-#'   `window_start`, `window_end`, `df`, `distribution` and `alternative`.
+#'   `window_start`, `window_end`, `df`, `distribution`, `alternative`,
+#'   `median` (median CAR or BHAR) and `pct_positive` (share of events with
+#'   a positive measure). See [es_compare()] and [es_table()] for
+#'   comparison and publication tables.
 #' @family pipeline
 #' @export
 #' @examples
@@ -83,7 +86,8 @@ es_test <- function(fit, test = NULL, window = NULL,
                  statistic = res$statistic, df = res$df %||% NA_real_,
                  distribution = res$distribution,
                  p_value = p_value(res$statistic, res$distribution, res$df %||% NA_real_, alternative),
-                 alternative = alternative, stringsAsFactors = FALSE)
+                 alternative = alternative, median = stats::median(ctx$values),
+                 pct_positive = mean(ctx$values > 0), stringsAsFactors = FALSE)
     }))
   }))
   out$stars <- sig_stars(out$p_value)
