@@ -14,7 +14,7 @@ es_source_vn(
 )
 }
 \arguments{
-\item{backend}{A backend from \code{\link[=vn_files]{vn_files()}} or \code{\link[=vn_s3]{vn_s3()}}.}
+\item{backend}{A backend from \code{\link[=vn_files]{vn_files()}}, \code{\link[=vn_s3]{vn_s3()}} or \code{\link[=vn_datacore]{vn_datacore()}}.}
 
 \item{event_codes}{Event codes to keep from the event table when the user
 does not supply events (e.g. \code{"DIV"} for cash dividends), or \code{NULL} for

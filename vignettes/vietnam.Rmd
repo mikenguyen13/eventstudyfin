@@ -50,6 +50,18 @@ backend <- vn_s3("my-bucket",
                   tables = list(prices = "prices/", events = "events/"))
 ```
 
+`vn_datacore()` queries the [DataCore](https://datacore.vn) API directly
+through its R client. Its price and event tables already use the default
+column names, so no mapping is needed. Restrict the download with `start`,
+`end` and `symbols`; the API key comes from `DATACORE_API_KEY` in
+`~/.Renviron`:
+
+```{r, eval = FALSE}
+# pak::pak("DataCore-VietNam/datacore-r")
+backend <- vn_datacore(start = "2022-01-01", symbols = c("VNM", "FPT", "HPG"))
+src <- es_source_vn(backend, event_codes = "DIV")
+```
+
 Column names vary between vendors, so map yours with `vn_columns()`:
 
 ```{r, eval = FALSE}

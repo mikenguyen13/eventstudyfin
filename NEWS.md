@@ -6,6 +6,12 @@ volatility, robustness and inference, plus the causal estimators below and
 ten new guides, grouped on the site into Get started, Methods, Analyses,
 Data and Developers.
 
+## Data sources
+
+* `vn_datacore()` is a new backend for `es_source_vn()` that queries the
+  DataCore API through the datacore R client; its price and event tables
+  match the default `vn_columns()`. The key comes from `DATACORE_API_KEY`.
+
 ## Reporting
 
 * `es_attrition()` builds the sample-construction table (events removed by
