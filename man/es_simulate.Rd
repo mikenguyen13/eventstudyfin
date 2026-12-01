@@ -22,7 +22,8 @@ es_simulate(
 \arguments{
 \item{n_events}{Number of events (each on a different firm).}
 
-\item{abnormal}{Total abnormal return injected over \code{abnormal_window}
+\item{abnormal}{Total abnormal return injected over \code{abnormal_window},
+one number for all events or one per event
 (decimal, e.g. 0.01 = 1\%).}
 
 \item{abnormal_window}{Relative days \code{c(start, end)} receiving the
