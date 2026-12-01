@@ -35,6 +35,23 @@
 * `es_test()` reports the `median` and `pct_positive` of the measure.
 * New guides "Comparing models and tests" and "Event windows".
 
+## Cross-sectional and subsample analysis
+
+* `es_cross_section()` regresses CARs or BHARs on event characteristics:
+  OLS or WLS (inverse CAR variance; Karafiath 1994), classical, HC0-HC3,
+  or one- and two-way clustered standard errors (by event date or any
+  event column), and Sefcik-Thompson (1986) portfolio inference. Standard
+  errors match `sandwich::vcovHC()`/`vcovCL()` and `lm()` exactly (tests).
+* `es_split()` runs tests within groups (quantile groups of a numeric
+  variable, or the levels of a factor/logical) and tests the difference
+  between two groups (Welch t, Wilcoxon rank-sum) and across all groups
+  (Kruskal-Wallis).
+* `es_table()` also makes regression tables from one or more
+  `es_cross_section()` fits, and group tables from `es_split()`.
+* `es_simulate(abnormal = )` takes one abnormal return per event.
+* New guide "Cross-sectional analysis of abnormal returns". `sandwich`
+  joins Suggests (tests only).
+
 ## Causal event studies (Goldsmith-Pinkham and Lyu 2025)
 
 Goldsmith-Pinkham and Lyu (2025, arXiv:2511.15123) show that factor-model
