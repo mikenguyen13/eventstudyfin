@@ -148,6 +148,9 @@
 #' @param dividend,adjust Optional columns of cash dividends (on the ex-date)
 #'   and of the cumulative price adjustment factor (CRSP `cfacpr`
 #'   convention), used with `price`.
+#' @param volume Optional column of trading volume, preferably share
+#'   turnover (shares traded / shares outstanding), carried into the panel
+#'   for [es_volume()].
 #' @param winsorize,trim Optional tail proportion(s) for firm returns: one
 #'   number for both tails (e.g. `0.01`: 1st and 99th percentiles) or
 #'   `c(lower, upper)`. Use at most one of them.
@@ -232,7 +235,7 @@ es_data <- function(returns = NULL, events = NULL,
                     overlap = c("flag", "drop", "error"),
                     after_close = NULL,
                     return_type = c("simple", "log"), excess = FALSE,
-                    price = NULL, dividend = NULL, adjust = NULL,
+                    price = NULL, dividend = NULL, adjust = NULL, volume = NULL,
                     winsorize = NULL, trim = NULL, max_zero_returns = 1,
                     quiet = FALSE, source = NULL, source_args = list()) {
   if (!is.null(source)) {
@@ -281,7 +284,7 @@ es_data <- function(returns = NULL, events = NULL,
   es_check(isTRUE(excess) || isFALSE(excess), "`excess` must be TRUE or FALSE.")
   es_check(!excess || !is.null(rf), "`excess = TRUE` needs the risk-free rate.",
            type = "missing_role", fix = "Supply `rf = \"<risk-free column>\"`.")
-  for (a in c("price", "dividend", "adjust")) check_string(get(a), a, null_ok = TRUE)
+  for (a in c("price", "dividend", "adjust", "volume")) check_string(get(a), a, null_ok = TRUE)
   es_check(is.null(dividend) && is.null(adjust) || !is.null(price),
            "`dividend` and `adjust` are only used with `price`.",
            fix = "Supply `price = \"<price column>\"` to build returns from prices.")
@@ -302,7 +305,7 @@ es_data <- function(returns = NULL, events = NULL,
     max_zero_returns = max_zero_returns,
     columns = list(firm = firm, date = date, ret = ret, event_date = event_date,
                    event_id = event_id, event_time = event_time, price = price,
-                   dividend = dividend, adjust = adjust),
+                   dividend = dividend, adjust = adjust, volume = volume),
     roles = roles
   )
 
@@ -386,7 +389,7 @@ resolve_roles <- function(market, rf, factors) {
            fix = "Use e.g. `factors = c(smb = \"SMB\", hml = \"HML\")`.")
   nm <- names(factors) %||% factors
   nm[!nzchar(nm)] <- factors[!nzchar(nm)]
-  reserved <- intersect(nm, c("market", "rf", "ret", "firm", "date", "event_id",
+  reserved <- intersect(nm, c("market", "rf", "ret", "firm", "date", "event_id", "volume",
                               "event_time", "window"))
   es_check(!length(reserved),
            sprintf("Factor role name%s %s reserved.", plural(length(reserved)), fmt_vec(reserved)),
@@ -415,7 +418,8 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   check_data_frame(events, "events")
   price_cols <- unlist(spec$columns[c("price", "dividend", "adjust")])
   check_columns(returns, c(firm = firm, date = date,
-                           if (is.null(price_cols)) c(ret = ret) else price_cols), "returns")
+                           if (is.null(price_cols)) c(ret = ret) else price_cols,
+                           volume = spec$columns$volume), "returns")
   src_name <- if (is.null(market_data)) "returns" else "market_data"
   src <- market_data %||% returns
   if (!is.null(market_data)) {
@@ -437,6 +441,7 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
     check_numeric_col(r$ret, ret, "ret")
     check_return_scale(r$ret, ret, "ret")
   }
+  if (!is.null(spec$columns$volume)) r$volume <- check_volume(returns[[spec$columns$volume]], spec$columns$volume)
   # numeric firm-date key: far faster than duplicated() on a data frame
   dup <- duplicated(match(r$firm, unique(r$firm)) * 1e6 + as.numeric(r$date))
   es_check(!any(dup),
@@ -525,11 +530,12 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   p_day <- rep(idx[ok], each = length(off$t)) + off$t
   p_day[p_day < 1L | p_day > length(cal)] <- NA
   p_firm <- rep(ev$firm[ok], each = length(off$t))
+  pm <- match(key(p_firm, p_day), key(r$firm, r_day))
   panel <- data.frame(event_id = rep(ev$event_id[ok], each = length(off$t)), firm = p_firm,
                       event_time = rep(off$t, length(ok)), date = cal[p_day],
-                      window = rep(off$window, length(ok)),
-                      ret = r$ret[match(key(p_firm, p_day), key(r$firm, r_day))],
+                      window = rep(off$window, length(ok)), ret = r$ret[pm],
                       stringsAsFactors = FALSE)
+  if (!is.null(r$volume)) panel$volume <- r$volume[pm]
   dpos <- match(panel$date, dtab$date)
   for (rl in setdiff(names(dtab), "date")) panel[[rl]] <- dtab[[rl]][dpos]
 
@@ -630,6 +636,13 @@ clip_tails <- function(x, winsorize = NULL, trim = NULL) {
   replace(x, !is.na(x) & (x < q[1] | x > q[2]), NA)
 }
 
+check_volume <- function(v, col) {
+  check_numeric_col(v, col, "volume")
+  es_check(all(v >= 0, na.rm = TRUE), sprintf("Column `%s` (`volume`) has negative values.", col),
+           type = "column_type", fix = "Supply share turnover (volume / shares outstanding) or volume.")
+  v
+}
+
 # Tail proportions c(lower, upper); one number means both tails.
 check_tails <- function(p, arg) {
   if (is.null(p)) return(NULL)
@@ -664,6 +677,10 @@ build_event_time_layout <- function(returns, firm, ret, roles, event_id,
                   event_time = as.integer(round(et)), ret = returns[[ret]],
                   date = if (has_date) as_date_strict(returns[[date]], date, "date") else as.Date(NA),
                   stringsAsFactors = FALSE)
+  if (!is.null(spec$columns$volume)) {
+    check_columns(returns, c(volume = spec$columns$volume), "returns")
+    r$volume <- check_volume(returns[[spec$columns$volume]], spec$columns$volume)
+  }
   for (rl in names(roles)) {
     v <- returns[[roles[[rl]]]]
     check_numeric_col(v, roles[[rl]], rl)

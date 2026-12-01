@@ -52,6 +52,22 @@
 * New guide "Cross-sectional analysis of abnormal returns". `sandwich`
   joins Suggests (tests only).
 
+## Volume and volatility
+
+* `es_data(volume = )` carries share turnover into the panel.
+* `es_volume()` runs the pipeline on log turnover, `log(TO + 0.000255)`,
+  with mean-adjusted or market-model normal volume (market = average log
+  turnover across firms, or a supplied series; Ajinkya and Jain 1989,
+  Campbell and Wasley 1996). It returns an `es_fit`, so every test, table
+  and plot works on abnormal volume; BHARs are refused.
+* `es_volatility()` reports abnormal volatility: Beaver's (1968) U
+  (squared SARs against df/(df-2)) by day with t tests, per-event variance
+  ratios with F tests, and the cross-sectional SCAR variance that the BMP
+  test adjusts for. `print()`, `tidy()`, `autoplot()`.
+* `es_simulate(volume = TRUE, abnormal_volume = )` adds simulated turnover
+  (drawn after the returns, so returns are unchanged for a given seed).
+* New guide "Volume and volatility event studies".
+
 ## Causal event studies (Goldsmith-Pinkham and Lyu 2025)
 
 Goldsmith-Pinkham and Lyu (2025, arXiv:2511.15123) show that factor-model

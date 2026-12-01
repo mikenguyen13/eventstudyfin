@@ -30,6 +30,7 @@ es_data(
   price = NULL,
   dividend = NULL,
   adjust = NULL,
+  volume = NULL,
   winsorize = NULL,
   trim = NULL,
   max_zero_returns = 1,
@@ -115,6 +116,10 @@ given, firm returns are built with \code{\link[=es_returns_from_prices]{es_retur
 \item{dividend, adjust}{Optional columns of cash dividends (on the ex-date)
 and of the cumulative price adjustment factor (CRSP \code{cfacpr}
 convention), used with \code{price}.}
+
+\item{volume}{Optional column of trading volume, preferably share
+turnover (shares traded / shares outstanding), carried into the panel
+for \code{\link[=es_volume]{es_volume()}}.}
 
 \item{winsorize, trim}{Optional tail proportion(s) for firm returns: one
 number for both tails (e.g. \code{0.01}: 1st and 99th percentiles) or
