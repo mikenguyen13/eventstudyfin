@@ -18,6 +18,23 @@
 * New guide "Return definitions". Articles are now grouped into Get
   started, Methods, Analyses, Data and Developers.
 
+## Comparison and publication tables
+
+* `es_compare()` runs several models x tests x windows on the same events
+  (`common_events = TRUE` evaluates every model on the shared sample) and
+  returns a long tidy table; it also takes a named list of fits, to compare
+  estimation windows or return definitions. `print()`, `tidy()` and
+  `autoplot()` methods.
+* `es_table()` makes the publication table (N, CAAR, median, % positive,
+  one starred column per test, optional p-values) as a data frame, or as
+  Markdown/HTML/LaTeX (`knitr::kable`, `booktabs`) or a `gt` table. `gt`
+  joins Suggests.
+* `es_windows()` returns the standard windows ((0,0), (0,1), (-1,1),
+  (-5,5), (-10,10), (-20,20), plus pre/post-event windows) that fit inside
+  the event window.
+* `es_test()` reports the `median` and `pct_positive` of the measure.
+* New guides "Comparing models and tests" and "Event windows".
+
 ## Causal event studies (Goldsmith-Pinkham and Lyu 2025)
 
 Goldsmith-Pinkham and Lyu (2025, arXiv:2511.15123) show that factor-model
