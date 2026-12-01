@@ -10,7 +10,9 @@ es_test(
   window = NULL,
   alternative = c("two.sided", "greater", "less"),
   measure = c("car", "bhar"),
-  benchmark = c("model", "market")
+  benchmark = c("model", "market"),
+  winsorize = NULL,
+  trim = NULL
 )
 }
 \arguments{
@@ -30,6 +32,14 @@ event window, as in \code{\link[=es_bhar]{es_bhar()}}.}
 
 \item{benchmark}{For \code{measure = "bhar"}: \code{"model"} or \code{"market"}; see
 \code{\link[=es_bhar]{es_bhar()}}.}
+
+\item{winsorize, trim}{Optional tail proportion(s) applied to the
+cross-section of CARs (or BHARs) in each window before testing: one
+number for both tails or \code{c(lower, upper)}. Winsorizing clips values
+to the percentiles (standardised CARs are recomputed from the clipped
+CARs); trimming drops the events. Tests that rank daily abnormal
+returns (\code{"corrado"}) are unaffected. Daily returns are winsorized in
+\code{\link[=es_data]{es_data()}} instead.}
 }
 \value{
 A tibble with one row per test and window: \code{test}, \code{window}, \code{n},

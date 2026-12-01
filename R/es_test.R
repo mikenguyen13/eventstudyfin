@@ -22,6 +22,13 @@
 #' @param measure `"car"` (default) or `"bhar"`.
 #' @param benchmark For `measure = "bhar"`: `"model"` or `"market"`; see
 #'   [es_bhar()].
+#' @param winsorize,trim Optional tail proportion(s) applied to the
+#'   cross-section of CARs (or BHARs) in each window before testing: one
+#'   number for both tails or `c(lower, upper)`. Winsorizing clips values
+#'   to the percentiles (standardised CARs are recomputed from the clipped
+#'   CARs); trimming drops the events. Tests that rank daily abnormal
+#'   returns (`"corrado"`) are unaffected. Daily returns are winsorized in
+#'   [es_data()] instead.
 #'
 #' @return A tibble with one row per test and window: `test`, `window`, `n`,
 #'   `estimate` (mean CAR or BHAR), `statistic`, `p_value`, `stars` (`*`
@@ -36,8 +43,12 @@
 #' es_test(fit, measure = "bhar", window = c(0, 10))
 es_test <- function(fit, test = NULL, window = NULL,
                     alternative = c("two.sided", "greater", "less"),
-                    measure = c("car", "bhar"), benchmark = c("model", "market")) {
+                    measure = c("car", "bhar"), benchmark = c("model", "market"),
+                    winsorize = NULL, trim = NULL) {
   check_fit(fit)
+  es_check(is.null(winsorize) || is.null(trim), "Use `winsorize` or `trim`, not both.")
+  winsorize <- check_tails(winsorize, "winsorize")
+  trim <- check_tails(trim, "trim")
   alternative <- match_choice(alternative, c("two.sided", "greater", "less"), "alternative")
   measure <- match_choice(measure, c("car", "bhar"), "measure")
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
@@ -58,6 +69,7 @@ es_test <- function(fit, test = NULL, window = NULL,
     tb <- if (measure == "car") car_table(fit, w) else es_bhar(fit, w, benchmark = benchmark)
     # Every test, and the reported estimate, uses the same events: those with
     # a defined measure (and, for CARs, a defined standardised CAR).
+    tb <- clip_measure(tb, measure, winsorize, trim)
     values <- if (measure == "car") tb$car else tb$bhar
     usable <- !is.na(values) & (if (measure == "car") !is.na(tb$scar) else TRUE)
     ctx <- list(values = values[usable], table = tb[usable, , drop = FALSE], ar = fit$ar,
@@ -78,6 +90,15 @@ es_test <- function(fit, test = NULL, window = NULL,
   # key columns first so they show when the tibble is printed
   key <- c("test", "window", "n", "estimate", "statistic", "p_value", "stars")
   tibble::as_tibble(out[c(key, setdiff(names(out), key))])
+}
+
+# Winsorize or trim the cross-section of CARs/BHARs; SCAR follows the CAR.
+clip_measure <- function(tb, measure, winsorize, trim) {
+  if (is.null(winsorize %||% trim)) return(tb)
+  col <- if (measure == "car") "car" else "bhar"
+  tb[[col]] <- clip_tails(tb[[col]], winsorize, trim)
+  if (measure == "car") tb$scar <- tb$car / tb$sd_car
+  tb[!is.na(tb[[col]]), , drop = FALSE]
 }
 
 # Run a test function and check it returned a usable result.

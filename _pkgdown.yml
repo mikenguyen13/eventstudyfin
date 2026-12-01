@@ -8,18 +8,28 @@ navbar:
     right: [search, github]
 
 articles:
-  - title: Guides
-    navbar: ~
+  - title: Get started
+    navbar: Get started
     contents:
       - eventstudyfin
+  - title: Methods
+    navbar: Methods
+    contents:
+      - return-definitions
       - choosing-a-model
       - choosing-a-test
       - causal-event-studies
+      - validation
+  - title: Data
+    navbar: Data
+    contents:
+      - us-data-sources
+      - vietnam
+  - title: Developers
+    navbar: Developers
+    contents:
       - extending
       - building-on-eventstudyfin
-      - vietnam
-      - us-data-sources
-      - validation
 
 reference:
   - title: Pipeline
@@ -28,6 +38,9 @@ reference:
       - es_data
       - es_fit
       - es_test
+  - title: Returns
+    contents:
+      - es_returns_from_prices
   - title: Outputs
     contents:
       - es_aggregate

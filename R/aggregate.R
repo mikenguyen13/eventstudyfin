@@ -23,6 +23,15 @@
 #' (Barber and Lyon 1997), with \eqn{E[R_{it}]} from the fitted model
 #' (`benchmark = "model"`) or the market return (`benchmark = "market"`).
 #'
+#' **Return scale.** With `es_data(return_type = "log")` abnormal returns
+#' are log returns and the CAR is their sum, which is exact for log returns:
+#' \eqn{\exp(CAR_i) - 1} is the gross abnormal return ratio minus one. With
+#' simple returns the CAR is the usual arithmetic sum. BHARs always compound
+#' on the simple scale, \eqn{\prod_t(1+R_{it}) = \exp(\sum_t \log(1+R_{it}))},
+#' so a BHAR is the same number whichever `return_type` you analyse in
+#' (up to the benchmark, which is fitted on that scale). With
+#' `excess = TRUE` both legs compound excess returns.
+#'
 #' **BHAR caution.** Goldsmith-Pinkham and Lyu (2025, Lemma 1) show that
 #' BHARs are hard to read causally: a buy-and-hold counterfactual must match
 #' the event firm's return volatility as well as its mean, and a diversified
@@ -170,12 +179,13 @@ es_bhar <- function(fit, window = NULL, benchmark = c("model", "market"),
   # (Lyon, Barber and Tsai 1999), or skip the day in both products.
   if (missing == "benchmark") ret <- ifelse(is.na(ret), bench, ret)
   ok <- !is.na(ret) & !is.na(bench)
+  lg <- identical(fit$spec$return_type, "log")
   ids <- fit$params$event_id
   rows <- split(seq_len(nrow(ar)), ar$event_id)[ids]
   out <- vapply(rows, function(ix) {
     ix <- ix[ok[ix]]
     if (!length(ix)) return(c(0, NA, NA))
-    c(length(ix), prod(1 + ret[ix]) - 1, prod(1 + bench[ix]) - 1)
+    c(length(ix), compound(ret[ix], lg), compound(bench[ix], lg))
   }, numeric(3))
   res <- data.frame(event_id = ids, firm = fit$params$firm, window_start = window[1],
                     window_end = window[2], n_days = as.integer(out[1, ]), bhr = out[2, ],

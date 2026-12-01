@@ -72,6 +72,15 @@ and \eqn{SCAR_i = CAR_i / \sqrt{var\_car_i}}.
 (Barber and Lyon 1997), with \eqn{E[R_{it}]} from the fitted model
 (\code{benchmark = "model"}) or the market return (\code{benchmark = "market"}).
 
+\strong{Return scale.} With \code{es_data(return_type = "log")} abnormal returns
+are log returns and the CAR is their sum, which is exact for log returns:
+\eqn{\exp(CAR_i) - 1} is the gross abnormal return ratio minus one. With
+simple returns the CAR is the usual arithmetic sum. BHARs always compound
+on the simple scale, \eqn{\prod_t(1+R_{it}) = \exp(\sum_t \log(1+R_{it}))},
+so a BHAR is the same number whichever \code{return_type} you analyse in
+(up to the benchmark, which is fitted on that scale). With
+\code{excess = TRUE} both legs compound excess returns.
+
 \strong{BHAR caution.} Goldsmith-Pinkham and Lyu (2025, Lemma 1) show that
 BHARs are hard to read causally: a buy-and-hold counterfactual must match
 the event firm's return volatility as well as its mean, and a diversified

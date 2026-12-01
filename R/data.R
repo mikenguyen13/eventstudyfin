@@ -26,7 +26,39 @@
 #' Built-in models use the roles `market`, `rf`, `mktrf`, `smb`, `hml`, `rmw`,
 #' `cma` and `umd`. If `market` and `rf` are supplied and no `mktrf` factor
 #' is, `mktrf` is derived as `market - rf`. All returns must be **simple
-#' returns in decimal units** (0.01 = 1%).
+#' returns in decimal units** (0.01 = 1%); see "Return definitions" for log
+#' and excess returns and for building returns from prices.
+#'
+#' @section Return definitions:
+#' Inputs are simple decimal returns (or prices, see `price`). Three
+#' choices then define the returns every later step works with, applied in
+#' this order to firm, market and risk-free returns alike:
+#' 1. **Scale** (`return_type`). `"simple"` (default) or `"log"`
+#'    (\eqn{\log(1+R)}). Log returns add up over time, so a log CAR is an
+#'    exact multi-day return and is less skewed; simple returns aggregate
+#'    across firms, so portfolio and calendar-time results need them
+#'    (Campbell, Lo and MacKinlay 1997, ch. 1 and 4). Long-short factors
+#'    (`smb`, `hml`, ...) are left as supplied; `mktrf` is derived from the
+#'    rescaled `market` and `rf` unless you supply it.
+#' 2. **Excess returns** (`excess = TRUE`). Subtract `rf` from firm and
+#'    market returns. The `rf` role is then zero, so models that already
+#'    work in excess returns (`"capm"`, `"ff3"`, ...) are unchanged, while
+#'    `"mean"` and `"market"` become their excess-return versions (Jensen
+#'    1968).
+#' 3. **Outliers** (`winsorize` or `trim`). Pooled over all firm-day
+#'    returns in `returns`. Winsorizing clips returns to the tail
+#'    percentiles; trimming sets them to missing, so the missing-data rules
+#'    apply. To winsorize CARs across events instead, use the arguments of
+#'    the same name in [es_test()].
+#'
+#' [es_car()] sums abnormal returns on either scale; [es_bhar()] always
+#' compounds on the simple scale.
+#'
+#' **Thin trading.** `min_estimation` drops events with too few
+#' non-missing estimation returns; `max_zero_returns` also drops events
+#' whose share of zero returns in the estimation window is too high, the
+#' usual sign of a stock that rarely trades (Lesmond, Ogden and Trzcinka
+#' 1999). The share is reported in `$events$zero_share`.
 #'
 #' @section Trading calendar:
 #' Event time is measured on the trading calendar. By default it is the set
@@ -107,6 +139,20 @@
 #'   time are moved to the next calendar day before rolling to a trading day.
 #'   Date-times are converted to dates in their own time zone (`tzone`
 #'   attribute), never in UTC.
+#' @param return_type `"simple"` (default) or `"log"` returns for the
+#'   analysis. See the section "Return definitions".
+#' @param excess If `TRUE`, analyse returns in excess of the `rf` role.
+#' @param price Optional column of closing prices (calendar layout). If
+#'   given, firm returns are built with [es_returns_from_prices()] and the
+#'   `ret` column is not used.
+#' @param dividend,adjust Optional columns of cash dividends (on the ex-date)
+#'   and of the cumulative price adjustment factor (CRSP `cfacpr`
+#'   convention), used with `price`.
+#' @param winsorize,trim Optional tail proportion(s) for firm returns: one
+#'   number for both tails (e.g. `0.01`: 1st and 99th percentiles) or
+#'   `c(lower, upper)`. Use at most one of them.
+#' @param max_zero_returns Maximum share of zero returns among non-missing
+#'   estimation-window returns (thin-trading screen). Default 1, no screen.
 #' @param quiet If `TRUE`, suppress the message that summarises dropped
 #'   events.
 #' @param source Optional data-source adapter: an [es_source()] object or
@@ -142,10 +188,20 @@
 #' Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 #' of event studies. *Journal of Financial Economics*, 14(1), 3-31.
 #'
+#' Campbell, J. Y., Lo, A. W., & MacKinlay, A. C. (1997). *The Econometrics
+#' of Financial Markets*. Princeton University Press.
+#'
+#' Jensen, M. C. (1968). The performance of mutual funds in the period
+#' 1945-1964. *Journal of Finance*, 23(2), 389-416.
+#'
+#' Lesmond, D. A., Ogden, J. P., & Trzcinka, C. A. (1999). A new estimate of
+#' transaction costs. *Review of Financial Studies*, 12(5), 1113-1141.
+#'
 #' MacKinlay, A. C. (1997). Event studies in economics and finance.
 #' *Journal of Economic Literature*, 35(1), 13-39.
 #'
-#' @seealso [es_fit()], [event_study()], [es_simulate()].
+#' @seealso [es_fit()], [event_study()], [es_simulate()],
+#'   [es_returns_from_prices()].
 #' @family pipeline
 #' @export
 #' @examples
@@ -175,6 +231,9 @@ es_data <- function(returns = NULL, events = NULL,
                     nontrading_event = c("next", "previous", "drop"),
                     overlap = c("flag", "drop", "error"),
                     after_close = NULL,
+                    return_type = c("simple", "log"), excess = FALSE,
+                    price = NULL, dividend = NULL, adjust = NULL,
+                    winsorize = NULL, trim = NULL, max_zero_returns = 1,
                     quiet = FALSE, source = NULL, source_args = list()) {
   if (!is.null(source)) {
     return(es_data_from_source(
@@ -182,7 +241,9 @@ es_data <- function(returns = NULL, events = NULL,
       estimation_window = estimation_window, event_window = event_window,
       min_estimation = min_estimation, max_missing_event = max_missing_event,
       calendar = calendar, nontrading_event = nontrading_event,
-      overlap = overlap, after_close = after_close, quiet = quiet
+      overlap = overlap, after_close = after_close, return_type = return_type,
+      excess = excess, winsorize = winsorize, trim = trim,
+      max_zero_returns = max_zero_returns, quiet = quiet
     ))
   }
 
@@ -216,13 +277,32 @@ es_data <- function(returns = NULL, events = NULL,
                    window_label(estimation_window), min_estimation),
            type = "window", fix = "Lengthen `estimation_window` or lower `min_estimation`.")
 
+  return_type <- match_choice(return_type, c("simple", "log"), "return_type")
+  es_check(isTRUE(excess) || isFALSE(excess), "`excess` must be TRUE or FALSE.")
+  es_check(!excess || !is.null(rf), "`excess = TRUE` needs the risk-free rate.",
+           type = "missing_role", fix = "Supply `rf = \"<risk-free column>\"`.")
+  for (a in c("price", "dividend", "adjust")) check_string(get(a), a, null_ok = TRUE)
+  es_check(is.null(dividend) && is.null(adjust) || !is.null(price),
+           "`dividend` and `adjust` are only used with `price`.",
+           fix = "Supply `price = \"<price column>\"` to build returns from prices.")
+  es_check(is.null(winsorize) || is.null(trim), "Use `winsorize` or `trim`, not both.")
+  winsorize <- check_tails(winsorize, "winsorize")
+  trim <- check_tails(trim, "trim")
+  es_check(is.numeric(max_zero_returns) && length(max_zero_returns) == 1 &&
+             max_zero_returns >= 0 && max_zero_returns <= 1,
+           "`max_zero_returns` must be a share between 0 and 1.",
+           fix = "Use e.g. `max_zero_returns = 0.5` (1 switches the screen off).")
+
   roles <- resolve_roles(market, rf, factors)
   spec <- list(
     estimation_window = estimation_window, event_window = event_window,
     min_estimation = min_estimation, max_missing_event = max_missing_event,
     nontrading_event = nontrading_event, overlap = overlap, after_close = after_close,
+    return_type = return_type, excess = excess, winsorize = winsorize, trim = trim,
+    max_zero_returns = max_zero_returns,
     columns = list(firm = firm, date = date, ret = ret, event_date = event_date,
-                   event_id = event_id, event_time = event_time),
+                   event_id = event_id, event_time = event_time, price = price,
+                   dividend = dividend, adjust = adjust),
     roles = roles
   )
 
@@ -236,6 +316,8 @@ es_data <- function(returns = NULL, events = NULL,
              fix = "Drop `events =`; event covariates can be joined to es_car() output by `event_id`.")
     es_check(is.null(market_data), "`market_data` is only supported for calendar dates.",
              fix = "Join market/factor columns onto `returns` by relative day.")
+    es_check(is.null(price), "`price` is only supported for calendar dates.",
+             fix = "Build returns first with es_returns_from_prices(), or use the calendar layout.")
     built <- build_event_time_layout(returns, firm, ret, roles, event_id, event_time, date, spec)
     spec$layout <- "event_time"
   }
@@ -331,7 +413,9 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   es_check(!is.null(events), "`events` is required for calendar-date data.",
            fix = "Pass a data frame with columns `firm` and `event_date`, or set `event_time =` if `returns` is already in event time.")
   check_data_frame(events, "events")
-  check_columns(returns, c(firm = firm, date = date, ret = ret), "returns")
+  price_cols <- unlist(spec$columns[c("price", "dividend", "adjust")])
+  check_columns(returns, c(firm = firm, date = date,
+                           if (is.null(price_cols)) c(ret = ret) else price_cols), "returns")
   src_name <- if (is.null(market_data)) "returns" else "market_data"
   src <- market_data %||% returns
   if (!is.null(market_data)) {
@@ -345,11 +429,14 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
            type = "missing_value", fix = "Remove or fill rows with missing firm ids.")
   r <- data.frame(firm = as.character(returns[[firm]]),
                   date = as_date_strict(returns[[date]], date, "date"),
-                  ret = returns[[ret]], stringsAsFactors = FALSE)
-  check_numeric_col(r$ret, ret, "ret")
-  check_return_scale(r$ret, ret, "ret")
+                  stringsAsFactors = FALSE)
   es_check(!anyNA(r$date), sprintf("Column `%s` (`date`) in `returns` has missing dates.", date),
            type = "missing_value", fix = "Remove rows with missing dates.")
+  if (is.null(price_cols)) {
+    r$ret <- returns[[ret]]
+    check_numeric_col(r$ret, ret, "ret")
+    check_return_scale(r$ret, ret, "ret")
+  }
   # numeric firm-date key: far faster than duplicated() on a data frame
   dup <- duplicated(match(r$firm, unique(r$firm)) * 1e6 + as.numeric(r$date))
   es_check(!any(dup),
@@ -358,7 +445,7 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
            type = "duplicate",
            fix = "Keep one return per firm and date (check duplicated share classes or merge artefacts).")
 
-  dtab <- build_date_table(src, src_name, date, roles)
+  dtab <- build_date_table(src, src_name, date, roles, spec$return_type)
 
   # Trading calendar: event time counts trading days, so it must come from
   # the market (dates with a market return), not from each firm's own rows;
@@ -369,6 +456,14 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   cal <- sort(unique(cal[!is.na(cal)]))
   es_check(length(cal) >= 2, "The trading calendar has fewer than two dates.", type = "calendar",
            fix = "Check the `date` column and the market return column for missing values.")
+  if (!is.null(price_cols)) {
+    r$ret <- es_returns_from_prices(returns, firm = firm, date = date,
+                                    price = spec$columns$price,
+                                    dividend = spec$columns$dividend,
+                                    adjust = spec$columns$adjust, calendar = cal)$ret
+  }
+  r$ret <- rescale_firm_returns(r$ret, dtab$rf[match(r$date, dtab$date)], spec)
+  if (spec$excess) dtab <- excess_market(dtab)
 
   # Events
   check_columns(events, c(firm = firm, event_date = event_date), "events")
@@ -451,7 +546,8 @@ set_drop <- function(ev, cond, why) {
 }
 
 reserved_event_cols <- c("event_id", "firm", "event_date", "trading_date", "event_day",
-                         "status", "reason", "overlap", "n_estimation", "n_event_missing")
+                         "status", "reason", "overlap", "n_estimation", "n_event_missing",
+                         "zero_share")
 
 role_args <- function(roles) {
   ifelse(names(roles) %in% c("market", "rf"), names(roles),
@@ -460,7 +556,7 @@ role_args <- function(roles) {
 
 # One row per date. Market/factor values repeated on firm rows must agree
 # within a date; disagreement means a bad merge, so it is an error.
-build_date_table <- function(src, src_name, date, roles) {
+build_date_table <- function(src, src_name, date, roles, return_type = "simple") {
   tab <- data.frame(date = as_date_strict(src[[date]], date, "date"))
   for (rl in names(roles)) {
     v <- src[[roles[[rl]]]]
@@ -489,10 +585,58 @@ build_date_table <- function(src, src_name, date, roles) {
   }
   tab <- tab[order(tab$date), , drop = FALSE]
   rownames(tab) <- NULL
+  derive_mktrf(log_roles(tab, return_type), roles)
+}
+
+# Log scale applies to total returns (market, rf); long-short factors are
+# differences of portfolio returns and stay as supplied.
+log_roles <- function(tab, return_type) {
+  if (return_type == "log") {
+    for (rl in intersect(c("market", "rf"), names(tab))) tab[[rl]] <- log1p(tab[[rl]])
+  }
+  tab
+}
+
+derive_mktrf <- function(tab, roles) {
   if (all(c("market", "rf") %in% names(tab)) && !"mktrf" %in% names(roles)) {
     tab$mktrf <- tab$market - tab$rf
   }
   tab
+}
+
+# Excess returns: the market becomes market - rf and rf is set to zero, so
+# models that already work in excess returns ("capm", "ff3", ...) do not
+# subtract it twice.
+excess_market <- function(tab) {
+  if ("market" %in% names(tab)) tab$market <- tab$market - tab$rf
+  tab$rf <- 0
+  tab
+}
+
+# Firm returns on the analysis scale: log first, so excess log returns are
+# log(1 + r) - log(1 + rf); then winsorize or trim the pooled firm-day returns.
+rescale_firm_returns <- function(ret, rf, spec) {
+  if (spec$return_type == "log") ret <- log1p(ret)
+  if (spec$excess) ret <- ret - rf
+  clip_tails(ret, spec$winsorize, spec$trim)
+}
+
+# Winsorize (clip to the tail percentiles) or trim (set to NA).
+clip_tails <- function(x, winsorize = NULL, trim = NULL) {
+  p <- winsorize %||% trim
+  if (is.null(p)) return(x)
+  q <- stats::quantile(x, c(p[1], 1 - p[2]), na.rm = TRUE, names = FALSE)
+  if (is.null(trim)) return(pmin(pmax(x, q[1]), q[2]))
+  replace(x, !is.na(x) & (x < q[1] | x > q[2]), NA)
+}
+
+# Tail proportions c(lower, upper); one number means both tails.
+check_tails <- function(p, arg) {
+  if (is.null(p)) return(NULL)
+  es_check(is.numeric(p) && length(p) %in% 1:2 && all(p >= 0 & p < 0.5),
+           sprintf("`%s` must be one or two tail proportions in [0, 0.5).", arg),
+           fix = sprintf("Use e.g. `%s = 0.01` for the 1st and 99th percentiles.", arg))
+  rep_len(p, 2)
 }
 
 # ---------------------------------------------------------------------------
@@ -526,9 +670,9 @@ build_event_time_layout <- function(returns, firm, ret, roles, event_id,
     check_return_scale(v, roles[[rl]], rl)
     r[[rl]] <- v
   }
-  if (all(c("market", "rf") %in% names(roles)) && !"mktrf" %in% names(roles)) {
-    r$mktrf <- r$market - r$rf
-  }
+  r <- derive_mktrf(log_roles(r, spec$return_type), roles)
+  r$ret <- rescale_firm_returns(r$ret, r$rf, spec)
+  if (spec$excess) r <- excess_market(r)
   key <- paste(r$event_id, r$event_time, sep = "\r")
   dup <- duplicated(key)
   es_check(!any(dup),
@@ -593,11 +737,18 @@ apply_count_rules <- function(ev, panel, spec) {
   is_est <- panel$window == "estimation"
   n_est <- tapply(!is.na(panel$ret[is_est]), panel$event_id[is_est], sum)
   n_miss <- tapply(is.na(panel$ret[!is_est]), panel$event_id[!is_est], sum)
+  # Thin trading: on many exchanges a zero return means the stock did not trade.
+  n_zero <- tapply(panel$ret[is_est] %in% 0, panel$event_id[is_est], sum)
   ev$n_estimation <- as.integer(n_est[ev$event_id])
   ev$n_event_missing <- as.integer(n_miss[ev$event_id])
+  ev$zero_share <- as.numeric(n_zero[ev$event_id]) / pmax(ev$n_estimation, 1L)
   low <- !is.na(ev$n_estimation) & ev$n_estimation < spec$min_estimation
   ev <- set_drop(ev, low, sprintf("insufficient estimation data (%d < min_estimation = %d)",
                                   ev$n_estimation, spec$min_estimation))
+  mz <- spec$max_zero_returns %||% 1
+  ev <- set_drop(ev, !is.na(ev$zero_share) & ev$zero_share > mz,
+                 sprintf("thin trading (%.0f%% zero returns > max_zero_returns = %.0f%%)",
+                         100 * ev$zero_share, 100 * mz))
   miss <- !is.na(ev$n_event_missing) & ev$n_event_missing > spec$max_missing_event
   set_drop(ev, miss, sprintf("missing event-window returns (%d > max_missing_event = %d)",
                              ev$n_event_missing, spec$max_missing_event))
@@ -633,6 +784,7 @@ print.es_data <- function(x, ...) {
   cat(sprintf("  Estimation window: %s, min %d obs\n", window_label(sp$estimation_window),
               sp$min_estimation))
   cat(sprintf("  Event window:      %s\n", window_label(sp$event_window)))
+  cat(sprintf("  Returns:           %s\n", returns_label(sp)))
   cat(sprintf("  Roles available:   %s\n",
               if (length(roles)) paste(roles, collapse = ", ") else "(none: only constant-mean model)"))
   if (!is.null(x$calendar)) {
