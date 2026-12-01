@@ -18,6 +18,7 @@ Front door with identical argument names: `event_study(returns, events, ..., mod
 - Roles: `market` (total market return), `rf`, `mktrf` (derived as market - rf if not given), and factor roles from `factors = c(role = "column")`, e.g. `c(smb = "SMB", hml = "HML", rmw = "RMW", cma = "CMA", umd = "UMD")`.
 - Market/factor columns can be repeated on each `returns` row or given once per date in `market_data`.
 - Windows are integer trading days relative to the event (day 0). Estimation window must end before the event window starts. Test windows must lie inside `event_window`.
+- Return definitions (es_data): `return_type = "simple"|"log"` (log CARs sum; BHARs always compound on the simple scale), `excess = TRUE` (subtract rf; rf role becomes 0), `price`/`dividend`/`adjust` (build returns from prices; also `es_returns_from_prices()`), `winsorize`/`trim` (pooled daily firm returns), `max_zero_returns` (thin-trading screen), `volume` (turnover column for `es_volume()`).
 
 ## Models (`model =`)
 
@@ -42,7 +43,16 @@ Guidance: event-induced variance -> bmp/t/grank; clustered event dates (cross-co
 - `es_car(fit, window = c(-1, 1))`: event_id, firm, window_start, window_end, n_days, car, var_car, sd_car, scar, df, n_estimation, + event covariates.
 - `es_bhar(fit, window = NULL, benchmark = "model" | "market")`: bhr, benchmark_bhr, bhar per event.
 - `es_test()`: test, window, n, estimate, statistic, p_value, stars, then label, measure, window_start, window_end, df, distribution, alternative.
-- `es_calendar_time(d, window = NULL, model = "ff3", min_firms = 1)`: daily equal-weighted portfolio regression; `tidy()` gives alpha and betas.
+- `es_calendar_time(d, window, model = "ff3", min_firms = 1, weights = NULL, se = "classical"|"HC1"|"HAC", lag = NULL)`: value weights from an event column; Newey-West errors.
+
+## Analyses, robustness, reporting
+
+- `es_compare(x, models, test, windows = es_windows(x), measure, common_events = TRUE)`: models x tests x windows on the same events; also takes a named list of es_fit. `tidy()` long table.
+- `es_table(x, test, stat = "statistic"|"p_value"|"both"|"std_error", digits, percent, format = "data.frame"|"markdown"|"latex"|"html"|"gt")`: publication table from es_compare/es_split/es_test/event_study, or a regression table from es_cross_section (list).
+- `es_cross_section(fit, car ~ x, window, measure, weights = "ols"|"wls", se = "HC1"|"HC0"|"HC2"|"HC3"|"classical"|"cluster", cluster = "date"|<event column>(two allowed), portfolio = FALSE)`.
+- `es_split(fit, by, groups = 3, compare)`: tests by group + Welch, Wilcoxon, Kruskal-Wallis difference tests.
+- `es_volume(d, model = "mean"|"market")`: es_fit of abnormal log turnover. `es_volatility(fit, window)`: Beaver U, variance ratios, SCAR variance.
+- `es_bootstrap(fit, window, measure, method = "t"|"percentile"|"skew_adj", cluster = "event"|"date", n_boot)`; `es_placebo(d, n_sims, abnormal)`: size/power and empirical p on own data; `es_sensitivity(d, lengths, gaps)`; `es_power(n_events, abnormal, n_sims)`; `es_attrition(x)`: sample-construction table.
 - Event status: `d$events` / `fit$events` columns status ("ok"/"dropped"), reason, overlap.
 - Methods: print, summary, tidy (es_fit: what = "aar"|"car"|"ar"|"params"|"events"), glance, autoplot (type = "caar"|"aar"|"car_dist"), plot.
 
@@ -60,7 +70,7 @@ All errors inherit `eventstudyfin_error` and a subclass `eventstudyfin_error_<ty
 
 ## Docs
 
-Vignettes: "eventstudyfin" (getting started), "choosing-a-model", "choosing-a-test", "extending", "validation".
+Vignettes. Get started: "eventstudyfin", "earnings-announcements" (worked example), "reporting". Methods: "return-definitions", "event-windows", "choosing-a-model", "choosing-a-test", "causal-event-studies", "validation". Analyses: "comparing-models-and-tests", "cross-sectional-analysis", "volume-and-volatility", "robustness", "long-horizon". Data: "us-data-sources", "vietnam". Developers: "extending", "building-on-eventstudyfin".
 
 ## Building on eventstudyfin (data providers, downstream packages)
 

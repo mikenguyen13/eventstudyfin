@@ -57,7 +57,10 @@ es_att(d2, model = "synth", window = c(0, 5), n_placebo = 50)
 | Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; control-firm models `"control"`, `"did"`, `"synth"`, `"sdid"`, `"gsynth"` (Goldsmith-Pinkham and Lyu 2025); your own via `es_linear_model()` / `es_model()` |
 | Outputs | `es_ar()`, `es_aar()`, `es_car()`, `es_bhar()`, `es_calendar_time()`, `es_att()` (cohort ATT with placebo or event-date clustered inference) |
 | Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`, `"cluster"`; your own via `es_test_method()` |
-| Reporting | `print()`, `summary()`, `tidy()`, `glance()`, `autoplot()` |
+| Returns | Simple or log, raw or excess, built from prices (`es_returns_from_prices()`), winsorizing/trimming, thin-trading screen |
+| Analyses | `es_compare()` (models x tests x windows), `es_cross_section()` (OLS/WLS, HC/clustered, Sefcik-Thompson), `es_split()`, `es_volume()`, `es_volatility()` |
+| Robustness | `es_bootstrap()`, `es_placebo()`, `es_sensitivity()`, `es_power()`; calendar time with value weights and Newey-West errors |
+| Reporting | `es_table()` (data frame, Markdown, HTML, LaTeX, gt), `es_attrition()`, `print()`, `summary()`, `tidy()`, `glance()`, `autoplot()` |
 | Data sources | Vietnam (`es_source_vn()`), CRSP via DBI, Kenneth French factors, Yahoo; local factors with `es_build_factors()` |
 | Validation | `es_simulate()`, `es_brown_warner()` size/power simulation; `es_simulate_panel()`, `es_causal_sim()` bias and coverage under factor-model misspecification |
 
