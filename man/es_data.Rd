@@ -25,6 +25,14 @@ es_data(
   nontrading_event = c("next", "previous", "drop"),
   overlap = c("flag", "drop", "error"),
   after_close = NULL,
+  return_type = c("simple", "log"),
+  excess = FALSE,
+  price = NULL,
+  dividend = NULL,
+  adjust = NULL,
+  winsorize = NULL,
+  trim = NULL,
+  max_zero_returns = 1,
   quiet = FALSE,
   source = NULL,
   source_args = list()
@@ -95,6 +103,26 @@ time are moved to the next calendar day before rolling to a trading day.
 Date-times are converted to dates in their own time zone (\code{tzone}
 attribute), never in UTC.}
 
+\item{return_type}{\code{"simple"} (default) or \code{"log"} returns for the
+analysis. See the section "Return definitions".}
+
+\item{excess}{If \code{TRUE}, analyse returns in excess of the \code{rf} role.}
+
+\item{price}{Optional column of closing prices (calendar layout). If
+given, firm returns are built with \code{\link[=es_returns_from_prices]{es_returns_from_prices()}} and the
+\code{ret} column is not used.}
+
+\item{dividend, adjust}{Optional columns of cash dividends (on the ex-date)
+and of the cumulative price adjustment factor (CRSP \code{cfacpr}
+convention), used with \code{price}.}
+
+\item{winsorize, trim}{Optional tail proportion(s) for firm returns: one
+number for both tails (e.g. \code{0.01}: 1st and 99th percentiles) or
+\code{c(lower, upper)}. Use at most one of them.}
+
+\item{max_zero_returns}{Maximum share of zero returns among non-missing
+estimation-window returns (thin-trading screen). Default 1, no screen.}
+
 \item{quiet}{If \code{TRUE}, suppress the message that summarises dropped
 events.}
 
@@ -159,7 +187,43 @@ mapped to \emph{roles} that models refer to:
 Built-in models use the roles \code{market}, \code{rf}, \code{mktrf}, \code{smb}, \code{hml}, \code{rmw},
 \code{cma} and \code{umd}. If \code{market} and \code{rf} are supplied and no \code{mktrf} factor
 is, \code{mktrf} is derived as \code{market - rf}. All returns must be \strong{simple
-returns in decimal units} (0.01 = 1\%).
+returns in decimal units} (0.01 = 1\%); see "Return definitions" for log
+and excess returns and for building returns from prices.
+}
+
+\section{Return definitions}{
+
+Inputs are simple decimal returns (or prices, see \code{price}). Three
+choices then define the returns every later step works with, applied in
+this order to firm, market and risk-free returns alike:
+\enumerate{
+\item \strong{Scale} (\code{return_type}). \code{"simple"} (default) or \code{"log"}
+(\eqn{\log(1+R)}). Log returns add up over time, so a log CAR is an
+exact multi-day return and is less skewed; simple returns aggregate
+across firms, so portfolio and calendar-time results need them
+(Campbell, Lo and MacKinlay 1997, ch. 1 and 4). Long-short factors
+(\code{smb}, \code{hml}, ...) are left as supplied; \code{mktrf} is derived from the
+rescaled \code{market} and \code{rf} unless you supply it.
+\item \strong{Excess returns} (\code{excess = TRUE}). Subtract \code{rf} from firm and
+market returns. The \code{rf} role is then zero, so models that already
+work in excess returns (\code{"capm"}, \code{"ff3"}, ...) are unchanged, while
+\code{"mean"} and \code{"market"} become their excess-return versions (Jensen
+1968).
+\item \strong{Outliers} (\code{winsorize} or \code{trim}). Pooled over all firm-day
+returns in \code{returns}. Winsorizing clips returns to the tail
+percentiles; trimming sets them to missing, so the missing-data rules
+apply. To winsorize CARs across events instead, use the arguments of
+the same name in \code{\link[=es_test]{es_test()}}.
+}
+
+\code{\link[=es_car]{es_car()}} sums abnormal returns on either scale; \code{\link[=es_bhar]{es_bhar()}} always
+compounds on the simple scale.
+
+\strong{Thin trading.} \code{min_estimation} drops events with too few
+non-missing estimation returns; \code{max_zero_returns} also drops events
+whose share of zero returns in the estimation window is too high, the
+usual sign of a stock that rarely trades (Lesmond, Ogden and Trzcinka
+1999). The share is reported in \verb{$events$zero_share}.
 }
 
 \section{Trading calendar}{
@@ -219,11 +283,21 @@ et <- es_data(sim_event_time, event_time = "event_time", market = "mkt")
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
 
+Campbell, J. Y., Lo, A. W., & MacKinlay, A. C. (1997). \emph{The Econometrics
+of Financial Markets}. Princeton University Press.
+
+Jensen, M. C. (1968). The performance of mutual funds in the period
+1945-1964. \emph{Journal of Finance}, 23(2), 389-416.
+
+Lesmond, D. A., Ogden, J. P., & Trzcinka, C. A. (1999). A new estimate of
+transaction costs. \emph{Review of Financial Studies}, 12(5), 1113-1141.
+
 MacKinlay, A. C. (1997). Event studies in economics and finance.
 \emph{Journal of Economic Literature}, 35(1), 13-39.
 }
 \seealso{
-\code{\link[=es_fit]{es_fit()}}, \code{\link[=event_study]{event_study()}}, \code{\link[=es_simulate]{es_simulate()}}.
+\code{\link[=es_fit]{es_fit()}}, \code{\link[=event_study]{event_study()}}, \code{\link[=es_simulate]{es_simulate()}},
+\code{\link[=es_returns_from_prices]{es_returns_from_prices()}}.
 
 Other pipeline: 
 \code{\link{es_fit}()},

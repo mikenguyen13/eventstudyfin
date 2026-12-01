@@ -71,6 +71,10 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   es_check(identical(x$spec$layout, "calendar") && !is.null(x$returns),
            "Calendar-time portfolios need calendar dates.",
            fix = "Build `x` with the calendar layout (dates plus an `events` table).")
+  # A portfolio return is an average of simple returns, not of log returns.
+  es_check(!identical(x$spec$return_type, "log"),
+           "Calendar-time portfolios need simple returns, but `x` uses log returns.",
+           fix = "Rebuild `x` with es_data(..., return_type = \"simple\").")
   model <- resolve_model(model)
   es_check(isTRUE(model$linear$intercept),
            sprintf("Model `%s` is not an OLS factor model with an intercept.", model$name),
