@@ -27,6 +27,8 @@ articles:
       - comparing-models-and-tests
       - cross-sectional-analysis
       - volume-and-volatility
+      - robustness
+      - long-horizon
   - title: Data
     navbar: Data
     contents:
@@ -97,6 +99,12 @@ reference:
       - es_split
       - es_volume
       - es_volatility
+  - title: Robustness and inference
+    contents:
+      - es_bootstrap
+      - es_placebo
+      - es_sensitivity
+      - es_power
   - title: Comparison and publication tables
     contents:
       - es_compare
