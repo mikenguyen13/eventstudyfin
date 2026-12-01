@@ -1,0 +1,121 @@
+rob_data <- function(...) small_data(n = 20, seed = 8, ...)
+
+test_that("es_bootstrap: estimate, standard errors and p-values (known answers)", {
+  f <- es_fit(rob_data())
+  car <- es_car(f, c(-1, 1))
+  b <- es_bootstrap(f, window = c(-1, 1), n_boot = 199, seed = 1)
+  r <- b$result
+  expect_equal(r$estimate, mean(car$car))
+  expect_equal(r$std_error, sd(car$car) / sqrt(nrow(car)))
+  expect_equal(r$statistic, mean(car$car) / (sd(car$car) / sqrt(nrow(car))))
+  expect_true(r$p_value >= 1 / 200 && r$p_value <= 1)
+  expect_true(r$conf_low < r$estimate && r$estimate < r$conf_high)
+  # reproducible, and the global RNG state is left alone
+  set.seed(5)
+  before <- runif(1)
+  set.seed(5)
+  b2 <- es_bootstrap(f, window = c(-1, 1), n_boot = 199, seed = 1)
+  expect_equal(runif(1), before)
+  expect_equal(b2$result, b$result)
+  expect_output(print(b), "Bootstrap-t of the mean CAR")
+  expect_s3_class(autoplot(b), "ggplot")
+})
+
+test_that("date-clustered bootstrap uses the clustered standard error", {
+  s <- small_sim(n = 24, seed = 2)
+  s$events$event_date <- s$events$event_date[rep(1:6, 4)]
+  d <- es_data(s$returns, s$events, market = "mkt", estimation_window = c(-130, -11),
+               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  f <- es_fit(d)
+  car <- es_car(f, c(0, 0))
+  cl <- format(f$events$trading_date[match(car$event_id, f$events$event_id)])
+  b <- es_bootstrap(f, window = c(0, 0), cluster = "date", n_boot = 199, seed = 3)
+  expect_equal(b$result$n_clusters, 6L)
+  expect_equal(b$result$std_error, cluster_se(car$car, rep(1, nrow(car)), cl))
+  p <- es_bootstrap(f, window = c(0, 0), method = "percentile", n_boot = 199, seed = 3)
+  expect_equal(p$result$conf_low, unname(quantile(p$draws[[1]], 0.025)))
+})
+
+test_that("skewness-adjusted bootstrap matches the skew_adj_t statistic", {
+  f <- es_fit(rob_data())
+  b <- es_bootstrap(f, window = c(0, 5), measure = "bhar", method = "skew_adj",
+                    n_boot = 199, seed = 4)
+  ref <- es_test(f, test = "skew_adj_t", window = c(0, 5), measure = "bhar")
+  expect_equal(b$result$statistic, ref$statistic)
+  expect_true(is.na(b$result$conf_low))
+  expect_equal(boot_p(c(TRUE, FALSE, FALSE)), 2 / 4)
+})
+
+test_that("rebuild_es_data reproduces the original study", {
+  d <- rob_data(return_type = "log", excess = TRUE)
+  ev <- d$events[c("event_id", "firm", "event_date", "size")]
+  d2 <- rebuild_es_data(d, ev)
+  expect_equal(d2$panel$ret, d$panel$ret)
+  expect_equal(d2$spec$return_type, "log")
+  expect_equal(es_car(es_fit(d2), c(-1, 1))$car, es_car(es_fit(d), c(-1, 1))$car)
+})
+
+test_that("es_placebo: injected abnormal returns shift placebo CARs exactly", {
+  s <- es_simulate(n_events = 10, seed = 6, pre_days = 140, post_days = 120)
+  d <- es_data(s$returns, s$events, market = "mkt", estimation_window = c(-130, -11),
+               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  pl <- es_placebo(d, n_sims = 4, abnormal = c(0, 0.02), test = "t", window = c(-1, 1),
+                   seed = 9)
+  r <- pl$raw
+  diff <- r$estimate[r$abnormal == 0.02] - r$estimate[r$abnormal == 0]
+  expect_equal(diff, rep(0.02, 4))
+  expect_equal(nrow(pl$summary), 2)
+  expect_true(all(c("empirical_p") %in% names(pl$actual)))
+  expect_s3_class(pl, "es_brown_warner")
+  expect_output(print(pl), "placebo samples")
+  expect_error(es_placebo(es_data(sim_event_time, event_time = "event_time", market = "mkt",
+                                  quiet = TRUE)), "calendar layout")
+})
+
+test_that("es_sensitivity reproduces the base specification", {
+  d <- rob_data()
+  s <- es_sensitivity(d, lengths = c(80, 120), gaps = c(0, 5), test = "t",
+                      windows = list(c(-1, 1)), common_events = FALSE)
+  expect_equal(unique(tidy(s)$model), c("L=80, gap=0", "L=120, gap=0", "L=80, gap=5", "L=120, gap=5"))
+  # (-130, -11) with event window (-5, 10) is L = 120, gap = 5
+  base <- es_test(es_fit(d), test = "t", window = c(-1, 1))
+  got <- tidy(s)[tidy(s)$model == "L=120, gap=5", ]
+  expect_equal(got$statistic, base$statistic)
+})
+
+test_that("es_power stacks Brown-Warner summaries by sample size", {
+  pw <- es_power(n_events = c(5, 8), abnormal = c(0, 0.02), n_sims = 2, test = "t",
+                 estimation_window = c(-120, -11), seed = 1)
+  expect_equal(sort(unique(pw$summary$n_events)), c(5L, 8L))
+  expect_equal(nrow(pw$summary), 4)
+  expect_output(print(pw), "AR=0.02")
+  expect_s3_class(autoplot(pw), "ggplot")
+})
+
+test_that("calendar time: value weights and HC/HAC errors (known answers)", {
+  skip_if_not_installed("sandwich")
+  d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf", quiet = TRUE)
+  d$events$mcap <- exp(d$events$size)
+  vw <- es_calendar_time(d, window = c(1, 30), model = "market", weights = "mcap")
+  # portfolio return on one date by hand
+  p <- vw$portfolio[10, ]
+  cal <- d$calendar
+  ev <- d$events
+  rel <- match(p$date, cal) - match(ev$trading_date, cal)
+  inw <- ev[rel >= 1 & rel <= 30, ]
+  r <- d$returns[d$returns$date == p$date & d$returns$firm %in% inw$firm, ]
+  w <- inw$mcap[match(r$firm, inw$firm)]
+  expect_equal(p$ret, sum(r$ret * w) / sum(w))
+  ew <- es_calendar_time(d, window = c(1, 30), model = "market")
+  reg <- ew$portfolio
+  m <- lm(I(ret - rf) ~ mktrf, data = reg)
+  expect_equal(ew$coef$std_error, unname(coef(summary(m))[, 2]))
+  hc <- es_calendar_time(d, window = c(1, 30), model = "market", se = "HC1")
+  expect_equal(hc$coef$std_error, unname(sqrt(diag(sandwich::vcovHC(m, type = "HC1")))))
+  hac <- es_calendar_time(d, window = c(1, 30), model = "market", se = "HAC", lag = 5)
+  expect_equal(hac$coef$std_error,
+               unname(sqrt(diag(sandwich::NeweyWest(m, lag = 5, prewhite = FALSE, adjust = TRUE)))))
+  expect_output(print(hac), "HAC standard errors \\(5 lags\\)")
+  d$events$bad <- -1
+  expect_error(es_calendar_time(d, model = "market", weights = "bad"), "positive")
+})

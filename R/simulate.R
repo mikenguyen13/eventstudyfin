@@ -242,8 +242,9 @@ es_brown_warner <- function(n_sims = 250L, n_events = 50L, abnormal = c(0, 0.005
 #' @export
 print.es_brown_warner <- function(x, ...) {
   s <- x$settings
-  cat(sprintf("<es_brown_warner> %d replications x %d events, model `%s`, window %s, alpha = %g\n",
-              s$n_sims, s$n_events, if (is.character(s$model)) s$model else s$model$name,
+  cat(sprintf("<%s> %d %s x %d events, model `%s`, window %s, alpha = %g\n", class(x)[1],
+              s$n_sims, if (inherits(x, "es_placebo")) "placebo samples (same firms, random dates)" else
+                "replications", s$n_events, if (is.character(s$model)) s$model else s$model$name,
               window_label(s$window), s$alpha))
   w <- stats::reshape(as.data.frame(x$summary[c("abnormal", "test", "rejection_rate")]),
                       idvar = "test", timevar = "abnormal", direction = "wide")
