@@ -3,7 +3,7 @@
 The routine analyses of an applied event study: return definitions,
 comparison and publication tables, cross-sectional regressions, volume and
 volatility, robustness and inference, plus the causal estimators below and
-eleven new guides, grouped on the site into Get started, Methods, Analyses,
+ten new guides, grouped on the site into Get started, Methods, Analyses,
 Data and Developers.
 
 ## Reporting
