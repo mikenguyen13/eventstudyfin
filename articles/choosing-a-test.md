@@ -119,7 +119,7 @@ windows at once:
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 es_test(fit, test = c("bmp", "grank"),
         window = list(c(0, 0), c(-1, 1), c(-5, 5)))
-#> # A tibble: 6 × 14
+#> # A tibble: 6 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 bmp   (0,0)     40  0.0166      6.23  2.46e-7 "***" Boeh… car                0
@@ -128,8 +128,8 @@ es_test(fit, test = c("bmp", "grank"),
 #> 4 grank (-1,1)    40  0.0186      3.12  2.04e-3 "***" Kola… car               -1
 #> 5 bmp   (-5,5)    40  0.00957     0.797 4.30e-1 ""    Boeh… car               -5
 #> 6 grank (-5,5)    40  0.00957     0.652 5.15e-1 ""    Kola… car               -5
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
 
 ## References

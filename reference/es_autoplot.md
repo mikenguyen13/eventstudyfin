@@ -12,6 +12,9 @@ result.
 # S3 method for class 'es_att'
 autoplot(object, cumulative = TRUE, ...)
 
+# S3 method for class 'es_compare'
+autoplot(object, ...)
+
 # S3 method for class 'es_fit'
 autoplot(
   object,
@@ -38,7 +41,19 @@ plot(x, ...)
 # S3 method for class 'event_study'
 plot(x, ...)
 
+# S3 method for class 'es_bootstrap'
+autoplot(object, ...)
+
+# S3 method for class 'es_power'
+autoplot(object, ...)
+
 # S3 method for class 'es_brown_warner'
+autoplot(object, ...)
+
+# S3 method for class 'es_split'
+autoplot(object, window = NULL, level = 0.95, ...)
+
+# S3 method for class 'es_volatility'
 autoplot(object, ...)
 ```
 

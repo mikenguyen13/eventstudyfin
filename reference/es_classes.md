@@ -83,10 +83,10 @@ validate_es_fit(fit)
 # A downstream subclass keeps working with every eventstudyfin function
 class(fit) <- c("my_fit", class(fit))
 es_test(fit, test = "bmp")
-#> # A tibble: 1 × 14
+#> # A tibble: 1 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 bmp   (-1,1)    40   0.0186      3.46 0.00133 ***   Boeh… car               -1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```

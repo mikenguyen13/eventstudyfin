@@ -86,13 +86,13 @@ lad_market <- es_model(
 )
 fit_lad <- es_fit(d, lad_market)
 es_test(fit_lad, test = c("t", "bmp"))
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 t     (-1,1)    40   0.0185      3.09 0.00368 ***   Cros… car               -1
 #> 2 bmp   (-1,1)    40   0.0185      3.39 0.00159 ***   Boeh… car               -1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
 
 Without a `forecast_cov` function, standardised tests use $`\sigma_i^2`$
@@ -121,14 +121,14 @@ wilcoxon <- es_test_method(
 )
 fit <- es_fit(d)
 es_test(fit, test = list(wilcoxon, "t", "bmp"))
-#> # A tibble: 3 × 14
+#> # A tibble: 3 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 wilc… (-1,1)    40   0.0186      3.08 0.00208 ***   Wilc… car               -1
 #> 2 t     (-1,1)    40   0.0186      3.14 0.00322 ***   Cros… car               -1
 #> 3 bmp   (-1,1)    40   0.0186      3.46 0.00133 ***   Boeh… car               -1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
 
 ## Registering by name
@@ -142,13 +142,13 @@ state; passing objects directly is the most reproducible choice.
 es_register_test(wilcoxon)
 es_register_model(two_factor)
 es_test(es_fit(d, "mkt_smb"), test = c("wilcoxon", "bmp"))
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 wilc… (-1,1)    40   0.0180      2.96 0.00311 ***   Wilc… car               -1
 #> 2 bmp   (-1,1)    40   0.0180      3.35 0.00178 ***   Boeh… car               -1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 es_unregister("wilcoxon", "test")
 es_unregister("mkt_smb", "model")
 ```

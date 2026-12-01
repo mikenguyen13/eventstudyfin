@@ -176,7 +176,7 @@ summary(es)
 #>  gen_sign (-1,1) 40  0.01855     2.818 0.00483   ***
 #>     grank (-1,1) 40  0.01855     3.118 0.00204   ***
 tidy(es)
-#> # A tibble: 7 × 14
+#> # A tibble: 7 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 t     (-1,1)    40   0.0186      3.14 3.22e-3 ***   Cros… car               -1
@@ -186,7 +186,7 @@ tidy(es)
 #> 5 corr… (-1,1)    40   0.0186      3.28 1.05e-3 ***   Corr… car               -1
 #> 6 gen_… (-1,1)    40   0.0186      2.82 4.83e-3 ***   Gene… car               -1
 #> 7 grank (-1,1)    40   0.0186      3.12 2.04e-3 ***   Kola… car               -1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 autoplot(es)
 ```

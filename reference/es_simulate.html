@@ -13,7 +13,7 @@ es_data() and is used by es_brown_warner() to study size and power."></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,13 +27,23 @@ es_data() and is used by es_brown_warner() to study size and power."></head><bod
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><a class="dropdown-item" href="../articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
+    <li><a class="dropdown-item" href="../articles/reporting.html">Reporting: publication tables and figures</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
     <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="../articles/event-windows.html">Event windows</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
+    <li><a class="dropdown-item" href="../articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
+    <li><a class="dropdown-item" href="../articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
+    <li><a class="dropdown-item" href="../articles/robustness.html">Robustness checks and inference</a></li>
+    <li><a class="dropdown-item" href="../articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
     <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
@@ -81,6 +91,8 @@ clustering and cross-sectional correlation. Output plugs straight into
 <span>  pre_days <span class="op">=</span> <span class="fl">260L</span>,</span>
 <span>  post_days <span class="op">=</span> <span class="fl">30L</span>,</span>
 <span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2015-01-01"</span><span class="op">)</span>,</span>
+<span>  volume <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  abnormal_volume <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -94,7 +106,8 @@ clustering and cross-sectional correlation. Output plugs straight into
 
 
 <dt id="arg-abnormal">abnormal<a class="anchor" aria-label="anchor" href="#arg-abnormal"></a></dt>
-<dd><p>Total abnormal return injected over <code>abnormal_window</code>
+<dd><p>Total abnormal return injected over <code>abnormal_window</code>,
+one number for all events or one per event
 (decimal, e.g. 0.01 = 1%).</p></dd>
 
 
@@ -136,6 +149,18 @@ event date (<code>pre_days</code> must cover the estimation window).</p></dd>
 <dd><p>First calendar date (weekdays only are trading days).</p></dd>
 
 
+<dt id="arg-volume">volume<a class="anchor" aria-label="anchor" href="#arg-volume"></a></dt>
+<dd><p>If <code>TRUE</code>, add a daily share-turnover column <code>turnover</code>:
+\(\log(turnover_{it}) = \mu_i + 0.6\, m_t + e_{it}\), with firm level
+\(\mu_i \sim N(\log 0.004, 0.5^2)\), common market factor
+\(m_t \sim N(0, 0.25^2)\) and \(e_{it} \sim N(0, 0.4^2)\).</p></dd>
+
+
+<dt id="arg-abnormal-volume">abnormal_volume<a class="anchor" aria-label="anchor" href="#arg-abnormal-volume"></a></dt>
+<dd><p>Log-turnover increase on each day of
+<code>abnormal_window</code> (e.g. 0.5 = about 65% more trading).</p></dd>
+
+
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Optional integer seed. The global random-number state is
 restored afterwards, so the call has no side effects.</p></dd>
@@ -144,7 +169,8 @@ restored afterwards, so the call has no side effects.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with tibbles <code>returns</code> (<code>firm</code>, <code>date</code>, <code>ret</code>, <code>mkt</code>,
-<code>rf</code>, <code>smb</code>, <code>hml</code>, <code>rmw</code>, <code>cma</code>, <code>umd</code>), <code>events</code> (<code>firm</code>,
+<code>rf</code>, <code>smb</code>, <code>hml</code>, <code>rmw</code>, <code>cma</code>, <code>umd</code>, plus <code>turnover</code> when
+<code>volume = TRUE</code>), <code>events</code> (<code>firm</code>,
 <code>event_date</code>, <code>size</code>, <code>true_beta</code>) and the true firm parameters
 <code>params</code>.</p>
     </div>

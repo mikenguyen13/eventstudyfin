@@ -108,17 +108,17 @@ d_long <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf",
                   event_window = c(-5, 60))
 fit_long <- es_fit(d_long, "market")
 es_test(fit_long, measure = "bhar", window = c(1, 60))
-#> # A tibble: 3 × 14
+#> # A tibble: 3 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 t     (1,60)    40   0.0379      1.32   0.194 ""    Cros… bhar               1
 #> 2 skew… (1,60)    40   0.0379      1.32   0.186 ""    Skew… bhar               1
 #> 3 sign  (1,60)    40   0.0379      1.26   0.206 ""    Sign  bhar               1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 
 es_calendar_time(d_long, window = c(1, 60), model = "ff3")
-#> <es_calendar_time> Fama-French three-factor, holding window (1,60)
+#> <es_calendar_time> Fama-French three-factor, holding window (1,60), equal-weighted, classical standard errors
 #>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.601
 #>   Daily alpha = 0.00027 (t = 0.52, p = 0.605), excess returns
 ```

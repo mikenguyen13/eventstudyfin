@@ -132,7 +132,7 @@ days, so test a few days after the event as well as day 0:
 
 fit <- es_fit(d, model = "market")
 es_test(fit, test = c("t", "bmp", "grank"), window = list(c(0, 0), c(0, 3)))
-#> # A tibble: 6 × 14
+#> # A tibble: 6 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 t     (0,0)     20   0.0302      8.87 3.50e-8 ***   Cros… car                0
@@ -141,8 +141,8 @@ es_test(fit, test = c("t", "bmp", "grank"), window = list(c(0, 0), c(0, 3)))
 #> 4 t     (0,3)     20   0.0278      2.45 2.40e-2 **    Cros… car                0
 #> 5 bmp   (0,3)     20   0.0278      2.44 2.47e-2 **    Boeh… car                0
 #> 6 grank (0,3)     20   0.0278      2.27 2.49e-2 **    Kola… car                0
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
 
 **Thin trading.** Many UPCoM stocks do not trade every day. Missing
@@ -281,13 +281,13 @@ d_ff <- es_data(source = src, estimation_window = c(-120, -11),
                 event_window = c(-5, 10), min_estimation = 60)
 fit_ff5 <- es_fit(d_ff, model = "ff5")
 es_test(fit_ff5, test = c("t", "bmp"), window = c(0, 3))
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 t     (0,3)     60   0.0295      5.57 6.66e-7 ***   Cros… car                0
 #> 2 bmp   (0,3)     60   0.0295      5.60 5.96e-7 ***   Boeh… car                0
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
 
 ## References

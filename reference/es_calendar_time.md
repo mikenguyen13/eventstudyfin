@@ -12,7 +12,15 @@ correlation, because the portfolio is a single time series.
 ## Usage
 
 ``` r
-es_calendar_time(x, window = c(1L, 250L), model = "ff3", min_firms = 1L)
+es_calendar_time(
+  x,
+  window = c(1L, 250L),
+  model = "ff3",
+  min_firms = 1L,
+  weights = NULL,
+  se = c("classical", "HC1", "HAC"),
+  lag = NULL
+)
 ```
 
 ## Arguments
@@ -37,13 +45,28 @@ es_calendar_time(x, window = c(1L, 250L), model = "ff3", min_firms = 1L)
   Minimum number of firms in the portfolio for a date to enter the
   regression.
 
+- weights:
+
+  `NULL` (equal weights) or the name of a positive numeric event column
+  used as value weights.
+
+- se:
+
+  `"classical"` (default), `"HC1"` or `"HAC"` (Newey-West).
+
+- lag:
+
+  Number of lags for `se = "HAC"`; default \\\lfloor 4 (T/100)^{2/9}
+  \rfloor\\.
+
 ## Value
 
 An object of class `es_calendar_time` with elements `coef` (tibble:
 `term`, `estimate`, `std_error`, `statistic`, `df`, `p_value`),
 `portfolio` (tibble of daily portfolio returns and firm counts),
-`model`, `window`, `sigma`, `r_squared`, `n_days`, `n_events` and
-`excess` (whether returns were measured in excess of `rf`).
+`model`, `window`, `sigma`, `r_squared`, `n_days`, `n_events`, `excess`
+(whether returns were measured in excess of `rf`), `weights`, `se` and
+`lag`.
 
 ## Details
 
@@ -68,10 +91,28 @@ output says so.
 Only OLS factor models with an intercept (built-in `"market"`, `"ff3"`,
 `"carhart"`, `"ff5"`, or your own
 [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md))
-are allowed. Standard errors are classical OLS; value weighting, WLS and
-HAC errors are on the roadmap.
+are allowed.
+
+**Weighting.** Portfolios are equal-weighted by default. `weights =`
+names an event column (for example market capitalisation at the event
+date) for a value-weighted portfolio: each event firm keeps that weight
+throughout its holding period. Fama (1998) and Mitchell and Stafford
+(2000) stress that equal- and value-weighted results can differ a lot,
+because long-run anomalies concentrate in small firms; report both.
+
+**Standard errors.** `se = "classical"` (default) is OLS; `"HC1"` is
+White's heteroskedasticity-robust estimator, useful because the number
+of firms in the portfolio, and so its variance, changes over time;
+`"HAC"` is Newey and West (1987) with a Bartlett kernel and `lag` lags
+(default \\\lfloor 4 (T/100)^{2/9} \rfloor\\), robust also to the
+autocorrelation that overlapping holding periods create. WLS by
+portfolio size remains on the roadmap.
 
 ## References
+
+Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite,
+heteroskedasticity and autocorrelation consistent covariance matrix.
+*Econometrica*, 55(3), 703-708.
 
 Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
 finance. *Journal of Financial Economics*, 49(3), 283-306.
@@ -98,13 +139,20 @@ Other outputs:
 d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf")
 ct <- es_calendar_time(d, window = c(1, 60), model = "market")
 ct
-#> <es_calendar_time> Market model (excess returns), holding window (1,60)
+#> <es_calendar_time> Market model (excess returns), holding window (1,60), equal-weighted, classical standard errors
 #>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.601
 #>   Daily alpha = 0.00030 (t = 0.60, p = 0.552), excess returns
 tidy(ct)
-#> # A tibble: 2 × 6
-#>   term       estimate std_error statistic    df  p_value
-#>   <chr>         <dbl>     <dbl>     <dbl> <int>    <dbl>
-#> 1 alpha      0.000304  0.000510     0.595   305 5.52e- 1
-#> 2 beta_mktrf 1.06      0.0493      21.4     305 9.74e-63
+#> # A tibble: 2 × 7
+#>   term       estimate std_error statistic    df  p_value stars
+#>   <chr>         <dbl>     <dbl>     <dbl> <int>    <dbl> <chr>
+#> 1 alpha      0.000304  0.000510     0.595   305 5.52e- 1 ""   
+#> 2 beta_mktrf 1.06      0.0493      21.4     305 9.74e-63 "***"
+# value-weighted (size is log market cap in sim_events), Newey-West errors
+d$events$mcap <- exp(d$events$size)
+es_calendar_time(d, window = c(1, 60), model = "market", weights = "mcap",
+                 se = "HAC")
+#> <es_calendar_time> Market model (excess returns), holding window (1,60), value (`mcap`)-weighted, HAC standard errors (5 lags)
+#>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.442
+#>   Daily alpha = 0.00032 (t = 0.46, p = 0.647), excess returns
 ```

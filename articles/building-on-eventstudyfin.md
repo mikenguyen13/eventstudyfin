@@ -131,13 +131,13 @@ d
 #>   Roles available:   market, rf, smb, hml, mktrf
 #>   Trading calendar:  568 days, 2015-01-02 to 2017-03-07
 es_test(es_fit(d, "ff3"), test = c("t", "bmp"))
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 t     (-1,1)    40   0.0183      3.07 0.00385 ***   Cros… car               -1
 #> 2 bmp   (-1,1)    40   0.0183      3.43 0.00143 ***   Boeh… car               -1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
 
 Roles come from canonical column names (`market`, `rf`, `smb`, …), so
@@ -202,12 +202,12 @@ fit
 #> Custom report for 40 events
 validate_es_fit(fit)            # still satisfies the contract
 es_test(fit, test = "bmp")      # and works with every engine function
-#> # A tibble: 1 × 14
+#> # A tibble: 1 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 bmp   (-1,1)    40   0.0186      3.46 0.00133 ***   Boeh… car               -1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
 
 Classed errors let a service map failures to user-facing messages

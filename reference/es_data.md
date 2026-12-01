@@ -38,6 +38,7 @@ es_data(
   price = NULL,
   dividend = NULL,
   adjust = NULL,
+  volume = NULL,
   winsorize = NULL,
   trim = NULL,
   max_zero_returns = 1,
@@ -168,6 +169,12 @@ es_data(
   Optional columns of cash dividends (on the ex-date) and of the
   cumulative price adjustment factor (CRSP `cfacpr` convention), used
   with `price`.
+
+- volume:
+
+  Optional column of trading volume, preferably share turnover (shares
+  traded / shares outstanding), carried into the panel for
+  [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md).
 
 - winsorize, trim:
 

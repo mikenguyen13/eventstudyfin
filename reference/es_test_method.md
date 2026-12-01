@@ -81,11 +81,11 @@ wilcoxon <- es_test_method("wilcoxon", function(ctx) {
 }, measures = c("car", "bhar"), label = "Wilcoxon signed-rank")
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 es_test(fit, test = list(wilcoxon, "bmp"))
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 wilc… (-1,1)    40   0.0186      3.08 0.00208 ***   Wilc… car               -1
 #> 2 bmp   (-1,1)    40   0.0186      3.46 0.00133 ***   Boeh… car               -1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,13 +21,23 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><a class="dropdown-item" href="articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
+    <li><a class="dropdown-item" href="articles/reporting.html">Reporting: publication tables and figures</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
     <li><a class="dropdown-item" href="articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="articles/event-windows.html">Event windows</a></li>
     <li><a class="dropdown-item" href="articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
+    <li><a class="dropdown-item" href="articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
+    <li><a class="dropdown-item" href="articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
+    <li><a class="dropdown-item" href="articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
+    <li><a class="dropdown-item" href="articles/robustness.html">Robustness checks and inference</a></li>
+    <li><a class="dropdown-item" href="articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
     <li><a class="dropdown-item" href="articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
@@ -89,12 +99,18 @@
 <ul class="task-list"><li><label><input type="checkbox" checked>Control-firm counterfactuals robust to factor-model misspecification (Goldsmith-Pinkham and Lyu 2025): difference in means, DiD, synthetic control, synthetic DiD, generalized synthetic control; cohort ATT (<code><a href="reference/es_att.html">es_att()</a></code>) with placebo and event-date clustered inference; the <code>"cluster"</code> test; misspecification simulator and Monte Carlo.</label></li>
 <li><label><input type="checkbox">Negative synthetic-control weights with regularisation, and characteristic-matched control helpers (size, book-to-market, industry) that build <code>controls</code> tables.</label></li>
 <li><label><input type="checkbox">Parametric bootstrap for Gsynth (Xu 2017), as an alternative to placebo inference.</label></li>
-<li><label><input type="checkbox">Event-date clustering corrections: portfolio (calendar-day) aggregation of clustered events, Kolari-Pynnonen adjustment for the Patell test, cross-sectional-correlation-robust tests (crude dependence by calendar date), clustered/two-way standard errors for CAR regressions.</label></li>
-<li><label><input type="checkbox">Bootstrap tests: skewness-adjusted bootstrap for BHAR (Lyon, Barber and Tsai 1999), wild bootstrap for CARs.</label></li>
-<li><label><input type="checkbox">Calendar-time portfolios: value weighting, WLS by portfolio size, Newey-West / HC standard errors, rolling factor loadings (Mitchell and Stafford 2000; Fama 1998).</label></li>
+<li><label><input type="checkbox" checked>Return definitions: log/excess returns, returns from prices with dividends and splits, winsorizing/trimming, thin-trading screen.</label></li>
+<li><label><input type="checkbox" checked>Comparison and publication tables (<code><a href="reference/es_compare.html">es_compare()</a></code>, <code><a href="reference/es_table.html">es_table()</a></code>, <code><a href="reference/es_windows.html">es_windows()</a></code>, <code><a href="reference/es_attrition.html">es_attrition()</a></code>).</label></li>
+<li><label><input type="checkbox" checked>Clustered/two-way standard errors for CAR regressions; Sefcik-Thompson portfolio inference (<code><a href="reference/es_cross_section.html">es_cross_section()</a></code>); subsample difference tests (<code><a href="reference/es_split.html">es_split()</a></code>).</label></li>
+<li><label><input type="checkbox">Event-date clustering corrections: portfolio (calendar-day) aggregation of clustered events, Kolari-Pynnonen adjustment for the Patell test, crude dependence by calendar date.</label></li>
+<li><label><input type="checkbox" checked>Bootstrap: skewness-adjusted bootstrap for BHAR (Lyon, Barber and Tsai 1999), bootstrap-t and percentile with event or date resampling (<code><a href="reference/es_bootstrap.html">es_bootstrap()</a></code>); placebo studies (<code><a href="reference/es_placebo.html">es_placebo()</a></code>), estimation-window sensitivity, power curves.</label></li>
+<li><label><input type="checkbox">Wild bootstrap for CARs.</label></li>
+<li><label><input type="checkbox" checked>Calendar-time portfolios: value weighting, HC and Newey-West standard errors.</label></li>
+<li><label><input type="checkbox">Calendar-time WLS by portfolio size and rolling factor loadings (Mitchell and Stafford 2000; Fama 1998).</label></li>
+<li><label><input type="checkbox" checked>Abnormal volume and volatility (<code><a href="reference/es_volume.html">es_volume()</a></code>, <code><a href="reference/es_volatility.html">es_volatility()</a></code>).</label></li>
 <li><label><input type="checkbox">Matched control-firm and reference-portfolio benchmarks for BHAR (size/book-to-market matching; Barber and Lyon 1997). Together with a market/reference benchmark computed straight from <code><a href="reference/es_data.html">es_data()</a></code>, this lets BHAR studies keep events without an estimation window (IPOs); today <code><a href="reference/es_aggregate.html">es_bhar()</a></code> needs a fitted model, while <code><a href="reference/es_calendar_time.html">es_calendar_time()</a></code> already keeps such events.</label></li>
 <li><label><input type="checkbox">Wilcoxon signed-rank and Campbell-Wasley rank variants; Kolari-Pynnonen adjusted Patell; Lamb (1995) and Sanders-Robins tests.</label></li>
-<li><label><input type="checkbox">Cross-sectional regression of CARs on firm characteristics (<code>es_cross_section()</code>), with WLS on 1/var(CAR).</label></li>
+<li><label><input type="checkbox" checked>Cross-sectional regression of CARs on firm characteristics (<code><a href="reference/es_cross_section.html">es_cross_section()</a></code>), with WLS on 1/var(CAR).</label></li>
 </ul></div>
 <div class="section level2">
 <h2 id="v03-data-helpers-outside-the-core">v0.3: data helpers (outside the core)<a class="anchor" aria-label="anchor" href="#v03-data-helpers-outside-the-core"></a></h2>
@@ -116,7 +132,7 @@
 <div class="section level2">
 <h2 id="v05-intraday-and-high-frequency-events">v0.5: intraday and high-frequency events<a class="anchor" aria-label="anchor" href="#v05-intraday-and-high-frequency-events"></a></h2>
 <ul class="task-list"><li><label><input type="checkbox">Intraday event windows (minute/second data) with timestamps and time zones, overnight gaps, and market-hours calendars.</label></li>
-<li><label><input type="checkbox">Volatility and volume event studies (abnormal volume, abnormal volatility, GARCH-based expected returns).</label></li>
+<li><label><input type="checkbox">Intraday volatility and volume (daily abnormal volume and volatility shipped in v0.2); GARCH-based expected returns.</label></li>
 </ul></div>
 <div class="section level2">
 <h2 id="v10-stable-api">v1.0: stable API<a class="anchor" aria-label="anchor" href="#v10-stable-api"></a></h2>

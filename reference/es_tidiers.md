@@ -20,6 +20,15 @@ glance(x, ...)
 # S3 method for class 'es_causal_sim'
 tidy(x, ...)
 
+# S3 method for class 'es_compare'
+tidy(x, ...)
+
+# S3 method for class 'es_cross_section'
+tidy(x, ...)
+
+# S3 method for class 'es_cross_section'
+glance(x, ...)
+
 # S3 method for class 'es_fit'
 tidy(
   x,
@@ -37,7 +46,19 @@ tidy(x, ...)
 # S3 method for class 'event_study'
 glance(x, ...)
 
+# S3 method for class 'es_bootstrap'
+tidy(x, ...)
+
+# S3 method for class 'es_power'
+tidy(x, ...)
+
 # S3 method for class 'es_brown_warner'
+tidy(x, ...)
+
+# S3 method for class 'es_split'
+tidy(x, ...)
+
+# S3 method for class 'es_volatility'
 tidy(x, ...)
 ```
 
@@ -80,7 +101,7 @@ A tibble.
 ``` r
 es <- event_study(sim_returns, sim_events, market = "mkt")
 tidy(es)
-#> # A tibble: 7 × 14
+#> # A tibble: 7 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 t     (-1,1)    40   0.0186      3.14 3.22e-3 ***   Cros… car               -1
@@ -90,8 +111,8 @@ tidy(es)
 #> 5 corr… (-1,1)    40   0.0186      3.28 1.05e-3 ***   Corr… car               -1
 #> 6 gen_… (-1,1)    40   0.0186      2.82 4.83e-3 ***   Gene… car               -1
 #> 7 grank (-1,1)    40   0.0186      3.12 2.04e-3 ***   Kola… car               -1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 glance(es)
 #> # A tibble: 1 × 11
 #>   model  n_events n_dropped n_firms estimation_window event_window

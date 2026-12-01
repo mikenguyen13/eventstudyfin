@@ -117,7 +117,7 @@ fit
 
 es_test(fit, test = c("t", "bmp", "kp"),
         window = list(c(0, 0), c(-1, 1), c(0, 5)))
-#> # A tibble: 9 × 14
+#> # A tibble: 9 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 t     (0,0)     40   0.0166      5.91 6.90e-7 ***   Cros… car                0
@@ -129,8 +129,8 @@ es_test(fit, test = c("t", "bmp", "kp"),
 #> 7 t     (0,5)     40   0.0163      1.77 8.41e-2 *     Cros… car                0
 #> 8 bmp   (0,5)     40   0.0163      1.72 9.28e-2 *     Boeh… car                0
 #> 9 kp    (0,5)     40   0.0163      1.72 9.38e-2 *     Kola… car                0
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
 
 Tidy outputs for your own tables and plots:
@@ -259,13 +259,13 @@ d_ff <- es_data(sim_returns[c("firm", "date", "ret")], sim_events,
                             cma = "cma", umd = "umd"))
 fit_ff3 <- es_fit(d_ff, model = "ff3")
 es_test(fit_ff3, test = c("t", "bmp"))
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 t     (-1,1)    40   0.0183      3.07 0.00385 ***   Cros… car               -1
 #> 2 bmp   (-1,1)    40   0.0183      3.43 0.00143 ***   Boeh… car               -1
-#> # ℹ 4 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
 
 ## Where next

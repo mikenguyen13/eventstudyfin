@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,13 +21,23 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><a class="dropdown-item" href="../articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
+    <li><a class="dropdown-item" href="../articles/reporting.html">Reporting: publication tables and figures</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
     <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="../articles/event-windows.html">Event windows</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
+    <li><a class="dropdown-item" href="../articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
+    <li><a class="dropdown-item" href="../articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
+    <li><a class="dropdown-item" href="../articles/robustness.html">Robustness checks and inference</a></li>
+    <li><a class="dropdown-item" href="../articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
     <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
@@ -365,6 +375,117 @@
         </dt>
         <dd>Register a model or test under a name</dd>
       </dl></div><div class="section level2">
+      <h2 id="analyses">Analyses<a class="anchor" aria-label="anchor" href="#analyses"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="es_cross_section.html">es_cross_section()</a></code>
+
+        </dt>
+        <dd>Cross-sectional regression of abnormal returns</dd>
+
+        <dt>
+
+          <code><a href="es_split.html">es_split()</a></code>
+
+        </dt>
+        <dd>Subsample analysis with difference tests</dd>
+
+        <dt>
+
+          <code><a href="es_volume.html">es_volume()</a></code>
+
+        </dt>
+        <dd>Abnormal trading volume</dd>
+
+        <dt>
+
+          <code><a href="es_volatility.html">es_volatility()</a></code>
+
+        </dt>
+        <dd>Abnormal volatility and event-induced variance</dd>
+      </dl></div><div class="section level2">
+      <h2 id="robustness-and-inference">Robustness and inference<a class="anchor" aria-label="anchor" href="#robustness-and-inference"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="es_bootstrap.html">es_bootstrap()</a></code>
+
+        </dt>
+        <dd>Bootstrap inference for CAARs and mean BHARs</dd>
+
+        <dt>
+
+          <code><a href="es_placebo.html">es_placebo()</a></code>
+
+        </dt>
+        <dd>Placebo (pseudo-event) tests: size and power on your own data</dd>
+
+        <dt>
+
+          <code><a href="es_sensitivity.html">es_sensitivity()</a></code>
+
+        </dt>
+        <dd>Sensitivity to the estimation window</dd>
+
+        <dt>
+
+          <code><a href="es_power.html">es_power()</a></code>
+
+        </dt>
+        <dd>Power and size curves by sample size</dd>
+      </dl></div><div class="section level2">
+      <h2 id="comparison-and-publication-tables">Comparison and publication tables<a class="anchor" aria-label="anchor" href="#comparison-and-publication-tables"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="es_compare.html">es_compare()</a></code>
+
+        </dt>
+        <dd>Compare models, tests and windows on the same events</dd>
+
+        <dt>
+
+          <code><a href="es_windows.html">es_windows()</a></code>
+
+        </dt>
+        <dd>Standard event windows</dd>
+
+        <dt>
+
+          <code><a href="es_table.html">es_table()</a></code>
+
+        </dt>
+        <dd>Publication table of event-study results</dd>
+
+        <dt>
+
+          <code><a href="es_attrition.html">es_attrition()</a></code>
+
+        </dt>
+        <dd>Sample attrition table</dd>
+      </dl></div><div class="section level2">
       <h2 id="reporting">Reporting<a class="anchor" aria-label="anchor" href="#reporting"></a></h2>
 
 
@@ -383,14 +504,14 @@
 
         <dt>
 
-          <code><a href="es_tidiers.html">tidy(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_causal_sim&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_brown_warner&gt;</i>)</a></code>
+          <code><a href="es_tidiers.html">tidy(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_causal_sim&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_compare&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_bootstrap&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_power&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_brown_warner&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_split&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_volatility&gt;</i>)</a></code>
 
         </dt>
         <dd>Tidy and glance methods</dd>
 
         <dt>
 
-          <code><a href="es_autoplot.html">autoplot(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_brown_warner&gt;</i>)</a></code>
+          <code><a href="es_autoplot.html">autoplot(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_compare&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_bootstrap&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_power&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_brown_warner&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_split&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_volatility&gt;</i>)</a></code>
 
         </dt>
         <dd>Plot event-study results</dd>

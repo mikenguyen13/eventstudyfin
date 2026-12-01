@@ -1,6 +1,26 @@
 # Changelog
 
-## eventstudyfin (development version)
+## eventstudyfin 0.2.0
+
+The routine analyses of an applied event study: return definitions,
+comparison and publication tables, cross-sectional regressions, volume
+and volatility, robustness and inference, plus the causal estimators
+below and eleven new guides, grouped on the site into Get started,
+Methods, Analyses, Data and Developers.
+
+### Reporting
+
+- [`es_attrition()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_attrition.md)
+  builds the sample-construction table (events removed by each screen,
+  in rule order).
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  for
+  [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)
+  draws the CAAR path of each group;
+  [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)
+  keeps the per-group fits in `$fits`.
+- New guides “Worked example: earnings announcements” and “Reporting:
+  publication tables and figures”.
 
 ### Return definitions
 
@@ -28,6 +48,102 @@
   `$events$zero_share`.
 - New guide “Return definitions”. Articles are now grouped into Get
   started, Methods, Analyses, Data and Developers.
+
+### Comparison and publication tables
+
+- [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md)
+  runs several models x tests x windows on the same events
+  (`common_events = TRUE` evaluates every model on the shared sample)
+  and returns a long tidy table; it also takes a named list of fits, to
+  compare estimation windows or return definitions.
+  [`print()`](https://rdrr.io/r/base/print.html),
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  methods.
+- [`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md)
+  makes the publication table (N, CAAR, median, % positive, one starred
+  column per test, optional p-values) as a data frame, or as
+  Markdown/HTML/LaTeX
+  ([`knitr::kable`](https://rdrr.io/pkg/knitr/man/kable.html),
+  `booktabs`) or a `gt` table. `gt` joins Suggests.
+- [`es_windows()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_windows.md)
+  returns the standard windows ((0,0), (0,1), (-1,1), (-5,5), (-10,10),
+  (-20,20), plus pre/post-event windows) that fit inside the event
+  window.
+- [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
+  reports the `median` and `pct_positive` of the measure.
+- New guides “Comparing models and tests” and “Event windows”.
+
+### Cross-sectional and subsample analysis
+
+- [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)
+  regresses CARs or BHARs on event characteristics: OLS or WLS (inverse
+  CAR variance; Karafiath 1994), classical, HC0-HC3, or one- and two-way
+  clustered standard errors (by event date or any event column), and
+  Sefcik-Thompson (1986) portfolio inference. Standard errors match
+  [`sandwich::vcovHC()`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)/`vcovCL()`
+  and [`lm()`](https://rdrr.io/r/stats/lm.html) exactly (tests).
+- [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)
+  runs tests within groups (quantile groups of a numeric variable, or
+  the levels of a factor/logical) and tests the difference between two
+  groups (Welch t, Wilcoxon rank-sum) and across all groups
+  (Kruskal-Wallis).
+- [`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md)
+  also makes regression tables from one or more
+  [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)
+  fits, and group tables from
+  [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md).
+- `es_simulate(abnormal = )` takes one abnormal return per event.
+- New guide “Cross-sectional analysis of abnormal returns”. `sandwich`
+  joins Suggests (tests only).
+
+### Volume and volatility
+
+- `es_data(volume = )` carries share turnover into the panel.
+- [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)
+  runs the pipeline on log turnover, `log(TO + 0.000255)`, with
+  mean-adjusted or market-model normal volume (market = average log
+  turnover across firms, or a supplied series; Ajinkya and Jain 1989,
+  Campbell and Wasley 1996). It returns an `es_fit`, so every test,
+  table and plot works on abnormal volume; BHARs are refused.
+- [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
+  reports abnormal volatility: Beaver’s (1968) U (squared SARs against
+  df/(df-2)) by day with t tests, per-event variance ratios with F
+  tests, and the cross-sectional SCAR variance that the BMP test adjusts
+  for. [`print()`](https://rdrr.io/r/base/print.html),
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+- `es_simulate(volume = TRUE, abnormal_volume = )` adds simulated
+  turnover (drawn after the returns, so returns are unchanged for a
+  given seed).
+- New guide “Volume and volatility event studies”.
+
+### Robustness and inference
+
+- [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md):
+  bootstrap-t, percentile, or Lyon-Barber-Tsai (1999) skewness-adjusted
+  bootstrap of the mean CAR or BHAR, resampling events or whole event
+  dates (clustered), with p-values `(1 + #)/(B + 1)`.
+- [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md):
+  pseudo-event (random-date) studies on the same firms, giving each
+  test’s size and, with injected abnormal returns, power on your own
+  data (Brown and Warner 1980, 1985), plus an empirical p-value for the
+  actual result.
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws power curves.
+- [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md):
+  reruns the study over estimation-window lengths and gaps, returned as
+  an
+  [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md)
+  object.
+- [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md):
+  Brown-Warner power and size curves for several sample sizes.
+- [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md)
+  gains value weighting (`weights =` an event column such as market cap)
+  and `se = "HC1"` or `"HAC"` (Newey-West, `lag`), matching `sandwich`
+  exactly; the coefficient table gains `stars`.
+- New guides “Robustness checks and inference” and “Long-horizon event
+  studies: BHAR versus calendar time”.
 
 ### Causal event studies (Goldsmith-Pinkham and Lyu 2025)
 

@@ -171,13 +171,13 @@ d3 <- es_data(sim3$returns, sim3$events, market = "mkt",
               event_window = c(-5, 10), quiet = TRUE)
 es_test(es_fit(d3, "gsynth", quiet = TRUE), test = c("t", "cluster"),
         window = c(0, 0))
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 16
 #>   test    window     n estimate statistic  p_value stars label           measure
 #>   <chr>   <chr>  <int>    <dbl>     <dbl>    <dbl> <chr> <chr>           <chr>  
 #> 1 t       (0,0)     30   0.0309      9.31 3.23e-10 ***   Cross-sectiona… car    
 #> 2 cluster (0,0)     30   0.0309     14.0  7.91e- 4 ***   Event-date clu… car    
-#> # ℹ 5 more variables: window_start <int>, window_end <int>, df <dbl>,
-#> #   distribution <chr>, alternative <chr>
+#> # ℹ 7 more variables: window_start <int>, window_end <int>, df <dbl>,
+#> #   distribution <chr>, alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
 
 ## 4. Monte Carlo: bias, RMSE and coverage

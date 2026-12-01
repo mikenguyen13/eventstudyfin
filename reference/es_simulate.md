@@ -23,6 +23,8 @@ es_simulate(
   pre_days = 260L,
   post_days = 30L,
   start = as.Date("2015-01-01"),
+  volume = FALSE,
+  abnormal_volume = 0,
   seed = NULL
 )
 ```
@@ -35,8 +37,8 @@ es_simulate(
 
 - abnormal:
 
-  Total abnormal return injected over `abnormal_window` (decimal, e.g.
-  0.01 = 1%).
+  Total abnormal return injected over `abnormal_window`, one number for
+  all events or one per event (decimal, e.g. 0.01 = 1%).
 
 - abnormal_window:
 
@@ -76,6 +78,18 @@ es_simulate(
 
   First calendar date (weekdays only are trading days).
 
+- volume:
+
+  If `TRUE`, add a daily share-turnover column `turnover`:
+  \\\log(turnover\_{it}) = \mu_i + 0.6\\ m_t + e\_{it}\\, with firm
+  level \\\mu_i \sim N(\log 0.004, 0.5^2)\\, common market factor \\m_t
+  \sim N(0, 0.25^2)\\ and \\e\_{it} \sim N(0, 0.4^2)\\.
+
+- abnormal_volume:
+
+  Log-turnover increase on each day of `abnormal_window` (e.g. 0.5 =
+  about 65% more trading).
+
 - seed:
 
   Optional integer seed. The global random-number state is restored
@@ -84,8 +98,9 @@ es_simulate(
 ## Value
 
 A list with tibbles `returns` (`firm`, `date`, `ret`, `mkt`, `rf`,
-`smb`, `hml`, `rmw`, `cma`, `umd`), `events` (`firm`, `event_date`,
-`size`, `true_beta`) and the true firm parameters `params`.
+`smb`, `hml`, `rmw`, `cma`, `umd`, plus `turnover` when
+`volume = TRUE`), `events` (`firm`, `event_date`, `size`, `true_beta`)
+and the true firm parameters `params`.
 
 ## Details
 

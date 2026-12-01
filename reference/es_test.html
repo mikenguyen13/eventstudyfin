@@ -13,7 +13,7 @@ over one or more windows."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,13 +27,23 @@ over one or more windows."></head><body>
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><a class="dropdown-item" href="../articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
+    <li><a class="dropdown-item" href="../articles/reporting.html">Reporting: publication tables and figures</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
     <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="../articles/event-windows.html">Event windows</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
+    <li><a class="dropdown-item" href="../articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
+    <li><a class="dropdown-item" href="../articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
+    <li><a class="dropdown-item" href="../articles/robustness.html">Robustness checks and inference</a></li>
+    <li><a class="dropdown-item" href="../articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
     <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
@@ -129,7 +139,10 @@ returns (<code>"corrado"</code>) are unaffected. Daily returns are winsorized in
     <p>A tibble with one row per test and window: <code>test</code>, <code>window</code>, <code>n</code>,
 <code>estimate</code> (mean CAR or BHAR), <code>statistic</code>, <code>p_value</code>, <code>stars</code> (<code>*</code>
 p &lt; 0.10, <code>**</code> p &lt; 0.05, <code>***</code> p &lt; 0.01), then <code>label</code>, <code>measure</code>,
-<code>window_start</code>, <code>window_end</code>, <code>df</code>, <code>distribution</code> and <code>alternative</code>.</p>
+<code>window_start</code>, <code>window_end</code>, <code>df</code>, <code>distribution</code>, <code>alternative</code>,
+<code>median</code> (median CAR or BHAR) and <code>pct_positive</code> (share of events with
+a positive measure). See <code><a href="es_compare.html">es_compare()</a></code> and <code><a href="es_table.html">es_table()</a></code> for
+comparison and publication tables.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -151,7 +164,7 @@ samples small; use <code>"skew_adj_t"</code> for BHARs. See
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_fit.html">es_fit</a></span><span class="op">(</span><span class="fu"><a href="es_data.html">es_data</a></span><span class="op">(</span><span class="va">sim_returns</span>, <span class="va">sim_events</span>, market <span class="op">=</span> <span class="st">"mkt"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">es_test</span><span class="op">(</span><span class="va">fit</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 7 × 14</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 7 × 16</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   test  window     n estimate statistic p_value stars label measure window_start</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> t     (-1,1)    40   0.018<span style="text-decoration: underline;">6</span>      3.14 3.22<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span> ***   Cros… car               -<span style="color: #BB0000;">1</span></span>
@@ -161,10 +174,10 @@ samples small; use <code>"skew_adj_t"</code> for BHARs. See
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> corr… (-1,1)    40   0.018<span style="text-decoration: underline;">6</span>      3.28 1.05<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span> ***   Corr… car               -<span style="color: #BB0000;">1</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> gen_… (-1,1)    40   0.018<span style="text-decoration: underline;">6</span>      2.82 4.83<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span> ***   Gene… car               -<span style="color: #BB0000;">1</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">7</span> grank (-1,1)    40   0.018<span style="text-decoration: underline;">6</span>      3.12 2.04<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span> ***   Kola… car               -<span style="color: #BB0000;">1</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 4 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 6 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="fu">es_test</span><span class="op">(</span><span class="va">fit</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bmp"</span>, <span class="st">"kp"</span><span class="op">)</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 14</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 16</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   test  window     n estimate statistic p_value stars label measure window_start</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> bmp   (0,0)     40  0.016<span style="text-decoration: underline;">6</span>      6.23  2.46<span style="color: #949494;">e</span><span style="color: #BB0000;">-7</span> <span style="color: #949494;">"</span>***<span style="color: #949494;">"</span> Boeh… car                0</span>
@@ -173,17 +186,17 @@ samples small; use <code>"skew_adj_t"</code> for BHARs. See
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> kp    (-1,1)    40  0.018<span style="text-decoration: underline;">6</span>      3.45  1.37<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span> <span style="color: #949494;">"</span>***<span style="color: #949494;">"</span> Kola… car               -<span style="color: #BB0000;">1</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> bmp   (-5,5)    40  0.009<span style="text-decoration: underline;">57</span>     0.797 4.30<span style="color: #949494;">e</span><span style="color: #BB0000;">-1</span> <span style="color: #949494;">""</span>    Boeh… car               -<span style="color: #BB0000;">5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> kp    (-5,5)    40  0.009<span style="text-decoration: underline;">57</span>     0.795 4.32<span style="color: #949494;">e</span><span style="color: #BB0000;">-1</span> <span style="color: #949494;">""</span>    Kola… car               -<span style="color: #BB0000;">5</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 4 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 6 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="fu">es_test</span><span class="op">(</span><span class="va">fit</span>, measure <span class="op">=</span> <span class="st">"bhar"</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 3 × 14</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 3 × 16</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   test  window     n estimate statistic p_value stars label measure window_start</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> t     (0,10)    40   0.027<span style="text-decoration: underline;">4</span>      2.07  0.045<span style="text-decoration: underline;">3</span> <span style="color: #949494;">"</span>**<span style="color: #949494;">"</span>  Cros… bhar               0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> skew… (0,10)    40   0.027<span style="text-decoration: underline;">4</span>      2.05  0.040<span style="text-decoration: underline;">5</span> <span style="color: #949494;">"</span>**<span style="color: #949494;">"</span>  Skew… bhar               0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> sign  (0,10)    40   0.027<span style="text-decoration: underline;">4</span>      1.26  0.206  <span style="color: #949494;">""</span>    Sign  bhar               0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 4 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 6 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

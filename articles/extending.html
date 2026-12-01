@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,13 +35,23 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><a class="dropdown-item" href="../articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
+    <li><a class="dropdown-item" href="../articles/reporting.html">Reporting: publication tables and figures</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
     <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="../articles/event-windows.html">Event windows</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
+    <li><a class="dropdown-item" href="../articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
+    <li><a class="dropdown-item" href="../articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
+    <li><a class="dropdown-item" href="../articles/robustness.html">Robustness checks and inference</a></li>
+    <li><a class="dropdown-item" href="../articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
     <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
@@ -161,13 +171,13 @@ squares:</p>
 <span><span class="op">)</span></span>
 <span><span class="va">fit_lad</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">lad_market</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="va">fit_lad</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 14</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 16</span></span></span>
 <span><span class="co">#&gt;   test  window     n estimate statistic p_value stars label measure window_start</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> t     (-1,1)    40   0.018<span style="text-decoration: underline;">5</span>      3.09 0.003<span style="text-decoration: underline;">68</span> ***   Cros… car               -<span style="color: #BB0000;">1</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> bmp   (-1,1)    40   0.018<span style="text-decoration: underline;">5</span>      3.39 0.001<span style="text-decoration: underline;">59</span> ***   Boeh… car               -<span style="color: #BB0000;">1</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 4 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   alternative &lt;chr&gt;</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 6 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span></span></code></pre></div>
 <p>Without a <code>forecast_cov</code> function, standardised tests use
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma_i^2</annotation></semantics></math>
 without the estimation-error correction; supply one if your model has a
@@ -194,14 +204,14 @@ for you.</p>
 <span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="va">fit</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">wilcoxon</span>, <span class="st">"t"</span>, <span class="st">"bmp"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 14</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 16</span></span></span>
 <span><span class="co">#&gt;   test  window     n estimate statistic p_value stars label measure window_start</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> wilc… (-1,1)    40   0.018<span style="text-decoration: underline;">6</span>      3.08 0.002<span style="text-decoration: underline;">08</span> ***   Wilc… car               -<span style="color: #BB0000;">1</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> t     (-1,1)    40   0.018<span style="text-decoration: underline;">6</span>      3.14 0.003<span style="text-decoration: underline;">22</span> ***   Cros… car               -<span style="color: #BB0000;">1</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> bmp   (-1,1)    40   0.018<span style="text-decoration: underline;">6</span>      3.46 0.001<span style="text-decoration: underline;">33</span> ***   Boeh… car               -<span style="color: #BB0000;">1</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 4 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   alternative &lt;chr&gt;</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 6 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="registering-by-name">Registering by name<a class="anchor" aria-label="anchor" href="#registering-by-name"></a>
@@ -213,13 +223,13 @@ state; passing objects directly is the most reproducible choice.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_register_model.html">es_register_test</a></span><span class="op">(</span><span class="va">wilcoxon</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/es_register_model.html">es_register_model</a></span><span class="op">(</span><span class="va">two_factor</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d</span>, <span class="st">"mkt_smb"</span><span class="op">)</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"wilcoxon"</span>, <span class="st">"bmp"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 14</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 16</span></span></span>
 <span><span class="co">#&gt;   test  window     n estimate statistic p_value stars label measure window_start</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> wilc… (-1,1)    40   0.018<span style="text-decoration: underline;">0</span>      2.96 0.003<span style="text-decoration: underline;">11</span> ***   Wilc… car               -<span style="color: #BB0000;">1</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> bmp   (-1,1)    40   0.018<span style="text-decoration: underline;">0</span>      3.35 0.001<span style="text-decoration: underline;">78</span> ***   Boeh… car               -<span style="color: #BB0000;">1</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 4 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   alternative &lt;chr&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 6 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span></span>
 <span><span class="fu"><a href="../reference/es_register_model.html">es_unregister</a></span><span class="op">(</span><span class="st">"wilcoxon"</span>, <span class="st">"test"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/es_register_model.html">es_unregister</a></span><span class="op">(</span><span class="st">"mkt_smb"</span>, <span class="st">"model"</span><span class="op">)</span></span></code></pre></div>
 </div>

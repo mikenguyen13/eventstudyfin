@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,13 +37,23 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><a class="dropdown-item" href="articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
+    <li><a class="dropdown-item" href="articles/reporting.html">Reporting: publication tables and figures</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
     <li><a class="dropdown-item" href="articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="articles/event-windows.html">Event windows</a></li>
     <li><a class="dropdown-item" href="articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
+    <li><a class="dropdown-item" href="articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
+    <li><a class="dropdown-item" href="articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
+    <li><a class="dropdown-item" href="articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
+    <li><a class="dropdown-item" href="articles/robustness.html">Robustness checks and inference</a></li>
+    <li><a class="dropdown-item" href="articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
     <li><a class="dropdown-item" href="articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
@@ -144,9 +154,24 @@
 </td>
 </tr>
 <tr>
+<td>Returns</td>
+<td>Simple or log, raw or excess, built from prices (<code><a href="reference/es_returns_from_prices.html">es_returns_from_prices()</a></code>), winsorizing/trimming, thin-trading screen</td>
+</tr>
+<tr>
+<td>Analyses</td>
+<td>
+<code><a href="reference/es_compare.html">es_compare()</a></code> (models x tests x windows), <code><a href="reference/es_cross_section.html">es_cross_section()</a></code> (OLS/WLS, HC/clustered, Sefcik-Thompson), <code><a href="reference/es_split.html">es_split()</a></code>, <code><a href="reference/es_volume.html">es_volume()</a></code>, <code><a href="reference/es_volatility.html">es_volatility()</a></code>
+</td>
+</tr>
+<tr>
+<td>Robustness</td>
+<td>
+<code><a href="reference/es_bootstrap.html">es_bootstrap()</a></code>, <code><a href="reference/es_placebo.html">es_placebo()</a></code>, <code><a href="reference/es_sensitivity.html">es_sensitivity()</a></code>, <code><a href="reference/es_power.html">es_power()</a></code>; calendar time with value weights and Newey-West errors</td>
+</tr>
+<tr>
 <td>Reporting</td>
 <td>
-<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
+<code><a href="reference/es_table.html">es_table()</a></code> (data frame, Markdown, HTML, LaTeX, gt), <code><a href="reference/es_attrition.html">es_attrition()</a></code>, <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
 </td>
 </tr>
 <tr>

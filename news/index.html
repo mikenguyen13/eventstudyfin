@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,13 +21,23 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><a class="dropdown-item" href="../articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
+    <li><a class="dropdown-item" href="../articles/reporting.html">Reporting: publication tables and figures</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
     <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="../articles/event-windows.html">Event windows</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
+    <li><a class="dropdown-item" href="../articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
+    <li><a class="dropdown-item" href="../articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
+    <li><a class="dropdown-item" href="../articles/robustness.html">Robustness checks and inference</a></li>
+    <li><a class="dropdown-item" href="../articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
     <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
@@ -54,9 +64,18 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="eventstudyfin-development-version">eventstudyfin (development version)<a class="anchor" aria-label="anchor" href="#eventstudyfin-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.2.0" id="eventstudyfin-020">eventstudyfin 0.2.0<a class="anchor" aria-label="anchor" href="#eventstudyfin-020"></a></h2>
+<p>The routine analyses of an applied event study: return definitions, comparison and publication tables, cross-sectional regressions, volume and volatility, robustness and inference, plus the causal estimators below and eleven new guides, grouped on the site into Get started, Methods, Analyses, Data and Developers.</p>
 <div class="section level3">
-<h3 id="return-definitions-development-version">Return definitions<a class="anchor" aria-label="anchor" href="#return-definitions-development-version"></a></h3>
+<h3 id="reporting-0-2-0">Reporting<a class="anchor" aria-label="anchor" href="#reporting-0-2-0"></a></h3>
+<ul><li>
+<code><a href="../reference/es_attrition.html">es_attrition()</a></code> builds the sample-construction table (events removed by each screen, in rule order).</li>
+<li>
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> for <code><a href="../reference/es_split.html">es_split()</a></code> draws the CAAR path of each group; <code><a href="../reference/es_split.html">es_split()</a></code> keeps the per-group fits in <code>$fits</code>.</li>
+<li>New guides “Worked example: earnings announcements” and “Reporting: publication tables and figures”.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="return-definitions-0-2-0">Return definitions<a class="anchor" aria-label="anchor" href="#return-definitions-0-2-0"></a></h3>
 <ul><li>
 <code><a href="../reference/es_data.html">es_data()</a></code> gains <code>return_type = c("simple", "log")</code> and <code>excess</code> (returns in excess of <code>rf</code>; the <code>rf</code> role is then zero so excess-return models do not subtract it twice). Log CARs sum log ARs; <code><a href="../reference/es_aggregate.html">es_bhar()</a></code> always compounds on the simple scale, so log and simple BHARs against the market agree exactly. <code><a href="../reference/es_calendar_time.html">es_calendar_time()</a></code> refuses log returns.</li>
 <li>Returns from prices: <code>es_data(price = , dividend = , adjust = )</code> and the new <code><a href="../reference/es_returns_from_prices.html">es_returns_from_prices()</a></code> (cash dividends on the ex-date, CRSP <code>cfacpr</code>-style adjustment factor, negative CRSP prices, no multi-day returns across non-trading days).</li>
@@ -65,7 +84,57 @@
 <li>New guide “Return definitions”. Articles are now grouped into Get started, Methods, Analyses, Data and Developers.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="causal-event-studies-goldsmith-pinkham-and-lyu-development-version">Causal event studies (Goldsmith-Pinkham and Lyu 2025)<a class="anchor" aria-label="anchor" href="#causal-event-studies-goldsmith-pinkham-and-lyu-development-version"></a></h3>
+<h3 id="comparison-and-publication-tables-0-2-0">Comparison and publication tables<a class="anchor" aria-label="anchor" href="#comparison-and-publication-tables-0-2-0"></a></h3>
+<ul><li>
+<code><a href="../reference/es_compare.html">es_compare()</a></code> runs several models x tests x windows on the same events (<code>common_events = TRUE</code> evaluates every model on the shared sample) and returns a long tidy table; it also takes a named list of fits, to compare estimation windows or return definitions. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> methods.</li>
+<li>
+<code><a href="../reference/es_table.html">es_table()</a></code> makes the publication table (N, CAAR, median, % positive, one starred column per test, optional p-values) as a data frame, or as Markdown/HTML/LaTeX (<code><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">knitr::kable</a></code>, <code>booktabs</code>) or a <code>gt</code> table. <code>gt</code> joins Suggests.</li>
+<li>
+<code><a href="../reference/es_windows.html">es_windows()</a></code> returns the standard windows ((0,0), (0,1), (-1,1), (-5,5), (-10,10), (-20,20), plus pre/post-event windows) that fit inside the event window.</li>
+<li>
+<code><a href="../reference/es_test.html">es_test()</a></code> reports the <code>median</code> and <code>pct_positive</code> of the measure.</li>
+<li>New guides “Comparing models and tests” and “Event windows”.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="cross-sectional-and-subsample-analysis-0-2-0">Cross-sectional and subsample analysis<a class="anchor" aria-label="anchor" href="#cross-sectional-and-subsample-analysis-0-2-0"></a></h3>
+<ul><li>
+<code><a href="../reference/es_cross_section.html">es_cross_section()</a></code> regresses CARs or BHARs on event characteristics: OLS or WLS (inverse CAR variance; Karafiath 1994), classical, HC0-HC3, or one- and two-way clustered standard errors (by event date or any event column), and Sefcik-Thompson (1986) portfolio inference. Standard errors match <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code>/<code>vcovCL()</code> and <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> exactly (tests).</li>
+<li>
+<code><a href="../reference/es_split.html">es_split()</a></code> runs tests within groups (quantile groups of a numeric variable, or the levels of a factor/logical) and tests the difference between two groups (Welch t, Wilcoxon rank-sum) and across all groups (Kruskal-Wallis).</li>
+<li>
+<code><a href="../reference/es_table.html">es_table()</a></code> also makes regression tables from one or more <code><a href="../reference/es_cross_section.html">es_cross_section()</a></code> fits, and group tables from <code><a href="../reference/es_split.html">es_split()</a></code>.</li>
+<li>
+<code>es_simulate(abnormal = )</code> takes one abnormal return per event.</li>
+<li>New guide “Cross-sectional analysis of abnormal returns”. <code>sandwich</code> joins Suggests (tests only).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="volume-and-volatility-0-2-0">Volume and volatility<a class="anchor" aria-label="anchor" href="#volume-and-volatility-0-2-0"></a></h3>
+<ul><li>
+<code>es_data(volume = )</code> carries share turnover into the panel.</li>
+<li>
+<code><a href="../reference/es_volume.html">es_volume()</a></code> runs the pipeline on log turnover, <code>log(TO + 0.000255)</code>, with mean-adjusted or market-model normal volume (market = average log turnover across firms, or a supplied series; Ajinkya and Jain 1989, Campbell and Wasley 1996). It returns an <code>es_fit</code>, so every test, table and plot works on abnormal volume; BHARs are refused.</li>
+<li>
+<code><a href="../reference/es_volatility.html">es_volatility()</a></code> reports abnormal volatility: Beaver’s (1968) U (squared SARs against df/(df-2)) by day with t tests, per-event variance ratios with F tests, and the cross-sectional SCAR variance that the BMP test adjusts for. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>.</li>
+<li>
+<code>es_simulate(volume = TRUE, abnormal_volume = )</code> adds simulated turnover (drawn after the returns, so returns are unchanged for a given seed).</li>
+<li>New guide “Volume and volatility event studies”.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="robustness-and-inference-0-2-0">Robustness and inference<a class="anchor" aria-label="anchor" href="#robustness-and-inference-0-2-0"></a></h3>
+<ul><li>
+<code><a href="../reference/es_bootstrap.html">es_bootstrap()</a></code>: bootstrap-t, percentile, or Lyon-Barber-Tsai (1999) skewness-adjusted bootstrap of the mean CAR or BHAR, resampling events or whole event dates (clustered), with p-values <code>(1 + #)/(B + 1)</code>.</li>
+<li>
+<code><a href="../reference/es_placebo.html">es_placebo()</a></code>: pseudo-event (random-date) studies on the same firms, giving each test’s size and, with injected abnormal returns, power on your own data (Brown and Warner 1980, 1985), plus an empirical p-value for the actual result. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws power curves.</li>
+<li>
+<code><a href="../reference/es_sensitivity.html">es_sensitivity()</a></code>: reruns the study over estimation-window lengths and gaps, returned as an <code><a href="../reference/es_compare.html">es_compare()</a></code> object.</li>
+<li>
+<code><a href="../reference/es_power.html">es_power()</a></code>: Brown-Warner power and size curves for several sample sizes.</li>
+<li>
+<code><a href="../reference/es_calendar_time.html">es_calendar_time()</a></code> gains value weighting (<code>weights =</code> an event column such as market cap) and <code>se = "HC1"</code> or <code>"HAC"</code> (Newey-West, <code>lag</code>), matching <code>sandwich</code> exactly; the coefficient table gains <code>stars</code>.</li>
+<li>New guides “Robustness checks and inference” and “Long-horizon event studies: BHAR versus calendar time”.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="causal-event-studies-goldsmith-pinkham-and-lyu-0-2-0">Causal event studies (Goldsmith-Pinkham and Lyu 2025)<a class="anchor" aria-label="anchor" href="#causal-event-studies-goldsmith-pinkham-and-lyu-0-2-0"></a></h3>
 <p>Goldsmith-Pinkham and Lyu (2025, arXiv:2511.15123) show that factor-model abnormal returns are inconsistent for the average treatment effect on the treated when the factor model is misspecified, and propose control-firm counterfactuals with placebo inference. This release implements them.</p>
 <ul><li>Control-firm expected-return models (<code><a href="../reference/es_control_models.html">?es_control_models</a></code>): difference in means (<code>"control"</code>, optionally matched on pre-event returns with <code>n_match</code>), difference in differences (<code>"did"</code>), synthetic control (<code>"synth"</code>: non-negative weights, no intercept, no adding-up constraint, as in the paper; Abadie-style variants via <code>sum_to_one</code>/<code>intercept</code>), synthetic difference in differences (<code>"sdid"</code>, Arkhangelsky et al. 2021) and the generalized synthetic control (<code>"gsynth"</code>, Xu 2017, factors chosen by cross-validation). They are ordinary <code>es_model</code>s, so every <code><a href="../reference/es_test.html">es_test()</a></code> statistic, <code><a href="../reference/es_aggregate.html">es_aar()</a></code> and <code><a href="../reference/es_aggregate.html">es_car()</a></code> work with them. Controls are “clean” firms with no event of their own around the event; pass <code>controls</code> to restrict the pool or give each event a matched set.</li>
 <li>

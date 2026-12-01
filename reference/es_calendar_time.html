@@ -21,7 +21,7 @@ portfolio is a single time series."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,13 +35,23 @@ portfolio is a single time series."></head><body>
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
+    <li><a class="dropdown-item" href="../articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
+    <li><a class="dropdown-item" href="../articles/reporting.html">Reporting: publication tables and figures</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
     <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
+    <li><a class="dropdown-item" href="../articles/event-windows.html">Event windows</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
     <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
     <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
     <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
+    <li><a class="dropdown-item" href="../articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
+    <li><a class="dropdown-item" href="../articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
+    <li><a class="dropdown-item" href="../articles/robustness.html">Robustness checks and inference</a></li>
+    <li><a class="dropdown-item" href="../articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
     <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
@@ -81,7 +91,15 @@ portfolio is a single time series.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">es_calendar_time</span><span class="op">(</span><span class="va">x</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">250L</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"ff3"</span>, min_firms <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">es_calendar_time</span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">250L</span><span class="op">)</span>,</span>
+<span>  model <span class="op">=</span> <span class="st">"ff3"</span>,</span>
+<span>  min_firms <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  se <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"classical"</span>, <span class="st">"HC1"</span>, <span class="st">"HAC"</span><span class="op">)</span>,</span>
+<span>  lag <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -107,14 +125,29 @@ Default <code>"ff3"</code>, as in Mitchell and Stafford (2000).</p></dd>
 <dd><p>Minimum number of firms in the portfolio for a date to
 enter the regression.</p></dd>
 
+
+<dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
+<dd><p><code>NULL</code> (equal weights) or the name of a positive numeric
+event column used as value weights.</p></dd>
+
+
+<dt id="arg-se">se<a class="anchor" aria-label="anchor" href="#arg-se"></a></dt>
+<dd><p><code>"classical"</code> (default), <code>"HC1"</code> or <code>"HAC"</code> (Newey-West).</p></dd>
+
+
+<dt id="arg-lag">lag<a class="anchor" aria-label="anchor" href="#arg-lag"></a></dt>
+<dd><p>Number of lags for <code>se = "HAC"</code>; default
+\(\lfloor 4 (T/100)^{2/9} \rfloor\).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>es_calendar_time</code> with elements <code>coef</code>
 (tibble: <code>term</code>, <code>estimate</code>, <code>std_error</code>, <code>statistic</code>, <code>df</code>, <code>p_value</code>),
 <code>portfolio</code> (tibble of daily portfolio returns and firm counts),
-<code>model</code>, <code>window</code>, <code>sigma</code>, <code>r_squared</code>, <code>n_days</code>, <code>n_events</code> and
-<code>excess</code> (whether returns were measured in excess of <code>rf</code>).</p>
+<code>model</code>, <code>window</code>, <code>sigma</code>, <code>r_squared</code>, <code>n_days</code>, <code>n_events</code>,
+<code>excess</code> (whether returns were measured in excess of <code>rf</code>), <code>weights</code>,
+<code>se</code> and <code>lag</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -134,13 +167,27 @@ excess returns, \(R_p - R_f = \alpha + \beta (R_m - R_f)\) (Jensen's
 alpha; Fama 1998). Without <code>rf</code> it uses raw returns, and the printed
 output says so.</p>
 <p>Only OLS factor models with an intercept (built-in <code>"market"</code>, <code>"ff3"</code>,
-<code>"carhart"</code>, <code>"ff5"</code>, or your own <code><a href="es_linear_model.html">es_linear_model()</a></code>) are allowed.
-Standard errors are classical OLS; value weighting, WLS and HAC errors are
-on the roadmap.</p>
+<code>"carhart"</code>, <code>"ff5"</code>, or your own <code><a href="es_linear_model.html">es_linear_model()</a></code>) are allowed.</p>
+<p><strong>Weighting.</strong> Portfolios are equal-weighted by default. <code>weights =</code>
+names an event column (for example market capitalisation at the event
+date) for a value-weighted portfolio: each event firm keeps that weight
+throughout its holding period. Fama (1998) and Mitchell and Stafford
+(2000) stress that equal- and value-weighted results can differ a lot,
+because long-run anomalies concentrate in small firms; report both.</p>
+<p><strong>Standard errors.</strong> <code>se = "classical"</code> (default) is OLS; <code>"HC1"</code> is
+White's heteroskedasticity-robust estimator, useful because the number
+of firms in the portfolio, and so its variance, changes over time;
+<code>"HAC"</code> is Newey and West (1987) with a Bartlett kernel and <code>lag</code> lags
+(default \(\lfloor 4 (T/100)^{2/9} \rfloor\)), robust also to the
+autocorrelation that overlapping holding periods create. WLS by
+portfolio size remains on the roadmap.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
+    <p>Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite,
+heteroskedasticity and autocorrelation consistent covariance matrix.
+<em>Econometrica</em>, 55(3), 703-708.</p>
+<p>Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
 finance. <em>Journal of Financial Economics</em>, 49(3), 283-306.</p>
 <p>Jaffe, J. F. (1974). Special information and insider trading. <em>Journal of
 Business</em>, 47(3), 410-428.</p>
@@ -161,15 +208,22 @@ stock price performance. <em>Journal of Business</em>, 73(3), 287-329.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_data.html">es_data</a></span><span class="op">(</span><span class="va">sim_returns</span>, <span class="va">sim_events</span>, market <span class="op">=</span> <span class="st">"mkt"</span>, rf <span class="op">=</span> <span class="st">"rf"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">ct</span> <span class="op">&lt;-</span> <span class="fu">es_calendar_time</span><span class="op">(</span><span class="va">d</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">60</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"market"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">ct</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_calendar_time&gt; Market model (excess returns), holding window (1,60)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_calendar_time&gt; Market model (excess returns), holding window (1,60), equal-weighted, classical standard errors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.601</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Daily alpha = 0.00030 (t = 0.60, p = 0.552), excess returns</span>
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">ct</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 6</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   term       estimate std_error statistic    df  p_value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> alpha      0.000<span style="text-decoration: underline;">304</span>  0.000<span style="text-decoration: underline;">510</span>     0.595   305 5.52<span style="color: #949494;">e</span><span style="color: #BB0000;">- 1</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> beta_mktrf 1.06      0.049<span style="text-decoration: underline;">3</span>      21.4     305 9.74<span style="color: #949494;">e</span><span style="color: #BB0000;">-63</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 7</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   term       estimate std_error statistic    df  p_value stars</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> alpha      0.000<span style="text-decoration: underline;">304</span>  0.000<span style="text-decoration: underline;">510</span>     0.595   305 5.52<span style="color: #949494;">e</span><span style="color: #BB0000;">- 1</span> <span style="color: #949494;">""</span>   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> beta_mktrf 1.06      0.049<span style="text-decoration: underline;">3</span>      21.4     305 9.74<span style="color: #949494;">e</span><span style="color: #BB0000;">-63</span> <span style="color: #949494;">"</span>***<span style="color: #949494;">"</span></span>
+<span class="r-in"><span><span class="co"># value-weighted (size is log market cap in sim_events), Newey-West errors</span></span></span>
+<span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">mcap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">size</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">es_calendar_time</span><span class="op">(</span><span class="va">d</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">60</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"market"</span>, weights <span class="op">=</span> <span class="st">"mcap"</span>,</span></span>
+<span class="r-in"><span>                 se <span class="op">=</span> <span class="st">"HAC"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_calendar_time&gt; Market model (excess returns), holding window (1,60), value (`mcap`)-weighted, HAC standard errors (5 lags)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.442</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Daily alpha = 0.00032 (t = 0.46, p = 0.647), excess returns</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

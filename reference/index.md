@@ -131,6 +131,39 @@ For data providers and downstream packages.
   [`es_register_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_register_model.md)
   : Register a model or test under a name
 
+## Analyses
+
+- [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)
+  : Cross-sectional regression of abnormal returns
+- [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)
+  : Subsample analysis with difference tests
+- [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)
+  : Abnormal trading volume
+- [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
+  : Abnormal volatility and event-induced variance
+
+## Robustness and inference
+
+- [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md)
+  : Bootstrap inference for CAARs and mean BHARs
+- [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md)
+  : Placebo (pseudo-event) tests: size and power on your own data
+- [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md)
+  : Sensitivity to the estimation window
+- [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md)
+  : Power and size curves by sample size
+
+## Comparison and publication tables
+
+- [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md)
+  : Compare models, tests and windows on the same events
+- [`es_windows()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_windows.md)
+  : Standard event windows
+- [`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md)
+  : Publication table of event-study results
+- [`es_attrition()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_attrition.md)
+  : Sample attrition table
+
 ## Reporting
 
 - [`summary(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.md)
@@ -140,18 +173,30 @@ For data providers and downstream packages.
   [`tidy(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_causal_sim>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_compare>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`glance(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_bootstrap>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_power>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_brown_warner>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_split>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_volatility>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   : Tidy and glance methods
 - [`autoplot(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_compare>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`plot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`plot(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_bootstrap>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_power>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_brown_warner>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_split>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_volatility>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   : Plot event-study results
 
 ## Simulation

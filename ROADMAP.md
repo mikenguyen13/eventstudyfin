@@ -106,17 +106,43 @@ that build `controls` tables.
 Parametric bootstrap for Gsynth (Xu 2017), as an alternative to placebo
 inference.
 
+Return definitions: log/excess returns, returns from prices with
+dividends and splits, winsorizing/trimming, thin-trading screen.
+
+Comparison and publication tables
+([`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md),
+[`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md),
+[`es_windows()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_windows.md),
+[`es_attrition()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_attrition.md)).
+
+Clustered/two-way standard errors for CAR regressions; Sefcik-Thompson
+portfolio inference
+([`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md));
+subsample difference tests
+([`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)).
+
 Event-date clustering corrections: portfolio (calendar-day) aggregation
 of clustered events, Kolari-Pynnonen adjustment for the Patell test,
-cross-sectional-correlation-robust tests (crude dependence by calendar
-date), clustered/two-way standard errors for CAR regressions.
+crude dependence by calendar date.
 
-Bootstrap tests: skewness-adjusted bootstrap for BHAR (Lyon, Barber and
-Tsai 1999), wild bootstrap for CARs.
+Bootstrap: skewness-adjusted bootstrap for BHAR (Lyon, Barber and Tsai
+1999), bootstrap-t and percentile with event or date resampling
+([`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md));
+placebo studies
+([`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md)),
+estimation-window sensitivity, power curves.
 
-Calendar-time portfolios: value weighting, WLS by portfolio size,
-Newey-West / HC standard errors, rolling factor loadings (Mitchell and
-Stafford 2000; Fama 1998).
+Wild bootstrap for CARs.
+
+Calendar-time portfolios: value weighting, HC and Newey-West standard
+errors.
+
+Calendar-time WLS by portfolio size and rolling factor loadings
+(Mitchell and Stafford 2000; Fama 1998).
+
+Abnormal volume and volatility
+([`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md),
+[`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)).
 
 Matched control-firm and reference-portfolio benchmarks for BHAR
 (size/book-to-market matching; Barber and Lyon 1997). Together with a
@@ -133,7 +159,8 @@ Wilcoxon signed-rank and Campbell-Wasley rank variants; Kolari-Pynnonen
 adjusted Patell; Lamb (1995) and Sanders-Robins tests.
 
 Cross-sectional regression of CARs on firm characteristics
-(`es_cross_section()`), with WLS on 1/var(CAR).
+([`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)),
+with WLS on 1/var(CAR).
 
 ## v0.3: data helpers (outside the core)
 
@@ -187,8 +214,8 @@ Multiple-event and multiple-firm-per-event (portfolio) designs.
 Intraday event windows (minute/second data) with timestamps and time
 zones, overnight gaps, and market-hours calendars.
 
-Volatility and volume event studies (abnormal volume, abnormal
-volatility, GARCH-based expected returns).
+Intraday volatility and volume (daily abnormal volume and volatility
+shipped in v0.2); GARCH-based expected returns.
 
 ## v1.0: stable API
 

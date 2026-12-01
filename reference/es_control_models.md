@@ -205,11 +205,11 @@ d <- es_data(sim$returns, sim$events, market = "mkt", quiet = TRUE)
 fit <- es_fit(d, model = es_model_synth())
 es_test(fit, test = c("t", "cluster"), window = c(0, 0))
 #> Warning: The event-date clustered test needs at least two event dates; it is NA.
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 16
 #>   test    window     n estimate statistic   p_value stars label          measure
 #>   <chr>   <chr>  <int>    <dbl>     <dbl>     <dbl> <chr> <chr>          <chr>  
 #> 1 t       (0,0)     12   0.0317      5.58  0.000166 "***" Cross-section… car    
 #> 2 cluster (0,0)     12   0.0317     NA    NA        ""    Event-date cl… car    
-#> # ℹ 5 more variables: window_start <int>, window_end <int>, df <dbl>,
-#> #   distribution <chr>, alternative <chr>
+#> # ℹ 7 more variables: window_start <int>, window_end <int>, df <dbl>,
+#> #   distribution <chr>, alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
