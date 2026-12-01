@@ -16,6 +16,8 @@ es_simulate(
   pre_days = 260L,
   post_days = 30L,
   start = as.Date("2015-01-01"),
+  volume = FALSE,
+  abnormal_volume = 0,
   seed = NULL
 )
 }
@@ -48,12 +50,21 @@ event date (\code{pre_days} must cover the estimation window).}
 
 \item{start}{First calendar date (weekdays only are trading days).}
 
+\item{volume}{If \code{TRUE}, add a daily share-turnover column \code{turnover}:
+\eqn{\log(turnover_{it}) = \mu_i + 0.6\, m_t + e_{it}}, with firm level
+\eqn{\mu_i \sim N(\log 0.004, 0.5^2)}, common market factor
+\eqn{m_t \sim N(0, 0.25^2)} and \eqn{e_{it} \sim N(0, 0.4^2)}.}
+
+\item{abnormal_volume}{Log-turnover increase on each day of
+\code{abnormal_window} (e.g. 0.5 = about 65\% more trading).}
+
 \item{seed}{Optional integer seed. The global random-number state is
 restored afterwards, so the call has no side effects.}
 }
 \value{
 A list with tibbles \code{returns} (\code{firm}, \code{date}, \code{ret}, \code{mkt},
-\code{rf}, \code{smb}, \code{hml}, \code{rmw}, \code{cma}, \code{umd}), \code{events} (\code{firm},
+\code{rf}, \code{smb}, \code{hml}, \code{rmw}, \code{cma}, \code{umd}, plus \code{turnover} when
+\code{volume = TRUE}), \code{events} (\code{firm},
 \code{event_date}, \code{size}, \code{true_beta}) and the true firm parameters
 \code{params}.
 }
