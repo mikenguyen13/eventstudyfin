@@ -22,7 +22,8 @@
 #' fat-tailed draws.
 #'
 #' @param n_events Number of events (each on a different firm).
-#' @param abnormal Total abnormal return injected over `abnormal_window`
+#' @param abnormal Total abnormal return injected over `abnormal_window`,
+#'   one number for all events or one per event
 #'   (decimal, e.g. 0.01 = 1%).
 #' @param abnormal_window Relative days `c(start, end)` receiving the
 #'   abnormal return and extra variance. Default `c(0, 0)`.
@@ -61,6 +62,9 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
   post_days <- check_count(post_days, "post_days", min = 0)
   abnormal_window <- check_window(abnormal_window, "abnormal_window")
   dist <- match_choice(dist, c("normal", "t"), "dist")
+  es_check(is.numeric(abnormal) && length(abnormal) %in% c(1, n_events) && !anyNA(abnormal),
+           "`abnormal` must be one number or one per event.")
+  abnormal <- rep_len(abnormal, n_events)
   es_check(is.numeric(cross_correlation) && cross_correlation >= 0 && cross_correlation < 1,
            "`cross_correlation` must be in [0, 1).")
   es_check(is.numeric(event_variance) && event_variance > 0, "`event_variance` must be positive.")
@@ -92,7 +96,7 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
       e[inw] <- e[inw] * sqrt(event_variance)
       r <- rf + alpha[i] + beta[i] * (mkt - rf) + s_l[i] * fac[, "smb"] +
         h_l[i] * fac[, "hml"] + e
-      r[inw] <- r[inw] + abnormal / sum(inw)
+      r[inw] <- r[inw] + abnormal[i] / sum(inw)
       # limited liability: a stock cannot lose more than 100%
       r <- pmax(r, -0.99)
       keep <- rel >= -pre_days & rel <= post_days

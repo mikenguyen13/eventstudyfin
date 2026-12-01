@@ -48,6 +48,7 @@ Suggests:
     quantmod,
     readxl,
     rmarkdown,
+    sandwich,
     RSQLite,
     testthat (>= 3.0.0),
     withr,

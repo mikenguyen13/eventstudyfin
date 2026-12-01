@@ -7,7 +7,7 @@
 es_table(
   x,
   test = NULL,
-  stat = c("statistic", "p_value", "both"),
+  stat = c("statistic", "p_value", "both", "std_error"),
   digits = 3,
   percent = TRUE,
   format = c("data.frame", "markdown", "latex", "html", "gt"),
@@ -15,13 +15,16 @@ es_table(
 )
 }
 \arguments{
-\item{x}{An \code{\link[=es_compare]{es_compare()}} result, an \code{\link[=event_study]{event_study()}}, or a tibble from
-\code{\link[=es_test]{es_test()}} (optionally with a \code{model} column).}
+\item{x}{An \code{\link[=es_compare]{es_compare()}}, \code{\link[=es_split]{es_split()}} or \code{\link[=event_study]{event_study()}} result, a
+tibble from \code{\link[=es_test]{es_test()}} (optionally with a \code{model} or \code{group} column),
+an \code{\link[=es_cross_section]{es_cross_section()}} or a (named) list of them.}
 
 \item{test}{Tests to show as columns, in order. Default: all in \code{x}.}
 
 \item{stat}{What each test cell shows: \code{"statistic"} (default, with
-stars), \code{"p_value"}, or \code{"both"} (\code{"3.14*** (0.002)"}).}
+stars), \code{"p_value"}, or \code{"both"} (\code{"3.14*** (0.002)"}). For
+regressions, what goes in parentheses: \code{"statistic"}, \code{"p_value"} or
+\code{"std_error"}.}
 
 \item{digits}{Decimal places.}
 
@@ -37,12 +40,21 @@ A data frame of class \code{es_table} (formatted character columns,
 notes in \code{attr(, "notes")}), a \code{knitr_kable} object, or a \code{gt_tbl}.
 }
 \description{
-Turns test results into the wide table found in most event-study papers:
-one row per window (and model), with the number of events, the mean
-(CAAR or mean BHAR), the median, the share of positive values and one
-column per test statistic, starred by significance.
+Turns results into the tables found in most event-study papers.
 }
 \details{
+\itemize{
+\item \strong{Test results} (\code{\link[=es_compare]{es_compare()}}, \code{\link[=es_split]{es_split()}}, \code{\link[=event_study]{event_study()}} or
+\code{\link[=es_test]{es_test()}} output): one row per window (and model or group), with the
+number of events, the mean (CAAR or mean BHAR), the median, the share
+of positive values and one column per test statistic, starred by
+significance.
+\item \strong{Regressions} (an \code{\link[=es_cross_section]{es_cross_section()}} or a list of them): one column
+per regression, each coefficient with stars and, below it in
+parentheses, its t statistic (\code{stat = "statistic"}), p-value or
+standard error (\code{stat = "std_error"}); then N and R-squared.
+}
+
 Output formats use packages in Suggests only: \code{"markdown"}, \code{"latex"}
 and \code{"html"} call \code{knitr::kable()} (LaTeX with \code{booktabs}), \code{"gt"}
 returns a \code{gt} table. The notes (star legend, alternative, N) are added
@@ -54,6 +66,8 @@ tt <- es_test(fit, test = c("t", "bmp", "corrado"), window = es_windows(fit))
 es_table(tt)
 es_table(tt, stat = "both", format = "markdown")
 cat(es_table(tt, format = "latex", caption = "Announcement returns"))
+es_table(list(OLS = es_cross_section(fit, car ~ size),
+              WLS = es_cross_section(fit, car ~ size, weights = "wls")))
 }
 \seealso{
 Other reporting: 

@@ -25,6 +25,7 @@ articles:
     navbar: Analyses
     contents:
       - comparing-models-and-tests
+      - cross-sectional-analysis
   - title: Data
     navbar: Data
     contents:
@@ -89,6 +90,10 @@ reference:
   - title: Extending
     contents:
       - es_register_model
+  - title: Cross-sectional and subsample analysis
+    contents:
+      - es_cross_section
+      - es_split
   - title: Comparison and publication tables
     contents:
       - es_compare

@@ -36,3 +36,11 @@ test_that("es_brown_warner returns a summary and plots", {
   expect_s3_class(autoplot(bw), "ggplot")
   expect_identical(tidy(bw), bw$summary)
 })
+
+test_that("es_simulate injects one abnormal return per event", {
+  a <- es_simulate(n_events = 3, abnormal = c(0.01, 0.02, 0.03), seed = 9, pre_days = 30, post_days = 2)
+  b <- es_simulate(n_events = 3, abnormal = 0, seed = 9, pre_days = 30, post_days = 2)
+  d0 <- match(paste(a$events$firm, a$events$event_date), paste(a$returns$firm, a$returns$date))
+  expect_equal(a$returns$ret[d0] - b$returns$ret[d0], c(0.01, 0.02, 0.03))
+  expect_error(es_simulate(n_events = 3, abnormal = c(0.01, 0.02)), "one per event")
+})
