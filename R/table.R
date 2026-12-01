@@ -165,7 +165,7 @@ regression_table <- function(models, stat, digits) {
   for (j in seq_along(cols)) out[[nm[j]]] <- cols[[j]]
   se <- unique(vapply(models, function(m) m$se, ""))
   what <- c(statistic = "t statistics", p_value = "p-values", std_error = "standard errors")[[below]]
-  notes <- sprintf("Dependent variable: %s. Values in parentheses: %s (%s standard errors). Stars: * p < 0.10, ** p < 0.05, *** p < 0.01.",
+  notes <- sprintf("Dependent variable: %s. Values in parentheses: %s. Standard errors: %s. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01.",
                    paste(unique(vapply(models, function(m) toupper(m$measure), "")), collapse = ", "),
                    what, paste(se, collapse = ", "))
   structure(out, class = c("es_table", "data.frame"), notes = notes)

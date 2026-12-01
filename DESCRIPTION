@@ -1,7 +1,7 @@
 Package: eventstudyfin
 Type: Package
 Title: Finance Event Studies: Abnormal Returns, CAR, BHAR and Test Statistics
-Version: 0.1.0.9000
+Version: 0.2.0
 Authors@R:
     person("Mike", "Nguyen", , "mikenguyen.contact@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-3432-8595"))

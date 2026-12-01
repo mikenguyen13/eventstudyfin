@@ -1,4 +1,19 @@
-# eventstudyfin (development version)
+# eventstudyfin 0.2.0
+
+The routine analyses of an applied event study: return definitions,
+comparison and publication tables, cross-sectional regressions, volume and
+volatility, robustness and inference, plus the causal estimators below and
+eleven new guides, grouped on the site into Get started, Methods, Analyses,
+Data and Developers.
+
+## Reporting
+
+* `es_attrition()` builds the sample-construction table (events removed by
+  each screen, in rule order).
+* `autoplot()` for `es_split()` draws the CAAR path of each group;
+  `es_split()` keeps the per-group fits in `$fits`.
+* New guides "Worked example: earnings announcements" and "Reporting:
+  publication tables and figures".
 
 ## Return definitions
 
