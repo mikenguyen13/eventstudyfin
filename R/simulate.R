@@ -39,11 +39,18 @@
 #' @param pre_days,post_days Trading days of data before and after each
 #'   event date (`pre_days` must cover the estimation window).
 #' @param start First calendar date (weekdays only are trading days).
+#' @param volume If `TRUE`, add a daily share-turnover column `turnover`:
+#'   \eqn{\log(turnover_{it}) = \mu_i + 0.6\, m_t + e_{it}}, with firm level
+#'   \eqn{\mu_i \sim N(\log 0.004, 0.5^2)}, common market factor
+#'   \eqn{m_t \sim N(0, 0.25^2)} and \eqn{e_{it} \sim N(0, 0.4^2)}.
+#' @param abnormal_volume Log-turnover increase on each day of
+#'   `abnormal_window` (e.g. 0.5 = about 65% more trading).
 #' @param seed Optional integer seed. The global random-number state is
 #'   restored afterwards, so the call has no side effects.
 #'
 #' @return A list with tibbles `returns` (`firm`, `date`, `ret`, `mkt`,
-#'   `rf`, `smb`, `hml`, `rmw`, `cma`, `umd`), `events` (`firm`,
+#'   `rf`, `smb`, `hml`, `rmw`, `cma`, `umd`, plus `turnover` when
+#'   `volume = TRUE`), `events` (`firm`,
 #'   `event_date`, `size`, `true_beta`) and the true firm parameters
 #'   `params`.
 #' @family simulation
@@ -56,7 +63,8 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
                         event_variance = 1, clustered = FALSE,
                         cross_correlation = 0, dist = c("normal", "t"),
                         t_df = 4, pre_days = 260L, post_days = 30L,
-                        start = as.Date("2015-01-01"), seed = NULL) {
+                        start = as.Date("2015-01-01"), volume = FALSE,
+                        abnormal_volume = 0, seed = NULL) {
   n_events <- check_count(n_events, "n_events", min = 1)
   pre_days <- check_count(pre_days, "pre_days", min = 2)
   post_days <- check_count(post_days, "post_days", min = 0)
@@ -108,6 +116,8 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
     ret$mkt <- mkt[m]
     ret$rf <- rf[m]
     for (f in colnames(fac)) ret[[f]] <- fac[m, f]
+    # Drawn after the returns, so volume = TRUE leaves the returns unchanged.
+    if (volume) ret$turnover <- sim_turnover(ret, firms, cal[ev_day], abnormal_window, abnormal_volume)
     events <- tibble::tibble(firm = firms, event_date = cal[ev_day],
                              size = round(stats::rnorm(n_events, 7, 1.5), 2),
                              true_beta = round(beta, 3))
@@ -263,4 +273,15 @@ autoplot.es_brown_warner <- function(object, ...) {
                   subtitle = sprintf("%d replications of %d events; dashed line = nominal size",
                                      object$settings$n_sims, object$settings$n_events)) +
     ggplot2::theme_minimal(base_size = 11)
+}
+
+# Daily turnover with a firm level, a common market component and noise,
+# raised by `abnormal` log points in the event window.
+sim_turnover <- function(ret, firms, ev_date, window, abnormal) {
+  dates <- sort(unique(ret$date))
+  m <- stats::rnorm(length(dates), 0, 0.25)[match(ret$date, dates)]
+  mu <- stats::rnorm(length(firms), log(0.004), 0.5)[match(ret$firm, firms)]
+  rel <- match(ret$date, dates) - match(ev_date[match(ret$firm, firms)], dates)
+  bump <- ifelse(rel >= window[1] & rel <= window[2], abnormal, 0)
+  exp(mu + 0.6 * m + stats::rnorm(nrow(ret), 0, 0.4) + bump)
 }

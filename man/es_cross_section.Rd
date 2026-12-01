@@ -123,6 +123,8 @@ estimator and a direct test for heteroskedasticity. \emph{Econometrica},
 }
 \seealso{
 Other analyses: 
-\code{\link{es_split}()}
+\code{\link{es_split}()},
+\code{\link{es_volatility}()},
+\code{\link{es_volume}()}
 }
 \concept{analyses}
