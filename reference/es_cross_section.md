@@ -12,7 +12,7 @@ es_cross_section(
   window = NULL,
   measure = c("car", "bhar"),
   weights = c("ols", "wls"),
-  se = c("HC1", "HC0", "HC2", "HC3", "classical", "cluster"),
+  se = c("HC3", "HC0", "HC1", "HC2", "classical", "cluster"),
   cluster = "date",
   portfolio = FALSE,
   data = NULL
@@ -48,7 +48,7 @@ es_cross_section(
 
 - se:
 
-  `"HC1"` (default), `"HC0"`, `"HC2"`, `"HC3"`, `"classical"` or
+  `"HC3"` (default), `"HC0"`, `"HC1"`, `"HC2"`, `"classical"` or
   `"cluster"`.
 
 - cluster:
@@ -76,6 +76,8 @@ An object of class `es_cross_section` with `coef` (tibble: `term`,
 [`print()`](https://rdrr.io/r/base/print.html); combine several in
 [`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md)
 for a regression table.
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws the coefficients with confidence intervals.
 
 ## Details
 
@@ -90,16 +92,19 @@ by Karafiath (1994) and Chandra and Balachandran (1990). Weighting by
 inverse variance is the same as regressing standardised CARs scaled the
 same way.
 
-**Standard errors.** `"HC1"` (default) is White's (1980)
-heteroskedasticity-consistent estimator with the \\n/(n-k)\\ correction;
-`"HC0"`, `"HC2"`, `"HC3"` (MacKinnon and White 1985; HC3 for small
-samples), `"classical"` and `"cluster"` are also available. With
-`se = "cluster"`, `cluster` names one or two variables: `"date"` (the
-event's trading date, for events that share calendar dates and hence
-market-wide shocks) or any event column such as an industry code. Two
-variables give two-way clustering (Cameron, Gelbach and Miller 2011;
-Petersen 2009). Clustered t statistics use \\G-1\\ degrees of freedom
-with \\G\\ the smallest number of clusters.
+**Standard errors.** `"HC3"` (default) is the jackknife-like
+heteroskedasticity-consistent estimator of MacKinnon and White (1985),
+which keeps its size in the small samples typical of event studies (Long
+and Ervin 2000); White's (1980) `"HC0"`, its \\n/(n-k)\\ version `"HC1"`
+(Stata's `robust`), `"HC2"`, `"classical"` and `"cluster"` are also
+available. With 40 events, HC1 rejected a true null slope 8% of the time
+at the 5% level in simulations; HC3, 6%. With `se = "cluster"`,
+`cluster` names one or two variables: `"date"` (the event's trading
+date, for events that share calendar dates and hence market-wide shocks)
+or any event column such as an industry code. Two variables give two-way
+clustering (Cameron, Gelbach and Miller 2011; Petersen 2009). Clustered
+t statistics use \\G-1\\ degrees of freedom with \\G\\ the smallest
+number of clusters.
 
 **Portfolio approach.** With `portfolio = TRUE` (an `es_fit` input and
 CARs only), inference follows Sefcik and Thompson (1986): each
@@ -110,7 +115,11 @@ portfolio's abnormal returns in the estimation window (aligned by
 relative day), \\se_k = \sqrt{L}\\ s_k\\, so it absorbs cross-sectional
 correlation and heteroskedasticity of returns; the t statistic has
 \\T-1\\ degrees of freedom. Estimates equal the regression's; only the
-standard errors change.
+standard errors change. Because the variance comes from the estimation
+window, it misses event-induced variance: when the event doubles return
+variance, the slope test rejects a true null about twice as often as it
+should (as Patell's test does). The heteroskedasticity-consistent errors
+use event-window CARs and do not.
 
 ## References
 
@@ -125,6 +134,10 @@ testing procedures in event studies. *Contemporary Accounting Research*,
 Karafiath, I. (1994). On the efficiency of least squares regression with
 security abnormal returns as the dependent variable. *Journal of
 Financial and Quantitative Analysis*, 29(2), 279-300.
+
+Long, J. S., & Ervin, L. H. (2000). Using heteroscedasticity consistent
+standard errors in the linear regression model. *The American
+Statistician*, 54(3), 217-224.
 
 MacKinnon, J. G., & White, H. (1985). Some heteroskedasticity-consistent
 covariance matrix estimators with improved finite sample properties.
@@ -145,6 +158,7 @@ estimator and a direct test for heteroskedasticity. *Econometrica*,
 
 Other analyses:
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
+[`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md),
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md),
 [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)
 
@@ -154,12 +168,14 @@ Other analyses:
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 cs <- es_cross_section(fit, car ~ size + true_beta, window = c(-1, 1))
 cs
-#> <es_cross_section> CAR(-1,1) on 40 events: OLS, HC1 standard errors
+#> <es_cross_section> CAR(-1,1) on 40 events: OLS, HC3 standard errors
 #>  term        estimate std_error t     p_value sig
-#>  (Intercept) 0.03356  0.04231   0.79  0.433      
-#>  size        0.00104  0.00518   0.20  0.842      
-#>  true_beta   -0.02357 0.02049   -1.15 0.257      
+#>  (Intercept) 0.03356  0.04535   0.74  0.464      
+#>  size        0.00104  0.00566   0.18  0.855      
+#>  true_beta   -0.02357 0.02158   -1.09 0.282      
 #>   R-squared 0.037, adjusted -0.015
+autoplot(cs)
+
 es_cross_section(fit, car ~ size, weights = "wls", se = "HC3")
 #> <es_cross_section> CAR(-1,1) on 40 events: WLS, HC3 standard errors
 #>  term        estimate std_error t     p_value sig

@@ -29,6 +29,9 @@ tidy(x, ...)
 # S3 method for class 'es_cross_section'
 glance(x, ...)
 
+# S3 method for class 'es_diagnose'
+tidy(x, ...)
+
 # S3 method for class 'es_fit'
 tidy(
   x,
@@ -57,6 +60,12 @@ tidy(x, ...)
 
 # S3 method for class 'es_split'
 tidy(x, ...)
+
+# S3 method for class 'es_value'
+tidy(x, ...)
+
+# S3 method for class 'es_value'
+glance(x, ...)
 
 # S3 method for class 'es_volatility'
 tidy(x, ...)

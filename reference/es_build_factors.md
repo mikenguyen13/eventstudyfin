@@ -7,8 +7,8 @@ the 30th/70th percentiles of each characteristic, value-weighted 2 x 3
 portfolio returns are formed with *lagged* market capitalisation, and
 each factor is a long-short combination of those portfolios. Use it for
 markets without a published factor library, such as Vietnam (see
-[`vignette("vietnam")`](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam.md)),
-instead of borrowing US factors.
+[`vignette("complete-guide")`](https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.md),
+Appendix A.2), instead of borrowing US factors.
 
 ## Usage
 

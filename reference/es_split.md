@@ -90,6 +90,7 @@ several different population variances are involved. *Biometrika*,
 
 Other analyses:
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md),
+[`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md),
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md),
 [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)
 

@@ -17,6 +17,7 @@ A tibble with one row per test: `name`, `label`, `measures`, `source`,
 
 Other tests:
 [`es_default_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_default_tests.md),
+[`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md),
 [`es_tests`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md),
 [`residual_correlation()`](https://mikenguyen13.github.io/eventstudyfin/reference/residual_correlation.md)
 

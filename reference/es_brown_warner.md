@@ -20,7 +20,8 @@ es_brown_warner(
   n_events = 50L,
   abnormal = c(0, 0.005, 0.01),
   model = "market",
-  test = es_default_tests(),
+  test = NULL,
+  measure = c("car", "bhar"),
   window = c(0L, 0L),
   alternative = "two.sided",
   alpha = 0.05,
@@ -45,12 +46,15 @@ es_brown_warner(
 
   Numeric vector of abnormal returns to inject.
 
-- model, test, window, alternative:
+- model, test, window, alternative, measure:
 
   Passed to
   [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
   /
   [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md).
+  `test` defaults to
+  [`es_default_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_default_tests.md)
+  for `measure`.
 
 - alpha:
 

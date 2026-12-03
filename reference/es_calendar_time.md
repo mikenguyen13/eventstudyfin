@@ -67,6 +67,8 @@ An object of class `es_calendar_time` with elements `coef` (tibble:
 `model`, `window`, `sigma`, `r_squared`, `n_days`, `n_events`, `excess`
 (whether returns were measured in excess of `rf`), `weights`, `se` and
 `lag`.
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws the cumulative abnormal portfolio return over calendar time.
 
 ## Details
 
@@ -142,6 +144,8 @@ ct
 #> <es_calendar_time> Market model (excess returns), holding window (1,60), equal-weighted, classical standard errors
 #>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.601
 #>   Daily alpha = 0.00030 (t = 0.60, p = 0.552), excess returns
+autoplot(ct)
+
 tidy(ct)
 #> # A tibble: 2 × 7
 #>   term       estimate std_error statistic    df  p_value stars

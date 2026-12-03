@@ -53,6 +53,11 @@ plots the mean U by day.
   t test, and the cross-sectional variance of SCARs (the BMP variance
   ratio for the window).
 
+A single day's \\U\\ is a squared, right-skewed quantity, so its t test
+over-rejects in small samples (about 9% at the 5% level with 40 events
+and no effect in simulations). Averaging over a window first makes it
+close to normal; prefer the window summary.
+
 ## References
 
 Beaver, W. H. (1968). The information content of annual earnings
@@ -71,6 +76,7 @@ quarterly earnings announcements declined in the past three decades?
 Other analyses:
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md),
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
+[`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md),
 [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)
 
 ## Examples

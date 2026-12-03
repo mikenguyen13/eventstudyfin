@@ -2,25 +2,9 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
-  building-on-eventstudyfin: building-on-eventstudyfin.html
-  causal-event-studies: causal-event-studies.html
-  choosing-a-model: choosing-a-model.html
-  choosing-a-test: choosing-a-test.html
-  comparing-models-and-tests: comparing-models-and-tests.html
-  cross-sectional-analysis: cross-sectional-analysis.html
-  earnings-announcements: earnings-announcements.html
-  event-windows: event-windows.html
+  complete-guide: complete-guide.html
   eventstudyfin: eventstudyfin.html
-  extending: extending.html
-  long-horizon: long-horizon.html
-  reporting: reporting.html
-  return-definitions: return-definitions.html
-  robustness: robustness.html
-  us-data-sources: us-data-sources.html
-  validation: validation.html
-  vietnam: vietnam.html
-  volume-and-volatility: volume-and-volatility.html
-last_built: 2026-12-01T21:42Z
+last_built: 2026-12-03T07:13Z
 urls:
   reference: https://mikenguyen13.github.io/eventstudyfin/reference
   article: https://mikenguyen13.github.io/eventstudyfin/articles

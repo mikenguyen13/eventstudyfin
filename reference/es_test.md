@@ -88,7 +88,8 @@ Which test? In short: report the cross-sectional `"t"` and `"bmp"` for
 short windows; prefer `"kp"` when events cluster in calendar time; add
 `"corrado"`, `"gen_sign"` or `"grank"` when returns are fat-tailed or
 samples small; use `"skew_adj_t"` for BHARs. See
-[`vignette("choosing-a-test", package = "eventstudyfin")`](https://mikenguyen13.github.io/eventstudyfin/articles/choosing-a-test.md).
+[`vignette("complete-guide", package = "eventstudyfin")`](https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.md),
+section 6.
 
 ## See also
 

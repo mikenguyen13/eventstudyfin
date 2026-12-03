@@ -21,39 +21,9 @@ file pattern are read and stacked."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/eventstudyfin.html">Get started</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/eventstudyfin.html">Quick start</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/complete-guide.html">Complete guide</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
-    <li><a class="dropdown-item" href="../articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
-    <li><a class="dropdown-item" href="../articles/reporting.html">Reporting: publication tables and figures</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
-    <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
-    <li><a class="dropdown-item" href="../articles/event-windows.html">Event windows</a></li>
-    <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
-    <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
-    <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
-    <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
-    <li><a class="dropdown-item" href="../articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
-    <li><a class="dropdown-item" href="../articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
-    <li><a class="dropdown-item" href="../articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
-    <li><a class="dropdown-item" href="../articles/robustness.html">Robustness checks and inference</a></li>
-    <li><a class="dropdown-item" href="../articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
-    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
-    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Developers</h6></li>
-    <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
-    <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
-  </ul></li>
-<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/mikenguyen13/eventstudyfin/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -86,6 +56,14 @@ file pattern are read and stacked.</p>
 <span>  tables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>prices <span class="op">=</span> <span class="st">"prices/"</span>, events <span class="op">=</span> <span class="st">"events/"</span><span class="op">)</span>,</span>
 <span>  list_keys <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  read_object <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">vn_datacore</span><span class="op">(</span></span>
+<span>  tables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>prices <span class="op">=</span> <span class="st">"dataset_historical_price"</span>, events <span class="op">=</span> <span class="st">"dataset_stock_events"</span><span class="op">)</span>,</span>
+<span>  start <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  end <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  symbols <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  collect <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -98,9 +76,9 @@ file pattern are read and stacked.</p>
 
 
 <dt id="arg-tables">tables<a class="anchor" aria-label="anchor" href="#arg-tables"></a></dt>
-<dd><p>Named list: file-name pattern (local) or key prefix (S3) of
-the <code>prices</code> and <code>events</code> tables; any other table name (e.g.
-<code>"fundamentals"</code>) defaults to its own name.</p></dd>
+<dd><p>Named list: file-name pattern (local), key prefix (S3) or
+dataset id (DataCore) of the <code>prices</code> and <code>events</code> tables; any other
+table name (e.g. <code>"fundamentals"</code>) defaults to its own name.</p></dd>
 
 
 <dt id="arg-bucket">bucket<a class="anchor" aria-label="anchor" href="#arg-bucket"></a></dt>
@@ -111,6 +89,18 @@ the <code>prices</code> and <code>events</code> tables; any other table name (e.
 <dd><p>Functions listing keys under a prefix and
 reading one object into a data frame; default <span class="pkg">aws.s3</span>. Replace them
 in tests.</p></dd>
+
+
+<dt id="arg-start-end-symbols">start, end, symbols<a class="anchor" aria-label="anchor" href="#arg-start-end-symbols"></a></dt>
+<dd><p>Optional date range and tickers sent to the API,
+so only that slice is downloaded. Index symbols (<code><a href="vn_index_symbols.html">vn_index_symbols()</a></code>)
+are always added for the price table, which holds the market index.</p></dd>
+
+
+<dt id="arg-collect">collect<a class="anchor" aria-label="anchor" href="#arg-collect"></a></dt>
+<dd><p>Function of a dataset id and a symbol vector (or <code>NULL</code>)
+returning the rows; default
+<code><a href="https://rdrr.io/pkg/datacore/man/dc_collect.html" class="external-link">datacore::dc_collect()</a></code>. Replace it in tests.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -126,6 +116,11 @@ Credentials come only from the standard environment variables
 <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, <code>AWS_S3_ENDPOINT</code> and
 optionally <code>AWS_DEFAULT_REGION</code>, set in <code>~/.Renviron</code>; they are never
 stored in objects or printed.</p></li>
+<li><p><code>vn_datacore()</code> queries the <a href="https://datacore.vn" class="external-link">DataCore</a> API with the
+<span class="pkg">datacore</span> client (<code>pak::pak("DataCore-VietNam/datacore-r")</code>). Its
+<code>dataset_historical_price</code> and <code>dataset_stock_events</code> tables already use
+the default <code><a href="vn_columns.html">vn_columns()</a></code> names. The API key comes only from
+<code>DATACORE_API_KEY</code> in <code>~/.Renviron</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

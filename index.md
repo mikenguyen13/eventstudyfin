@@ -45,6 +45,22 @@ d2  <- es_data(sim$returns, sim$events, market = "mkt", event_window = c(-5, 10)
 es_att(d2, model = "synth", window = c(0, 5), n_placebo = 50)
 ```
 
+## Documentation
+
+Two articles, on the
+[website](https://mikenguyen13.github.io/eventstudyfin/) and in the
+package:
+
+- **Quick start**
+  ([`vignette("eventstudyfin")`](https://mikenguyen13.github.io/eventstudyfin/articles/eventstudyfin.md)):
+  from data to result in five minutes.
+- **The complete guide**
+  ([`vignette("complete-guide")`](https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.md)):
+  the full method, written like a paper. Design, models, inference,
+  dollar value created, heterogeneity, mechanisms, causal estimators,
+  robustness, long horizons, reporting, data sources, validation and
+  extending the package.
+
 ## What is in the box
 
 | Step | Functions |
@@ -52,9 +68,9 @@ es_att(d2, model = "synth", window = c(0, 5), n_placebo = 50)
 | Data | [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md): long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors |
 | Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; control-firm models `"control"`, `"did"`, `"synth"`, `"sdid"`, `"gsynth"` (Goldsmith-Pinkham and Lyu 2025); your own via [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md) / [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md) |
 | Outputs | [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md), [`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md) (cohort ATT with placebo or event-date clustered inference) |
-| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`, `"cluster"`; your own via [`es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md) |
+| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`, `"cluster"`; your own via [`es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md); [`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md) checks their assumptions on your sample and recommends the tests that survive |
 | Returns | Simple or log, raw or excess, built from prices ([`es_returns_from_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_returns_from_prices.md)), winsorizing/trimming, thin-trading screen |
-| Analyses | [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md) (models x tests x windows), [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md) (OLS/WLS, HC/clustered, Sefcik-Thompson), [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md), [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md), [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md) |
+| Analyses | [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md) (models x tests x windows), [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md) (OLS/WLS, HC/clustered, Sefcik-Thompson), [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md), [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md), [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md), [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md) (money value created, across currencies and in constant prices) |
 | Robustness | [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md), [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md), [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md), [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md); calendar time with value weights and Newey-West errors |
 | Reporting | [`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md) (data frame, Markdown, HTML, LaTeX, gt), [`es_attrition()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_attrition.md), [`print()`](https://rdrr.io/r/base/print.html), [`summary()`](https://rdrr.io/r/base/summary.html), [`tidy()`](https://generics.r-lib.org/reference/tidy.html), [`glance()`](https://generics.r-lib.org/reference/glance.html), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) |
 | Data sources | Vietnam ([`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md)), CRSP via DBI, Kenneth French factors, Yahoo; local factors with [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md) |
@@ -86,7 +102,8 @@ es_att(d2, model = "synth", window = c(0, 5), n_placebo = 50)
   against the archived `estudy2` package (exact agreement except two
   documented convention differences), and by Brown-Warner size/power
   simulations. See
-  [`vignette("validation")`](https://mikenguyen13.github.io/eventstudyfin/articles/validation.md).
+  [`vignette("complete-guide")`](https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.md),
+  Appendix B.
 
 ## Building on eventstudyfin
 
@@ -102,7 +119,8 @@ extensible S3 classes
 ([`?es_classes`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)).
 Core `Imports` are kept minimal; connection code belongs in adapters.
 See
-[`vignette("building-on-eventstudyfin")`](https://mikenguyen13.github.io/eventstudyfin/articles/building-on-eventstudyfin.md).
+[`vignette("complete-guide")`](https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.md),
+Appendix C.
 
 ## For AI assistants
 

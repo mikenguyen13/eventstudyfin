@@ -14,8 +14,8 @@ Two interval methods: `"t"` (per-event cross-sectional t) and
 `"placebo"` (cohort-level
 [`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md)
 with 20 placebo draws). Used in
-[`vignette("causal-event-studies")`](https://mikenguyen13.github.io/eventstudyfin/articles/causal-event-studies.md);
-regenerate with `data-raw/causal_sim.R`.
+[`vignette("complete-guide")`](https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.md)
+(section 11.4); regenerate with `data-raw/causal_sim.R`.
 
 ## Usage
 

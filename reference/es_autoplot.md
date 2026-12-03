@@ -12,8 +12,14 @@ result.
 # S3 method for class 'es_att'
 autoplot(object, cumulative = TRUE, ...)
 
+# S3 method for class 'es_calendar_time'
+autoplot(object, ...)
+
 # S3 method for class 'es_compare'
 autoplot(object, ...)
+
+# S3 method for class 'es_cross_section'
+autoplot(object, level = 0.95, intercept = FALSE, ...)
 
 # S3 method for class 'es_fit'
 autoplot(
@@ -53,6 +59,9 @@ autoplot(object, ...)
 # S3 method for class 'es_split'
 autoplot(object, window = NULL, level = 0.95, ...)
 
+# S3 method for class 'es_value'
+autoplot(object, ...)
+
 # S3 method for class 'es_volatility'
 autoplot(object, ...)
 ```
@@ -73,6 +82,14 @@ autoplot(object, ...)
   to
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
 
+- level:
+
+  Confidence level for bands.
+
+- intercept:
+
+  For `es_cross_section`: show the intercept (default `FALSE`).
+
 - type:
 
   `"caar"`, `"aar"` or `"car_dist"`.
@@ -80,10 +97,6 @@ autoplot(object, ...)
 - window:
 
   Relative days to show (default: the whole event window).
-
-- level:
-
-  Confidence level for bands.
 
 - car_window:
 

@@ -27,39 +27,9 @@ close to normal, so standard event-study tests are well specified
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/eventstudyfin.html">Get started</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/eventstudyfin.html">Quick start</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/complete-guide.html">Complete guide</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
-    <li><a class="dropdown-item" href="../articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
-    <li><a class="dropdown-item" href="../articles/reporting.html">Reporting: publication tables and figures</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
-    <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
-    <li><a class="dropdown-item" href="../articles/event-windows.html">Event windows</a></li>
-    <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
-    <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
-    <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
-    <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
-    <li><a class="dropdown-item" href="../articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
-    <li><a class="dropdown-item" href="../articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
-    <li><a class="dropdown-item" href="../articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
-    <li><a class="dropdown-item" href="../articles/robustness.html">Robustness checks and inference</a></li>
-    <li><a class="dropdown-item" href="../articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
-    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
-    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Developers</h6></li>
-    <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
-    <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
-  </ul></li>
-<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/mikenguyen13/eventstudyfin/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -115,8 +85,8 @@ close to normal, so standard event-study tests are well specified
 
 <dt id="arg-market-volume">market_volume<a class="anchor" aria-label="anchor" href="#arg-market-volume"></a></dt>
 <dd><p>Optional numeric vector of market turnover, one
-value per date of <code>x$market</code> (calendar layout); <code>NULL</code> (default)
-uses the cross-sectional average log turnover.</p></dd>
+value per date of <code>x$market</code>; <code>NULL</code> (default) uses the
+cross-sectional average of demeaned log turnover.</p></dd>
 
 
 <dt id="arg-quiet">quiet<a class="anchor" aria-label="anchor" href="#arg-quiet"></a></dt>
@@ -133,9 +103,11 @@ uses the cross-sectional average log turnover.</p></dd>
 returns:</p><ul><li><p><code>model = "mean"</code>: mean-adjusted, \(AV_{it} = v_{it} - \bar v_i\);</p></li>
 <li><p><code>model = "market"</code>: market model in volume,
 \(v_{it} = \alpha_i + \beta_i v_{mt} + \varepsilon_{it}\), where
-\(v_{mt}\) is the equal-weighted average log turnover of all firms in
-the data on date \(t\) (for the event-time layout, across events on
-the same relative day), or a column you supply as <code>market_volume</code>.</p></li>
+\(v_{mt}\) is the equal-weighted average across all firms in the data
+on date \(t\) of log turnover in deviation from each firm's mean, or
+the log of a series you supply as <code>market_volume</code>. It needs calendar
+dates: in the event-time layout every event shares relative day 0, so
+an index built from the events would absorb the event effect.</p></li>
 </ul><p>The result is an ordinary <code>es_fit</code>, so <code><a href="es_aggregate.html">es_aar()</a></code>, <code><a href="es_aggregate.html">es_car()</a></code>,
 <code><a href="es_test.html">es_test()</a></code>, <code><a href="es_compare.html">es_compare()</a></code>, <code><a href="es_table.html">es_table()</a></code> and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> all work: the
 "abnormal returns" are abnormal log turnover and the "CAR" is cumulative
@@ -158,6 +130,7 @@ quarterly earnings announcements declined in the past three decades?
     <div class="dont-index"><p>Other analyses:
 <code><a href="es_cross_section.html">es_cross_section()</a></code>,
 <code><a href="es_split.html">es_split()</a></code>,
+<code><a href="es_value.html">es_value()</a></code>,
 <code><a href="es_volatility.html">es_volatility()</a></code></p></div>
     </div>
 
@@ -171,12 +144,12 @@ quarterly earnings announcements declined in the past three decades?
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 16</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   test    window     n estimate statistic  p_value stars label           measure</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> t       (0,0)     30    0.729     12.8  1.86<span style="color: #949494;">e</span><span style="color: #BB0000;">-13</span> ***   Cross-sectiona… car    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> bmp     (0,0)     30    0.729     13.1  1.04<span style="color: #949494;">e</span><span style="color: #BB0000;">-13</span> ***   Boehmer-Musume… car    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> corrado (0,0)     30    0.729      7.52 5.30<span style="color: #949494;">e</span><span style="color: #BB0000;">-14</span> ***   Corrado rank    car    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> t       (-1,1)    30    0.794      7.61 2.17<span style="color: #949494;">e</span><span style="color: #BB0000;">- 8</span> ***   Cross-sectiona… car    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> bmp     (-1,1)    30    0.794      7.54 2.62<span style="color: #949494;">e</span><span style="color: #BB0000;">- 8</span> ***   Boehmer-Musume… car    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> corrado (-1,1)    30    0.794      4.75 2.08<span style="color: #949494;">e</span><span style="color: #BB0000;">- 6</span> ***   Corrado rank    car    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> t       (0,0)     30    0.721     12.6  2.66<span style="color: #949494;">e</span><span style="color: #BB0000;">-13</span> ***   Cross-sectiona… car    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> bmp     (0,0)     30    0.721     12.9  1.52<span style="color: #949494;">e</span><span style="color: #BB0000;">-13</span> ***   Boehmer-Musume… car    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> corrado (0,0)     30    0.721      7.54 4.61<span style="color: #949494;">e</span><span style="color: #BB0000;">-14</span> ***   Corrado rank    car    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> t       (-1,1)    30    0.764      6.99 1.10<span style="color: #949494;">e</span><span style="color: #BB0000;">- 7</span> ***   Cross-sectiona… car    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> bmp     (-1,1)    30    0.764      6.95 1.22<span style="color: #949494;">e</span><span style="color: #BB0000;">- 7</span> ***   Boehmer-Musume… car    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> corrado (-1,1)    30    0.764      4.60 4.28<span style="color: #949494;">e</span><span style="color: #BB0000;">- 6</span> ***   Corrado rank    car    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 7 more variables: window_start &lt;int&gt;, window_end &lt;int&gt;, df &lt;dbl&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   distribution &lt;chr&gt;, alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span>
 </code></pre></div>

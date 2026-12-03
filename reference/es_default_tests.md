@@ -32,6 +32,7 @@ Character vector of test names.
 ## See also
 
 Other tests:
+[`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md),
 [`es_list_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_tests.md),
 [`es_tests`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md),
 [`residual_correlation()`](https://mikenguyen13.github.io/eventstudyfin/reference/residual_correlation.md)

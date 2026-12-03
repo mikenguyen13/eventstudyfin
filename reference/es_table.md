@@ -141,10 +141,10 @@ es_table(list(OLS = es_cross_section(fit, car ~ size),
               WLS = es_cross_section(fit, car ~ size, weights = "wls")))
 #>  Term        OLS    WLS    
 #>  (Intercept) 0.007  0.048  
-#>              (0.18) (1.56) 
+#>              (0.16) (1.45) 
 #>  size        0.002  -0.004 
-#>              (0.31) (-0.96)
+#>              (0.29) (-0.90)
 #>  N           40     40     
 #>  R-squared   0.004  0.030  
-#> Dependent variable: CAR. Values in parentheses: t statistics. Standard errors: HC1. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01. 
+#> Dependent variable: CAR. Values in parentheses: t statistics. Standard errors: HC3. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01. 
 ```

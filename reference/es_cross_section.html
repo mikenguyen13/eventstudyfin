@@ -17,39 +17,9 @@ the second stage of most event studies: which firms reacted more?"></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/eventstudyfin.html">Get started</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/eventstudyfin.html">Quick start</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/complete-guide.html">Complete guide</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Get started</h6></li>
-    <li><a class="dropdown-item" href="../articles/earnings-announcements.html">Worked example: earnings announcements</a></li>
-    <li><a class="dropdown-item" href="../articles/reporting.html">Reporting: publication tables and figures</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Methods</h6></li>
-    <li><a class="dropdown-item" href="../articles/return-definitions.html">Return definitions: simple, log, excess, prices and outliers</a></li>
-    <li><a class="dropdown-item" href="../articles/event-windows.html">Event windows</a></li>
-    <li><a class="dropdown-item" href="../articles/choosing-a-model.html">Choosing an expected-return model</a></li>
-    <li><a class="dropdown-item" href="../articles/choosing-a-test.html">Choosing a test statistic</a></li>
-    <li><a class="dropdown-item" href="../articles/causal-event-studies.html">Causal event studies: control firms, synthetic controls and placebo inference</a></li>
-    <li><a class="dropdown-item" href="../articles/validation.html">Validation: how eventstudyfin is checked</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
-    <li><a class="dropdown-item" href="../articles/comparing-models-and-tests.html">Comparing models and tests</a></li>
-    <li><a class="dropdown-item" href="../articles/cross-sectional-analysis.html">Cross-sectional analysis of abnormal returns</a></li>
-    <li><a class="dropdown-item" href="../articles/volume-and-volatility.html">Volume and volatility event studies</a></li>
-    <li><a class="dropdown-item" href="../articles/robustness.html">Robustness checks and inference</a></li>
-    <li><a class="dropdown-item" href="../articles/long-horizon.html">Long-horizon event studies: BHAR versus calendar time</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Data</h6></li>
-    <li><a class="dropdown-item" href="../articles/us-data-sources.html">US data sources: CRSP, the French data library and Yahoo</a></li>
-    <li><a class="dropdown-item" href="../articles/vietnam.html">Event studies in Vietnam</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Developers</h6></li>
-    <li><a class="dropdown-item" href="../articles/extending.html">Extending eventstudyfin: your own models and tests</a></li>
-    <li><a class="dropdown-item" href="../articles/building-on-eventstudyfin.html">Building on eventstudyfin: data sources and downstream packages</a></li>
-  </ul></li>
-<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/mikenguyen13/eventstudyfin/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -79,7 +49,7 @@ the second stage of most event studies: <em>which</em> firms reacted more?</p>
 <span>  window <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  measure <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"car"</span>, <span class="st">"bhar"</span><span class="op">)</span>,</span>
 <span>  weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ols"</span>, <span class="st">"wls"</span><span class="op">)</span>,</span>
-<span>  se <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HC1"</span>, <span class="st">"HC0"</span>, <span class="st">"HC2"</span>, <span class="st">"HC3"</span>, <span class="st">"classical"</span>, <span class="st">"cluster"</span><span class="op">)</span>,</span>
+<span>  se <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HC3"</span>, <span class="st">"HC0"</span>, <span class="st">"HC1"</span>, <span class="st">"HC2"</span>, <span class="st">"classical"</span>, <span class="st">"cluster"</span><span class="op">)</span>,</span>
 <span>  cluster <span class="op">=</span> <span class="st">"date"</span>,</span>
 <span>  portfolio <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -115,7 +85,7 @@ you put in <code>events</code> are carried along) and from <code>data</code>.</p
 
 
 <dt id="arg-se">se<a class="anchor" aria-label="anchor" href="#arg-se"></a></dt>
-<dd><p><code>"HC1"</code> (default), <code>"HC0"</code>, <code>"HC2"</code>, <code>"HC3"</code>, <code>"classical"</code> or
+<dd><p><code>"HC3"</code> (default), <code>"HC0"</code>, <code>"HC1"</code>, <code>"HC2"</code>, <code>"classical"</code> or
 <code>"cluster"</code>.</p></dd>
 
 
@@ -139,7 +109,8 @@ you put in <code>events</code> are carried along) and from <code>data</code>.</p
 <code>term</code>, <code>estimate</code>, <code>std_error</code>, <code>statistic</code>, <code>df</code>, <code>p_value</code>,
 <code>stars</code>), <code>vcov</code>, <code>n</code>, <code>r_squared</code>, <code>adj_r_squared</code>, <code>data</code> (the
 estimation sample), <code>formula</code> and the settings. <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>,
-<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>; combine several in <code><a href="es_table.html">es_table()</a></code> for a regression table.</p>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>; combine several in <code><a href="es_table.html">es_table()</a></code> for a regression table.
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the coefficients with confidence intervals.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -151,10 +122,13 @@ estimation window (for BHARs \(1/(\hat\sigma_i^2 L_i)\)), as
 recommended by Karafiath (1994) and Chandra and Balachandran (1990).
 Weighting by inverse variance is the same as regressing standardised
 CARs scaled the same way.</p>
-<p><strong>Standard errors.</strong> <code>"HC1"</code> (default) is White's (1980)
-heteroskedasticity-consistent estimator with the \(n/(n-k)\) correction;
-<code>"HC0"</code>, <code>"HC2"</code>, <code>"HC3"</code> (MacKinnon and White 1985; HC3 for small
-samples), <code>"classical"</code> and <code>"cluster"</code> are also available. With
+<p><strong>Standard errors.</strong> <code>"HC3"</code> (default) is the jackknife-like
+heteroskedasticity-consistent estimator of MacKinnon and White (1985),
+which keeps its size in the small samples typical of event studies
+(Long and Ervin 2000); White's (1980) <code>"HC0"</code>, its \(n/(n-k)\)
+version <code>"HC1"</code> (Stata's <code>robust</code>), <code>"HC2"</code>, <code>"classical"</code> and
+<code>"cluster"</code> are also available. With 40 events, HC1 rejected a true
+null slope 8% of the time at the 5% level in simulations; HC3, 6%. With
 <code>se = "cluster"</code>, <code>cluster</code> names one or two variables: <code>"date"</code> (the
 event's trading date, for events that share calendar dates and hence
 market-wide shocks) or any event column such as an industry code. Two
@@ -170,7 +144,11 @@ series of that portfolio's abnormal returns in the estimation window
 (aligned by relative day), \(se_k = \sqrt{L}\, s_k\), so it absorbs
 cross-sectional correlation and heteroskedasticity of returns; the t
 statistic has \(T-1\) degrees of freedom. Estimates equal the
-regression's; only the standard errors change.</p>
+regression's; only the standard errors change. Because the variance
+comes from the estimation window, it misses event-induced variance:
+when the event doubles return variance, the slope test rejects a true
+null about twice as often as it should (as Patell's test does). The
+heteroskedasticity-consistent errors use event-window CARs and do not.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -183,6 +161,9 @@ testing procedures in event studies. <em>Contemporary Accounting Research</em>,
 <p>Karafiath, I. (1994). On the efficiency of least squares regression with
 security abnormal returns as the dependent variable. <em>Journal of
 Financial and Quantitative Analysis</em>, 29(2), 279-300.</p>
+<p>Long, J. S., &amp; Ervin, L. H. (2000). Using heteroscedasticity consistent
+standard errors in the linear regression model. <em>The American
+Statistician</em>, 54(3), 217-224.</p>
 <p>MacKinnon, J. G., &amp; White, H. (1985). Some heteroskedasticity-consistent
 covariance matrix estimators with improved finite sample properties.
 <em>Journal of Econometrics</em>, 29(3), 305-325.</p>
@@ -199,6 +180,7 @@ estimator and a direct test for heteroskedasticity. <em>Econometrica</em>,
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other analyses:
 <code><a href="es_split.html">es_split()</a></code>,
+<code><a href="es_value.html">es_value()</a></code>,
 <code><a href="es_volatility.html">es_volatility()</a></code>,
 <code><a href="es_volume.html">es_volume()</a></code></p></div>
     </div>
@@ -208,12 +190,14 @@ estimator and a direct test for heteroskedasticity. <em>Econometrica</em>,
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_fit.html">es_fit</a></span><span class="op">(</span><span class="fu"><a href="es_data.html">es_data</a></span><span class="op">(</span><span class="va">sim_returns</span>, <span class="va">sim_events</span>, market <span class="op">=</span> <span class="st">"mkt"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cs</span> <span class="op">&lt;-</span> <span class="fu">es_cross_section</span><span class="op">(</span><span class="va">fit</span>, <span class="va">car</span> <span class="op">~</span> <span class="va">size</span> <span class="op">+</span> <span class="va">true_beta</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cs</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_cross_section&gt; CAR(-1,1) on 40 events: OLS, HC1 standard errors</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_cross_section&gt; CAR(-1,1) on 40 events: OLS, HC3 standard errors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  term        estimate std_error t     p_value sig</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept) 0.03356  0.04231   0.79  0.433      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  size        0.00104  0.00518   0.20  0.842      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  true_beta   -0.02357 0.02049   -1.15 0.257      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept) 0.03356  0.04535   0.74  0.464      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  size        0.00104  0.00566   0.18  0.855      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  true_beta   -0.02357 0.02158   -1.09 0.282      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   R-squared 0.037, adjusted -0.015</span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">cs</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="es_cross_section-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu">es_cross_section</span><span class="op">(</span><span class="va">fit</span>, <span class="va">car</span> <span class="op">~</span> <span class="va">size</span>, weights <span class="op">=</span> <span class="st">"wls"</span>, se <span class="op">=</span> <span class="st">"HC3"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_cross_section&gt; CAR(-1,1) on 40 events: WLS, HC3 standard errors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  term        estimate std_error t     p_value sig</span>

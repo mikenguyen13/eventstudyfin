@@ -74,6 +74,8 @@
   : Build a custom test statistic
 - [`es_list_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_tests.md)
   : List available tests
+- [`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md)
+  : Check the assumptions behind the test statistics
 - [`residual_correlation()`](https://mikenguyen13.github.io/eventstudyfin/reference/residual_correlation.md)
   : Average pairwise correlation of estimation-window residuals
 
@@ -83,6 +85,7 @@
   : Vietnamese daily prices and corporate events as a data source
 - [`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
   [`vn_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
+  [`vn_datacore()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
   : Backends for Vietnamese price and event tables
 - [`vn_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_prices.md)
   : Daily adjusted prices and returns from a Vietnamese price table
@@ -141,6 +144,8 @@ For data providers and downstream packages.
   : Abnormal trading volume
 - [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
   : Abnormal volatility and event-induced variance
+- [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md)
+  : Value created or destroyed by events, in money
 
 ## Robustness and inference
 
@@ -176,6 +181,7 @@ For data providers and downstream packages.
   [`tidy(`*`<es_compare>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_diagnose>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
@@ -184,10 +190,14 @@ For data providers and downstream packages.
   [`tidy(`*`<es_power>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_brown_warner>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_split>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_value>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`glance(`*`<es_value>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_volatility>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   : Tidy and glance methods
 - [`autoplot(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_compare>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`plot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
@@ -196,6 +206,7 @@ For data providers and downstream packages.
   [`autoplot(`*`<es_power>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_brown_warner>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_split>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_value>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_volatility>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   : Plot event-study results
 

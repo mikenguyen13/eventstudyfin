@@ -1,0 +1,2492 @@
+# The complete guide: event studies from design to publication
+
+**Abstract.** This guide is written like an empirical finance paper, and
+it runs every analysis such a paper needs. One study runs from start to
+finish: the stock-price reaction to 200 quarterly earnings
+announcements. The data are simulated, so the true effects are known and
+you can check that each method recovers them. We set out the econometric
+framework, build the sample, choose the normal-return model and the test
+statistics, and report the average reaction and its value in
+**dollars**. We then ask which firms react more (heterogeneity) and why
+(mechanisms: timing, trading volume, volatility and channel tests). A
+causal section covers control-firm estimators that do not rely on a
+correct factor model. The guide closes with robustness checks,
+long-horizon methods, publication tables, data sources, how the package
+is validated and how to extend it. For a five-minute start, see
+[`vignette("eventstudyfin")`](https://mikenguyen13.github.io/eventstudyfin/articles/eventstudyfin.md).
+
+``` r
+
+library(eventstudyfin)
+library(ggplot2)
+```
+
+## 1. Introduction
+
+An event study measures how security prices respond to new information
+(Fama, Fisher, Jensen and Roll 1969; Ball and Brown 1968). In an
+efficient market the price change at the moment of the news is the
+market’s estimate of how much the event changes the firm’s value. That
+makes event studies the main tool for valuing corporate decisions
+(mergers, issues, dividends), regulation, litigation, political
+connections and disclosures (MacKinlay 1997; Kothari and Warner 2007).
+
+A credible study answers six questions, and this guide follows them:
+
+1.  **Is there an effect?** The average abnormal return and its test
+    (sections 5 to 7).
+2.  **How large is it economically?** Percent and dollar value created
+    or destroyed (section 8).
+3.  **For whom?** Heterogeneity across firms and events (section 9).
+4.  **Why?** Mechanisms (section 10).
+5.  **Is it causal?** Identification when the factor model is wrong
+    (section 11).
+6.  **Is it robust?** Models, tests, windows, inference and sample
+    choices (section 12).
+
+Long horizons (section 13) and reporting (section 14) complete the
+analysis. Data sources, validation and extending the package are in the
+appendices. Figure 1 maps the workflow; decision trees for the design
+choices are in sections 4 (windows and measures), 5 (models) and 6
+(tests).
+
+![Figure 1. The research workflow: each question, its section and the
+main functions.](figures/workflow.svg)
+
+Figure 1. The research workflow: each question, its section and the main
+functions.
+
+## 2. Framework
+
+### 2.1 Abnormal returns
+
+Let $`R_{it}`$ be the return of firm $`i`$ on trading day $`t`$,
+measured in *event time*: day 0 is the first trading day on which the
+market could react. The **abnormal return** is the actual return minus
+the normal (expected) return,
+
+``` math
+AR_{it} = R_{it} - E[R_{it} \mid X_t],
+```
+
+where $`X_t`$ is the conditioning information (for the market model,
+$`E[R_{it} \mid X_t] = \alpha_i + \beta_i R_{mt}`$). The model is
+estimated on an **estimation window** $`[T_0, T_1]`$ before the event
+and applied in the **event window** $`[T_1 + 1, T_2]`$.
+
+### 2.2 Aggregation
+
+Over a test window $`[\tau_1, \tau_2]`$, each event’s **cumulative
+abnormal return** and its variance are
+
+``` math
+CAR_i(\tau_1, \tau_2) = \sum_{t=\tau_1}^{\tau_2} AR_{it}, \qquad
+\operatorname{Var}(CAR_i) = \sigma_i^2 \, \iota' \left(I + X_0 (X'X)^{-1} X_0'\right) \iota,
+```
+
+where the second term inside the brackets accounts for estimation error
+in $`\hat\alpha_i, \hat\beta_i`$ (MacKinlay 1997, eq. 13); the package
+always uses this exact form. Averaging over $`N`$ events gives the
+**CAAR**, $`\overline{CAR} = N^{-1} \sum_i CAR_i`$. The **buy-and-hold
+abnormal return** compounds instead of summing,
+
+``` math
+BHAR_i = \prod_{t}(1 + R_{it}) - \prod_{t}(1 + E[R_{it}]),
+```
+
+which is what an investor actually earned over the benchmark and the
+natural measure over months (Barber and Lyon 1997).
+
+### 2.3 From returns to dollars
+
+A percent abnormal return times the firm’s market value just before the
+window is the **change in shareholder wealth** caused by the event, in
+dollars:
+
+``` math
+\Delta V_i = BHAR_i(\tau_1, \tau_2) \times MV_{i,\tau_1 - 1}.
+```
+
+Summed across firms, this is how papers report the aggregate value
+created or destroyed by a class of decisions (Malatesta 1983; Moeller,
+Schlingemann and Stulz 2004, 2005), or the value of an asset such as a
+patent (Kogan, Papanikolaou, Seru and Stoffman 2017).
+[`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md)
+computes it, in any currency and in constant prices (section 8).
+
+### 2.4 What is being estimated
+
+The CAAR is a causal effect only if the normal-return model gives the
+correct counterfactual. Goldsmith-Pinkham and Lyu (2025) frame the
+target as the **average treatment effect on the treated** (ATT) on each
+event day. Factor-model abnormal returns estimate it consistently only
+when the factor model is correctly specified, or when the factors it
+omits are unrelated to which firms are treated and when. Section 11
+relaxes this assumption.
+
+## 3. Data and sample
+
+### 3.1 The running example
+
+We simulate 200 quarterly earnings announcements. Each has a
+standardised unexpected earnings score (SUE). The true two-day price
+reaction is 1.5% per unit of SUE, 30% larger for small firms.
+Announcements raise return variance by half and log trading volume by
+0.6 on days 0 and 1. Firm size is the log of market capitalisation in
+millions of dollars.
+
+``` r
+
+set.seed(2024)
+n <- 200
+sue <- round(rnorm(n), 2)
+size <- round(rnorm(n, 7, 1.5), 2)
+sim <- es_simulate(n_events = n, abnormal = 0.015 * sue * (1 + 0.3 * (size < 6)),
+                   abnormal_window = c(0, 1), event_variance = 1.5,
+                   volume = TRUE, abnormal_volume = 0.6, post_days = 150, seed = 12)
+returns <- sim$returns
+events <- data.frame(firm = sim$events$firm, sue = sue, size = size,
+                     btm = round(exp(rnorm(n, -0.5, 0.5)), 2),
+                     industry = sample(c("Tech", "Health", "Energy", "Finance",
+                                         "Retail", "Industrials"), n, replace = TRUE))
+head(returns, 3)
+#> # A tibble: 3 × 11
+#>   firm  date            ret     mkt     rf       smb       hml      rmw      cma
+#>   <chr> <date>        <dbl>   <dbl>  <dbl>     <dbl>     <dbl>    <dbl>    <dbl>
+#> 1 F001  2016-07-19  0.00949 0.00345 0.0001  0.000348  0.000727  0.00418 -3.82e-3
+#> 2 F001  2016-07-20  0.00328 0.00195 0.0001 -0.00493   0.00827  -0.00475  3.36e-3
+#> 3 F001  2016-07-21 -0.0300  0.00254 0.0001  0.0143   -0.00587  -0.00411  3.94e-5
+#> # ℹ 2 more variables: umd <dbl>, turnover <dbl>
+```
+
+The two tables have the shape every analysis uses: `returns` holds one
+row per firm and trading day (simple returns in decimals, the market
+return, the risk-free rate, factors and turnover); `events` holds one
+row per event, and any extra columns travel through the whole pipeline.
+
+### 3.2 Event dates and announcement timing
+
+Many firms announce after the market closes, so the first day the market
+can react is the next trading day. Here 40% of announcements are stamped
+16:30 on the previous trading day and the rest 08:00 on the event day.
+`after_close = "16:00"` moves late announcements to the next trading
+day.
+
+``` r
+
+cal <- sort(unique(returns$date))
+day0 <- sim$events$event_date
+late <- runif(n) < 0.4
+stamp <- ifelse(late, format(cal[match(day0, cal) - 1]), format(day0))
+events$announced <- as.POSIXct(paste(stamp, ifelse(late, "16:30", "08:00")),
+                               tz = "America/New_York")
+head(events, 3)
+#>   firm   sue size  btm    industry           announced
+#> 1 F001  0.98 7.00 1.65      Health 2017-07-18 08:00:00
+#> 2 F002  0.47 7.71 0.90 Industrials 2016-07-05 08:00:00
+#> 3 F003 -0.11 5.83 0.67        Tech 2019-01-30 16:30:00
+```
+
+Other date rules: event dates that are not trading days roll to the next
+trading day (`nontrading_event = "next"`, or `"previous"`, or `"drop"`).
+Overlapping events of the same firm are flagged in `$events$overlap`, or
+dropped with `overlap = "drop"`.
+
+### 3.3 Building the sample
+
+Every analysis starts from one `es_data` object. Most functions take the
+fitted `es_fit`; those that refit or rebuild the sample take the
+`es_data` itself (Figure 2).
+
+![Figure 2. Objects and functions: grey boxes are data, blue boxes
+functions.](figures/pipeline.svg)
+
+Figure 2. Objects and functions: grey boxes are data, blue boxes
+functions.
+
+``` r
+
+d <- es_data(returns, events, event_date = "announced", after_close = "16:00",
+             market = "mkt", rf = "rf", factors = c(smb = "smb", hml = "hml"),
+             volume = "turnover", estimation_window = c(-250, -21),
+             event_window = c(-20, 20), min_estimation = 120,
+             max_zero_returns = 0.2, quiet = TRUE)
+d
+#> <es_data> finance event study data
+#>   Layout:            calendar
+#>   Events:            200 usable of 200 (200 firms)
+#>   Estimation window: (-250,-21), min 120 obs
+#>   Event window:      (-20,20)
+#>   Returns:           simple
+#>   Roles available:   market, rf, smb, hml, mktrf
+#>   Trading calendar:  1408 days, 2015-01-05 to 2020-05-27
+```
+
+**Table 1** of most papers is the sample-construction table. Every
+screen (missing firms, non-trading dates, overlapping events, too few
+estimation returns, thin trading, missing event-window returns, failed
+fits) gets a row when it removes events. Nothing is dropped silently.
+
+``` r
+
+es_attrition(d)
+#> # A tibble: 2 × 3
+#>   step            n_dropped n_remaining
+#>   <chr>               <int>       <int>
+#> 1 Events in input        NA         200
+#> 2 Final sample           NA         200
+```
+
+### 3.4 Return definitions
+
+State these choices in the paper; they change the numbers.
+
+**Simple or log.** Inputs are simple returns $`R = P_t / P_{t-1} - 1`$.
+`return_type = "log"` converts firm, market and risk-free returns to
+$`r = \log(1 + R)`$ first.
+
+| Quantity | Simple returns | Log returns |
+|----|----|----|
+| AR | $`R_{it} - E[R_{it}]`$ | $`r_{it} - E[r_{it}]`$ |
+| CAR | $`\sum_t AR_{it}`$, approximates the multi-day abnormal return | $`\sum_t AR_{it}`$, exact in logs |
+| BHAR | $`\prod_t(1+R_{it}) - \prod_t(1+E[R_{it}])`$ | compounded on the simple scale |
+| Calendar-time portfolios | supported | not allowed (portfolios average simple returns) |
+
+Over two days the choice barely matters:
+
+``` r
+
+base <- list(returns, events, event_date = "announced", after_close = "16:00",
+             market = "mkt", rf = "rf", estimation_window = c(-250, -21),
+             event_window = c(-20, 20), min_estimation = 120, quiet = TRUE)
+car_simple <- es_car(es_fit(do.call(es_data, base)), c(0, 1))$car
+car_log <- es_car(es_fit(do.call(es_data, c(base, return_type = "log"))), c(0, 1))$car
+c(correlation = cor(car_simple, car_log),
+  mean_abs_difference = mean(abs(car_simple - car_log)))
+#>         correlation mean_abs_difference 
+#>        0.9997825901        0.0005608253
+```
+
+Against the market benchmark, BHARs are identical on both scales because
+they always compound on the simple scale.
+
+**Raw or excess.** `excess = TRUE` subtracts the risk-free rate from
+firm and market returns. CAPM and Fama-French abnormal returns do not
+change (they already use excess returns); the mean and market models
+become their excess-return versions. With daily data this matters only
+over long windows or in high-rate periods.
+
+**Returns from prices.** Many local data sets give prices. Pass
+`price =` to
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
+with `dividend =` (cash dividends on the ex-date) and `adjust =` (a
+cumulative adjustment factor, the CRSP `cfacpr` convention). A 2-for-1
+split leaves the return at zero; the dividend adds $`1/51`$:
+
+``` r
+
+p <- data.frame(firm = "A", date = as.Date("2024-01-01") + 0:4,
+                price = c(100, 102, 51, 52, 52), dividend = c(0, 0, 0, 1, 0),
+                adjust = c(2, 2, 1, 1, 1))
+es_returns_from_prices(p, dividend = "dividend", adjust = "adjust")
+#>   firm       date price dividend adjust        ret
+#> 1    A 2024-01-01   100        0      2         NA
+#> 2    A 2024-01-02   102        0      2 0.02000000
+#> 3    A 2024-01-03    51        0      1 0.00000000
+#> 4    A 2024-01-04    52        1      1 0.03921569
+#> 5    A 2024-01-05    52        0      1 0.00000000
+```
+
+A missing price gives a missing return on the next day, never a two-day
+return booked on one day, so thin trading stays visible.
+
+**Outliers.** Two places, two purposes. `es_data(winsorize = , trim = )`
+acts on pooled daily firm returns, to tame data errors in the estimation
+regressions. `es_test(winsorize = , trim = )` acts on the cross-section
+of CARs in each test window, the familiar “CARs winsorized at 1% and
+99%” (section 12.5).
+
+**Thin trading.** `min_estimation` drops events with too few estimation
+returns; `max_zero_returns` drops events whose estimation window has too
+many zero returns, the usual sign of a stock that rarely trades
+(Lesmond, Ogden and Trzcinka 1999). Thin trading biases betas towards
+zero (Scholes and Williams 1977).
+
+## 4. Research design: windows
+
+All windows count **trading days** relative to day 0.
+
+**Estimation window.** Longer windows estimate the model more precisely
+but risk structural change; 120 to 250 days is standard (MacKinlay 1997
+uses 250, Brown and Warner 1985 use 239). Ending it well before the
+event (here day -21) keeps pre-event leakage out of the benchmark. For
+events that change risk (IPOs), a post-event window such as `c(21, 250)`
+is allowed.
+
+**Test window.** Power falls as the window widens, because each extra
+day adds variance but no signal (Brown and Warner 1985). Use `(0, 0)` or
+`(0, 1)` when the date is precise, `(-1, 1)` when news may arrive a day
+early or late, and wider or separate pre- and post-event windows to
+check leakage and drift.
+[`es_windows()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_windows.md)
+returns the standard set that fits inside the event window:
+
+``` r
+
+es_windows(d)
+#> $`(-1,1)`
+#> [1] -1  1
+#> 
+#> $`(0,1)`
+#> [1] 0 1
+#> 
+#> $`(0,0)`
+#> [1] 0 0
+#> 
+#> $`(-5,5)`
+#> [1] -5  5
+#> 
+#> $`(-10,10)`
+#> [1] -10  10
+#> 
+#> $`(-20,20)`
+#> [1] -20  20
+es_windows(c(-20, 20), set = "pre_post")
+#> $`(-1,1)`
+#> [1] -1  1
+#> 
+#> $`(0,1)`
+#> [1] 0 1
+#> 
+#> $`(0,0)`
+#> [1] 0 0
+#> 
+#> $`(-5,5)`
+#> [1] -5  5
+#> 
+#> $`(-10,10)`
+#> [1] -10  10
+#> 
+#> $`(-20,20)`
+#> [1] -20  20
+#> 
+#> $`(-20,-2)`
+#> [1] -20  -2
+#> 
+#> $`(-10,-2)`
+#> [1] -10  -2
+#> 
+#> $`(2,10)`
+#> [1]  2 10
+#> 
+#> $`(2,20)`
+#> [1]  2 20
+```
+
+The design of this study, in trading days (the test windows are drawn on
+their own scale):
+
+``` r
+
+tw <- es_windows(d)
+spans <- data.frame(
+  panel = rep(c("Estimation and event windows", "Test windows"), c(2, length(tw))),
+  window = c("Estimation", "Event", paste0("CAR", names(tw))),
+  from = c(d$spec$estimation_window[1], d$spec$event_window[1], sapply(tw, `[`, 1)),
+  to = c(d$spec$estimation_window[2], d$spec$event_window[2], sapply(tw, `[`, 2)))
+spans$window <- factor(spans$window, levels = rev(spans$window))
+ggplot(spans, aes(y = window)) +
+  geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
+  geom_segment(aes(x = from - 0.5, xend = to + 0.5, yend = window),
+               linewidth = 4, colour = "#4C72B0") +
+  facet_wrap(~panel, ncol = 1, scales = "free") +
+  labs(x = "Trading days relative to day 0", y = NULL) +
+  theme_minimal()
+```
+
+![Timeline in trading days: estimation window from day -250 to -21, then
+the event window from -20 to 20; a second panel zooms in on the nested
+test windows around day
+0.](complete-guide_files/figure-html/unnamed-chunk-10-1.png)
+
+![Figure 3. Choosing the event window and the
+measure.](figures/choose-window.svg)
+
+Figure 3. Choosing the event window and the measure.
+
+## 5. Normal-return models
+
+``` r
+
+es_list_models()
+#> # A tibble: 12 × 5
+#>    name            label                               requires source reference
+#>    <chr>           <chr>                               <chr>    <chr>  <chr>    
+#>  1 mean            Constant mean return                ""       built… MacKinla…
+#>  2 market_adjusted Market-adjusted return              "market" built… Brown an…
+#>  3 market          Market model                        "market" built… MacKinla…
+#>  4 capm            CAPM (zero intercept, excess retur… "mktrf,… built… Sharpe (…
+#>  5 ff3             Fama-French three-factor            "mktrf,… built… Fama and…
+#>  6 carhart         Carhart four-factor                 "mktrf,… built… Carhart …
+#>  7 ff5             Fama-French five-factor             "mktrf,… built… Fama and…
+#>  8 control         Difference in means (control firms) ""       built… Goldsmit…
+#>  9 did             Difference in differences (control… ""       built… Goldsmit…
+#> 10 synth           Synthetic control (w >= 0)          ""       built… Goldsmit…
+#> 11 sdid            Synthetic difference in differences ""       built… Arkhange…
+#> 12 gsynth          Generalized synthetic control (r b… ""       built… Xu (2017…
+```
+
+| model | expected return | when to use |
+|----|----|----|
+| `mean` | estimation-window mean | Benchmark; hard to beat in short daily windows (Brown and Warner 1985). |
+| `market_adjusted` | market return | No clean estimation window; no beta adjustment. |
+| `market` (default) | $`\alpha_i + \beta_i R_{mt}`$ | Standard for short windows (MacKinlay 1997). |
+| `capm` | $`R_f + \beta_i(R_m - R_f)`$ | Imposes the CAPM restriction. |
+| `ff3`, `carhart`, `ff5` | Fama-French factors (+ momentum, + RMW and CMA) | Long windows; size, value or momentum tilted samples. |
+| `control`, `did` | mean of control firms (+ pre-event gap) | Treatment as good as random across firms. |
+| `synth`, `sdid`, `gsynth` | weighted control firms or latent factors | Treated firms differ from the market (section 11). |
+
+![Figure 4. Choosing the normal-return model.](figures/choose-model.svg)
+
+Figure 4. Choosing the normal-return model.
+
+For OLS models the package uses the exact prediction-error variance
+$`\sigma_i^2(1 + x_t'(X'X)^{-1}x_t)`$ (MacKinlay 1997, eq. 8). Over a
+few days, models rarely change conclusions: daily variation in expected
+returns is tiny relative to abnormal-return variance. Over long windows
+they matter a great deal (section 13). Models that explain more return
+variance give sharper tests:
+
+``` r
+
+fit <- es_fit(d, "market")
+sapply(c(mean = "mean", market = "market", ff3 = "ff3"),
+       function(m) median(es_fit(d, m)$params$sigma))
+#>       mean     market        ff3 
+#> 0.02312291 0.02063382 0.02052775
+```
+
+## 6. Statistical inference
+
+### 6.1 Three problems a test must survive
+
+1.  **Event-induced variance.** Events make returns more volatile, so
+    the estimation-window variance understates event-window variance.
+    Tests that rely only on it (Patell 1976) over-reject.
+    Cross-sectional tests (`t`, `bmp`) re-estimate variance from the
+    event-window cross-section (Boehmer, Musumeci and Poulsen 1991).
+2.  **Cross-sectional correlation.** Events on the same date share
+    shocks; the effective sample is smaller than $`N`$. BMP over-rejects
+    badly even with small correlations; `kp` scales it by
+    $`\sqrt{(1-\bar r)/(1+(N-1)\bar r)}`$ (Kolari and Pynnonen 2010).
+    `crude`, rank tests, date clustering and calendar-time portfolios
+    are other answers.
+3.  **Non-normality.** Daily returns are fat-tailed and skewed. Rank
+    (`corrado`, `grank`) and sign (`gen_sign`) tests are robust (Corrado
+    1989; Cowan 1992; Kolari and Pynnonen 2011).
+
+| test         | event-induced variance | cross-correlation |  non-normality  |
+|--------------|:----------------------:|:-----------------:|:---------------:|
+| `t`          |          yes           |        no         | moderate (CLT)  |
+| `crude`      |           no           |        yes        |    moderate     |
+| `patell`     |           no           |        no         |    moderate     |
+| `bmp`        |          yes           |        no         |    moderate     |
+| `kp`         |          yes           |        yes        |    moderate     |
+| `corrado`    |           no           |        yes        |       yes       |
+| `gen_sign`   |          yes           |        no         |       yes       |
+| `grank`      |          yes           |        yes        |       yes       |
+| `skew_adj_t` |          yes           |        no         | skewness (BHAR) |
+| `cluster`    |          yes           |   yes (by date)   |    moderate     |
+
+``` r
+
+es_list_tests()
+#> # A tibble: 11 × 5
+#>    name       label                            measures  source   reference     
+#>    <chr>      <chr>                            <chr>     <chr>    <chr>         
+#>  1 t          Cross-sectional t                car, bhar built-in Brown and War…
+#>  2 crude      Crude dependence adjustment      car       built-in Brown and War…
+#>  3 patell     Patell standardised residual     car       built-in Patell (1976) 
+#>  4 cluster    Event-date clustered t           car, bhar built-in Goldsmith-Pin…
+#>  5 bmp        Boehmer-Musumeci-Poulsen         car       built-in Boehmer, Musu…
+#>  6 kp         Kolari-Pynnonen adjusted BMP     car       built-in Kolari and Py…
+#>  7 corrado    Corrado rank                     car       built-in Corrado (1989…
+#>  8 sign       Sign                             car, bhar built-in Cowan (1992)  
+#>  9 gen_sign   Generalized sign                 car       built-in Cowan (1992)  
+#> 10 grank      Kolari-Pynnonen generalized rank car       built-in Kolari and Py…
+#> 11 skew_adj_t Skewness-adjusted t              car, bhar built-in Johnson (1978…
+es_default_tests()
+#> [1] "t"        "patell"   "bmp"      "kp"       "corrado"  "gen_sign" "grank"
+```
+
+Report at least one parametric and one nonparametric test that handle
+the problems your sample has. Lead with `kp` or `cluster` when events
+cluster in calendar time, and with `skew_adj_t` or calendar-time
+portfolios for long-horizon BHARs.
+
+[`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md)
+measures each problem on your sample. For the variance problems it
+reports the rejection rate a nominal 5% test would have if it ignored
+them, flags those that exceed 10%, and lists the tests no flagged
+problem invalidates. Its thresholds are conventions;
+[`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md)
+(section 12.4) measures each test’s size on your own data.
+
+``` r
+
+es_diagnose(fit, window = c(-1, 1))
+#> <es_diagnose> Market model, CAR (-1,1), 200 events, checked for 5% tests
+#>   ok correlation      variance inflation                 0.993  size 4.9%
+#>   ok kp_calibration   KP / actual variance factor        0.796  size 8.0%
+#>   !! event_variance   SCAR variance ratio                1.616  size 12.3%
+#>       CARs vary 1.62 times as much as the estimation window predicts; tests using the
+#>       estimation-window variance reject a true null 12% of the time.
+#>       Unreliable: patell, crude, corrado
+#>   ok autocorrelation  residual lag-1 autocorrelation    -0.008  size 4.9%
+#>   ok skewness         skewness                           0.284
+#>   ok tails            excess kurtosis                    1.210
+#>   ok sample_size      events                               200
+#>   ok event_dates      distinct event dates                 178
+#>   ok thin_trading     share of zero returns              0.000
+#> Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, skew_adj_t
+#> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.
+```
+
+Figure 5 turns the diagnosis into a choice of tests; within each leaf
+the first tests are parametric and those after “+” are rank or sign
+tests.
+
+![Figure 5. Choosing test statistics from
+es_diagnose().](figures/choose-test.svg)
+
+Figure 5. Choosing test statistics from
+[`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md).
+
+### 6.2 Evidence: size and power
+
+`bw_results` holds a Brown and Warner (1985) simulation: 500 samples of
+50 events in three scenarios. With 500 replications, rejection rates
+between 3% and 7% are consistent with a correct 5% size.
+
+``` r
+
+bw_size <- as.data.frame(bw_results[bw_results$abnormal == 0,
+                                    c("scenario", "test", "rejection_rate")])
+bw_size <- stats::reshape(bw_size, idvar = "test", timevar = "scenario",
+                          direction = "wide")
+names(bw_size) <- sub("rejection_rate.", "", names(bw_size), fixed = TRUE)
+bw_size
+#>          test normal t4 + 2x event variance clustered, correlation 0.2
+#> 1           t  0.040                  0.042                      0.576
+#> 2      patell  0.046                  0.194                      0.540
+#> 3         bmp  0.042                  0.050                      0.574
+#> 4          kp  0.044                  0.046                      0.054
+#> 5     corrado  0.042                  0.102                      0.044
+#> 6    gen_sign  0.042                  0.060                      0.504
+#> 7       grank  0.038                  0.062                      0.068
+#> 8       crude  0.046                  0.178                      0.046
+#> 9        sign  0.058                  0.074                      0.528
+#> 10 skew_adj_t  0.048                  0.080                      0.590
+```
+
+Under event-induced variance and fat tails, Patell and crude
+over-reject. With clustered, correlated events, every test that ignores
+correlation rejects 50% to 60% of the time, while `kp`, `crude`,
+`corrado` and `grank` stay near 5%.
+
+``` r
+
+ggplot(bw_results, aes(abnormal, rejection_rate, colour = test)) +
+  geom_hline(yintercept = 0.05, linetype = "dashed", colour = "grey40") +
+  geom_line() + geom_point() +
+  facet_wrap(~scenario, ncol = 2) +
+  labs(x = "Abnormal return on day 0", y = "Rejection rate (5% test)") +
+  theme_minimal()
+```
+
+![Rejection rates of each test against the injected abnormal return, one
+panel per scenario, with the 5% nominal size
+marked.](complete-guide_files/figure-html/unnamed-chunk-16-1.png)
+
+## 7. Main results
+
+### 7.1 The average reaction
+
+Good and bad earnings news cancel in the pooled mean, so the standard
+first table splits by the sign of the surprise and tests the difference:
+
+``` r
+
+fit$events$news <- ifelse(fit$events$sue > 0, "Good news", "Bad news")
+by_news <- es_split(fit, by = "news", test = c("t", "bmp", "corrado"),
+                    window = list(c(0, 1), c(-1, 1), c(-20, -2), c(2, 20)),
+                    compare = c("Good news", "Bad news"))
+es_table(by_news, test = c("t", "bmp", "corrado"))
+#>  Group     Window   N   CAAR (%) Median (%) % positive t        BMP t   
+#>  Bad news  (0,1)     97 -1.448   -1.527     29.9       -3.66*** -4.07***
+#>  Bad news  (-1,1)    97 -1.550   -1.856     30.9       -3.44*** -3.90***
+#>  Bad news  (-20,-2)  97 0.033    0.188      50.5       0.03     -0.24   
+#>  Bad news  (2,20)    97 -0.243   -0.955     45.4       -0.26    -0.36   
+#>  Good news (0,1)    103 1.601    1.855      69.9       4.60***  4.95*** 
+#>  Good news (-1,1)   103 1.473    1.835      68.0       3.66***  4.02*** 
+#>  Good news (-20,-2) 103 0.919    0.705      51.5       1.09     0.64    
+#>  Good news (2,20)   103 1.036    0.904      58.3       1.34     1.26    
+#>  Corrado z
+#>  -5.00*** 
+#>  -4.56*** 
+#>  -0.23    
+#>  -0.06    
+#>  5.50***  
+#>  4.10***  
+#>  0.73     
+#>  0.87     
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+Good news earns about +1.5% over days (0, 1) and bad news about -1.5%,
+as simulated; there is no reaction before the announcement and no drift
+after.
+
+``` r
+
+autoplot(by_news)
+```
+
+![CAAR paths for good-news and bad-news announcements; flat before day
+0, then diverging by about three percentage
+points.](complete-guide_files/figure-html/unnamed-chunk-18-1.png)
+
+### 7.2 Did the timing rule matter?
+
+Without the after-close rule, late announcements are dated a day early
+and the reaction is smeared over the wrong days:
+
+``` r
+
+d_naive <- es_data(returns, transform(events, announced = as.Date(stamp)),
+                   event_date = "announced", market = "mkt",
+                   estimation_window = c(-250, -21), event_window = c(-20, 20),
+                   quiet = TRUE)
+f_naive <- es_fit(d_naive, "market")
+f_naive$events$news <- ifelse(f_naive$events$sue > 0, "Good news", "Bad news")
+es_table(es_split(f_naive, by = "news", test = "t", window = list(c(0, 0), c(0, 1)),
+                  compare = c("Good news", "Bad news")))
+#>  Group     Window N   CAAR (%) Median (%) % positive t       
+#>  Bad news  (0,0)   97 -0.628   -0.512     37.1       -2.57** 
+#>  Bad news  (0,1)   97 -1.536   -1.531     27.8       -4.15***
+#>  Good news (0,0)  103 0.374    0.371      56.3       1.64    
+#>  Good news (0,1)  103 1.045    1.407      60.2       3.21*** 
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+### 7.3 A single-signed subsample
+
+Many analyses (bootstrap, placebo, model comparisons) need an effect
+with one sign. We keep the good-news events:
+
+``` r
+
+d_good <- es_data(returns, events[events$sue > 0, ], event_date = "announced",
+                  after_close = "16:00", market = "mkt", rf = "rf",
+                  factors = c(smb = "smb", hml = "hml"),
+                  estimation_window = c(-250, -21), event_window = c(-20, 20),
+                  min_estimation = 120, quiet = TRUE)
+fit_good <- es_fit(d_good, "market")
+es_table(es_test(fit_good, test = c("t", "bmp", "kp", "corrado", "grank"),
+                 window = es_windows(d_good)))
+#>  Window   N   CAAR (%) Median (%) % positive t       BMP t   KP t    Corrado z
+#>  (-1,1)   103 1.473    1.835      68.0       3.66*** 4.02*** 4.33*** 4.10***  
+#>  (0,1)    103 1.601    1.855      69.9       4.60*** 4.95*** 5.33*** 5.50***  
+#>  (0,0)    103 0.892    0.960      68.9       3.92*** 4.05*** 4.36*** 4.35***  
+#>  (-5,5)   103 2.584    2.368      66.0       3.98*** 3.99*** 4.29*** 3.56***  
+#>  (-10,10) 103 2.195    2.887      62.1       2.80*** 2.68*** 2.88*** 1.84*    
+#>  (-20,20) 103 3.429    2.380      60.2       2.77*** 2.49**  2.68*** 2.20**   
+#>  GRANK t
+#>  4.36***
+#>  5.03***
+#>  4.18***
+#>  3.90***
+#>  2.50** 
+#>  2.22** 
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+## 8. Economic magnitude: dollar value created and destroyed
+
+A 1.5% return means little until you know how large the firms are.
+Papers in finance, accounting and marketing translate abnormal returns
+into **dollars of shareholder wealth**: Malatesta (1983) for mergers,
+Moeller, Schlingemann and Stulz (2005) for the roughly \$240 billion
+acquirers lost in 1998 to 2001, Karpoff, Lee and Martin (2008) for the
+penalty from financial misreporting, Fisman (2001) and Acemoglu et
+al. (2016) for political connections, and Kogan et al. (2017) for the
+value of patents.
+
+### 8.1 Per event and in total
+
+[`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md)
+multiplies each event’s abnormal return by the firm’s market value just
+before the window and aggregates the results. It uses the BHAR by
+default, so a multi-day return compounds. Market value is measured on
+the day before the window opens (`mcap_day`, here day -1). Set it
+earlier, such as day -11, if news may leak, so the event itself does not
+inflate the base. Pass market value as an event column, as here, or as a
+daily `firm`/`date`/`mcap` table, from which the right day is picked.
+Here `size` is log market value in millions of dollars:
+
+``` r
+
+fit$events$mcap <- exp(fit$events$size) * 1e6     # dollars, before the event
+val <- es_value(fit, window = c(0, 1), mcap = "mcap", currency = "USD",
+                by = "news")
+val
+#> <es_value> BHAR(0,1) x market value on day -1, in USD
+#>  group     n   total  ci              mean   median top5 ew_ar  vw_ar 
+#>  All       200 67.3M  [-9.07B,  9.2B]  336K   327K  37%  0.14%  0.01% 
+#>  Bad news   97 -5.56B [-11.5B,  392M] -57.3M -13.5M 50%  -1.44% -1.40%
+#>  Good news 103 5.62B  [-1.23B, 12.5B] 54.6M  15.6M  55%  1.62%  1.90% 
+#>   95% t intervals, standard errors clustered by event.
+head(val$events[c("firm", "sue", "mcap", "abnormal_return", "value")])
+#> # A tibble: 6 × 5
+#>   firm    sue        mcap abnormal_return      value
+#>   <chr> <dbl>       <dbl>           <dbl>      <dbl>
+#> 1 F001   0.98 1096633158.          0.0391  42873410.
+#> 2 F002   0.47 2230542258.          0.0367  81765262.
+#> 3 F003  -0.11  340358679.          0.0294  10008306.
+#> 4 F004  -0.21 1495177189.         -0.0269 -40257186.
+#> 5 F005   1.16 5064445835.          0.0348 176112187.
+#> 6 F006   1.29  239846707.          0.0366   8783607.
+```
+
+Each row of the summary is a group (`All` plus each value of `by`). It
+reports the total value created (+) or destroyed (-) with a t interval
+from the clustered standard error, the mean and median per event, the
+share of gross value from the five largest events (`top5`), and the
+equal- and value-weighted abnormal returns. Good and bad news cancel in
+the `All` row, which is why the split matters. `cluster = "date"`
+clusters by event date when events share them.
+
+### 8.2 Skewness and concentration
+
+Dollar effects are extremely skewed: a few large firms dominate the
+total. Report the median and the trimmed mean next to the total, and say
+how much the largest events contribute. The plot ranks events by
+absolute value and accumulates them:
+
+``` r
+
+autoplot(val)
+```
+
+![Cumulative dollar value by group as events are added from largest to
+smallest; a few events account for most of the
+total.](complete-guide_files/figure-html/unnamed-chunk-22-1.png)
+
+``` r
+
+glance(val)[c("group", "total", "median", "trimmed_mean", "share_positive", "top5_share")]
+#> # A tibble: 3 × 6
+#>   group            total     median trimmed_mean share_positive top5_share
+#>   <chr>            <dbl>      <dbl>        <dbl>          <dbl>      <dbl>
+#> 1 All          67273544.    326842.     1905060.          0.505      0.373
+#> 2 Bad news  -5556062065. -13547819.   -32178147.          0.299      0.497
+#> 3 Good news  5623335608.  15617456.    25528346.          0.699      0.554
+```
+
+### 8.3 Equal versus value weighting
+
+The total divided by total market value is the **value-weighted**
+abnormal return (`vw_return`): the reaction of the average dollar
+invested, rather than of the average firm (`ew_return`). When small
+firms react more, as here, the value-weighted figure is smaller in
+absolute value. Report both.
+
+### 8.4 Local currencies and constant prices
+
+Outside the United States, market values come in local currency. A
+single-country study can report in local currency (give `currency` and
+nothing else). A cross-country study, or a reader who thinks in dollars,
+needs one reporting currency.
+[`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md)
+converts each market value at the exchange rate **on its own
+market-value date**, not today’s rate, so later currency moves do not
+leak into the estimate. With a price index it also restates values in
+constant prices.
+
+Suppose the same firms were Vietnamese, with market values in dong and a
+dong that weakens from 23,000 to 25,500 per dollar over the sample:
+
+``` r
+
+fit$events$mcap_vnd <- fit$events$mcap * 24000
+fx_vnd <- data.frame(date = cal, rate = seq(23000, 25500, length.out = length(cal)))
+cpi_us <- data.frame(date = seq(min(cal), max(cal) + 365, by = "month"))
+cpi_us$index <- 100 * 1.03^(as.numeric(cpi_us$date - min(cal)) / 365.25)
+
+val_vnd <- es_value(fit, window = c(0, 1), mcap = "mcap_vnd", currency = "VND",
+                    by = "news", seed = 1)
+val_usd <- es_value(fit, window = c(0, 1), mcap = "mcap_vnd", currency = "VND",
+                    to = "USD", fx = fx_vnd, by = "news", seed = 1)
+val_real <- es_value(fit, window = c(0, 1), mcap = "mcap_vnd", currency = "VND",
+                     to = "USD", fx = fx_vnd, deflator = cpi_us, by = "news", seed = 1)
+val_real
+#> <es_value> BHAR(0,1) x market value on day -1, in USD at 2021-05-05 prices
+#>  group     n   total  ci              mean   median top5 ew_ar  vw_ar 
+#>  All       200 54.2M  [-9.68B, 9.79B]  271K   376K  37%  0.14%  0.01% 
+#>  Bad news   97 -6.03B [-12.3B,  224M] -62.2M -14.7M 49%  -1.44% -1.44%
+#>  Good news 103 6.09B  [-1.28B, 13.5B] 59.1M  15.6M  55%  1.62%  1.90% 
+#>   95% t intervals, standard errors clustered by event.
+head(val_real$events[c("firm", "value_date", "mcap_local", "fx_rate", "price_factor",
+                       "mcap", "value")], 3)
+#> # A tibble: 3 × 7
+#>   firm  value_date mcap_local   fx_rate price_factor        mcap     value
+#>   <chr> <date>          <dbl>     <dbl>        <dbl>       <dbl>     <dbl>
+#> 1 F001  2017-07-17    2.63e13 0.0000414         1.12 1219417095. 47673708.
+#> 2 F002  2016-07-04    5.35e13 0.0000422         1.16 2612703370. 95774189.
+#> 3 F003  2019-01-30    8.17e12 0.0000402         1.07  351629438. 10339725.
+```
+
+Rates are quoted as local currency per unit of `to` by default (25,000
+VND per USD); use `fx_quote = "target_per_local"` for quotes such as
+1.08 USD per EUR. In a multi-country sample, name an event column in
+`currency` and give `fx` a `currency` column; events already in the
+reporting currency need no rate:
+
+``` r
+
+fit$events$ccy <- ifelse(seq_len(nrow(fit$events)) %% 2 == 0, "EUR", "USD")
+fx_eur <- data.frame(date = min(cal), currency = "EUR", rate = 0.92)
+es_value(fit, window = c(0, 1), mcap = "mcap", currency = "ccy", to = "USD",
+         fx = fx_eur, seed = 1)
+#> <es_value> BHAR(0,1) x market value on day -1, in USD
+#>  group n   total ci              mean  median top5 ew_ar vw_ar
+#>  All   200  464M [-9.07B, 9.99B] 2.32M  335K  37%  0.14% 0.07%
+#>   95% t intervals, standard errors clustered by event.
+```
+
+Which index? Deflate with the price index of the **reporting** currency
+(US CPI for dollars), after conversion. The base date is the last index
+date by default (`base_date` changes it); say which in the table note.
+
+### 8.5 Reporting dollar effects
+
+- Report medians, trimmed means and the top-five share next to totals.
+- State the market-value date, the currency, the exchange-rate source
+  and date convention, and the price base.
+- Scale when firms differ widely: value per dollar of deal value (M&A),
+  per dollar of assets, or per unit of the event’s size.
+- A noisy short-window return times a large market value is a noisy
+  dollar figure. Kogan et al. (2017) separate the part of each event’s
+  return caused by the event from unrelated news on the same days (a
+  signal-extraction step) before multiplying, so that one large,
+  volatile firm does not dominate the aggregate.
+- For mergers, combined acquirer-plus-target dollar gains measure
+  synergy (Bradley, Desai and Kim 1988).
+
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) returns the
+total and mean per group in the standard
+`term`/`estimate`/`std_error`/`p_value` shape, so table packages format
+it directly. With causalverse, one column per group, in a given
+journal’s style:
+
+``` r
+
+tab <- tidy(val_real)
+causalverse::journal_table(split(tab, tab$group), journal = "jfe",
+                           title = "Shareholder wealth effects of earnings news")
+```
+
+## 9. Heterogeneity: which firms react more?
+
+### 9.1 Cross-sectional regressions
+
+Regress each event’s CAR on firm and event characteristics. The slope on
+SUE is the **earnings response coefficient** (simulated: 0.015). Each
+column changes only the inference:
+
+``` r
+
+m1 <- es_cross_section(fit, car ~ sue, window = c(0, 1))
+m2 <- es_cross_section(fit, car ~ sue * I(size < 6) + log(btm), window = c(0, 1))
+m3 <- es_cross_section(fit, car ~ sue * I(size < 6) + log(btm), window = c(0, 1),
+                       weights = "wls")
+m4 <- es_cross_section(fit, car ~ sue * I(size < 6) + log(btm), window = c(0, 1),
+                       se = "cluster", cluster = "date")
+m5 <- es_cross_section(fit, car ~ sue * I(size < 6) + log(btm), window = c(0, 1),
+                       se = "cluster", cluster = c("date", "industry"))
+m6 <- es_cross_section(fit, car ~ sue * I(size < 6) + log(btm), window = c(0, 1),
+                       portfolio = TRUE)
+es_table(list("(1) OLS" = m1, "(2) OLS" = m2, "(3) WLS" = m3,
+              "(4) Date cluster" = m4, "(5) Two-way" = m5,
+              "(6) Sefcik-Thompson" = m6), stat = "std_error")
+#>  Term                (1) OLS  (2) OLS  (3) WLS  (4) Date cluster (5) Two-way
+#>  (Intercept)         0.001    0.000    -0.001   0.000            0.000      
+#>                      (0.003)  (0.004)  (0.003)  (0.004)          (0.003)    
+#>  sue                 0.015*** 0.013*** 0.016*** 0.013***         0.013**    
+#>                      (0.003)  (0.003)  (0.002)  (0.003)          (0.004)    
+#>  I(size < 6)TRUE              -0.003   0.001    -0.003           -0.003     
+#>                               (0.007)  (0.005)  (0.006)          (0.007)    
+#>  log(btm)                     -0.002   -0.002   -0.002           -0.002     
+#>                               (0.005)  (0.004)  (0.006)          (0.002)    
+#>  sue:I(size < 6)TRUE          0.009    0.004    0.009            0.009      
+#>                               (0.006)  (0.005)  (0.006)          (0.005)    
+#>  N                   200      200      200      200              200        
+#>  R-squared           0.148    0.157    0.230    0.157            0.157      
+#>  (6) Sefcik-Thompson
+#>  0.000              
+#>  (0.003)            
+#>  0.013***           
+#>  (0.002)            
+#>  -0.003             
+#>  (0.006)            
+#>  -0.002             
+#>  (0.004)            
+#>  0.009              
+#>  (0.005)            
+#>  200                
+#>  0.157              
+#> Dependent variable: CAR. Values in parentheses: standard errors. Standard errors: HC3, cluster, portfolio. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01.
+```
+
+- **OLS with HC3** (the default) handles heteroskedasticity: CARs of
+  volatile stocks are noisier (White 1980). HC3 keeps its size with few
+  events (MacKinnon and White 1985; Long and Ervin 2000); `se = "HC1"`
+  matches Stata’s `robust` but over-rejects in small samples.
+- **WLS** weights each CAR by the inverse of its estimation-window
+  variance, which is efficient (Karafiath 1994) but changes which firms
+  the estimate speaks for.
+- **Clustering** by event date, industry or both (Petersen 2009;
+  Cameron, Gelbach and Miller 2011) handles shared shocks. Six
+  industries are too few clusters to rely on.
+- **Sefcik-Thompson** (1986) portfolios take each coefficient’s variance
+  from the estimation-window returns of a portfolio of event firms,
+  which is robust to heavy event clustering.
+
+The scatter behind column (2): two-day CARs rise with SUE, more steeply
+for small firms.
+
+``` r
+
+ggplot(m2$data, aes(sue, car, colour = ifelse(size < 6, "Small (size < 6)", "Large"))) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  labs(x = "Standardised unexpected earnings (SUE)", y = "CAR(0, 1)", colour = NULL) +
+  theme_minimal() + theme(legend.position = "bottom")
+```
+
+![Two-day CARs against SUE with separate fitted lines for small and
+large firms; the small-firm line is
+steeper.](complete-guide_files/figure-html/unnamed-chunk-27-1.png)
+
+Columns (2), (4), (5) and (6) share one estimate and differ only in its
+interval; WLS moves the estimate itself. A coefficient plot shows this
+at a glance
+([`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws one regression;
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) stacks
+several):
+
+``` r
+
+specs <- list("(2) OLS" = m2, "(3) WLS" = m3, "(4) Date cluster" = m4,
+              "(5) Two-way" = m5, "(6) Sefcik-Thompson" = m6)
+coefs <- do.call(rbind, lapply(names(specs), function(s) cbind(spec = s, tidy(specs[[s]]))))
+coefs <- coefs[coefs$term %in% c("sue", "sue:I(size < 6)TRUE"), ]
+coefs$spec <- factor(coefs$spec, levels = rev(names(specs)))
+ggplot(coefs, aes(estimate, spec)) +
+  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
+  geom_pointrange(aes(xmin = estimate - qt(0.975, df) * std_error,
+                      xmax = estimate + qt(0.975, df) * std_error), colour = "#4C72B0") +
+  facet_wrap(~term, scales = "free_x") +
+  labs(x = "Coefficient with 95% interval", y = NULL) +
+  theme_minimal()
+```
+
+![Estimates and 95 percent intervals of the SUE slope and its small-firm
+interaction under five standard-error
+choices.](complete-guide_files/figure-html/unnamed-chunk-28-1.png)
+
+### 9.2 Sample splits
+
+[`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)
+tests each group and the difference between groups: Welch’s t on means,
+the Wilcoxon rank-sum test and, across all groups, Kruskal-Wallis.
+Numeric variables are cut into quantile groups (`Q1` is the lowest).
+Splitting the good-news events by size terciles:
+
+``` r
+
+by_size <- es_split(fit_good, by = "size", groups = 3, test = c("t", "bmp"),
+                    window = list(c(0, 1)))
+by_size
+#> <es_split> CAR by `size`: Q1 (35), Q2 (34), Q3 (34)
+#>  Group Window N  CAAR (%) Median (%) % positive t       BMP t  
+#>  Q1    (0,1)  35 1.28     1.86       71.4       2.10**  2.52** 
+#>  Q2    (0,1)  34 1.95     2.14       64.7       2.89*** 2.72** 
+#>  Q3    (0,1)  34 1.58     1.59       73.5       3.01*** 3.34***
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided). 
+#> Difference tests:
+#>  window comparison difference welch_t p     wilcoxon_p kruskal_p
+#>  (0,1)  Q3 - Q1    0.0031     0.38    0.704 0.732      0.786
+autoplot(by_size)
+```
+
+![CAR with confidence interval for each size tercile, small to
+large.](complete-guide_files/figure-html/unnamed-chunk-29-1.png)
+
+Report N, mean and median CAR and the share positive per group, with a
+parametric and a rank-based difference test.
+
+## 10. Mechanisms: why do prices react?
+
+Heterogeneity says who reacts; mechanisms say why. Event studies have
+four standard ways to probe the channel.
+
+### 10.1 Timing: leakage and drift
+
+If information leaks before the announcement, the CAR before day 0 is
+positive for good news. If the market under-reacts, the CAR keeps
+drifting after day 1 (post-earnings-announcement drift; Bernard and
+Thomas 1989). Test pre- and post-event windows separately, rather than
+inside one wide window:
+
+``` r
+
+es_table(es_test(fit_good, test = c("t", "bmp"),
+                 window = list(c(-20, -2), c(-10, -2), c(0, 1), c(2, 10), c(2, 20))))
+#>  Window   N   CAAR (%) Median (%) % positive t       BMP t  
+#>  (-20,-2) 103 0.919    0.705      51.5       1.09    0.64   
+#>  (-10,-2) 103 0.450    -0.452     46.6       0.74    0.39   
+#>  (0,1)    103 1.601    1.855      69.9       4.60*** 4.95***
+#>  (2,10)   103 0.271    0.358      54.4       0.50    0.55   
+#>  (2,20)   103 1.036    0.904      58.3       1.34    1.26   
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+Neither leakage nor drift appears, as simulated: the market absorbs the
+news within two days.
+
+### 10.2 Information versus disagreement: volume and volatility
+
+Prices respond to the *average* revision in beliefs; trading volume and
+volatility respond to *any* revision, including disagreement among
+investors (Beaver 1968; Kim and Verrecchia 1991). An announcement that
+moves volume but not prices still carried information.
+
+**Abnormal volume.** Daily volume is skewed, so the standard measure is
+log turnover $`v_{it} = \log(TO_{it} + 0.000255)`$, with normal volume
+from the estimation window (Ajinkya and Jain 1989; Campbell and Wasley
+1996). `model = "market"` removes market-wide volume waves:
+
+``` r
+
+av_mean <- es_volume(d, model = "mean")
+av_mkt <- es_volume(d, model = "market")
+es_table(es_compare(list(Mean = av_mean, Market = av_mkt),
+                    test = c("t", "bmp", "corrado"),
+                    windows = list(c(0, 0), c(0, 1), c(-20, -2), c(2, 20))),
+         percent = FALSE)
+#>  Model  Window   N   CAAR   Median % positive t        BMP t    Corrado z
+#>  Mean   (0,0)    200 0.596  0.598  90.0       18.83*** 18.95*** 9.95***  
+#>  Mean   (0,1)    200 1.105  1.130  96.0       25.66*** 25.77*** 13.44*** 
+#>  Mean   (-20,-2) 200 -0.043 -0.101 47.0       -0.38    -0.49    -0.64    
+#>  Mean   (2,20)   200 0.085  -0.090 48.5       0.64     0.69     0.32     
+#>  Market (0,0)    200 0.589  0.572  92.5       20.06*** 20.20*** 10.15*** 
+#>  Market (0,1)    200 1.096  1.061  97.0       27.35*** 27.42*** 13.67*** 
+#>  Market (-20,-2) 200 -0.088 -0.147 43.5       -0.82    -0.95    -0.87    
+#>  Market (2,20)   200 0.017  -0.246 46.0       0.14     0.12     -0.18    
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+The two-day “CAAR” is cumulative abnormal *log* turnover, about 1.2 here
+(0.6 a day): turnover runs about $`e^{0.6} - 1 \approx 80\%`$ above
+normal.
+
+``` r
+
+autoplot(av_mkt)
+```
+
+![Cumulative average abnormal log turnover by day; flat before the event
+and a step up on days 0 and
+1.](complete-guide_files/figure-html/unnamed-chunk-32-1.png)
+
+**Abnormal volatility.**
+[`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
+reports three measures: Beaver’s $`U_{it} = SAR_{it}^2`$ (mean about 1
+with no effect; Beaver 1968; Landsman and Maydew 2002), the variance
+ratio per event with an F test, and the cross-sectional variance of
+standardised CARs (the event-induced variance BMP corrects for).
+
+``` r
+
+vol <- es_volatility(fit, window = c(0, 1))
+vol
+#> <es_volatility> Market model, window (0,1), 200 events
+#>   Variance ratio (event / estimation): mean 1.23, median 0.49; 8% of events significant at 5%
+#>   Abnormal Beaver U over the window: 0.545 (t = 5.09, p = <0.001)
+#>   Cross-sectional variance of SCAR (BMP variance ratio): 1.88
+```
+
+``` r
+
+autoplot(vol)
+```
+
+![Mean squared standardized abnormal return by day; close to 1 except a
+spike on days 0 and
+1.](complete-guide_files/figure-html/unnamed-chunk-34-1.png)
+
+Return variance rises around the announcement, partly the simulated 1.5x
+and partly the spread between good- and bad-news reactions. This is why
+section 6 prefers `bmp`, `t` and rank tests to `patell` here.
+
+### 10.3 Channel tests
+
+A mechanism makes a prediction about *where* the effect should be
+larger. If the reaction reflects how much new information the
+announcement carries, it should be stronger where the information
+environment is poorer (small firms, few analysts, little media
+coverage). The test is an interaction between the treatment intensity
+(SUE) and a proxy for the channel, with inference that respects
+clustering:
+
+``` r
+
+fit$events$small <- fit$events$size < 6
+ch <- es_cross_section(fit, car ~ sue * small, window = c(0, 1),
+                       se = "cluster", cluster = "date")
+ch
+#> <es_cross_section> CAR(0,1) on 200 events: OLS, cluster standard errors (by date)
+#>  term          estimate std_error t     p_value sig
+#>  (Intercept)   0.00125  0.00301   0.42  0.678      
+#>  sue           0.01335  0.00305   4.37  <0.001  ***
+#>  smallTRUE     -0.00259 0.00629   -0.41 0.681      
+#>  sue:smallTRUE 0.00886  0.00557   1.59  0.113      
+#>   R-squared 0.156, adjusted 0.143
+```
+
+``` r
+
+autoplot(ch)
+```
+
+![Coefficient plot of the channel regression; the interaction interval
+spans zero.](complete-guide_files/figure-html/unnamed-chunk-36-1.png)
+
+The interaction `sue:smallTRUE` is the difference in response
+coefficients (simulated: 0.0045). Here it has the right sign but is
+imprecise: 200 events cannot pin down a modest difference in slopes. A
+paper would report this as suggestive and show the power calculation
+(section 12.6). Good channel tests use a proxy measured **before** the
+event, predict a sign in advance, and show that a placebo channel (a
+characteristic the mechanism says should not matter, here
+book-to-market) has no effect.
+
+### 10.4 Placebo outcomes and placebo events
+
+If the mechanism is right, outcomes it should not affect do not move,
+and random dates for the same firms show no effect. Section 12.4 runs
+placebo event dates; section 11 uses placebo firms for inference.
+
+## 11. Identification: when the factor model is wrong
+
+### 11.1 The problem
+
+Goldsmith-Pinkham and Lyu (2025) show that factor-model abnormal returns
+are biased when an omitted factor (i) moves on event dates and (ii) is
+loaded on differently by treated firms. The bias grows with the factor’s
+move, compounds over long windows, and does **not** shrink with more
+events when event timing or the choice of treated firms is related to
+the omitted factor (industry waves, crisis days, macro announcements).
+Their remedy is to build the counterfactual from the realised returns of
+**control firms**:
+
+| eventstudyfin | estimator | counterfactual for firm $`i`$ on day $`t`$ |
+|----|----|----|
+| `"market"`, `"ff3"`, … | factor-model abnormal return | $`\hat\alpha_i + \hat\beta_i' F_t`$ |
+| `"control"` | difference in means | mean return of the controls |
+| `"did"` | difference in differences | controls’ mean + pre-event gap $`\hat\alpha_i`$ |
+| `"synth"` | synthetic control | $`\sum_j w_j R_{jt}`$, $`w_j \ge 0`$, no intercept, no adding up |
+| `"sdid"` | synthetic DiD (Arkhangelsky et al. 2021) | simplex weights + intercept, ridge, time weights |
+| `"gsynth"` | generalized synthetic control (Xu 2017) | $`\hat\alpha_i + \hat\lambda_i' \hat F_t`$, $`\hat F`$ from PCA of controls |
+| [`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md) | cohort ATT path $`\theta_k = \sum_s (N_s/N) \tau(s, s+k)`$ | any of the above |
+
+A firm is a **clean control** for an event if it has no event of its own
+from the start of the estimation window to the end of the event window
+and a return on every one of those days. Control-firm models therefore
+need the whole universe (or an industry, or a matched sample) in
+`returns`, not only event firms. Restrict the pool, or give each event
+its own matched set, with `controls = data.frame(event_id, firm)`.
+
+### 11.2 A market where factor models fail
+
+[`es_simulate_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate_panel.md)
+draws firms that load on the market, SMB, HML **and two latent factors
+the analyst never sees**. Firms with high loadings on the first latent
+factor are more likely to be treated, and on the event date that factor
+moves by two standard deviations. The true effect is 3% on day 0.
+
+``` r
+
+psim <- es_simulate_panel(n_firms = 300, share_treated = 0.1, effect = 0.03,
+                          selection = "loading", factor_shock = 2, seed = 7)
+d_panel <- es_data(psim$returns, psim$events, market = "mkt", rf = "rf",
+                   factors = c(smb = "smb", hml = "hml"),
+                   event_window = c(-5, 10), quiet = TRUE)
+causal_models <- c("market", "ff3", "control", "did", "synth", "sdid", "gsynth")
+est <- do.call(rbind, lapply(causal_models, function(m) {
+  tt <- es_test(es_fit(d_panel, m, quiet = TRUE), test = "t", window = c(0, 0))
+  data.frame(model = m, estimate = tt$estimate, bias = tt$estimate - 0.03,
+             t = tt$statistic)
+}))
+est
+#>     model   estimate          bias         t
+#> 1  market 0.05647141  0.0264714108 13.483926
+#> 2     ff3 0.05669108  0.0266910807 13.612963
+#> 3 control 0.05758675  0.0275867532 14.144693
+#> 4     did 0.05860335  0.0286033497 13.868735
+#> 5   synth 0.02966029 -0.0003397054  8.532883
+#> 6    sdid 0.04028232  0.0102823202 10.174806
+#> 7  gsynth 0.02897189 -0.0010281146  7.473379
+```
+
+``` r
+
+est$model <- factor(est$model, levels = rev(causal_models))
+ggplot(est, aes(estimate, model)) +
+  geom_vline(xintercept = 0.03, colour = "#C44E52", linewidth = 0.9) +
+  geom_pointrange(aes(xmin = estimate - 1.96 * estimate / t,
+                      xmax = estimate + 1.96 * estimate / t), colour = "#4C72B0") +
+  labs(x = "Day-0 estimate with 95% t interval (red: true effect)", y = NULL) +
+  theme_minimal()
+```
+
+![Day-0 estimates with 95 percent t intervals by model against the true
+3 percent effect; factor models and plain control comparisons sit to the
+right of the truth, synth and gsynth near
+it.](complete-guide_files/figure-html/unnamed-chunk-38-1.png)
+
+The factor models and plain control comparisons absorb the latent
+factor’s move into the “abnormal” return and overstate the effect. The
+synthetic control and generalized synthetic control pick controls (or
+factors) that share the treated firms’ exposure and land near the truth.
+Every t statistic is large: a significance test answers “is the abnormal
+return non-zero?”, not “is the model right?”. Synthetic DiD sits in
+between, because its simplex weights cannot scale up to treated firms
+whose latent loadings exceed most controls’.
+
+### 11.3 ATT with placebo inference
+
+[`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md)
+groups treated firms by event date into cohorts, forms one portfolio per
+cohort, fits the model once per cohort and averages across cohorts.
+Placebo inference assigns each event date to untreated firms, re-runs
+the whole estimator, and uses the spread of placebo estimates as the
+standard error (Arkhangelsky et al. 2021, Algorithm 4).
+
+``` r
+
+att <- es_att(d_panel, model = "synth", window = c(0, 5), n_placebo = 50, seed = 1)
+att
+#> <es_att> Synthetic control (w >= 0), cohort level: 30 events in 1 cohort
+#>   CATT(0,5) = 0.02480 (SE 0.01107, p = 0.0251; 95% CI 0.00310 to 0.04650)
+#>   Inference: placebo (50 draws, placebo p = 0.040)
+#>   Next: tidy(att), tidy(att, "path"), autoplot(att)
+autoplot(att)
+```
+
+![Synthetic-control ATT by event day with placebo
+band.](complete-guide_files/figure-html/unnamed-chunk-39-1.png)
+
+With several event dates, `inference = "cluster"` clusters by event date
+instead, and `test = "cluster"` does the same for any model in
+[`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md):
+
+``` r
+
+psim3 <- es_simulate_panel(n_firms = 300, n_cohorts = 4, seed = 11)
+d_panel3 <- es_data(psim3$returns, psim3$events, market = "mkt",
+                    event_window = c(-5, 10), quiet = TRUE)
+es_test(es_fit(d_panel3, "gsynth", quiet = TRUE), test = c("t", "cluster"),
+        window = c(0, 0))
+#> # A tibble: 2 × 16
+#>   test    window     n estimate statistic  p_value stars label           measure
+#>   <chr>   <chr>  <int>    <dbl>     <dbl>    <dbl> <chr> <chr>           <chr>  
+#> 1 t       (0,0)     30   0.0309      9.31 3.23e-10 ***   Cross-sectiona… car    
+#> 2 cluster (0,0)     30   0.0309     14.0  7.91e- 4 ***   Event-date clu… car    
+#> # ℹ 7 more variables: window_start <int>, window_end <int>, df <dbl>,
+#> #   distribution <chr>, alternative <chr>, median <dbl>, pct_positive <dbl>
+```
+
+### 11.4 Monte Carlo: bias, RMSE and coverage
+
+`causal_sim_results` holds 50 replications of 500 firms in two
+scenarios: **misspecified** (selection on the latent loading and a
+two-standard- deviation latent move on the event date) and **well
+specified** (random treatment, no latent move). Regenerate it with
+`data-raw/causal_sim.R`, or run
+[`es_causal_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_causal_sim.md)
+with your own settings.
+
+``` r
+
+res <- causal_sim_results
+res$model <- factor(res$model, levels = causal_models)
+res[order(res$scenario, res$inference, res$model),
+    c("scenario", "inference", "model", "bias", "rmse", "coverage")]
+#> # A tibble: 28 × 6
+#>    scenario     inference model        bias    rmse coverage
+#>    <chr>        <chr>     <fct>       <dbl>   <dbl>    <dbl>
+#>  1 misspecified placebo   market   0.0244   0.0248      0   
+#>  2 misspecified placebo   ff3      0.0241   0.0245      0   
+#>  3 misspecified placebo   control  0.0268   0.0271      0   
+#>  4 misspecified placebo   did      0.0269   0.0272      0   
+#>  5 misspecified placebo   synth    0.000650 0.00441     0.84
+#>  6 misspecified placebo   sdid     0.00614  0.00727     0.46
+#>  7 misspecified placebo   gsynth  -0.000337 0.00338     0.94
+#>  8 misspecified t         market   0.0236   0.0239      0   
+#>  9 misspecified t         ff3      0.0236   0.0239      0   
+#> 10 misspecified t         control  0.0269   0.0272      0   
+#> # ℹ 18 more rows
+```
+
+``` r
+
+ggplot(res[res$inference == "placebo", ], aes(model, bias, fill = scenario)) +
+  geom_col(position = "dodge") +
+  geom_hline(yintercept = 0) +
+  labs(x = NULL, y = "Bias of the day-0 ATT (true effect 0.03)", fill = NULL) +
+  theme_minimal() + theme(legend.position = "bottom")
+```
+
+![Bias of the day-0 ATT by model in the misspecified and well-specified
+scenarios; factor models are biased only when
+misspecified.](complete-guide_files/figure-html/unnamed-chunk-42-1.png)
+
+When the factor model is right, every estimator is nearly unbiased. When
+it is wrong, only the synthetic and generalized synthetic controls
+remove most of the bias. Per-event t intervals under-cover when all
+events share one date, because the cross-section is not a sample of
+independent observations; placebo intervals do better, but no standard
+error repairs a biased point estimate.
+
+### 11.5 Buy-and-hold returns are hard to interpret causally
+
+A single stock is far more volatile than a diversified index, so its
+compounded return differs from the index’s even with no effect at all
+(Goldsmith-Pinkham and Lyu 2025, Lemma 1). With no effect and a one-year
+window:
+
+``` r
+
+nul <- es_simulate_panel(n_firms = 200, effect = 0, selection = "random",
+                         factor_shock = 0, post_days = 260, seed = 5)
+d_nul <- es_data(nul$returns, nul$events, market = "mkt",
+                 event_window = c(-5, 250), quiet = TRUE)
+f_nul <- es_fit(d_nul, "market")
+bh <- es_bhar(f_nul, window = c(0, 250), benchmark = "market")
+ca <- es_car(f_nul, window = c(0, 250))
+data.frame(measure = c("BHAR vs market", "CAR (market model)"),
+           mean = c(mean(bh$bhar), mean(ca$car)),
+           median = c(median(bh$bhar), median(ca$car)),
+           skewness = c(mean(scale(bh$bhar)^3), mean(scale(ca$car)^3)))
+#>              measure         mean     median  skewness
+#> 1     BHAR vs market -0.008227911 -0.1392017 1.1027099
+#> 2 CAR (market model) -0.006978466 -0.1520011 0.5861052
+```
+
+``` r
+
+ggplot(rbind(data.frame(measure = "BHAR vs market", value = bh$bhar),
+             data.frame(measure = "CAR (market model)", value = ca$car)),
+       aes(value, fill = measure)) +
+  geom_density(alpha = 0.5, colour = NA) +
+  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
+  scale_fill_manual(values = c("#C44E52", "#4C72B0")) +
+  labs(x = "One-year abnormal return, no true effect", y = "Density", fill = NULL) +
+  theme_minimal() + theme(legend.position = "bottom")
+```
+
+![Densities of one-year BHARs and CARs with no true effect; neither is
+centred on zero and the BHAR has a long right
+tail.](complete-guide_files/figure-html/unnamed-chunk-44-1.png)
+
+### 11.6 Practical guidance
+
+- Put the **whole universe** in `returns`.
+- Report a factor-model CAR **and** a control-firm estimate; a large gap
+  is evidence the factor model misses something correlated with the
+  events.
+- Prefer `synth` or `gsynth` when treated firms differ from the market
+  or events cluster on volatile days; `did` or `control` when treatment
+  is plausibly random.
+- With shared event dates, use placebo or date-clustered inference.
+- Avoid BHARs for causal claims, or benchmark them against control firms
+  with skewness-robust tests.
+
+## 12. Robustness
+
+| Referee question | Tool |
+|----|----|
+| Does the model, test or window matter? | [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md) |
+| Do estimation-window choices matter? | [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md) |
+| Does inference rely on normality, or ignore same-day events? | [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md), `cluster = "date"` |
+| Would random dates also “find” an effect? | [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md) |
+| Is it driven by outliers? | `es_test(winsorize = , trim = )` |
+| Do the tests have size and power here? | `es_placebo(abnormal = )`, [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md) |
+
+### 12.1 Models x tests x windows
+
+[`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md)
+fits several models on the **same events** (events not fitted by every
+model are dropped and listed in `$events`) and runs several tests over
+several windows:
+
+``` r
+
+cmp_good <- es_compare(d_good, models = c("mean", "market_adjusted", "market", "ff3"),
+                       test = c("t", "patell", "bmp", "kp", "corrado", "grank"),
+                       windows = list(c(0, 1), c(-1, 1), c(-5, 5)))
+es_table(cmp_good, test = c("t", "bmp", "corrado"))
+#>  Model           Window N   CAAR (%) Median (%) % positive t       BMP t  
+#>  mean            (0,1)  103 1.421    1.964      66.0       3.55*** 3.81***
+#>  mean            (-1,1) 103 1.235    2.136      62.1       2.72*** 3.02***
+#>  mean            (-5,5) 103 1.970    1.748      58.3       2.67*** 2.66***
+#>  market_adjusted (0,1)  103 1.523    1.630      70.9       4.39*** 4.65***
+#>  market_adjusted (-1,1) 103 1.410    1.537      68.0       3.49*** 3.82***
+#>  market_adjusted (-5,5) 103 2.419    1.551      59.2       3.77*** 3.78***
+#>  market          (0,1)  103 1.601    1.855      69.9       4.60*** 4.95***
+#>  market          (-1,1) 103 1.473    1.835      68.0       3.66*** 4.02***
+#>  market          (-5,5) 103 2.584    2.368      66.0       3.98*** 3.99***
+#>  ff3             (0,1)  103 1.562    1.836      70.9       4.41*** 4.87***
+#>  ff3             (-1,1) 103 1.440    1.959      68.9       3.53*** 3.98***
+#>  ff3             (-5,5) 103 2.610    2.164      65.0       4.01*** 4.07***
+#>  Corrado z
+#>  4.64***  
+#>  3.18***  
+#>  2.35**   
+#>  5.22***  
+#>  3.98***  
+#>  3.35***  
+#>  5.50***  
+#>  4.10***  
+#>  3.56***  
+#>  5.45***  
+#>  4.14***  
+#>  3.80***  
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+``` r
+
+autoplot(cmp_good)
+```
+
+![CAAR by window for four models; filled points are significant at 5
+percent.](complete-guide_files/figure-html/unnamed-chunk-46-1.png)
+
+Every model, test and window in one grid shows where the evidence is
+fragile:
+
+``` r
+
+r <- tidy(cmp_good)
+r$window <- factor(r$window, levels = unique(r$window))
+r$evidence <- cut(r$p_value, c(0, 0.01, 0.05, 0.1, 1), include.lowest = TRUE,
+                  labels = c("p < 0.01", "p < 0.05", "p < 0.10", "not significant"))
+ggplot(r, aes(test, model, fill = evidence)) +
+  geom_tile(colour = "white", show.legend = TRUE) +
+  facet_wrap(~window) +
+  scale_fill_manual(values = c("#2E4A7D", "#4C72B0", "#9DB4DA", "grey90"), drop = FALSE) +
+  labs(x = NULL, y = NULL, fill = NULL) +
+  theme_minimal() + theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+![Grid of p-values by model and test, one panel per window, shaded by
+significance
+level.](complete-guide_files/figure-html/unnamed-chunk-47-1.png)
+
+Here only `kp` under the constant-mean model fails, and the rank tests
+weaken under that model in the 11-day window. Models agree over short
+windows and diverge as the window grows. If parametric tests reject and
+rank tests do not, a handful of events may drive the mean.
+[`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md)
+also accepts a named list of fits, so any alternative choice (log
+returns, another estimation window) goes in the same table:
+
+``` r
+
+alt <- list(
+  "Baseline" = fit_good,
+  "Log returns" = es_fit(es_data(returns, events[events$sue > 0, ],
+                                 event_date = "announced", after_close = "16:00",
+                                 market = "mkt", return_type = "log",
+                                 estimation_window = c(-250, -21),
+                                 event_window = c(-20, 20), quiet = TRUE)),
+  "Excess returns" = es_fit(es_data(returns, events[events$sue > 0, ],
+                                    event_date = "announced", after_close = "16:00",
+                                    market = "mkt", rf = "rf", excess = TRUE,
+                                    estimation_window = c(-250, -21),
+                                    event_window = c(-20, 20), quiet = TRUE))
+)
+es_table(es_compare(alt, test = c("t", "bmp"), windows = list(c(0, 1))))
+#>  Model          Window N   CAAR (%) Median (%) % positive t       BMP t  
+#>  Baseline       (0,1)  103 1.601    1.855      69.9       4.60*** 4.95***
+#>  Log returns    (0,1)  103 1.580    1.847      69.9       4.57*** 4.90***
+#>  Excess returns (0,1)  103 1.601    1.855      69.9       4.60*** 4.95***
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+### 12.2 Estimation-window sensitivity
+
+``` r
+
+sens <- es_sensitivity(d_good, lengths = c(60, 120, 200), gaps = c(0, 20),
+                       test = c("t", "bmp"), windows = list(c(0, 1)))
+es_table(sens)
+#>  Model         Window N   CAAR (%) Median (%) % positive t       BMP t  
+#>  L=60, gap=0   (0,1)  103 1.692    1.805      73.8       4.86*** 5.21***
+#>  L=120, gap=0  (0,1)  103 1.596    1.907      70.9       4.58*** 4.87***
+#>  L=200, gap=0  (0,1)  103 1.590    1.807      69.9       4.57*** 4.87***
+#>  L=60, gap=20  (0,1)  103 1.641    1.783      70.9       4.70*** 5.04***
+#>  L=120, gap=20 (0,1)  103 1.609    1.859      70.9       4.62*** 4.88***
+#>  L=200, gap=20 (0,1)  103 1.608    1.849      69.9       4.61*** 4.95***
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+``` r
+
+s <- tidy(sens)
+s <- s[s$test == "t", ]
+ggplot(s, aes(estimate, factor(model, levels = rev(unique(model))))) +
+  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
+  geom_pointrange(aes(xmin = estimate - qt(0.975, df) * estimate / statistic,
+                      xmax = estimate + qt(0.975, df) * estimate / statistic),
+                  colour = "#4C72B0") +
+  labs(x = "CAAR(0, 1) with 95% interval", y = "Estimation window") +
+  theme_minimal()
+```
+
+![Two-day CAAR with 95 percent intervals for each estimation-window
+length and gap; the estimates barely
+move.](complete-guide_files/figure-html/unnamed-chunk-50-1.png)
+
+### 12.3 Bootstrap inference
+
+The default bootstrap-t resamples events and compares $`t`$ with the
+re-centred $`t^*`$ (Efron and Tibshirani 1993). Resample whole dates
+(`cluster = "date"`) when events share dates (Cameron, Gelbach and
+Miller 2008).
+
+``` r
+
+b <- es_bootstrap(fit_good, window = list(c(0, 1), c(-1, 1), c(-5, 5)),
+                  n_boot = 999, seed = 1)
+b
+#> <es_bootstrap> Bootstrap-t of the mean CAR, 999 draws, resampling events
+#>  window n   clusters estimate statistic p_boot ci                
+#>  (0,1)  103 103      0.01601  4.60      0.001  [0.00912, 0.02321]
+#>  (-1,1) 103 103      0.01473  3.66      0.001  [0.00679, 0.02241]
+#>  (-5,5) 103 103      0.02584  3.98      0.001  [0.01322, 0.03906]
+es_bootstrap(fit_good, window = c(0, 1), cluster = "date", n_boot = 999, seed = 1)
+#> <es_bootstrap> Bootstrap-t of the mean CAR, 999 draws, resampling dates
+#>  window n   clusters estimate statistic p_boot ci                
+#>  (0,1)  103 96       0.01601  4.53      0.002  [0.00844, 0.02295]
+```
+
+``` r
+
+autoplot(b)
+```
+
+![Histograms of bootstrap t statistics under the null for three windows,
+with the observed statistic marked far in the right
+tail.](complete-guide_files/figure-html/unnamed-chunk-52-1.png)
+
+### 12.4 Placebo event dates
+
+Random dates for the same firms, the Brown and Warner (1985) experiment
+run on **your** firms and period. With no effect, a well-sized test
+rejects about 5% of the time; `empirical_p` is the share of placebo
+samples at least as extreme as the real one.
+
+``` r
+
+pl <- es_placebo(d_good, n_sims = 20, abnormal = c(0, 0.01),
+                 test = c("t", "bmp", "corrado"), window = c(0, 1), seed = 5)
+pl
+#> <es_placebo> 20 placebo samples (same firms, random dates) x 103 events, model `market`, window (0,1), alpha = 0.05
+#> Rejection rates (size at AR=0, power otherwise):
+#>     test  AR=0 AR=0.01
+#>        t 0.100   0.900
+#>      bmp 0.100   0.950
+#>  corrado 0.100   0.950
+#> Actual events, with empirical p-values from the placebo distribution:
+#>  test    window statistic p_value empirical_p
+#>  t       (0,1)  4.60      <0.001  0.048      
+#>  bmp     (0,1)  4.95      <0.001  0.048      
+#>  corrado (0,1)  5.50      <0.001  0.048
+autoplot(pl)
+```
+
+![Rejection rate of each test under no effect and a 1% effect across
+placebo
+samples.](complete-guide_files/figure-html/unnamed-chunk-53-1.png)
+
+With 20 samples, 10% is within noise of 5% (`pl$summary$mc_se`) and the
+smallest possible empirical p-value is 1/21. Use several hundred in a
+paper.
+
+### 12.5 Outliers
+
+``` r
+
+rbind(
+  cbind(treatment = "none", es_test(fit_good, test = "t", window = c(0, 1))),
+  cbind(treatment = "winsorized 1%", es_test(fit_good, test = "t", window = c(0, 1),
+                                            winsorize = 0.01)),
+  cbind(treatment = "trimmed 5%", es_test(fit_good, test = "t", window = c(0, 1),
+                                         trim = 0.05))
+)[c("treatment", "n", "estimate", "statistic", "p_value")]
+#>       treatment   n   estimate statistic      p_value
+#> 1          none 103 0.01601115  4.604305 1.196854e-05
+#> 2 winsorized 1% 103 0.01604881  4.732319 7.165972e-06
+#> 3    trimmed 5%  91 0.01618599  5.616528 2.145952e-07
+```
+
+Always report the untreated result: a finding that needs winsorizing to
+appear is driven by a few events.
+
+### 12.6 Power: how many events do you need?
+
+[`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md)
+simulates rejection rates for several sample sizes and effect sizes; use
+it when planning a study, and to judge whether an insignificant
+interaction (section 10.3) is evidence of no effect or of too little
+data.
+
+``` r
+
+pw <- es_power(n_events = c(20, 50, 100), abnormal = c(0, 0.005, 0.01),
+               n_sims = 20, test = c("t", "bmp"), seed = 3)
+pw
+#> <es_power> 20 replications per cell; rejection rates (size at AR=0)
+#>  n_events test  AR=0 AR=0.005 AR=0.01
+#>        20    t 0.150    0.250   0.600
+#>        20  bmp 0.100    0.250   0.650
+#>        50    t 0.050    0.350   1.000
+#>        50  bmp 0.000    0.450   1.000
+#>       100    t 0.000    0.750   1.000
+#>       100  bmp 0.000    0.850   1.000
+autoplot(pw)
+```
+
+![Power of each test by number of events and size of the abnormal
+return.](complete-guide_files/figure-html/unnamed-chunk-55-1.png)
+
+Twenty replications per cell keep this guide fast; use 500 or more.
+
+## 13. Long horizons: BHAR versus calendar time
+
+Over months, small errors in expected returns compound, BHARs are skewed
+and holding periods overlap in calendar time (Barber and Lyon 1997; Fama
+1998; Kothari and Warner 2007). We simulate 80 events with a 10%
+abnormal return spread over the following year (about 4 basis points a
+day):
+
+``` r
+
+lsim <- es_simulate(n_events = 80, abnormal = 0.10, abnormal_window = c(1, 250),
+                    pre_days = 260, post_days = 260, seed = 4)
+d_long <- es_data(lsim$returns, lsim$events, market = "mkt", rf = "rf",
+                  factors = c(smb = "smb", hml = "hml"),
+                  estimation_window = c(-260, -21), event_window = c(-20, 250),
+                  quiet = TRUE)
+fit_long <- es_fit(d_long, "market")
+```
+
+### 13.1 Event time: BHAR
+
+``` r
+
+summary(es_bhar(fit_long, window = c(1, 250), benchmark = "market")$bhar)
+#>      Min.   1st Qu.    Median      Mean   3rd Qu.      Max. 
+#> -0.643679 -0.242847  0.001049  0.077223  0.309505  1.600550
+es_test(fit_long, test = c("t", "skew_adj_t"), window = list(c(1, 125), c(1, 250)),
+        measure = "bhar", benchmark = "market")[c("test", "window", "estimate",
+                                                  "statistic", "p_value")]
+#> # A tibble: 4 × 5
+#>   test       window  estimate statistic p_value
+#>   <chr>      <chr>      <dbl>     <dbl>   <dbl>
+#> 1 t          (1,125)   0.0237     0.735  0.465 
+#> 2 skew_adj_t (1,125)   0.0237     0.775  0.439 
+#> 3 t          (1,250)   0.0772     1.64   0.105 
+#> 4 skew_adj_t (1,250)   0.0772     1.79   0.0742
+es_bootstrap(fit_long, window = c(1, 250), measure = "bhar", method = "skew_adj",
+             benchmark = "market", n_boot = 999, seed = 1)
+#> <es_bootstrap> Skewness-adjusted bootstrap of the mean BHAR, 999 draws, resampling events
+#>  window  n  clusters estimate statistic p_boot ci      
+#>  (1,250) 80 80       0.07722  1.79      0.098  [NA, NA]
+```
+
+The skewness-adjusted t and its bootstrap (Lyon, Barber and Tsai 1999)
+correct for the right skew of BHARs.
+
+### 13.2 Calendar time
+
+Each day, all firms inside their holding period form one portfolio; the
+intercept of its factor regression is the average daily abnormal return,
+robust to cross-correlation by construction (Jaffe 1974; Mitchell and
+Stafford 2000). Report value-weighted results too (Fama 1998), and use
+Newey-West errors when holding periods overlap:
+
+``` r
+
+d_long$events$mcap <- exp(d_long$events$size)   # size is log market cap here
+ct <- list(
+  "EW, OLS" = es_calendar_time(d_long, window = c(1, 250), model = "ff3"),
+  "EW, Newey-West" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
+                                      se = "HAC"),
+  "VW, OLS" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
+                               weights = "mcap"),
+  "VW, Newey-West" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
+                                      weights = "mcap", se = "HAC")
+)
+do.call(rbind, lapply(names(ct), function(s)
+  cbind(spec = s, glance(ct[[s]])[c("alpha", "alpha_statistic", "alpha_p_value")])))
+#>             spec        alpha alpha_statistic alpha_p_value
+#> 1        EW, OLS 0.0005585684        2.167987    0.03052577
+#> 2 EW, Newey-West 0.0005585684        1.904024    0.05735319
+#> 3        VW, OLS 0.0006785360        1.208636    0.22724688
+#> 4 VW, Newey-West 0.0006785360        1.167337    0.24350691
+```
+
+The simulated effect is 0.0004 a day. With 80 events a year-long effect
+is hard to detect, which is typical. Calendar time also keeps events
+without an estimation window (IPOs), because it needs no firm-level
+benchmark.
+
+The portfolio’s cumulative abnormal return (alpha plus the daily
+residual) drifts at the slope alpha. The first weeks hold only a few
+firms, so the path is noisiest there; `min_firms` drops such thin days.
+The noise around the dashed line is why the alpha is imprecise:
+
+``` r
+
+autoplot(ct[["EW, OLS"]])
+```
+
+![Cumulative abnormal return of the equal-weighted calendar-time
+portfolio over calendar dates, with the alpha drift as a dashed
+line.](complete-guide_files/figure-html/unnamed-chunk-59-1.png)
+
+|  | BHAR | Calendar time |
+|----|----|----|
+| Measures | investor experience, compounding | average daily abnormal return |
+| Skewness | severe; skew-adjusted or bootstrap tests | mild |
+| Cross-correlation | ignored by event-time tests | handled by construction |
+| Weighting | equal by event | equal or value; report both |
+| Bad-model problem | benchmark errors compound | misspecification still biases alpha |
+
+## 14. Reporting
+
+### 14.1 Tables
+
+[`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md)
+returns a data frame of formatted cells (rename or drop columns freely),
+or renders it with `format = "markdown"`, `"latex"` (booktabs, for
+`\input{}`) or `"gt"` (then
+[`gt::gtsave()`](https://gt.rstudio.com/reference/gtsave.html) to Word,
+HTML, PNG or PDF).
+
+``` r
+
+main <- es_test(fit_good, test = c("t", "bmp", "kp", "corrado", "gen_sign"),
+                window = es_windows(d_good))
+es_table(main, test = c("bmp", "corrado"), stat = "both", digits = 2)
+#>  Window   N   CAAR (%) Median (%) % positive BMP t            Corrado z       
+#>  (-1,1)   103 1.47     1.83       68.0       4.02*** (<0.001) 4.10*** (<0.001)
+#>  (0,1)    103 1.60     1.86       69.9       4.95*** (<0.001) 5.50*** (<0.001)
+#>  (0,0)    103 0.89     0.96       68.9       4.05*** (<0.001) 4.35*** (<0.001)
+#>  (-5,5)   103 2.58     2.37       66.0       3.99*** (<0.001) 3.56*** (<0.001)
+#>  (-10,10) 103 2.19     2.89       62.1       2.68*** (0.009)  1.84* (0.066)   
+#>  (-20,20) 103 3.43     2.38       60.2       2.49** (0.015)   2.20** (0.028)  
+#> N = number of events. Cells are test statistics, p-values in parentheses. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+``` r
+
+es_table(main, test = c("t", "bmp", "corrado"), format = "markdown",
+         caption = "Table 2. Cumulative abnormal returns, good-news announcements")
+```
+
+| Window   |   N | CAAR (%) | Median (%) | % positive |          t |      BMP t |  Corrado z |
+|:---------|----:|---------:|-----------:|-----------:|-----------:|-----------:|-----------:|
+| (-1,1)   | 103 |    1.473 |      1.835 |       68.0 | 3.66\*\*\* | 4.02\*\*\* | 4.10\*\*\* |
+| (0,1)    | 103 |    1.601 |      1.855 |       69.9 | 4.60\*\*\* | 4.95\*\*\* | 5.50\*\*\* |
+| (0,0)    | 103 |    0.892 |      0.960 |       68.9 | 3.92\*\*\* | 4.05\*\*\* | 4.35\*\*\* |
+| (-5,5)   | 103 |    2.584 |      2.368 |       66.0 | 3.98\*\*\* | 3.99\*\*\* | 3.56\*\*\* |
+| (-10,10) | 103 |    2.195 |      2.887 |       62.1 | 2.80\*\*\* | 2.68\*\*\* |     1.84\* |
+| (-20,20) | 103 |    3.429 |      2.380 |       60.2 | 2.77\*\*\* |   2.49\*\* |   2.20\*\* |
+
+Table 2. Cumulative abnormal returns, good-news announcements {.table}
+
+N = number of events. Cells are test statistics. Stars: \* p \< 0.10,
+\*\* p \< 0.05, \*\*\* p \< 0.01 (two-sided).
+
+``` r
+
+cat(es_table(main, test = c("t", "bmp", "corrado"), format = "latex",
+             caption = "Cumulative abnormal returns"), sep = "\n")
+#> \begin{table}
+#> 
+#> \caption{\label{tab:unnamed-chunk-62}Cumulative abnormal returns}
+#> \centering
+#> \begin{tabular}[t]{lrrrrrrr}
+#> \toprule
+#> Window & N & CAAR (\%) & Median (\%) & \% positive & t & BMP t & Corrado z\\
+#> \midrule
+#> (-1,1) & 103 & 1.473 & 1.835 & 68.0 & 3.66*** & 4.02*** & 4.10***\\
+#> (0,1) & 103 & 1.601 & 1.855 & 69.9 & 4.60*** & 4.95*** & 5.50***\\
+#> (0,0) & 103 & 0.892 & 0.960 & 68.9 & 3.92*** & 4.05*** & 4.35***\\
+#> (-5,5) & 103 & 2.584 & 2.368 & 66.0 & 3.98*** & 3.99*** & 3.56***\\
+#> (-10,10) & 103 & 2.195 & 2.887 & 62.1 & 2.80*** & 2.68*** & 1.84*\\
+#> \addlinespace
+#> (-20,20) & 103 & 3.429 & 2.380 & 60.2 & 2.77*** & 2.49** & 2.20**\\
+#> \bottomrule
+#> \end{tabular}
+#> \end{table}
+#> \par\footnotesize N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+``` r
+
+es_table(main, test = c("t", "bmp", "corrado"), format = "gt",
+         caption = "Cumulative abnormal returns")
+```
+
+| Cumulative abnormal returns |  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|----|
+| Window | N | CAAR (%) | Median (%) | % positive | t | BMP t | Corrado z |
+| (-1,1) | 103 | 1.473 | 1.835 | 68.0 | 3.66\*\*\* | 4.02\*\*\* | 4.10\*\*\* |
+| (0,1) | 103 | 1.601 | 1.855 | 69.9 | 4.60\*\*\* | 4.95\*\*\* | 5.50\*\*\* |
+| (0,0) | 103 | 0.892 | 0.960 | 68.9 | 3.92\*\*\* | 4.05\*\*\* | 4.35\*\*\* |
+| (-5,5) | 103 | 2.584 | 2.368 | 66.0 | 3.98\*\*\* | 3.99\*\*\* | 3.56\*\*\* |
+| (-10,10) | 103 | 2.195 | 2.887 | 62.1 | 2.80\*\*\* | 2.68\*\*\* | 1.84\* |
+| (-20,20) | 103 | 3.429 | 2.380 | 60.2 | 2.77\*\*\* | 2.49\*\* | 2.20\*\* |
+| N = number of events. Cells are test statistics. Stars: \* p \< 0.10, \*\* p \< 0.05, \*\*\* p \< 0.01 (two-sided). |  |  |  |  |  |  |  |
+
+``` r
+
+writeLines(es_table(main, format = "latex"), "tables/table2.tex")
+gt::gtsave(es_table(main, format = "gt"), "tables/table2.docx")
+```
+
+### 14.2 Figures
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+returns a ggplot, so the usual layers restyle it; for full control, plot
+the tidy data from
+[`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md).
+
+``` r
+
+autoplot(fit_good) +
+  scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
+  labs(title = NULL, subtitle = NULL,
+       x = "Trading days relative to the announcement",
+       y = "Cumulative average abnormal return") +
+  theme_classic(base_size = 11)
+```
+
+![CAAR in percent from day -20 to +20 with a 95 percent confidence band
+and a jump at day
+0.](complete-guide_files/figure-html/unnamed-chunk-65-1.png)
+
+``` r
+
+ggplot(es_aar(fit_good), aes(event_time, aar)) +
+  geom_col(fill = "grey60") +
+  geom_errorbar(aes(ymin = conf_low, ymax = conf_high), width = 0.3) +
+  labs(x = "Day", y = "AAR") +
+  theme_classic()
+```
+
+![Bar chart of daily average abnormal returns with error bars; days 0
+and 1 stand
+out.](complete-guide_files/figure-html/unnamed-chunk-66-1.png)
+
+``` r
+
+autoplot(fit_good, type = "car_dist", car_window = c(0, 1))
+```
+
+![Histogram of two-day CARs with the mean
+marked.](complete-guide_files/figure-html/unnamed-chunk-67-1.png)
+
+Every result object has a default figure:
+
+| Question | Figure | Call |
+|----|----|----|
+| Is there an effect? | CAAR path with band; AAR bars; CAR histogram | `autoplot(fit, type = "caar")`, `"aar"`, `"car_dist"` |
+|  | CAAR paths by group | `autoplot(es_split(...))` |
+| How large? | cumulative dollar value, largest events first | `autoplot(es_value(...))` |
+| For whom? | coefficients with intervals | `autoplot(es_cross_section(...))` |
+| Why? | abnormal log turnover; Beaver’s U | `autoplot(es_volume(...))`, `autoplot(es_volatility(...))` |
+| Is it causal? | ATT path with confidence band | `autoplot(es_att(...))` |
+| Is it robust? | CAAR by model and window; bootstrap t; placebo rejection rates; power curves | [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) of [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md), [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md), [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md), [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md) |
+| Which test? | size and power by scenario | `autoplot(es_brown_warner(...))` |
+| Long horizon | calendar-time portfolio drift | `autoplot(es_calendar_time(...))` |
+
+### 14.3 The methods paragraph
+
+Filled in from the objects above: *We study 200 earnings announcements.
+Announcements after 16:00 are assigned to the next trading day. Normal
+returns come from the market model estimated over trading days -250 to
+-21 (at least 120 returns). We report the cross-sectional t, BMP and
+Kolari-Pynnonen tests and the generalized rank test, convert abnormal
+returns into dollar changes in market value using pre-event market
+capitalisation, and regress two-day CARs on SUE with
+heteroskedasticity-robust and date-clustered standard errors.*
+
+### 14.4 Checklist
+
+1.  Return definition, timing rule, estimation window, model and every
+    sample screen with its count (Table 1,
+    [`es_attrition()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_attrition.md)).
+2.  N, mean and median CAR, share positive, with a parametric and a
+    nonparametric test that
+    [`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md)
+    does not flag, over a short main window and pre/post windows.
+3.  The CAAR figure with its confidence band.
+4.  The economic magnitude in percent **and** dollars, with medians and
+    value-weighted figures next to totals.
+5.  Heterogeneity: cross-sectional regressions with stated standard
+    errors, and sample splits with difference tests.
+6.  Mechanisms: timing, volume and volatility, and pre-registered
+    channel tests with a placebo channel.
+7.  Identification: a control-firm estimate next to the factor-model CAR
+    when treated firms or event dates are not random.
+8.  Robustness in an appendix: models, tests, windows, estimation
+    windows, bootstrap, placebo dates, outliers, power.
+
+## Appendix A. Data sources
+
+Each source returns tables in the shape of
+[`es_contract()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.md),
+so the event study code is identical whatever the source.
+
+### A.1 United States
+
+These need a network connection or a subscription and are not run here.
+
+``` r
+
+# Factors from the Kenneth French data library (via frenchdata), in decimals
+ff <- es_french_factors(c("ff5_daily", "mom_daily"))
+
+# CRSP through WRDS: you open the connection, so credentials stay with you
+con <- DBI::dbConnect(RPostgres::Postgres(),
+                      host = "wrds-pgdata.wharton.upenn.edu", port = 9737,
+                      dbname = "wrds", sslmode = "require",
+                      user = Sys.getenv("WRDS_USER"))
+us_events <- data.frame(firm = c(14593, 10107),                 # PERMNOs
+                        event_date = as.Date(c("2023-08-03", "2023-07-25")))
+d_crsp <- es_data(events = us_events, source = es_source_crsp(con, factors = ff))
+es_test(es_fit(d_crsp, model = "carhart"), window = c(-1, 1))
+
+# Yahoo Finance (via quantmod), for teaching; survivorship-biased
+yh_events <- data.frame(firm = c("AAPL", "MSFT"),
+                        event_date = as.Date(c("2023-08-03", "2023-07-25")))
+es_test(es_fit(es_data(events = yh_events, source = es_source_yahoo())),
+        window = c(-1, 1))
+```
+
+The CRSP adapter reads `crsp.dsf`, `crsp.dsi` (`vwretd` as the market)
+and `crsp.dsedelist`, and compounds delisting returns into the last
+return (Shumway 1997). Point `stock_table`, `index_table` and
+`delist_table` elsewhere for the CIZ tables or a local copy. For
+control-firm estimators, include the whole CRSP common-stock universe.
+
+### A.2 Vietnam
+
+[`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md)
+writes **synthetic** files laid out like vendor exports, so this runs
+offline. With your own data, point the backend at your files
+([`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)),
+at S3-compatible storage
+([`vn_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
+credentials from the `AWS_*` environment variables) or at the DataCore
+API
+([`vn_datacore()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
+key from `DATACORE_API_KEY`), and map column names with
+[`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md)
+if they differ.
+
+``` r
+
+vn_be <- vn_files(vn_example_files(n_firms = 60))
+head(vn_be("prices"), 3)
+#>   symbol       date close_price adj_ratio unit
+#> 1    S01 2021-01-04       40.37       0.5 1000
+#> 2    S01 2021-01-05       40.46       0.5 1000
+#> 3    S01 2021-01-06       38.63       0.5 1000
+vn_d <- es_data(source = es_source_vn(vn_be, event_codes = "DIV"),
+                estimation_window = c(-120, -11), event_window = c(-5, 10),
+                min_estimation = 60, quiet = TRUE)
+vn_d
+#> <es_data> finance event study data
+#>   Layout:            calendar
+#>   Events:            60 usable of 60 (60 firms)
+#>   Estimation window: (-120,-11), min 60 obs
+#>   Event window:      (-5,10)
+#>   Returns:           simple
+#>   Roles available:   market
+#>   Trading calendar:  503 days, 2022-01-12 to 2023-12-29
+vn_fit <- es_fit(vn_d, model = "market")
+es_test(vn_fit, test = c("t", "bmp", "grank"), window = list(c(0, 0), c(0, 3)))
+#> # A tibble: 6 × 16
+#>   test  window     n estimate statistic  p_value stars label             measure
+#>   <chr> <chr>  <int>    <dbl>     <dbl>    <dbl> <chr> <chr>             <chr>  
+#> 1 t     (0,0)     60   0.0306     13.4  1.66e-19 ***   Cross-sectional t car    
+#> 2 bmp   (0,0)     60   0.0306     13.6  7.25e-20 ***   Boehmer-Musumeci… car    
+#> 3 grank (0,0)     60   0.0306     10.7  1.35e-18 ***   Kolari-Pynnonen … car    
+#> 4 t     (0,3)     60   0.0321      6.05 1.07e- 7 ***   Cross-sectional t car    
+#> 5 bmp   (0,3)     60   0.0321      6.16 6.96e- 8 ***   Boehmer-Musumeci… car    
+#> 6 grank (0,3)     60   0.0321      5.51 2.43e- 7 ***   Kolari-Pynnonen … car    
+#> # ℹ 7 more variables: window_start <int>, window_end <int>, df <dbl>,
+#> #   distribution <chr>, alternative <chr>, median <dbl>, pct_positive <dbl>
+```
+
+Market features to handle:
+
+- **Index and calendar.** The VN-Index (`"VNINDEX"`) is the default
+  market; event time counts the index’s trading days, so Tet drops out.
+- **Price limits.** Daily moves are capped at +/-7% (HOSE), +/-10% (HNX)
+  and +/-15% (UPCoM); a large reaction spreads over several days, so
+  test `(0, 3)` as well as day 0.
+- **Thin trading.** Missing returns stay missing and never shift the
+  event clock; allow some with `max_missing_event` and fill them with
+  the benchmark in BHARs (`es_bhar(missing = "benchmark")`).
+- **Ex-dates.** T+2 settlement matters for ex-dividend studies: use
+  `ex_date` as the event date.
+
+**Risk-free rate.** A one-year government yield converted to a daily
+rate:
+
+``` r
+
+yields <- vn_be("yields")
+rf_vn <- data.frame(date = as.Date(yields$date),
+                    rf = (1 + as.numeric(yields$yield_1y))^(1 / 250) - 1)
+```
+
+**Local factors.** US factors do not price Vietnamese stocks.
+[`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md)
+builds Fama-French factors from local data: 2 x 3 sorts, value-weighted
+with lagged market capitalisation, formed each July from end-of-June
+size and fiscal-year t-1 accounts over December market equity, with HOSE
+breakpoints (the analogue of NYSE breakpoints).
+
+``` r
+
+listings <- vn_be("listings")
+daily <- vn_prices(vn_be)
+daily$mktcap <- daily$adj_close *
+  as.numeric(listings$shares[match(daily$firm, listings$symbol)])
+
+month_end_cap <- function(month) {
+  x <- daily[format(daily$date, "%m") == month, ]
+  x <- x[order(x$firm, x$date), ]
+  x <- x[!duplicated(paste(x$firm, format(x$date, "%Y")), fromLast = TRUE), ]
+  data.frame(firm = x$firm, year = as.integer(format(x$date, "%Y")), mktcap = x$mktcap)
+}
+june <- month_end_cap("06")
+dec <- month_end_cap("12")
+fund <- vn_be("fundamentals")
+fund[c("fiscal_year", "book_equity", "op", "inv")] <-
+  lapply(fund[c("fiscal_year", "book_equity", "op", "inv")], as.numeric)
+
+chars <- data.frame(firm = june$firm, year = june$year, size = june$mktcap)
+chars <- merge(chars, data.frame(firm = dec$firm, year = dec$year + 1, me = dec$mktcap))
+chars <- merge(chars, data.frame(firm = fund$symbol, year = fund$fiscal_year + 1,
+                                 be = fund$book_equity, op = fund$op, inv = fund$inv))
+chars$bm <- chars$be / chars$me
+chars$formation_date <- as.Date(paste0(chars$year, "-07-01"))
+chars$is_hose <- listings$exchange[match(chars$firm, listings$symbol)] == "HOSE"
+
+factors_vn <- es_build_factors(daily, chars, rf = rf_vn, bm = "bm", op = "op",
+                               inv = "inv", sort = "dependent",
+                               breakpoint_universe = "is_hose")
+vn_d5 <- es_data(source = es_source_vn(vn_be, event_codes = "DIV",
+                                       factors = factors_vn[c("date", "rf", "mktrf", "smb",
+                                                              "hml", "rmw", "cma")]),
+                 estimation_window = c(-120, -11), event_window = c(-5, 10),
+                 min_estimation = 60, quiet = TRUE)
+es_test(es_fit(vn_d5, model = "ff5"), test = c("t", "bmp"), window = c(0, 3))
+#> # A tibble: 2 × 16
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (0,3)     60   0.0295      5.57 6.66e-7 ***   Cros… car                0
+#> 2 bmp   (0,3)     60   0.0295      5.60 5.96e-7 ***   Boeh… car                0
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
+```
+
+Sixty synthetic firms show the mechanics; real studies use hundreds.
+
+## Appendix B. How the package is validated
+
+Three independent layers run in the test suite (`tests/testthat/`):
+
+1.  **Hand computations.** Every model and statistic is recomputed from
+    scratch in base R: models against
+    [`lm()`](https://rdrr.io/r/stats/lm.html), prediction-error variance
+    against `predict(lm, se.fit = TRUE)` (MacKinlay 1997, eqs. 8 and
+    13), the cross-sectional t against
+    [`t.test()`](https://rdrr.io/r/stats/t.test.html), every other test
+    against its published formula, and the calendar-time alpha against
+    [`lm()`](https://rdrr.io/r/stats/lm.html) on the hand-built
+    portfolio.
+2.  **A reference implementation.** Against the archived **estudy2**
+    (0.9.3) on a clustered sample, market-model parameters and the daily
+    t, Brown-Warner, BMP, sign, generalized sign and Corrado statistics
+    agree exactly. Two documented convention differences remain: Patell
+    differs by $`\sqrt{(M-1)/(M-2)}`$ (estudy2 uses
+    [`sd()`](https://rdrr.io/r/stats/sd.html); this package uses the
+    regression standard error, as in Patell 1976), and the CAR rank test
+    ranks over the whole event window (Corrado 1989; Cowan 1992) rather
+    than the CAR window only.
+3.  **Control-firm estimators.** `synth` matches `nnls` to $`10^{-6}`$,
+    `sdid` matches `synthdid::synthdid_estimate()` to $`10^{-5}`$, and
+    `gsynth` matches `gsynth::gsynth()` to $`10^{-8}`$ for a single
+    treated firm.
+
+Size and power are in section 6.2 (`bw_results`) and bias and coverage
+in section 11.4 (`causal_sim_results`). The suite reruns smaller
+versions on every build: under clustering with correlation 0.2, `kp`,
+`crude`, `corrado` and `grank` must reject at most 11% and BMP more than
+15%.
+
+## Appendix C. Extending the package
+
+Models and tests are plain R objects; built-ins are made the same way as
+yours.
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+maps columns to **roles** (`market`, `rf`, derived `mktrf`, and factor
+names), and models refer to roles, never column names.
+
+``` r
+
+d_ext <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf",
+                 factors = c(smb = "smb", hml = "hml"), quiet = TRUE)
+```
+
+**An OLS factor model** in one line (the exact prediction-error variance
+is handled for you):
+
+``` r
+
+two_factor <- es_linear_model("mkt_smb", regressors = c("market", "smb"),
+                              label = "Market + size")
+head(es_fit(d_ext, model = two_factor)$params, 3)
+#> # A tibble: 3 × 8
+#>   event_id        firm  n_estimation    df  sigma     alpha beta_market beta_smb
+#>   <chr>           <chr>        <int> <int>  <dbl>     <dbl>       <dbl>    <dbl>
+#> 1 F001_2016-11-25 F001           240   237 0.0156 -0.00311        0.649  -0.463 
+#> 2 F002_2016-02-05 F002           240   237 0.0276 -0.00275        0.965  -0.218 
+#> 3 F003_2016-06-21 F003           240   237 0.0140  0.000527       1.30   -0.0547
+```
+
+**Any other model**, with a `fit` function (estimation rows in; `coef`,
+`sigma`, `df`, `residuals` out) and a `predict` function. A robust
+market model by least absolute deviations:
+
+``` r
+
+lad_market <- es_model(
+  "lad_market",
+  fit = function(data) {
+    X <- cbind(1, data$market)
+    b <- qr.coef(qr(X), data$ret)
+    for (i in 1:50) {
+      w <- 1 / pmax(abs(data$ret - X %*% b), 1e-6)
+      b <- qr.coef(qr(X * sqrt(w[, 1])), data$ret * sqrt(w[, 1]))
+    }
+    e <- as.vector(data$ret - X %*% b)
+    df <- nrow(X) - 2
+    list(coef = c(alpha = b[1], beta = b[2]), sigma = sqrt(sum(e^2) / df),
+         df = df, residuals = e)
+  },
+  predict = function(fitted, newdata) {
+    fitted$coef[["alpha"]] + fitted$coef[["beta"]] * newdata$market
+  },
+  requires = "market", label = "Market model (LAD)"
+)
+es_test(es_fit(d_ext, lad_market), test = c("t", "bmp"))
+#> # A tibble: 2 × 16
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (-1,1)    40   0.0185      3.09 0.00368 ***   Cros… car               -1
+#> 2 bmp   (-1,1)    40   0.0185      3.39 0.00159 ***   Boeh… car               -1
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
+```
+
+**A new test**: a function of a context object
+([`?es_test_method`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md))
+returning a statistic and its null distribution:
+
+``` r
+
+wilcoxon <- es_test_method(
+  "wilcoxon",
+  function(ctx) {
+    x <- ctx$values
+    n <- length(x)
+    w <- sum(rank(abs(x))[x > 0])
+    z <- (w - n * (n + 1) / 4) / sqrt(n * (n + 1) * (2 * n + 1) / 24)
+    list(statistic = z, distribution = "normal")
+  },
+  measures = c("car", "bhar"), label = "Wilcoxon signed-rank"
+)
+es_test(es_fit(d_ext), test = list(wilcoxon, "t", "bmp"))
+#> # A tibble: 3 × 16
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 wilc… (-1,1)    40   0.0186      3.08 0.00208 ***   Wilc… car               -1
+#> 2 t     (-1,1)    40   0.0186      3.14 0.00322 ***   Cros… car               -1
+#> 3 bmp   (-1,1)    40   0.0186      3.46 0.00133 ***   Boeh… car               -1
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
+```
+
+[`es_register_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_register_model.md)
+and
+[`es_register_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_register_model.md)
+make them available by name for the session;
+[`es_unregister()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_register_model.md)
+removes them.
+
+**A data adapter** is an
+[`es_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md):
+a `fetch(events = NULL, ...)` function returning `returns`, `events` and
+optionally `market_data` in contract shape. The contract is versioned
+([`es_contract_version()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.md)),
+and
+[`es_validate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_validate.md)
+checks each table with the same errors the engine raises:
+
+``` r
+
+es_contract()
+#> # A tibble: 17 × 5
+#>    table       column     type      required description                        
+#>    <chr>       <chr>      <chr>     <lgl>    <chr>                              
+#>  1 returns     firm       character TRUE     Security identifier.               
+#>  2 returns     date       Date      TRUE     Trading date.                      
+#>  3 returns     ret        double    TRUE     Simple return in decimals (0.01 = …
+#>  4 events      firm       character TRUE     Security identifier matching retur…
+#>  5 events      event_date Date      TRUE     Event (announcement) date; rolled …
+#>  6 events      event_id   character FALSE    Unique event id; default '<firm>_<…
+#>  7 events      <other>    any       FALSE    Event covariates, passed through t…
+#>  8 market_data date       Date      TRUE     Trading date (defines the trading …
+#>  9 market_data market     double    FALSE    Total market return (role `market`…
+#> 10 market_data rf         double    FALSE    Risk-free rate per period (role `r…
+#> 11 market_data mktrf      double    FALSE    Market excess return; derived as m…
+#> 12 market_data smb        double    FALSE    Size factor.                       
+#> 13 market_data hml        double    FALSE    Value factor.                      
+#> 14 market_data rmw        double    FALSE    Profitability factor.              
+#> 15 market_data cma        double    FALSE    Investment factor.                 
+#> 16 market_data umd        double    FALSE    Momentum factor.                   
+#> 17 market_data <other>    double    FALSE    Any other factor; its column name …
+es_validate(data.frame(firm = "A", date = Sys.Date(), ret = 3.2), "returns")
+#> Error:
+#> ! Column `ret` (`ret`) looks like it is in percent (99th percentile of |x| is above 1, i.e. above 100%).
+#> i Fix: eventstudyfin expects simple returns in decimal units (0.01 = 1%). Divide by 100 first.
+```
+
+**Errors** have class `eventstudyfin_error` plus a specific subclass, so
+pipelines can react to them:
+
+``` r
+
+tryCatch(es_fit(d_ext, "ff5"),
+         eventstudyfin_error_missing_role = function(e) e$missing_roles)
+#> [1] "rmw" "cma"
+```
+
+Result objects are documented S3 classes with stable fields
+([`?es_classes`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md));
+output columns are only ever added within a major version.
+
+## References
+
+Acemoglu, D., Johnson, S., Kermani, A., Kwak, J., and Mitton, T. (2016).
+The value of connections in turbulent times: Evidence from the United
+States. *Journal of Financial Economics*, 121(2), 368-391.
+
+Ajinkya, B. B., and Jain, P. C. (1989). The behavior of daily stock
+market trading volume. *Journal of Accounting and Economics*, 11(4),
+331-359.
+
+Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., and Wager,
+S. (2021). Synthetic difference-in-differences. *American Economic
+Review*, 111(12), 4088-4118.
+
+Ball, R., and Brown, P. (1968). An empirical evaluation of accounting
+income numbers. *Journal of Accounting Research*, 6(2), 159-178.
+
+Barber, B. M., and Lyon, J. D. (1997). Detecting long-run abnormal stock
+returns. *Journal of Financial Economics*, 43(3), 341-372.
+
+Beaver, W. H. (1968). The information content of annual earnings
+announcements. *Journal of Accounting Research*, 6, 67-92.
+
+Bernard, V. L., and Thomas, J. K. (1989). Post-earnings-announcement
+drift: Delayed price response or risk premium? *Journal of Accounting
+Research*, 27, 1-36.
+
+Boehmer, E., Musumeci, J., and Poulsen, A. B. (1991). Event-study
+methodology under conditions of event-induced variance. *Journal of
+Financial Economics*, 30(2), 253-272.
+
+Bradley, M., Desai, A., and Kim, E. H. (1988). Synergistic gains from
+corporate acquisitions and their division between the stockholders of
+target and acquiring firms. *Journal of Financial Economics*, 21(1),
+3-40.
+
+Brown, S. J., and Warner, J. B. (1985). Using daily stock returns: The
+case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+
+Cameron, A. C., Gelbach, J. B., and Miller, D. L. (2008).
+Bootstrap-based improvements for inference with clustered errors.
+*Review of Economics and Statistics*, 90(3), 414-427.
+
+Cameron, A. C., Gelbach, J. B., and Miller, D. L. (2011). Robust
+inference with multiway clustering. *Journal of Business & Economic
+Statistics*, 29(2), 238-249.
+
+Campbell, C. J., and Wasley, C. E. (1996). Measuring abnormal daily
+trading volume for samples of NYSE/ASE and NASDAQ securities using
+parametric and nonparametric test statistics. *Review of Quantitative
+Finance and Accounting*, 6(3), 309-326.
+
+Corrado, C. J. (1989). A nonparametric test for abnormal security-price
+performance in event studies. *Journal of Financial Economics*, 23(2),
+385-395.
+
+Cowan, A. R. (1992). Nonparametric event study tests. *Review of
+Quantitative Finance and Accounting*, 2(4), 343-358.
+
+Efron, B., and Tibshirani, R. J. (1993). *An Introduction to the
+Bootstrap*. Chapman & Hall.
+
+Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
+finance. *Journal of Financial Economics*, 49(3), 283-306.
+
+Fama, E. F., Fisher, L., Jensen, M. C., and Roll, R. (1969). The
+adjustment of stock prices to new information. *International Economic
+Review*, 10(1), 1-21.
+
+Fama, E. F., and French, K. R. (1993). Common risk factors in the
+returns on stocks and bonds. *Journal of Financial Economics*, 33(1),
+3-56.
+
+Fama, E. F., and French, K. R. (2015). A five-factor asset pricing
+model. *Journal of Financial Economics*, 116(1), 1-22.
+
+Fisman, R. (2001). Estimating the value of political connections.
+*American Economic Review*, 91(4), 1095-1102.
+
+Goldsmith-Pinkham, P., and Lyu, T. (2025). Causal inference in financial
+event studies. arXiv:2511.15123.
+
+Jaffe, J. F. (1974). Special information and insider trading. *Journal
+of Business*, 47(3), 410-428.
+
+Karafiath, I. (1994). On the efficiency of least squares regression with
+security abnormal returns as the dependent variable. *Journal of
+Financial and Quantitative Analysis*, 29(2), 279-300.
+
+Karpoff, J. M., Lee, D. S., and Martin, G. S. (2008). The cost to firms
+of cooking the books. *Journal of Financial and Quantitative Analysis*,
+43(3), 581-611.
+
+Kim, O., and Verrecchia, R. E. (1991). Trading volume and price
+reactions to public announcements. *Journal of Accounting Research*,
+29(2), 302-321.
+
+Kogan, L., Papanikolaou, D., Seru, A., and Stoffman, N. (2017).
+Technological innovation, resource allocation, and growth. *Quarterly
+Journal of Economics*, 132(2), 665-712.
+
+Kolari, J. W., and Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025.
+
+Kolari, J. W., and Pynnonen, S. (2011). Nonparametric rank tests for
+event studies. *Journal of Empirical Finance*, 18(5), 953-971.
+
+Kothari, S. P., and Warner, J. B. (2007). Econometrics of event studies.
+In B. E. Eckbo (Ed.), *Handbook of Corporate Finance*, Vol. 1, 3-36.
+
+Landsman, W. R., and Maydew, E. L. (2002). Has the information content
+of quarterly earnings announcements declined in the past three decades?
+*Journal of Accounting Research*, 40(3), 797-808.
+
+Lesmond, D. A., Ogden, J. P., and Trzcinka, C. A. (1999). A new estimate
+of transaction costs. *Review of Financial Studies*, 12(5), 1113-1141.
+
+Lyon, J. D., Barber, B. M., and Tsai, C.-L. (1999). Improved methods for
+tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
+165-201.
+
+MacKinlay, A. C. (1997). Event studies in economics and finance.
+*Journal of Economic Literature*, 35(1), 13-39.
+
+MacKinnon, J. G., and White, H. (1985). Some
+heteroskedasticity-consistent covariance matrix estimators with improved
+finite sample properties. *Journal of Econometrics*, 29(3), 305-325.
+
+Malatesta, P. H. (1983). The wealth effect of merger activity and the
+objective functions of merging firms. *Journal of Financial Economics*,
+11(1-4), 155-181.
+
+Mitchell, M. L., and Stafford, E. (2000). Managerial decisions and
+long-term stock price performance. *Journal of Business*, 73(3),
+287-329.
+
+Moeller, S. B., Schlingemann, F. P., and Stulz, R. M. (2004). Firm size
+and the gains from acquisitions. *Journal of Financial Economics*,
+73(2), 201-228.
+
+Moeller, S. B., Schlingemann, F. P., and Stulz, R. M. (2005). Wealth
+destruction on a massive scale? A study of acquiring-firm returns in the
+recent merger wave. *Journal of Finance*, 60(2), 757-782.
+
+Patell, J. M. (1976). Corporate forecasts of earnings per share and
+stock price behavior. *Journal of Accounting Research*, 14(2), 246-276.
+
+Petersen, M. A. (2009). Estimating standard errors in finance panel data
+sets. *Review of Financial Studies*, 22(1), 435-480.
+
+Scholes, M., and Williams, J. (1977). Estimating betas from
+nonsynchronous data. *Journal of Financial Economics*, 5(3), 309-327.
+
+Sefcik, S. E., and Thompson, R. (1986). An approach to statistical
+inference in cross-sectional models with security abnormal returns as
+dependent variable. *Journal of Accounting Research*, 24(2), 316-334.
+
+Shumway, T. (1997). The delisting bias in CRSP data. *Journal of
+Finance*, 52(1), 327-340.
+
+White, H. (1980). A heteroskedasticity-consistent covariance matrix
+estimator and a direct test for heteroskedasticity. *Econometrica*,
+48(4), 817-838.
+
+Xu, Y. (2017). Generalized synthetic control method: Causal inference
+with interactive fixed effects models. *Political Analysis*, 25(1),
+57-76.

@@ -37,8 +37,8 @@ es_volume(
 - market_volume:
 
   Optional numeric vector of market turnover, one value per date of
-  `x$market` (calendar layout); `NULL` (default) uses the
-  cross-sectional average log turnover.
+  `x$market`; `NULL` (default) uses the cross-sectional average of
+  demeaned log turnover.
 
 - quiet:
 
@@ -57,9 +57,11 @@ returns:
 
 - `model = "market"`: market model in volume, \\v\_{it} = \alpha_i +
   \beta_i v\_{mt} + \varepsilon\_{it}\\, where \\v\_{mt}\\ is the
-  equal-weighted average log turnover of all firms in the data on date
-  \\t\\ (for the event-time layout, across events on the same relative
-  day), or a column you supply as `market_volume`.
+  equal-weighted average across all firms in the data on date \\t\\ of
+  log turnover in deviation from each firm's mean, or the log of a
+  series you supply as `market_volume`. It needs calendar dates: in the
+  event-time layout every event shares relative day 0, so an index built
+  from the events would absorb the event effect.
 
 The result is an ordinary `es_fit`, so
 [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md),
@@ -91,6 +93,7 @@ quarterly earnings announcements declined in the past three decades?
 Other analyses:
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md),
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
+[`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md),
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
 
 ## Examples
@@ -104,12 +107,12 @@ es_test(av, test = c("t", "bmp", "corrado"), window = list(c(0, 0), c(-1, 1)))
 #> # A tibble: 6 × 16
 #>   test    window     n estimate statistic  p_value stars label           measure
 #>   <chr>   <chr>  <int>    <dbl>     <dbl>    <dbl> <chr> <chr>           <chr>  
-#> 1 t       (0,0)     30    0.729     12.8  1.86e-13 ***   Cross-sectiona… car    
-#> 2 bmp     (0,0)     30    0.729     13.1  1.04e-13 ***   Boehmer-Musume… car    
-#> 3 corrado (0,0)     30    0.729      7.52 5.30e-14 ***   Corrado rank    car    
-#> 4 t       (-1,1)    30    0.794      7.61 2.17e- 8 ***   Cross-sectiona… car    
-#> 5 bmp     (-1,1)    30    0.794      7.54 2.62e- 8 ***   Boehmer-Musume… car    
-#> 6 corrado (-1,1)    30    0.794      4.75 2.08e- 6 ***   Corrado rank    car    
+#> 1 t       (0,0)     30    0.721     12.6  2.66e-13 ***   Cross-sectiona… car    
+#> 2 bmp     (0,0)     30    0.721     12.9  1.52e-13 ***   Boehmer-Musume… car    
+#> 3 corrado (0,0)     30    0.721      7.54 4.61e-14 ***   Corrado rank    car    
+#> 4 t       (-1,1)    30    0.764      6.99 1.10e- 7 ***   Cross-sectiona… car    
+#> 5 bmp     (-1,1)    30    0.764      6.95 1.22e- 7 ***   Boehmer-Musume… car    
+#> 6 corrado (-1,1)    30    0.764      4.60 4.28e- 6 ***   Corrado rank    car    
 #> # ℹ 7 more variables: window_start <int>, window_end <int>, df <dbl>,
 #> #   distribution <chr>, alternative <chr>, median <dbl>, pct_positive <dbl>
 ```

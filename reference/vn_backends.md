@@ -16,6 +16,14 @@ vn_s3(
   list_keys = NULL,
   read_object = NULL
 )
+
+vn_datacore(
+  tables = list(prices = "dataset_historical_price", events = "dataset_stock_events"),
+  start = NULL,
+  end = NULL,
+  symbols = NULL,
+  collect = NULL
+)
 ```
 
 ## Arguments
@@ -26,9 +34,9 @@ vn_s3(
 
 - tables:
 
-  Named list: file-name pattern (local) or key prefix (S3) of the
-  `prices` and `events` tables; any other table name (e.g.
-  `"fundamentals"`) defaults to its own name.
+  Named list: file-name pattern (local), key prefix (S3) or dataset id
+  (DataCore) of the `prices` and `events` tables; any other table name
+  (e.g. `"fundamentals"`) defaults to its own name.
 
 - bucket:
 
@@ -38,6 +46,20 @@ vn_s3(
 
   Functions listing keys under a prefix and reading one object into a
   data frame; default aws.s3. Replace them in tests.
+
+- start, end, symbols:
+
+  Optional date range and tickers sent to the API, so only that slice is
+  downloaded. Index symbols
+  ([`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md))
+  are always added for the price table, which holds the market index.
+
+- collect:
+
+  Function of a dataset id and a symbol vector (or `NULL`) returning the
+  rows; default
+  [`datacore::dc_collect()`](https://rdrr.io/pkg/datacore/man/dc_collect.html).
+  Replace it in tests.
 
 ## Value
 
@@ -52,6 +74,14 @@ A backend function.
   `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_ENDPOINT` and
   optionally `AWS_DEFAULT_REGION`, set in `~/.Renviron`; they are never
   stored in objects or printed.
+
+- `vn_datacore()` queries the [DataCore](https://datacore.vn) API with
+  the datacore client (`pak::pak("DataCore-VietNam/datacore-r")`). Its
+  `dataset_historical_price` and `dataset_stock_events` tables already
+  use the default
+  [`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md)
+  names. The API key comes only from `DATACORE_API_KEY` in
+  `~/.Renviron`.
 
 ## See also
 

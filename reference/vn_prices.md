@@ -18,9 +18,10 @@ vn_prices(backend, columns = vn_columns(), indices = FALSE)
 - backend:
 
   A backend from
-  [`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
+  [`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
+  [`vn_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
   or
-  [`vn_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md).
+  [`vn_datacore()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md).
 
 - columns:
 
