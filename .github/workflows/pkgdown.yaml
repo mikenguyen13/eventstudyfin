@@ -50,6 +50,8 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: JamesIves/github-pages-deploy-action@v4.5.0
         with:
-          clean: false
+          # gh-pages holds only the built site; without cleaning, pages of retired
+          # articles and functions stay online at their old URLs
+          clean: true
           branch: gh-pages
           folder: docs
