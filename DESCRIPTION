@@ -54,6 +54,8 @@ Suggests:
     testthat (>= 3.0.0),
     withr,
     zoo
+Remotes:
+    datacore=DataCore-VietNam/datacore-r
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Encoding: UTF-8
