@@ -61,7 +61,7 @@ Which test? In short: report the cross-sectional \code{"t"} and \code{"bmp"} for
 short windows; prefer \code{"kp"} when events cluster in calendar time;
 add \code{"corrado"}, \code{"gen_sign"} or \code{"grank"} when returns are fat-tailed or
 samples small; use \code{"skew_adj_t"} for BHARs. See
-\code{vignette("choosing-a-test", package = "eventstudyfin")}.
+\code{vignette("complete-guide", package = "eventstudyfin")}, section 6.
 }
 \examples{
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))

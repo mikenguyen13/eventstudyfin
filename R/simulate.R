@@ -166,7 +166,8 @@ with_seed <- function(seed, code) {
 #' @param n_sims Replications per abnormal-return level.
 #' @param n_events Events per sample (Brown and Warner use 50).
 #' @param abnormal Numeric vector of abnormal returns to inject.
-#' @param model,test,window,alternative Passed to [es_fit()] / [es_test()].
+#' @param model,test,window,alternative,measure Passed to [es_fit()] /
+#'   [es_test()]. `test` defaults to [es_default_tests()] for `measure`.
 #' @param alpha Significance level.
 #' @param estimation_window,event_window Passed to [es_data()].
 #' @param ... Passed to [es_simulate()] (e.g. `dist`, `event_variance`,
@@ -190,11 +191,13 @@ with_seed <- function(seed, code) {
 #' bw
 #' }
 es_brown_warner <- function(n_sims = 250L, n_events = 50L, abnormal = c(0, 0.005, 0.01),
-                            model = "market", test = es_default_tests(),
+                            model = "market", test = NULL, measure = c("car", "bhar"),
                             window = c(0L, 0L), alternative = "two.sided",
                             alpha = 0.05, estimation_window = c(-250L, -11L),
                             event_window = c(-10L, 10L), ..., seed = NULL) {
   n_sims <- check_count(n_sims, "n_sims", min = 1)
+  measure <- match_choice(measure, c("car", "bhar"), "measure")
+  test <- test %||% es_default_tests(measure)
   es_check(is.numeric(abnormal) && length(abnormal) > 0, "`abnormal` must be a numeric vector.")
   sim_args <- list(...)
   sim_args$pre_days <- sim_args$pre_days %||% max(-estimation_window[1], -event_window[1]) + 5L
@@ -210,7 +213,8 @@ es_brown_warner <- function(n_sims = 250L, n_events = 50L, abnormal = c(0, 0.005
                      estimation_window = estimation_window, event_window = event_window,
                      quiet = TRUE)
         f <- es_fit(d, model = model, quiet = TRUE)
-        tt <- es_test(f, test = test, window = window, alternative = alternative)
+        tt <- es_test(f, test = test, window = window, alternative = alternative,
+                      measure = measure)
         raw[[length(raw) + 1]] <- data.frame(abnormal = a, sim = s, test = tt$test,
                                              statistic = tt$statistic,
                                              p_value = tt$p_value,
@@ -232,8 +236,8 @@ es_brown_warner <- function(n_sims = 250L, n_events = 50L, abnormal = c(0, 0.005
     rownames(summ) <- NULL
     out <- list(summary = tibble::as_tibble(summ), raw = tibble::as_tibble(raw),
                 settings = list(n_sims = n_sims, n_events = n_events, model = model,
-                                window = window, alpha = alpha, alternative = alternative,
-                                sim_args = sim_args))
+                                measure = measure, window = window, alpha = alpha,
+                                alternative = alternative, sim_args = sim_args))
     class(out) <- "es_brown_warner"
     out
   })

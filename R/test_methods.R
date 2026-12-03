@@ -281,6 +281,13 @@ residual_correlation <- function(fit, event_ids = fit$params$event_id, min_overl
                       min_overlap, est_len), type = "min_overlap")
     }
   }
+  sum(residual_cor_matrix(fit, event_ids, min_overlap)) / (n * (n - 1))
+}
+
+# Pairwise correlations of estimation-window residuals with a zero diagonal;
+# shared by residual_correlation() and es_diagnose().
+residual_cor_matrix <- function(fit, event_ids, min_overlap) {
+  n <- length(event_ids)
   est <- fit$ar[fit$ar$window == "estimation" & fit$ar$event_id %in% event_ids &
                   !is.na(fit$ar$ar), , drop = FALSE]
   # Correlation arises from shared calendar days, so align by date whenever
@@ -294,7 +301,7 @@ residual_correlation <- function(fit, event_ids = fit$params$event_id, min_overl
   R <- suppressWarnings(stats::cor(W, use = "pairwise.complete.obs"))
   R[crossprod(!is.na(W)) < min_overlap | is.na(R)] <- 0
   diag(R) <- 0
-  sum(R) / (n * (n - 1))
+  R
 }
 
 #' @rdname es_tests

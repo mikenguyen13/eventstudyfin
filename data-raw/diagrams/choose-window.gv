@@ -1,0 +1,33 @@
+digraph choose_window {
+  graph [rankdir = TB, nodesep = 0.2, ranksep = 0.3, bgcolor = "transparent", pad = 0.1]
+  node  [shape = box, style = "rounded,filled", fontname = "Helvetica", fontsize = 10,
+         penwidth = 1.1, margin = "0.12,0.05"]
+  edge  [color = "#6B6B6B", arrowsize = 0.6, fontname = "Helvetica", fontsize = 9,
+         fontcolor = "#444444"]
+
+  node [fillcolor = "#FFF6DC", color = "#B8860B"]
+  h  [label = <Horizon of the question?>]
+  p  [label = <How precise is the date?>]
+  l  [label = <What should the number mean?>]
+
+  node [fillcolor = "#EEF2F9", color = "#4C72B0"]
+  w0  [label = <CAR (0, 0) or (0, 1)<br/><font point-size="8">time stamps and after_close</font>>]
+  w1  [label = <CAR (-1, 1)<br/><font point-size="8">news may arrive a day early or late</font>>]
+  w2  [label = <Main window plus separate<br/>pre (-20, -2) and post (2, 20)<br/><font point-size="8">leakage and drift</font>>]
+  bh  [label = <BHAR<br/><font point-size="8">investor experience; skewed:<br/>skew_adj_t, bootstrap</font>>]
+  ct  [label = <Calendar-time alpha<br/><font point-size="8">robust to overlap; EW and VW,<br/>Newey-West</font>>]
+
+  node [fillcolor = "#FBEAEA", color = "#C44E52"]
+  est [label = <Estimation window: 120 to 250 days, ending by day -21;<br/>post-event window when the event changes risk>]
+  cau [label = <Causal claim? Prefer control firms<br/>to BHARs (section 11)>]
+
+  h -> p [label = " days"]
+  h -> l [label = " months"]
+  p -> w0 [label = " exact"]
+  p -> w1 [label = " +/- 1 day"]
+  p -> w2 [label = " leaky"]
+  l -> bh [label = " compounded\n return"]
+  l -> ct [label = " average\n abnormal return"]
+  {w0 w1 w2} -> est [style = dashed, arrowhead = none]
+  {bh ct} -> cau [style = dashed, arrowhead = none]
+}

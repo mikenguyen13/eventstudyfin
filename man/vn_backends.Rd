@@ -4,6 +4,7 @@
 \alias{vn_backends}
 \alias{vn_files}
 \alias{vn_s3}
+\alias{vn_datacore}
 \title{Backends for Vietnamese price and event tables}
 \usage{
 vn_files(dir, tables = list(prices = "prices", events = "events"))
@@ -14,19 +15,35 @@ vn_s3(
   list_keys = NULL,
   read_object = NULL
 )
+
+vn_datacore(
+  tables = list(prices = "dataset_historical_price", events = "dataset_stock_events"),
+  start = NULL,
+  end = NULL,
+  symbols = NULL,
+  collect = NULL
+)
 }
 \arguments{
 \item{dir}{Local folder.}
 
-\item{tables}{Named list: file-name pattern (local) or key prefix (S3) of
-the \code{prices} and \code{events} tables; any other table name (e.g.
-\code{"fundamentals"}) defaults to its own name.}
+\item{tables}{Named list: file-name pattern (local), key prefix (S3) or
+dataset id (DataCore) of the \code{prices} and \code{events} tables; any other
+table name (e.g. \code{"fundamentals"}) defaults to its own name.}
 
 \item{bucket}{Bucket name.}
 
 \item{list_keys, read_object}{Functions listing keys under a prefix and
 reading one object into a data frame; default \pkg{aws.s3}. Replace them
 in tests.}
+
+\item{start, end, symbols}{Optional date range and tickers sent to the API,
+so only that slice is downloaded. Index symbols (\code{\link[=vn_index_symbols]{vn_index_symbols()}})
+are always added for the price table, which holds the market index.}
+
+\item{collect}{Function of a dataset id and a symbol vector (or \code{NULL})
+returning the rows; default
+\code{datacore::dc_collect()}. Replace it in tests.}
 }
 \value{
 A backend function.
@@ -45,6 +62,11 @@ Credentials come only from the standard environment variables
 \code{AWS_ACCESS_KEY_ID}, \code{AWS_SECRET_ACCESS_KEY}, \code{AWS_S3_ENDPOINT} and
 optionally \code{AWS_DEFAULT_REGION}, set in \verb{~/.Renviron}; they are never
 stored in objects or printed.
+\item \code{vn_datacore()} queries the \href{https://datacore.vn}{DataCore} API with the
+\pkg{datacore} client (\code{pak::pak("DataCore-VietNam/datacore-r")}). Its
+\code{dataset_historical_price} and \code{dataset_stock_events} tables already use
+the default \code{\link[=vn_columns]{vn_columns()}} names. The API key comes only from
+\code{DATACORE_API_KEY} in \verb{~/.Renviron}.
 }
 }
 \examples{

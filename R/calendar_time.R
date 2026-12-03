@@ -63,7 +63,8 @@
 #'   `portfolio` (tibble of daily portfolio returns and firm counts),
 #'   `model`, `window`, `sigma`, `r_squared`, `n_days`, `n_events`,
 #'   `excess` (whether returns were measured in excess of `rf`), `weights`,
-#'   `se` and `lag`.
+#'   `se` and `lag`. `autoplot()` draws the cumulative abnormal portfolio
+#'   return over calendar time.
 #'
 #' @references
 #' Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite,
@@ -87,6 +88,7 @@
 #' d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf")
 #' ct <- es_calendar_time(d, window = c(1, 60), model = "market")
 #' ct
+#' autoplot(ct)
 #' tidy(ct)
 #' # value-weighted (size is log market cap in sim_events), Newey-West errors
 #' d$events$mcap <- exp(d$events$size)
@@ -215,4 +217,31 @@ glance.es_calendar_time <- function(x, ...) {
                  mean_firms = mean(x$portfolio$n_firms), excess = x$excess,
                  alpha = a$estimate, alpha_statistic = a$statistic,
                  alpha_p_value = a$p_value, sigma = x$sigma, r_squared = x$r_squared)
+}
+
+#' @rdname es_autoplot
+#' @exportS3Method ggplot2::autoplot
+autoplot.es_calendar_time <- function(object, ...) {
+  lin <- object$model$linear
+  p <- object$portfolio
+  p <- p[p$n_firms >= (object$min_firms %||% 1L) &
+           stats::complete.cases(p[c("ret", object$model$requires)]), , drop = FALSE]
+  b <- object$coef$estimate[match(paste0("beta_", lin$regressors), object$coef$term)]
+  y <- p$ret - (if (lin$excess) p$rf else 0) - (if (!is.null(lin$offset)) p[[lin$offset]] else 0)
+  # Abnormal portfolio return = alpha + residual; its running sum drifts at slope alpha
+  p$cum <- cumsum(y - drop(as.matrix(p[lin$regressors]) %*% b))
+  a <- object$coef[object$coef$term == "alpha", ]
+  p$drift <- a$estimate * seq_len(nrow(p))
+  ggplot2::ggplot(p, ggplot2::aes(x = .data$date)) +
+    ggplot2::geom_hline(yintercept = 0, colour = "grey50") +
+    ggplot2::geom_line(ggplot2::aes(y = .data$drift), linetype = "dashed", colour = "#C44E52") +
+    ggplot2::geom_line(ggplot2::aes(y = .data$cum), colour = "#4C72B0") +
+    ggplot2::labs(x = NULL, y = "Cumulative abnormal portfolio return",
+                  title = "Calendar-time portfolio",
+                  subtitle = sprintf("%s, %s-weighted; daily alpha %.5f (t = %.2f)",
+                                     object$model$label,
+                                     if (identical(object$weights, "equal")) "equal" else "value",
+                                     a$estimate, a$statistic),
+                  caption = "Dashed: alpha x portfolio days") +
+    ggplot2::theme_minimal(base_size = 11)
 }

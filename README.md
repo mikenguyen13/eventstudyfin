@@ -49,6 +49,18 @@ d2  <- es_data(sim$returns, sim$events, market = "mkt", event_window = c(-5, 10)
 es_att(d2, model = "synth", window = c(0, 5), n_placebo = 50)
 ```
 
+## Documentation
+
+Two articles, on the [website](https://mikenguyen13.github.io/eventstudyfin/)
+and in the package:
+
+* **Quick start** (`vignette("eventstudyfin")`): from data to result in
+  five minutes.
+* **The complete guide** (`vignette("complete-guide")`): the full method,
+  written like a paper. Design, models, inference, dollar value created,
+  heterogeneity, mechanisms, causal estimators, robustness, long horizons,
+  reporting, data sources, validation and extending the package.
+
 ## What is in the box
 
 | Step | Functions |
@@ -56,9 +68,9 @@ es_att(d2, model = "synth", window = c(0, 5), n_placebo = 50)
 | Data | `es_data()`: long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors |
 | Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; control-firm models `"control"`, `"did"`, `"synth"`, `"sdid"`, `"gsynth"` (Goldsmith-Pinkham and Lyu 2025); your own via `es_linear_model()` / `es_model()` |
 | Outputs | `es_ar()`, `es_aar()`, `es_car()`, `es_bhar()`, `es_calendar_time()`, `es_att()` (cohort ATT with placebo or event-date clustered inference) |
-| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`, `"cluster"`; your own via `es_test_method()` |
+| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`, `"cluster"`; your own via `es_test_method()`; `es_diagnose()` checks their assumptions on your sample and recommends the tests that survive |
 | Returns | Simple or log, raw or excess, built from prices (`es_returns_from_prices()`), winsorizing/trimming, thin-trading screen |
-| Analyses | `es_compare()` (models x tests x windows), `es_cross_section()` (OLS/WLS, HC/clustered, Sefcik-Thompson), `es_split()`, `es_volume()`, `es_volatility()` |
+| Analyses | `es_compare()` (models x tests x windows), `es_cross_section()` (OLS/WLS, HC/clustered, Sefcik-Thompson), `es_split()`, `es_volume()`, `es_volatility()`, `es_value()` (money value created, across currencies and in constant prices) |
 | Robustness | `es_bootstrap()`, `es_placebo()`, `es_sensitivity()`, `es_power()`; calendar time with value weights and Newey-West errors |
 | Reporting | `es_table()` (data frame, Markdown, HTML, LaTeX, gt), `es_attrition()`, `print()`, `summary()`, `tidy()`, `glance()`, `autoplot()` |
 | Data sources | Vietnam (`es_source_vn()`), CRSP via DBI, Kenneth French factors, Yahoo; local factors with `es_build_factors()` |
@@ -78,7 +90,7 @@ es_att(d2, model = "synth", window = c(0, 5), n_placebo = 50)
 * **Validated.** Statistics are checked against hand computations, against
   the archived `estudy2` package (exact agreement except two documented
   convention differences), and by Brown-Warner size/power simulations. See
-  `vignette("validation")`.
+  `vignette("complete-guide")`, Appendix B.
 
 ## Building on eventstudyfin
 
@@ -88,7 +100,7 @@ contract (`es_contract()`, `es_validate()`) and a small adapter interface
 packages plug in their own data without forking; result objects are
 documented, extensible S3 classes (`?es_classes`). Core `Imports` are kept
 minimal; connection code belongs in adapters. See
-`vignette("building-on-eventstudyfin")`.
+`vignette("complete-guide")`, Appendix C.
 
 ## For AI assistants
 

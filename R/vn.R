@@ -28,7 +28,7 @@
 #' dates; thin trading on UPCoM shows up as missing returns, which
 #' `max_missing_event` and [es_bhar()]'s `missing` handle.
 #'
-#' @param backend A backend from [vn_files()] or [vn_s3()].
+#' @param backend A backend from [vn_files()], [vn_s3()] or [vn_datacore()].
 #' @param event_codes Event codes to keep from the event table when the user
 #'   does not supply events (e.g. `"DIV"` for cash dividends), or `NULL` for
 #'   all.
@@ -52,7 +52,7 @@
 #' es_test(es_fit(d), test = c("t", "bmp"), window = c(0, 3))
 es_source_vn <- function(backend, event_codes = NULL, market = "VNINDEX", factors = NULL,
                          columns = vn_columns(), buffer_days = 420L) {
-  es_check(is.function(backend), "`backend` must be a function from vn_files() or vn_s3().",
+  es_check(is.function(backend), "`backend` must be a function from vn_files(), vn_s3() or vn_datacore().",
            type = "source")
   es_source("vn", label = "Vietnam daily prices and events", version = "0.1.0",
             description = "Adjusted-close returns and corporate events for HOSE, HNX and UPCoM.",
@@ -191,15 +191,26 @@ vn_prices <- function(backend, columns = vn_columns(), indices = FALSE) {
 #'   `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_ENDPOINT` and
 #'   optionally `AWS_DEFAULT_REGION`, set in `~/.Renviron`; they are never
 #'   stored in objects or printed.
+#' * `vn_datacore()` queries the [DataCore](https://datacore.vn) API with the
+#'   \pkg{datacore} client (`pak::pak("DataCore-VietNam/datacore-r")`). Its
+#'   `dataset_historical_price` and `dataset_stock_events` tables already use
+#'   the default [vn_columns()] names. The API key comes only from
+#'   `DATACORE_API_KEY` in `~/.Renviron`.
 #'
 #' @param dir Local folder.
 #' @param bucket Bucket name.
-#' @param tables Named list: file-name pattern (local) or key prefix (S3) of
-#'   the `prices` and `events` tables; any other table name (e.g.
-#'   `"fundamentals"`) defaults to its own name.
+#' @param tables Named list: file-name pattern (local), key prefix (S3) or
+#'   dataset id (DataCore) of the `prices` and `events` tables; any other
+#'   table name (e.g. `"fundamentals"`) defaults to its own name.
 #' @param list_keys,read_object Functions listing keys under a prefix and
 #'   reading one object into a data frame; default \pkg{aws.s3}. Replace them
 #'   in tests.
+#' @param start,end,symbols Optional date range and tickers sent to the API,
+#'   so only that slice is downloaded. Index symbols ([vn_index_symbols()])
+#'   are always added for the price table, which holds the market index.
+#' @param collect Function of a dataset id and a symbol vector (or `NULL`)
+#'   returning the rows; default
+#'   `datacore::dc_collect()`. Replace it in tests.
 #' @return A backend function.
 #' @name vn_backends
 #' @family data sources
@@ -243,6 +254,30 @@ vn_s3 <- function(bucket, tables = list(prices = "prices/", events = "events/"),
     es_check(length(ks) > 0, sprintf("No CSV/XLSX objects for the %s table in the bucket.", table),
              type = "source", fix = "Set `tables` to the table's key prefix.")
     do.call(rbind, lapply(ks, read_object))
+  }
+}
+
+#' @rdname vn_backends
+#' @export
+vn_datacore <- function(tables = list(prices = "dataset_historical_price", events = "dataset_stock_events"),
+                        start = NULL, end = NULL, symbols = NULL, collect = NULL) {
+  if (is.null(collect)) {
+    es_check(requireNamespace("datacore", quietly = TRUE), "vn_datacore() needs the datacore package.",
+             type = "source", fix = "pak::pak(\"DataCore-VietNam/datacore-r\")")
+    es_check(nzchar(Sys.getenv("DATACORE_API_KEY")), "The DataCore API key is not set.", type = "source",
+             fix = "Set DATACORE_API_KEY in ~/.Renviron (key from https://datacore.vn).")
+    client <- datacore::datacore_client()
+    collect <- function(id, symbols) {
+      datacore::dc_collect(client, id, start = start, end = end, symbols = symbols, verbose = FALSE)
+    }
+  }
+  function(table) {
+    # the market index lives in the price table, so a symbol filter must keep it
+    syms <- if (is.null(symbols) || table != "prices") symbols else union(symbols, vn_index_symbols())
+    out <- as.data.frame(collect(tables[[table]] %||% table, syms))
+    es_check(nrow(out) > 0, sprintf("DataCore returned no rows for the %s table.", table),
+             type = "source", fix = "Check `tables`, `start`, `end` and `symbols`.")
+    out
   }
 }
 

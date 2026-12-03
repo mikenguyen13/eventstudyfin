@@ -7,7 +7,7 @@
 vn_prices(backend, columns = vn_columns(), indices = FALSE)
 }
 \arguments{
-\item{backend}{A backend from \code{\link[=vn_files]{vn_files()}} or \code{\link[=vn_s3]{vn_s3()}}.}
+\item{backend}{A backend from \code{\link[=vn_files]{vn_files()}}, \code{\link[=vn_s3]{vn_s3()}} or \code{\link[=vn_datacore]{vn_datacore()}}.}
 
 \item{columns}{Column mapping from \code{\link[=vn_columns]{vn_columns()}}.}
 

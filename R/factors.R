@@ -7,7 +7,7 @@
 #' portfolio returns are formed with *lagged* market capitalisation, and each
 #' factor is a long-short combination of those portfolios. Use it for
 #' markets without a published factor library, such as Vietnam (see
-#' `vignette("vietnam")`), instead of borrowing US factors.
+#' `vignette("complete-guide")`, Appendix A.2), instead of borrowing US factors.
 #'
 #' Timing is set by `characteristics`: each row says which group a firm
 #' belongs to from `formation_date` until the next formation date of that

@@ -1,0 +1,39 @@
+digraph choose_model {
+  graph [rankdir = TB, nodesep = 0.25, ranksep = 0.3, bgcolor = "transparent", pad = 0.1]
+  node  [shape = box, style = "rounded,filled", fontname = "Helvetica", fontsize = 10,
+         penwidth = 1.1, margin = "0.12,0.05"]
+  edge  [color = "#6B6B6B", arrowsize = 0.6, fontname = "Helvetica", fontsize = 9,
+         fontcolor = "#444444"]
+
+  node [fillcolor = "#FFF6DC", color = "#B8860B"]
+  q1 [label = <Could an omitted factor move on event days<br/>and load differently on treated firms?<br/><font point-size="8">industry waves, crisis days, firms unlike the market</font>>]
+  q2 [label = <Do treated firms look like<br/>a weighted mix of control firms?>]
+  q3 [label = <Horizon?>]
+  q4 [label = <Clean pre-event<br/>estimation window?>]
+  q5 [label = <Sample tilted on size,<br/>value or momentum?>]
+
+  node [fillcolor = "#EEF2F9", color = "#4C72B0"]
+  synth  [label = <<font face="Courier">"synth" or "sdid"</font><br/><font point-size="8">placebo inference, es_att()</font>>]
+  gsynth [label = <<font face="Courier">"gsynth"</font><br/><font point-size="8">latent factors from controls</font>>]
+  market [label = <<font face="Courier">"market"</font><br/><font point-size="8">default; robustness: "mean", "capm"</font>>]
+  madj   [label = <<font face="Courier">"market_adjusted"</font><br/><font point-size="8">or a post-event window (IPOs)</font>>]
+  ff     [label = <<font face="Courier">"ff3" "carhart" "ff5"</font><br/><font point-size="8">and calendar-time portfolios</font>>]
+  mktl   [label = <<font face="Courier">"market" or "ff3"</font><br/><font point-size="8">and calendar-time portfolios</font>>]
+
+  node [fillcolor = "#FBEAEA", color = "#C44E52"]
+  note1 [label = <Put the whole universe of firms in returns;<br/>report the factor-model CAR next to it>]
+  note2 [label = <Cross-check with "did" or "control"<br/>when treatment is as good as random>]
+
+  q1 -> q2 [label = " yes"]
+  q1 -> q3 [label = " no"]
+  q2 -> synth  [label = " yes"]
+  q2 -> gsynth [label = " no"]
+  {synth gsynth} -> note1 [style = dashed, arrowhead = none]
+  q3 -> q4 [label = " days"]
+  q3 -> q5 [label = " months"]
+  q4 -> market [label = " yes"]
+  q4 -> madj   [label = " no"]
+  q5 -> ff     [label = " yes"]
+  q5 -> mktl   [label = " no"]
+  {market madj} -> note2 [style = dashed, arrowhead = none]
+}

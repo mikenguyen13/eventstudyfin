@@ -63,6 +63,33 @@ test_that("S3 backend reads partitioned files through injected functions", {
   expect_setequal(out$symbol, unique(full$symbol))
 })
 
+test_that("DataCore backend maps tables to dataset ids and keeps the index", {
+  dir <- vn_example_files()
+  files <- list(dataset_historical_price = read_table_file(file.path(dir, "prices.csv")),
+                dataset_stock_events = read_table_file(file.path(dir, "events.csv")))
+  calls <- list()
+  collect <- function(id, symbols) {
+    calls[[id]] <<- symbols
+    x <- tibble::as_tibble(files[[id]])
+    if (is.null(symbols)) x else x[x$symbol %in% symbols, ]
+  }
+  be <- vn_datacore(symbols = c("S01", "S02"), collect = collect)
+  d <- es_data(source = es_source_vn(be), estimation_window = c(-120, -11), min_estimation = 60,
+               quiet = TRUE)
+  expect_setequal(d$events$firm, c("S01", "S02"))
+  expect_true("VNINDEX" %in% calls$dataset_historical_price)
+  expect_false("VNINDEX" %in% calls$dataset_stock_events)
+  empty <- vn_datacore(collect = function(id, symbols) data.frame())
+  expect_error(empty("prices"), class = "eventstudyfin_error_source")
+})
+
+test_that("missing DataCore key gives an actionable error", {
+  skip_if_not_installed("datacore")
+  withr::local_envvar(DATACORE_API_KEY = "")
+  err <- expect_error(vn_datacore(), class = "eventstudyfin_error_source")
+  expect_match(conditionMessage(err), "DATACORE_API_KEY")
+})
+
 test_that("missing S3 credentials give an actionable error without echoing secrets", {
   skip_if_not_installed("aws.s3")
   withr::local_envvar(AWS_ACCESS_KEY_ID = "", AWS_SECRET_ACCESS_KEY = "secret-value")

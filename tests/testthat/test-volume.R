@@ -29,11 +29,12 @@ test_that("mean-adjusted abnormal log turnover (known answer)", {
   expect_error(es_bhar(f), "do not apply to volume")
 })
 
-test_that("market model uses the cross-sectional mean log turnover", {
+test_that("market model uses the cross-sectional mean of demeaned log turnover", {
   v <- vol_data()
   f <- es_volume(v$d, model = "market")
   r <- v$sim$returns
-  mv <- tapply(log(r$turnover + 0.000255), r$date, mean)
+  lt <- log(r$turnover + 0.000255)
+  mv <- tapply(lt - ave(lt, r$firm), r$date, mean)
   row <- f$ar[f$ar$window == "event", ][1, ]
   expect_equal(row$market, unname(mv[format(row$date)]))
   # a user-supplied market series
@@ -51,7 +52,9 @@ test_that("volume works in the event-time layout and validates input", {
   d <- es_data(et, event_time = "event_time", market = "mkt", volume = "turnover",
                estimation_window = c(-130, -11), event_window = c(-5, 10), min_estimation = 60,
                quiet = TRUE)
-  expect_s3_class(es_volume(d, model = "market"), "es_fit")
+  expect_s3_class(es_volume(d), "es_fit")
+  # an index built from the events themselves would absorb the event effect
+  expect_error(es_volume(d, model = "market"), class = "eventstudyfin_error_model")
   bad <- v$sim$returns
   bad$turnover[1] <- -1
   expect_error(es_data(bad, v$sim$events, market = "mkt", volume = "turnover"), "negative")

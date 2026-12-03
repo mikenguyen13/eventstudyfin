@@ -20,8 +20,8 @@ es_volume(
 \item{constant}{Constant \eqn{c} added before taking logs.}
 
 \item{market_volume}{Optional numeric vector of market turnover, one
-value per date of \code{x$market} (calendar layout); \code{NULL} (default)
-uses the cross-sectional average log turnover.}
+value per date of \code{x$market}; \code{NULL} (default) uses the
+cross-sectional average of demeaned log turnover.}
 
 \item{quiet}{Suppress the message about dropped events.}
 }
@@ -44,9 +44,11 @@ returns:
 \item \code{model = "mean"}: mean-adjusted, \eqn{AV_{it} = v_{it} - \bar v_i};
 \item \code{model = "market"}: market model in volume,
 \eqn{v_{it} = \alpha_i + \beta_i v_{mt} + \varepsilon_{it}}, where
-\eqn{v_{mt}} is the equal-weighted average log turnover of all firms in
-the data on date \eqn{t} (for the event-time layout, across events on
-the same relative day), or a column you supply as \code{market_volume}.
+\eqn{v_{mt}} is the equal-weighted average across all firms in the data
+on date \eqn{t} of log turnover in deviation from each firm's mean, or
+the log of a series you supply as \code{market_volume}. It needs calendar
+dates: in the event-time layout every event shares relative day 0, so
+an index built from the events would absorb the event effect.
 }
 
 The result is an ordinary \code{es_fit}, so \code{\link[=es_aar]{es_aar()}}, \code{\link[=es_car]{es_car()}},
@@ -78,6 +80,7 @@ quarterly earnings announcements declined in the past three decades?
 Other analyses: 
 \code{\link{es_cross_section}()},
 \code{\link{es_split}()},
+\code{\link{es_value}()},
 \code{\link{es_volatility}()}
 }
 \concept{analyses}

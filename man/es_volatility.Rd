@@ -43,6 +43,11 @@ with a significant increase at 5\%, the mean \eqn{U} over the window
 with its t test, and the cross-sectional variance of SCARs (the BMP
 variance ratio for the window).
 }
+
+A single day's \eqn{U} is a squared, right-skewed quantity, so its t test
+over-rejects in small samples (about 9\% at the 5\% level with 40 events
+and no effect in simulations). Averaging over a window first makes it
+close to normal; prefer the window summary.
 }
 \examples{
 sim <- es_simulate(n_events = 40, event_variance = 3,
@@ -67,6 +72,7 @@ quarterly earnings announcements declined in the past three decades?
 Other analyses: 
 \code{\link{es_cross_section}()},
 \code{\link{es_split}()},
+\code{\link{es_value}()},
 \code{\link{es_volume}()}
 }
 \concept{analyses}

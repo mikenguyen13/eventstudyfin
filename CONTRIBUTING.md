@@ -28,8 +28,18 @@ devtools::test()
 devtools::check()   # must give 0 errors, 0 warnings, 0 notes
 ```
 
-Work on a feature branch and open a pull request into `main`. Update
-`NEWS.md` under the development version heading.
+The Monte Carlo size and power studies in `tests/testthat/test-size.R` take
+several minutes and are skipped unless `EVENTSTUDYFIN_SLOW_TESTS=true`. One
+CI job sets it; set it locally when you change a test statistic, standard
+error or simulation:
+
+```r
+withr::with_envvar(c(EVENTSTUDYFIN_SLOW_TESTS = "true"), devtools::test(filter = "size"))
+```
+
+Work on a feature branch and open a pull request into `main`. The package
+is experimental, so there is no changelog yet; describe the change in the
+pull request.
 
 Regenerate datasets with `Rscript data-raw/datasets.R` (slow: runs the
 Brown-Warner simulation) and the estudy2 reference fixture with

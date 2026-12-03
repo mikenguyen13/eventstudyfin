@@ -21,7 +21,8 @@ jobs:
           - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
-          - {os: ubuntu-latest,  r: 'release'}
+          # the Monte Carlo size studies (tests/testthat/test-size.R) run here only
+          - {os: ubuntu-latest,  r: 'release', slow-tests: 'true'}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
           # minimum supported R (ggplot2 -> S7 requires R >= 4.2)
           - {os: ubuntu-latest,  r: '4.2'}
@@ -33,6 +34,7 @@ jobs:
       # run R CMD check --as-cran before a CRAN submission.
       _R_CHECK_CRAN_INCOMING_: false
       _R_CHECK_SYSTEM_CLOCK_: false
+      EVENTSTUDYFIN_SLOW_TESTS: ${{ matrix.config.slow-tests || 'false' }}
 
     steps:
       - uses: actions/checkout@v4

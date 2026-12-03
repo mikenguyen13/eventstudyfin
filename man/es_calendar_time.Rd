@@ -41,7 +41,8 @@ An object of class \code{es_calendar_time} with elements \code{coef}
 \code{portfolio} (tibble of daily portfolio returns and firm counts),
 \code{model}, \code{window}, \code{sigma}, \code{r_squared}, \code{n_days}, \code{n_events},
 \code{excess} (whether returns were measured in excess of \code{rf}), \code{weights},
-\code{se} and \code{lag}.
+\code{se} and \code{lag}. \code{autoplot()} draws the cumulative abnormal portfolio
+return over calendar time.
 }
 \description{
 The calendar-time portfolio (CTP) approach (Jaffe 1974; Mandelker 1974;
@@ -93,6 +94,7 @@ portfolio size remains on the roadmap.
 d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf")
 ct <- es_calendar_time(d, window = c(1, 60), model = "market")
 ct
+autoplot(ct)
 tidy(ct)
 # value-weighted (size is log market cap in sim_events), Newey-West errors
 d$events$mcap <- exp(d$events$size)
