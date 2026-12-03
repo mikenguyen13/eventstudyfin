@@ -108,7 +108,7 @@ test_that("es_split runs tests by group and tests differences", {
 test_that("es_table builds regression tables", {
   f <- cs_fit()
   a <- es_cross_section(f, car ~ size)
-  b <- es_cross_section(f, car ~ size + true_beta, se = "HC3")
+  b <- es_cross_section(f, car ~ size + true_beta, se = "HC1")
   tab <- es_table(list(Base = a, Full = b))
   expect_equal(names(tab), c("Term", "Base", "Full"))
   expect_equal(tab$Term, c("(Intercept)", "", "size", "", "true_beta", "", "N", "R-squared"))
@@ -116,6 +116,15 @@ test_that("es_table builds regression tables", {
   expect_equal(tab$Base[4], sprintf("(%.2f)", a$coef$statistic[2]))
   expect_equal(tab$Base[5], "")
   expect_equal(es_table(a, stat = "std_error")[2, 2], sprintf("(%.3f)", a$coef$std_error[1]))
-  expect_match(attr(tab, "notes"), "HC1, HC3")
+  expect_match(attr(tab, "notes"), "HC3, HC1")
   expect_error(es_table(es_test(f), stat = "std_error"), "regression tables")
+})
+
+test_that("autoplot draws coefficients with confidence intervals", {
+  cs <- es_cross_section(cs_fit(), car ~ size + true_beta, window = c(-1, 1))
+  p <- autoplot(cs)
+  expect_s3_class(p, "ggplot")
+  expect_equal(levels(p$data$term), c("true_beta", "size"))
+  expect_true(all(p$data$low < p$data$estimate & p$data$estimate < p$data$high))
+  expect_length(levels(autoplot(cs, intercept = TRUE)$data$term), 3)
 })

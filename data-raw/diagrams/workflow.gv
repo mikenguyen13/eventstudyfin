@@ -1,0 +1,26 @@
+digraph workflow {
+  graph [rankdir = LR, nodesep = 0.18, ranksep = 0.35, bgcolor = "transparent", pad = 0.1]
+  node  [shape = box, style = "rounded,filled", fontname = "Helvetica", fontsize = 11,
+         color = "#4C72B0", fillcolor = "#EEF2F9", penwidth = 1.2, margin = "0.12,0.06"]
+  edge  [color = "#6B6B6B", arrowsize = 0.6]
+
+  data   [label = <<b>Data</b><br/><font point-size="9">returns, events, factors</font><br/><font point-size="9">(Appendix A)</font>>,
+          fillcolor = "#4C72B0", fontcolor = "white"]
+  sample [label = <<b>Sample</b><br/><font point-size="9">timing, screens, Table 1</font><br/><font face="Courier" point-size="9">es_data()<br/>es_attrition()</font>>]
+  design [label = <<b>Design</b><br/><font point-size="9">windows, model, tests</font><br/><font face="Courier" point-size="9">es_windows()<br/>es_diagnose()</font>>]
+  effect [label = <<b>1. Effect?</b><br/><font point-size="9">CAAR and tests (s. 7)</font><br/><font face="Courier" point-size="9">es_fit()<br/>es_test()</font>>]
+
+  value  [label = <<b>2. How large?</b><br/><font point-size="9">dollar value (s. 8)</font><br/><font face="Courier" point-size="9">es_value()</font>>]
+  hetero [label = <<b>3. For whom?</b><br/><font point-size="9">heterogeneity (s. 9)</font><br/><font face="Courier" point-size="9">es_cross_section() es_split()</font>>]
+  mech   [label = <<b>4. Why?</b><br/><font point-size="9">mechanisms (s. 10)</font><br/><font face="Courier" point-size="9">es_volume() es_volatility()</font>>]
+  causal [label = <<b>5. Causal?</b><br/><font point-size="9">identification (s. 11)</font><br/><font face="Courier" point-size="9">es_att() "synth" "gsynth"</font>>]
+  robust [label = <<b>6. Robust?</b><br/><font point-size="9">robustness (s. 12)</font><br/><font face="Courier" point-size="9">es_compare() es_placebo()</font>>]
+  long   [label = <<b>Long horizon</b><br/><font point-size="9">BHAR vs calendar time (s. 13)</font><br/><font face="Courier" point-size="9">es_bhar() es_calendar_time()</font>>]
+
+  report [label = <<b>Report</b><br/><font point-size="9">tables, figures,<br/>methods paragraph</font><br/><font face="Courier" point-size="9">es_table()<br/>autoplot()</font>>,
+          fillcolor = "#4C72B0", fontcolor = "white"]
+
+  data -> sample -> design -> effect
+  effect -> {value hetero mech causal robust long}
+  {value hetero mech causal robust long} -> report
+}

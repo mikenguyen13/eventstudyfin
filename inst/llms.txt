@@ -45,22 +45,23 @@ Guidance: event-induced variance -> bmp/t/grank; clustered event dates (cross-co
 - `es_car(fit, window = c(-1, 1))`: event_id, firm, window_start, window_end, n_days, car, var_car, sd_car, scar, df, n_estimation, + event covariates.
 - `es_bhar(fit, window = NULL, benchmark = "model" | "market")`: bhr, benchmark_bhr, bhar per event.
 - `es_test()`: test, window, n, estimate, statistic, p_value, stars, then label, measure, window_start, window_end, df, distribution, alternative.
-- `es_calendar_time(d, window, model = "ff3", min_firms = 1, weights = NULL, se = "classical"|"HC1"|"HAC", lag = NULL)`: value weights from an event column; Newey-West errors.
+- `es_calendar_time(d, window, model = "ff3", min_firms = 1, weights = NULL, se = "classical"|"HC1"|"HAC", lag = NULL)`: value weights from an event column; Newey-West errors; `autoplot()` draws the cumulative abnormal portfolio return.
 
 ## Analyses, robustness, reporting
 
 - `es_compare(x, models, test, windows = es_windows(x), measure, common_events = TRUE)`: models x tests x windows on the same events; also takes a named list of es_fit. `tidy()` long table.
 - `es_table(x, test, stat = "statistic"|"p_value"|"both"|"std_error", digits, percent, format = "data.frame"|"markdown"|"latex"|"html"|"gt")`: publication table from es_compare/es_split/es_test/event_study, or a regression table from es_cross_section (list).
-- `es_cross_section(fit, car ~ x, window, measure, weights = "ols"|"wls", se = "HC1"|"HC0"|"HC2"|"HC3"|"classical"|"cluster", cluster = "date"|<event column>(two allowed), portfolio = FALSE)`.
+- `es_cross_section(fit, car ~ x, window, measure, weights = "ols"|"wls", se = "HC3"|"HC0"|"HC1"|"HC2"|"classical"|"cluster", cluster = "date"|<event column>(two allowed), portfolio = FALSE)`; `autoplot(x, level, intercept = FALSE)` draws a coefficient plot.
 - `es_split(fit, by, groups = 3, compare)`: tests by group + Welch, Wilcoxon, Kruskal-Wallis difference tests.
 - `es_volume(d, model = "mean"|"market")`: es_fit of abnormal log turnover. `es_volatility(fit, window)`: Beaver U, variance ratios, SCAR variance.
+- `es_value(fit, window, mcap, measure = "bhar"|"car", mcap_day, currency, to, fx, fx_quote, deflator, base_date, by, ci = "t"|"percentile", cluster = "event"|"date")`: money value created per event (abnormal return x pre-event market value), converted across currencies at the value-date rate and deflated to constant prices; summary with total/mean (clustered SE, t CI; `ci = "percentile"` for the bootstrap), median, trimmed mean, top-5 share, EW and VW returns. `tidy()` gives term/estimate/std_error/p_value/conf_low/conf_high per group.
 - `es_bootstrap(fit, window, measure, method = "t"|"percentile"|"skew_adj", cluster = "event"|"date", n_boot)`; `es_placebo(d, n_sims, abnormal)`: size/power and empirical p on own data; `es_sensitivity(d, lengths, gaps)`; `es_power(n_events, abnormal, n_sims)`; `es_attrition(x)`: sample-construction table.
 - Event status: `d$events` / `fit$events` columns status ("ok"/"dropped"), reason, overlap.
 - Methods: print, summary, tidy (es_fit: what = "aar"|"car"|"ar"|"params"|"events"), glance, autoplot (type = "caar"|"aar"|"car_dist"), plot.
 
 ## Simulation
 
-`es_simulate(n_events, abnormal, abnormal_window, event_variance, clustered, cross_correlation, dist = "normal"|"t", seed)` returns list(returns, events, params) ready for es_data(market = "mkt", rf = "rf", factors = c(smb="smb", hml="hml", rmw="rmw", cma="cma", umd="umd")). `es_brown_warner(n_sims, n_events, abnormal, model, test, window, alpha, ...)` returns rejection rates. Seeds never alter the global RNG state.
+`es_simulate(n_events, abnormal, abnormal_window, event_variance, clustered, cross_correlation, dist = "normal"|"t", seed)` returns list(returns, events, params) ready for es_data(market = "mkt", rf = "rf", factors = c(smb="smb", hml="hml", rmw="rmw", cma="cma", umd="umd")). `es_brown_warner(n_sims, n_events, abnormal, model, test, measure = "car"|"bhar", window, alpha, ...)` returns rejection rates. Seeds never alter the global RNG state.
 
 ## Errors
 
@@ -72,7 +73,7 @@ All errors inherit `eventstudyfin_error` and a subclass `eventstudyfin_error_<ty
 
 ## Docs
 
-Vignettes. Get started: "eventstudyfin", "earnings-announcements" (worked example), "reporting". Methods: "return-definitions", "event-windows", "choosing-a-model", "choosing-a-test", "causal-event-studies", "validation". Analyses: "comparing-models-and-tests", "cross-sectional-analysis", "volume-and-volatility", "robustness", "long-horizon". Data: "us-data-sources", "vietnam". Developers: "extending", "building-on-eventstudyfin".
+Vignettes. "eventstudyfin": quick start, five minutes. "complete-guide": paper-style reference covering framework, data and return definitions, windows, models, inference, main results, dollar value created, heterogeneity, mechanisms, causal control-firm estimators, robustness, long horizons and reporting; appendices on US and Vietnamese data, validation and extending.
 
 ## Building on eventstudyfin (data providers, downstream packages)
 

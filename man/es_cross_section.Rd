@@ -10,7 +10,7 @@ es_cross_section(
   window = NULL,
   measure = c("car", "bhar"),
   weights = c("ols", "wls"),
-  se = c("HC1", "HC0", "HC2", "HC3", "classical", "cluster"),
+  se = c("HC3", "HC0", "HC1", "HC2", "classical", "cluster"),
   cluster = "date",
   portfolio = FALSE,
   data = NULL
@@ -31,7 +31,7 @@ you put in \code{events} are carried along) and from \code{data}.}
 
 \item{weights}{\code{"ols"} (default) or \code{"wls"} (inverse CAR variance).}
 
-\item{se}{\code{"HC1"} (default), \code{"HC0"}, \code{"HC2"}, \code{"HC3"}, \code{"classical"} or
+\item{se}{\code{"HC3"} (default), \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"classical"} or
 \code{"cluster"}.}
 
 \item{cluster}{One or two clustering variables for \code{se = "cluster"}:
@@ -48,6 +48,7 @@ An object of class \code{es_cross_section} with \code{coef} (tibble:
 \code{stars}), \code{vcov}, \code{n}, \code{r_squared}, \code{adj_r_squared}, \code{data} (the
 estimation sample), \code{formula} and the settings. \code{tidy()}, \code{glance()},
 \code{print()}; combine several in \code{\link[=es_table]{es_table()}} for a regression table.
+\code{autoplot()} draws the coefficients with confidence intervals.
 }
 \description{
 Regresses event-level CARs (or BHARs) on firm and event characteristics,
@@ -64,10 +65,13 @@ recommended by Karafiath (1994) and Chandra and Balachandran (1990).
 Weighting by inverse variance is the same as regressing standardised
 CARs scaled the same way.
 
-\strong{Standard errors.} \code{"HC1"} (default) is White's (1980)
-heteroskedasticity-consistent estimator with the \eqn{n/(n-k)} correction;
-\code{"HC0"}, \code{"HC2"}, \code{"HC3"} (MacKinnon and White 1985; HC3 for small
-samples), \code{"classical"} and \code{"cluster"} are also available. With
+\strong{Standard errors.} \code{"HC3"} (default) is the jackknife-like
+heteroskedasticity-consistent estimator of MacKinnon and White (1985),
+which keeps its size in the small samples typical of event studies
+(Long and Ervin 2000); White's (1980) \code{"HC0"}, its \eqn{n/(n-k)}
+version \code{"HC1"} (Stata's \code{robust}), \code{"HC2"}, \code{"classical"} and
+\code{"cluster"} are also available. With 40 events, HC1 rejected a true
+null slope 8\% of the time at the 5\% level in simulations; HC3, 6\%. With
 \code{se = "cluster"}, \code{cluster} names one or two variables: \code{"date"} (the
 event's trading date, for events that share calendar dates and hence
 market-wide shocks) or any event column such as an industry code. Two
@@ -84,12 +88,17 @@ series of that portfolio's abnormal returns in the estimation window
 (aligned by relative day), \eqn{se_k = \sqrt{L}\, s_k}, so it absorbs
 cross-sectional correlation and heteroskedasticity of returns; the t
 statistic has \eqn{T-1} degrees of freedom. Estimates equal the
-regression's; only the standard errors change.
+regression's; only the standard errors change. Because the variance
+comes from the estimation window, it misses event-induced variance:
+when the event doubles return variance, the slope test rejects a true
+null about twice as often as it should (as Patell's test does). The
+heteroskedasticity-consistent errors use event-window CARs and do not.
 }
 \examples{
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 cs <- es_cross_section(fit, car ~ size + true_beta, window = c(-1, 1))
 cs
+autoplot(cs)
 es_cross_section(fit, car ~ size, weights = "wls", se = "HC3")
 es_cross_section(fit, car ~ size, portfolio = TRUE)
 }
@@ -105,6 +114,10 @@ testing procedures in event studies. \emph{Contemporary Accounting Research},
 Karafiath, I. (1994). On the efficiency of least squares regression with
 security abnormal returns as the dependent variable. \emph{Journal of
 Financial and Quantitative Analysis}, 29(2), 279-300.
+
+Long, J. S., & Ervin, L. H. (2000). Using heteroscedasticity consistent
+standard errors in the linear regression model. \emph{The American
+Statistician}, 54(3), 217-224.
 
 MacKinnon, J. G., & White, H. (1985). Some heteroskedasticity-consistent
 covariance matrix estimators with improved finite sample properties.
@@ -124,6 +137,7 @@ estimator and a direct test for heteroskedasticity. \emph{Econometrica},
 \seealso{
 Other analyses: 
 \code{\link{es_split}()},
+\code{\link{es_value}()},
 \code{\link{es_volatility}()},
 \code{\link{es_volume}()}
 }

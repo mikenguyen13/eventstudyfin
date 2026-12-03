@@ -80,6 +80,7 @@ quarterly earnings announcements declined in the past three decades?
 Other analyses: 
 \code{\link{es_cross_section}()},
 \code{\link{es_split}()},
+\code{\link{es_value}()},
 \code{\link{es_volatility}()}
 }
 \concept{analyses}

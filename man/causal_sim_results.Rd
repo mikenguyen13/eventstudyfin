@@ -23,7 +23,7 @@ factor two standard deviations on the event date) and
 \code{"well specified"} (random treatment, no latent move). Two interval
 methods: \code{"t"} (per-event cross-sectional t) and \code{"placebo"}
 (cohort-level \code{\link[=es_att]{es_att()}} with 20 placebo draws). Used in
-\code{vignette("causal-event-studies")}; regenerate with
+\code{vignette("complete-guide")} (section 11.4); regenerate with
 \code{data-raw/causal_sim.R}.
 }
 \references{

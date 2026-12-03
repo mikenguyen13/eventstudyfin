@@ -35,6 +35,11 @@ test_that("es_brown_warner returns a summary and plots", {
   expect_output(print(bw), "Rejection rates")
   expect_s3_class(autoplot(bw), "ggplot")
   expect_identical(tidy(bw), bw$summary)
+  bh <- es_brown_warner(n_sims = 2, n_events = 10, abnormal = 0, measure = "bhar",
+                        window = c(0, 3), estimation_window = c(-120, -11),
+                        event_window = c(-3, 3), seed = 1)
+  expect_equal(bh$summary$test, es_default_tests("bhar"))
+  expect_equal(bh$settings$measure, "bhar")
 })
 
 test_that("es_simulate injects one abnormal return per event", {

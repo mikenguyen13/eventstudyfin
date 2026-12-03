@@ -67,7 +67,7 @@ French (1993, 2015): stocks are split at the median of \code{size} and at the
 portfolio returns are formed with \emph{lagged} market capitalisation, and each
 factor is a long-short combination of those portfolios. Use it for
 markets without a published factor library, such as Vietnam (see
-\code{vignette("vietnam")}), instead of borrowing US factors.
+\code{vignette("complete-guide")}, Appendix A.2), instead of borrowing US factors.
 }
 \details{
 Timing is set by \code{characteristics}: each row says which group a firm

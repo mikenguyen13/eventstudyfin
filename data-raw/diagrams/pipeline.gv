@@ -1,0 +1,33 @@
+digraph pipeline {
+  graph [rankdir = TB, nodesep = 0.25, ranksep = 0.3, bgcolor = "transparent", pad = 0.1]
+  node  [shape = box, style = "rounded,filled", fontname = "Courier", fontsize = 10,
+         color = "#4C72B0", fillcolor = "#EEF2F9", penwidth = 1.1, margin = "0.12,0.05"]
+  edge  [color = "#6B6B6B", arrowsize = 0.6, fontname = "Helvetica", fontsize = 9,
+         fontcolor = "#444444"]
+
+  # data objects
+  node [shape = box, style = filled, fillcolor = "#F2F2F2", color = "#8C8C8C",
+        fontname = "Helvetica"]
+  returns [label = <<b>returns</b><br/><font point-size="8">firm, date, ret, mkt, rf, factors</font>>]
+  events  [label = <<b>events</b><br/><font point-size="8">firm, date, characteristics</font>>]
+  obj_d   [label = <<b>es_data</b><br/><font point-size="8">sample, windows, screens</font>>]
+  obj_f   [label = <<b>es_fit</b><br/><font point-size="8">abnormal returns</font>>]
+
+  # functions
+  node [shape = box, style = "rounded,filled", fillcolor = "#EEF2F9", color = "#4C72B0",
+        fontname = "Courier"]
+  src [label = "es_source_crsp()  es_source_yahoo()  es_source_vn()\nes_french_factors()  es_returns_from_prices()"]
+  es_data [label = "es_data()", fillcolor = "#4C72B0", fontcolor = "white"]
+  es_fit  [label = "es_fit(model)", fillcolor = "#4C72B0", fontcolor = "white"]
+  from_d  [label = "es_volume()\les_calendar_time()\les_att()\les_compare()\les_sensitivity()\les_placebo()\l"]
+  from_f  [label = "es_test()  es_diagnose()\les_aar()  es_car()  es_bhar()\les_value()  es_split()\les_cross_section()\les_volatility()  es_bootstrap()\l"]
+  rep     [label = "es_table()  autoplot()  tidy()  glance()", fillcolor = "#4C72B0", fontcolor = "white"]
+  wrap    [label = "event_study()\l= es_data() + es_fit() + es_test()\l", fillcolor = "#FFF6DC", color = "#B8860B"]
+
+  src -> {returns events}
+  {returns events} -> es_data -> obj_d
+  obj_d -> es_fit -> obj_f -> from_f -> rep
+  obj_d -> from_d -> rep
+  {returns events} -> wrap [style = dashed]
+  wrap -> rep [style = dashed]
+}

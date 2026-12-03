@@ -75,7 +75,7 @@
 #' `"well specified"` (random treatment, no latent move). Two interval
 #' methods: `"t"` (per-event cross-sectional t) and `"placebo"`
 #' (cohort-level [es_att()] with 20 placebo draws). Used in
-#' `vignette("causal-event-studies")`; regenerate with
+#' `vignette("complete-guide")` (section 11.4); regenerate with
 #' `data-raw/causal_sim.R`.
 #'
 #' @format A tibble with columns `scenario`, `inference`, `model`,

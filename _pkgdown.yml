@@ -4,43 +4,24 @@ template:
 
 navbar:
   structure:
-    left: [intro, reference, articles, news]
+    left: [intro, guide, reference]
     right: [search, github]
+  components:
+    intro:
+      text: Quick start
+      href: articles/eventstudyfin.html
+    guide:
+      text: Complete guide
+      href: articles/complete-guide.html
 
+# Two documents only. Replications and worked cases, if added, go under
+# vignettes/articles/ in a separate "Case studies" section, never here.
 articles:
-  - title: Get started
-    navbar: Get started
+  - title: Documentation
+    navbar: ~
     contents:
       - eventstudyfin
-      - earnings-announcements
-      - reporting
-  - title: Methods
-    navbar: Methods
-    contents:
-      - return-definitions
-      - event-windows
-      - choosing-a-model
-      - choosing-a-test
-      - causal-event-studies
-      - validation
-  - title: Analyses
-    navbar: Analyses
-    contents:
-      - comparing-models-and-tests
-      - cross-sectional-analysis
-      - volume-and-volatility
-      - robustness
-      - long-horizon
-  - title: Data
-    navbar: Data
-    contents:
-      - us-data-sources
-      - vietnam
-  - title: Developers
-    navbar: Developers
-    contents:
-      - extending
-      - building-on-eventstudyfin
+      - complete-guide
 
 reference:
   - title: Pipeline
@@ -102,6 +83,7 @@ reference:
       - es_split
       - es_volume
       - es_volatility
+      - es_value
   - title: Robustness and inference
     contents:
       - es_bootstrap

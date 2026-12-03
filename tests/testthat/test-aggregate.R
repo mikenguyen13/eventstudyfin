@@ -63,3 +63,15 @@ test_that("calendar-time portfolio alpha equals lm() on the portfolio", {
   expect_error(es_calendar_time(d, model = "market_adjusted"), class = "eventstudyfin_error_model")
   expect_error(es_calendar_time(d, model = "carhart"), class = "eventstudyfin_error_missing_role")
 })
+
+test_that("calendar-time autoplot accumulates alpha plus residuals", {
+  sim <- small_sim(n = 20)
+  d <- es_data(sim$returns, sim$events, market = "mkt", rf = "rf",
+               factors = c(smb = "smb", hml = "hml"), estimation_window = c(-130, -11),
+               event_window = c(-5, 20), min_estimation = 60, quiet = TRUE)
+  ct <- es_calendar_time(d, window = c(1, 20), model = "ff3")
+  p <- autoplot(ct)
+  expect_s3_class(p, "ggplot")
+  # OLS residuals sum to zero, so the path ends where the alpha drift does
+  expect_equal(tail(p$data$cum, 1), tail(p$data$drift, 1), tolerance = 1e-10)
+})

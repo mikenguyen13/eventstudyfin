@@ -117,6 +117,11 @@ es_volume <- function(x, model = c("mean", "market"), constant = 0.000255,
 #'   with its t test, and the cross-sectional variance of SCARs (the BMP
 #'   variance ratio for the window).
 #'
+#' A single day's \eqn{U} is a squared, right-skewed quantity, so its t test
+#' over-rejects in small samples (about 9% at the 5% level with 40 events
+#' and no effect in simulations). Averaging over a window first makes it
+#' close to normal; prefer the window summary.
+#'
 #' @param fit An `es_fit` (from returns, or from [es_volume()]).
 #' @param window Window for the per-event and summary statistics; default
 #'   `c(-1, 1)` (clipped to the event window).

@@ -9,7 +9,8 @@ es_brown_warner(
   n_events = 50L,
   abnormal = c(0, 0.005, 0.01),
   model = "market",
-  test = es_default_tests(),
+  test = NULL,
+  measure = c("car", "bhar"),
   window = c(0L, 0L),
   alternative = "two.sided",
   alpha = 0.05,
@@ -26,7 +27,8 @@ es_brown_warner(
 
 \item{abnormal}{Numeric vector of abnormal returns to inject.}
 
-\item{model, test, window, alternative}{Passed to \code{\link[=es_fit]{es_fit()}} / \code{\link[=es_test]{es_test()}}.}
+\item{model, test, window, alternative, measure}{Passed to \code{\link[=es_fit]{es_fit()}} /
+\code{\link[=es_test]{es_test()}}. \code{test} defaults to \code{\link[=es_default_tests]{es_default_tests()}} for \code{measure}.}
 
 \item{alpha}{Significance level.}
 

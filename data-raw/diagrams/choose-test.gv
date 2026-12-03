@@ -1,0 +1,37 @@
+digraph choose_test {
+  graph [rankdir = TB, nodesep = 0.2, ranksep = 0.3, bgcolor = "transparent", pad = 0.1]
+  node  [shape = box, style = "rounded,filled", fontname = "Helvetica", fontsize = 10,
+         penwidth = 1.1, margin = "0.12,0.05"]
+  edge  [color = "#6B6B6B", arrowsize = 0.6, fontname = "Helvetica", fontsize = 9,
+         fontcolor = "#444444"]
+
+  start [label = <<font face="Courier">es_diagnose(fit)</font>>, fillcolor = "#4C72B0",
+         color = "#4C72B0", fontcolor = "white"]
+
+  node [fillcolor = "#FFF6DC", color = "#B8860B"]
+  m  [label = <Measure?>]
+  cc [label = <Events share dates:<br/>cross-correlation flagged?>]
+  e1 [label = <Event-induced variance<br/>flagged?>]
+  e2 [label = <Event-induced variance<br/>flagged?>]
+
+  node [fillcolor = "#EEF2F9", color = "#4C72B0"]
+  bhar [label = <<font face="Courier">skew_adj_t</font><br/><font point-size="8">skew-adjusted bootstrap,<br/>calendar-time portfolios</font>>]
+  a [label = <<font face="Courier">kp  cluster</font><br/><font face="Courier">+ grank</font>>]
+  b [label = <<font face="Courier">crude  kp</font><br/><font face="Courier">+ corrado  grank</font>>]
+  c [label = <<font face="Courier">bmp  t</font><br/><font face="Courier">+ gen_sign  grank</font>>]
+  d [label = <<font face="Courier">patell  bmp</font><br/><font face="Courier">+ corrado  gen_sign</font>>]
+
+  node [fillcolor = "#FBEAEA", color = "#C44E52"]
+  end [label = <Report one parametric and one rank or sign test (+);<br/>check their size on your own data with es_placebo()>]
+
+  start -> m
+  m -> cc   [label = " CAR (short)"]
+  m -> bhar [label = " BHAR (long)"]
+  cc -> e1  [label = " yes"]
+  cc -> e2  [label = " no"]
+  e1 -> a   [label = " yes"]
+  e1 -> b   [label = " no"]
+  e2 -> c   [label = " yes"]
+  e2 -> d   [label = " no"]
+  {a b c d} -> end [style = dashed, arrowhead = none]
+}

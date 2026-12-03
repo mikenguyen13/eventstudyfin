@@ -9,7 +9,7 @@
 #' short windows; prefer `"kp"` when events cluster in calendar time;
 #' add `"corrado"`, `"gen_sign"` or `"grank"` when returns are fat-tailed or
 #' samples small; use `"skew_adj_t"` for BHARs. See
-#' `vignette("choosing-a-test", package = "eventstudyfin")`.
+#' `vignette("complete-guide", package = "eventstudyfin")`, section 6.
 #'
 #' @param fit An `es_fit` object.
 #' @param test Character vector of test names, an `es_test_method`, or a

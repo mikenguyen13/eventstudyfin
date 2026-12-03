@@ -73,6 +73,7 @@ several different population variances are involved. \emph{Biometrika},
 \seealso{
 Other analyses: 
 \code{\link{es_cross_section}()},
+\code{\link{es_value}()},
 \code{\link{es_volatility}()},
 \code{\link{es_volume}()}
 }
