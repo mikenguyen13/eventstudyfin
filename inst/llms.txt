@@ -34,6 +34,8 @@ Simulation of misspecification: `es_simulate_panel(n_firms, share_treated, effec
 
 CAR: `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`, `"cluster"` (event-date clustered t). BHAR (`measure = "bhar"`): `"t"`, `"cluster"`, `"sign"`, `"skew_adj_t"`. Defaults: `es_default_tests("car")` = t, patell, bmp, kp, corrado, gen_sign, grank. Custom: `es_test_method(name, fn = function(ctx) list(statistic =, distribution = "normal" | "t", df =), measures = "car")`. `es_list_tests()` lists all. `window` may be a list of windows.
 
+Assumption checks: `es_diagnose(fit, window = NULL, measure = "car", benchmark = "model", alpha = 0.05)` (also takes an event_study) measures cross-correlation over overlapping event windows, KP calibration, event-induced variance, residual autocorrelation, skewness, tails, sample size, distinct event dates and thin trading; `$checks` (check, statistic, value, size = implied rejection rate of a nominal-alpha test ignoring the problem, flagged, affects, detail), `$recommended` = built-in tests no flagged check invalidates, e.g. `es_test(fit, test = es_diagnose(fit)$recommended)`.
+
 Guidance: event-induced variance -> bmp/t/grank; clustered event dates (cross-correlation) -> kp, crude, or es_calendar_time(); fat tails/small N -> corrado, gen_sign, grank; BHAR -> skew_adj_t. Same-date events -> cluster or es_att(inference = "placebo"). Treated firms unlike the market, or events on volatile days -> control-firm models (synth, gsynth). BHAR is hard to read causally (Goldsmith-Pinkham and Lyu 2025, Lemma 1).
 
 ## Outputs
