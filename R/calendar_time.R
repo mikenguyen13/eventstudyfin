@@ -238,9 +238,10 @@ autoplot.es_calendar_time <- function(object, ...) {
     ggplot2::geom_line(ggplot2::aes(y = .data$cum), colour = "#4C72B0") +
     ggplot2::labs(x = NULL, y = "Cumulative abnormal portfolio return",
                   title = "Calendar-time portfolio",
-                  subtitle = sprintf("%s, %s-weighted; daily alpha %.5f (t = %.2f); dashed: alpha x days",
+                  subtitle = sprintf("%s, %s-weighted; daily alpha %.5f (t = %.2f)",
                                      object$model$label,
                                      if (identical(object$weights, "equal")) "equal" else "value",
-                                     a$estimate, a$statistic)) +
+                                     a$estimate, a$statistic),
+                  caption = "Dashed: alpha x portfolio days") +
     ggplot2::theme_minimal(base_size = 11)
 }

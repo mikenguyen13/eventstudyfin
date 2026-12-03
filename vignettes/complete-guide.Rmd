@@ -862,7 +862,7 @@ est
 ```{r, fig.height = 3, fig.alt = "Day-0 estimates with 95 percent t intervals by model against the true 3 percent effect; factor models and plain control comparisons sit to the right of the truth, synth and gsynth near it."}
 est$model <- factor(est$model, levels = rev(causal_models))
 ggplot(est, aes(estimate, model)) +
-  geom_vline(xintercept = 0.03, colour = "#C44E52") +
+  geom_vline(xintercept = 0.03, colour = "#C44E52", linewidth = 0.9) +
   geom_pointrange(aes(xmin = estimate - 1.96 * estimate / t,
                       xmax = estimate + 1.96 * estimate / t), colour = "#4C72B0") +
   labs(x = "Day-0 estimate with 95% t interval (red: true effect)", y = NULL) +
@@ -954,7 +954,7 @@ data.frame(measure = c("BHAR vs market", "CAR (market model)"),
            skewness = c(mean(scale(bh$bhar)^3), mean(scale(ca$car)^3)))
 ```
 
-```{r, fig.height = 3, fig.alt = "Densities of one-year BHARs and CARs with no true effect; the BHAR density is right-skewed with a long right tail."}
+```{r, fig.height = 3, fig.alt = "Densities of one-year BHARs and CARs with no true effect; neither is centred on zero and the BHAR has a long right tail."}
 ggplot(rbind(data.frame(measure = "BHAR vs market", value = bh$bhar),
              data.frame(measure = "CAR (market model)", value = ca$car)),
        aes(value, fill = measure)) +
@@ -1014,14 +1014,15 @@ r$window <- factor(r$window, levels = unique(r$window))
 r$evidence <- cut(r$p_value, c(0, 0.01, 0.05, 0.1, 1), include.lowest = TRUE,
                   labels = c("p < 0.01", "p < 0.05", "p < 0.10", "not significant"))
 ggplot(r, aes(test, model, fill = evidence)) +
-  geom_tile(colour = "white") +
+  geom_tile(colour = "white", show.legend = TRUE) +
   facet_wrap(~window) +
   scale_fill_manual(values = c("#2E4A7D", "#4C72B0", "#9DB4DA", "grey90"), drop = FALSE) +
   labs(x = NULL, y = NULL, fill = NULL) +
   theme_minimal() + theme(axis.text.x = element_text(angle = 45, hjust = 1))
 ```
 
-Models agree over short windows and diverge as the window grows. If
+Here only `kp` under the constant-mean model fails, and the rank tests
+weaken under that model in the 11-day window. Models agree over short windows and diverge as the window grows. If
 parametric tests reject and rank tests do not, a handful of events may
 drive the mean. `es_compare()` also accepts a named list of fits, so any
 alternative choice (log returns, another estimation window) goes in the
@@ -1189,8 +1190,9 @@ hard to detect, which is typical. Calendar time also keeps events without
 an estimation window (IPOs), because it needs no firm-level benchmark.
 
 The portfolio's cumulative abnormal return (alpha plus the daily residual)
-drifts at the slope alpha; the noise around the dashed line is why the
-alpha is imprecise:
+drifts at the slope alpha. The first weeks hold only a few firms, so the
+path is noisiest there; `min_firms` drops such thin days. The noise around
+the dashed line is why the alpha is imprecise:
 
 ```{r, fig.alt = "Cumulative abnormal return of the equal-weighted calendar-time portfolio over calendar dates, with the alpha drift as a dashed line."}
 autoplot(ct[["EW, OLS"]])
