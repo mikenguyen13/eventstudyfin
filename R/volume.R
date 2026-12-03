@@ -13,9 +13,11 @@
 #' * `model = "mean"`: mean-adjusted, \eqn{AV_{it} = v_{it} - \bar v_i};
 #' * `model = "market"`: market model in volume,
 #'   \eqn{v_{it} = \alpha_i + \beta_i v_{mt} + \varepsilon_{it}}, where
-#'   \eqn{v_{mt}} is the equal-weighted average log turnover of all firms in
-#'   the data on date \eqn{t} (for the event-time layout, across events on
-#'   the same relative day), or a column you supply as `market_volume`.
+#'   \eqn{v_{mt}} is the equal-weighted average across all firms in the data
+#'   on date \eqn{t} of log turnover in deviation from each firm's mean, or
+#'   the log of a series you supply as `market_volume`. It needs calendar
+#'   dates: in the event-time layout every event shares relative day 0, so
+#'   an index built from the events would absorb the event effect.
 #'
 #' The result is an ordinary `es_fit`, so [es_aar()], [es_car()],
 #' [es_test()], [es_compare()], [es_table()] and `autoplot()` all work: the
@@ -26,8 +28,8 @@
 #' @param model `"mean"` (default) or `"market"`.
 #' @param constant Constant \eqn{c} added before taking logs.
 #' @param market_volume Optional numeric vector of market turnover, one
-#'   value per date of `x$market` (calendar layout); `NULL` (default)
-#'   uses the cross-sectional average log turnover.
+#'   value per date of `x$market`; `NULL` (default) uses the
+#'   cross-sectional average of demeaned log turnover.
 #' @param quiet Suppress the message about dropped events.
 #'
 #' @return An `es_fit` for abnormal log turnover, with `spec$outcome =
@@ -66,16 +68,24 @@ es_volume <- function(x, model = c("mean", "market"), constant = 0.000255,
   p <- x$panel
   p$ret <- lv(p$volume)
   if (model == "market") {
+    # Every event sits on relative day 0, so an index averaged over events
+    # in event time would contain, and remove, the event effect itself.
+    es_check(identical(x$spec$layout, "calendar"),
+             "The volume market model needs calendar dates.", type = "model",
+             fix = "Use model = \"mean\", or build `x` with dates and an `events` table.")
     p$market <- if (!is.null(market_volume)) {
-      es_check(identical(x$spec$layout, "calendar") && length(market_volume) == nrow(x$market),
+      es_check(length(market_volume) == nrow(x$market),
                "`market_volume` must be one value per date of `x$market`.")
       lv(market_volume)[match(p$date, x$market$date)]
-    } else if (identical(x$spec$layout, "calendar")) {
-      r <- x$returns
-      mv <- tapply(lv(r$volume), as.numeric(r$date), mean, na.rm = TRUE)
-      unname(mv[as.character(as.numeric(p$date))])
     } else {
-      stats::ave(p$ret, p$event_time, FUN = function(z) mean(z, na.rm = TRUE))
+      # Demeaned by firm so the index does not jump as firms with different
+      # normal volume enter or leave the data, which would correlate
+      # abnormal volume across events close in time.
+      r <- x$returns
+      v <- lv(r$volume)
+      v <- v - stats::ave(v, r$firm, FUN = function(z) mean(z, na.rm = TRUE))
+      mv <- tapply(v, as.numeric(r$date), mean, na.rm = TRUE)
+      unname(mv[as.character(as.numeric(p$date))])
     }
   }
   x$panel <- p
