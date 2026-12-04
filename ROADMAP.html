@@ -78,8 +78,10 @@
 <li><label><input type="checkbox" checked>Calendar-time portfolios: value weighting, HC and Newey-West standard errors.</label></li>
 <li><label><input type="checkbox">Calendar-time WLS by portfolio size and rolling factor loadings (Mitchell and Stafford 2000; Fama 1998).</label></li>
 <li><label><input type="checkbox" checked>Abnormal volume and volatility (<code><a href="reference/es_volume.html">es_volume()</a></code>, <code><a href="reference/es_volatility.html">es_volatility()</a></code>).</label></li>
-<li><label><input type="checkbox">Matched control-firm and reference-portfolio benchmarks for BHAR (size/book-to-market matching; Barber and Lyon 1997). Together with a market/reference benchmark computed straight from <code><a href="reference/es_data.html">es_data()</a></code>, this lets BHAR studies keep events without an estimation window (IPOs); today <code><a href="reference/es_aggregate.html">es_bhar()</a></code> needs a fitted model, while <code><a href="reference/es_calendar_time.html">es_calendar_time()</a></code> already keeps such events.</label></li>
-<li><label><input type="checkbox">Wilcoxon signed-rank and Campbell-Wasley rank variants; Kolari-Pynnonen adjusted Patell; Lamb (1995) and Sanders-Robins tests.</label></li>
+<li><label><input type="checkbox" checked>Characteristic-matched controls (<code><a href="reference/es_match_controls.html">es_match_controls()</a></code>: distance or Lyon-Barber-Tsai size/book-to-market rules, exact cells, point in time), reference-portfolio benchmarks per event (<code>es_data(market_by = )</code>), and the Ikenberry, Lakonishok and Vermaelen (1995) pseudo-portfolio bootstrap (<code><a href="reference/es_pseudo_portfolio.html">es_pseudo_portfolio()</a></code>).</label></li>
+<li><label><input type="checkbox">BHAR without a fitted model (Barber and Lyon 1997). Together with a market/reference benchmark computed straight from <code><a href="reference/es_data.html">es_data()</a></code>, this lets BHAR studies keep events without an estimation window (IPOs); today <code><a href="reference/es_aggregate.html">es_bhar()</a></code> needs a fitted model, while <code><a href="reference/es_calendar_time.html">es_calendar_time()</a></code> already keeps such events.</label></li>
+<li><label><input type="checkbox" checked>Wilcoxon signed-rank, Kolari-Pynnonen adjusted Patell, Corrado-Zivney sign, Hall (1992) skewness-corrected, sign-flip permutation and Dutta, Knif, Kolari and Pynnonen (2018) long-horizon tests; <code>p_adjust</code> in <code><a href="reference/es_test.html">es_test()</a></code>; sup-t uniform bands in <code><a href="reference/es_aggregate.html">es_aar()</a></code>.</label></li>
+<li><label><input type="checkbox">Campbell-Wasley rank variant; Lamb (1995) and Sanders-Robins tests.</label></li>
 <li><label><input type="checkbox" checked>Cross-sectional regression of CARs on firm characteristics (<code><a href="reference/es_cross_section.html">es_cross_section()</a></code>), with WLS on 1/var(CAR).</label></li>
 </ul></div>
 <div class="section level2">
@@ -91,18 +93,21 @@
 <li><label><input type="checkbox">Vietnam: price-limit-hit flags, Dimson and Scholes-Williams betas for thin trading, a risk-free helper from bond yields, a value-weighted market from shares outstanding.</label></li>
 <li><label><input type="checkbox">Compustat / IBES event-date adapters (earnings announcement dates with after-hours adjustment) in the same style.</label></li>
 <li><label><input type="checkbox">Adapter conformance test kit (<code>es_check_source()</code>) so third-party adapters can verify they meet the input contract.</label></li>
-<li><label><input type="checkbox">Trade-to-trade returns for thinly traded securities (Maynes and Rumsey 1993) and Scholes-Williams / Dimson betas.</label></li>
+<li><label><input type="checkbox" checked>Trade-to-trade returns for thinly traded securities (Maynes and Rumsey 1993) and Scholes-Williams / Dimson betas.</label></li>
 </ul></div>
 <div class="section level2">
 <h2 id="v04-multi-country-and-multi-asset">v0.4: multi-country and multi-asset<a class="anchor" aria-label="anchor" href="#v04-multi-country-and-multi-asset"></a></h2>
-<ul class="task-list"><li><label><input type="checkbox">Multi-country studies: per-exchange trading calendars, local versus world market models, currency conversion, non-synchronous trading adjustments.</label></li>
+<ul class="task-list"><li><label><input type="checkbox" checked>Per-event market index (<code>es_data(market_by = )</code>).</label></li>
+<li><label><input type="checkbox">Multi-country studies: per-exchange trading calendars, local versus world market models, currency conversion, non-synchronous trading adjustments.</label></li>
 <li><label><input type="checkbox">Bond and CDS event studies (abnormal yield/spread changes).</label></li>
 <li><label><input type="checkbox">Multiple-event and multiple-firm-per-event (portfolio) designs.</label></li>
 </ul></div>
 <div class="section level2">
 <h2 id="v05-intraday-and-high-frequency-events">v0.5: intraday and high-frequency events<a class="anchor" aria-label="anchor" href="#v05-intraday-and-high-frequency-events"></a></h2>
-<ul class="task-list"><li><label><input type="checkbox">Intraday event windows (minute/second data) with timestamps and time zones, overnight gaps, and market-hours calendars.</label></li>
-<li><label><input type="checkbox">Intraday volatility and volume (daily abnormal volume and volatility shipped in v0.2); GARCH-based expected returns.</label></li>
+<ul class="task-list"><li><label><input type="checkbox" checked>Any-frequency alignment to event time (<code><a href="reference/es_event_time.html">es_event_time()</a></code>), so intraday bars run through the event-time layout.</label></li>
+<li><label><input type="checkbox">Intraday event windows (minute/second data) with timestamps and time zones, overnight gaps, and market-hours calendars.</label></li>
+<li><label><input type="checkbox" checked>GARCH(1,1), GJR-GARCH and EGARCH variance models; <code><a href="reference/es_volatility.html">es_volatility()</a></code> on a GARCH fit gives conditional abnormal volatility.</label></li>
+<li><label><input type="checkbox">Intraday volatility and volume measures.</label></li>
 </ul></div>
 <div class="section level2">
 <h2 id="v10-stable-api">v1.0: stable API<a class="anchor" aria-label="anchor" href="#v10-stable-api"></a></h2>

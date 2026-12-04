@@ -72,7 +72,8 @@ Other models:
 [`es_control_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md),
 [`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md),
 [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md),
-[`es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+[`es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md),
+[`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md)
 
 ## Examples
 

@@ -150,7 +150,7 @@ es_diagnose(fit)
 #>   ok sample_size      events                                40
 #>   ok event_dates      distinct event dates                  34
 #>   ok thin_trading     share of zero returns              0.000
-#> Tests robust to every flagged problem: t, crude, patell, cluster, bmp, kp, corrado, sign, gen_sign, grank, skew_adj_t
+#> Tests robust to every flagged problem: t, crude, patell, cluster, bmp, kp, adj_patell, corrado, cz_sign, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta
 #> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.
 
 # Same-date events with correlated returns
@@ -163,7 +163,7 @@ dg
 #>       Event windows share calendar days and their residuals are correlated (mean 0.342
 #>       over shared days); tests that treat events as independent reject a true null 67% of
 #>       the time.
-#>       Unreliable: t, patell, bmp, sign, gen_sign, skew_adj_t
+#>       Unreliable: t, patell, bmp, sign, gen_sign, skew_adj_t, wilcoxon, hall, permutation
 #>   ok kp_calibration   KP / actual variance factor            1  size 5.0%
 #>   ok event_variance   SCAR variance ratio                0.642  size 1.4%
 #>   ok autocorrelation  residual lag-1 autocorrelation    -0.009  size 4.9%
@@ -174,16 +174,19 @@ dg
 #>       1 distinct event date: too few clusters for the event-date clustered test.
 #>       Unreliable: cluster
 #>   ok thin_trading     share of zero returns              0.000
-#> Tests robust to every flagged problem: crude, kp, corrado, grank
+#> Tests robust to every flagged problem: crude, kp, adj_patell, corrado, cz_sign, grank, dutta
 #> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.
 es_test(es_fit(d), test = dg$recommended)
-#> # A tibble: 4 × 16
+#> # A tibble: 7 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start
 #>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
 #> 1 crude (-1,1)    40 -0.00587    -0.267   0.790 ""    Crud… car               -1
 #> 2 kp    (-1,1)    40 -0.00587    -0.308   0.760 ""    Kola… car               -1
-#> 3 corr… (-1,1)    40 -0.00587    -0.310   0.757 ""    Corr… car               -1
-#> 4 grank (-1,1)    40 -0.00587    -0.352   0.725 ""    Kola… car               -1
+#> 3 adj_… (-1,1)    40 -0.00587    -0.304   0.761 ""    Kola… car               -1
+#> 4 corr… (-1,1)    40 -0.00587    -0.310   0.757 ""    Corr… car               -1
+#> 5 cz_s… (-1,1)    40 -0.00587    -0.178   0.859 ""    Corr… car               -1
+#> 6 grank (-1,1)    40 -0.00587    -0.352   0.725 ""    Kola… car               -1
+#> 7 dutta (-1,1)    40 -0.199      -0.461   0.690 ""    Dutt… car               -1
 #> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
 #> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```

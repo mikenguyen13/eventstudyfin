@@ -3,7 +3,9 @@
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html) returns the
 main table of an object as a tibble;
 [`glance()`](https://generics.r-lib.org/reference/glance.html) returns a
-one-row summary. Both follow the broom conventions.
+one-row summary. Both follow the broom conventions, so
+[`modelsummary::modelsummary()`](https://modelsummary.com/man/modelsummary.html),
+`texreg`, `parameters` and `gtsummary` read them directly.
 
 ## Usage
 
@@ -11,8 +13,17 @@ one-row summary. Both follow the broom conventions.
 # S3 method for class 'es_att'
 tidy(x, what = c("estimate", "path"), ...)
 
-# S3 method for class 'es_calendar_time'
+# S3 method for class 'es_att'
+glance(x, ...)
+
+# S3 method for class 'es_data'
 tidy(x, ...)
+
+# S3 method for class 'es_data'
+glance(x, ...)
+
+# S3 method for class 'es_calendar_time'
+tidy(x, conf.int = FALSE, conf.level = 0.95, ...)
 
 # S3 method for class 'es_calendar_time'
 glance(x, ...)
@@ -21,10 +32,10 @@ glance(x, ...)
 tidy(x, ...)
 
 # S3 method for class 'es_compare'
-tidy(x, ...)
+tidy(x, conf.int = FALSE, conf.level = 0.95, ...)
 
 # S3 method for class 'es_cross_section'
-tidy(x, ...)
+tidy(x, conf.int = FALSE, conf.level = 0.95, ...)
 
 # S3 method for class 'es_cross_section'
 glance(x, ...)
@@ -32,11 +43,19 @@ glance(x, ...)
 # S3 method for class 'es_diagnose'
 tidy(x, ...)
 
+# S3 method for class 'es_pseudo'
+tidy(x, ...)
+
+# S3 method for class 'es_pseudo'
+glance(x, ...)
+
 # S3 method for class 'es_fit'
 tidy(
   x,
   what = c("aar", "car", "ar", "params", "events"),
   window = c(-1L, 1L),
+  conf.int = FALSE,
+  conf.level = 0.95,
   ...
 )
 
@@ -44,7 +63,7 @@ tidy(
 glance(x, ...)
 
 # S3 method for class 'event_study'
-tidy(x, ...)
+tidy(x, conf.int = FALSE, conf.level = 0.95, ...)
 
 # S3 method for class 'event_study'
 glance(x, ...)
@@ -59,7 +78,7 @@ tidy(x, ...)
 tidy(x, ...)
 
 # S3 method for class 'es_split'
-tidy(x, ...)
+tidy(x, conf.int = FALSE, conf.level = 0.95, ...)
 
 # S3 method for class 'es_value'
 tidy(x, ...)
@@ -75,15 +94,23 @@ tidy(x, ...)
 
 - x:
 
-  An `es_fit`, `event_study` or `es_calendar_time` object.
+  An eventstudyfin result object.
 
 - what:
 
-  Which table (for `es_fit`).
+  Which table (for `es_fit`, `es_att`).
 
 - ...:
 
   Unused.
+
+- conf.int:
+
+  Add `conf.low`/`conf.high` where the table has none.
+
+- conf.level:
+
+  Confidence level for `conf.int`.
 
 - window:
 
@@ -95,38 +122,51 @@ A tibble.
 
 ## Details
 
-- `tidy(<es_fit>, what = "aar")` (default) AAR/CAAR by relative day;
-  `what = "car"` per-event CARs over `window`; `"ar"` abnormal returns;
-  `"params"` per-event model parameters; `"events"` the event table with
-  status and drop reasons.
+Coefficient-like tables use broom's column names (`term`, `estimate`,
+`std.error`, `statistic`, `p.value`, and `conf.low`/`conf.high` with
+`conf.int = TRUE`); the underlying `es_*()` tables keep snake_case
+(`p_value`). Intervals a method computes itself (bootstrap percentiles,
+cluster-t) are kept; otherwise `conf.int = TRUE` adds Wald intervals
+from `estimate`, `std.error` and `df`. For test tables `term` is
+`"<test> <window>"` and `std.error` is the standard error implied by the
+statistic, `|estimate / statistic|` (for rank and sign tests only a
+scale).
+
+- `tidy(<es_fit>, what = "aar")` (default) AAR by relative day as terms
+  `AAR[k]`, with the CAAR alongside; `what = "car"` per-event CARs over
+  `window`; `"ar"` abnormal returns; `"params"` per-event model
+  parameters; `"events"` the event table with status and drop reasons.
 
 - `tidy(<event_study>)` the test results.
 
-- `glance(<es_fit>)`, `glance(<event_study>)` sample sizes, model and
-  windows.
+- `tidy(<es_data>)` the event table with status and drop reasons.
+
+- [`glance()`](https://generics.r-lib.org/reference/glance.html) one row
+  with `nobs` and, for regressions, `r.squared`, `adj.r.squared`,
+  `sigma` and `df.residual`.
 
 ## Examples
 
 ``` r
 es <- event_study(sim_returns, sim_events, market = "mkt")
 tidy(es)
-#> # A tibble: 7 × 16
-#>   test  window     n estimate statistic p_value stars label measure window_start
-#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
-#> 1 t     (-1,1)    40   0.0186      3.14 3.22e-3 ***   Cros… car               -1
-#> 2 pate… (-1,1)    40   0.0186      3.73 1.90e-4 ***   Pate… car               -1
-#> 3 bmp   (-1,1)    40   0.0186      3.46 1.33e-3 ***   Boeh… car               -1
-#> 4 kp    (-1,1)    40   0.0186      3.45 1.37e-3 ***   Kola… car               -1
-#> 5 corr… (-1,1)    40   0.0186      3.28 1.05e-3 ***   Corr… car               -1
-#> 6 gen_… (-1,1)    40   0.0186      2.82 4.83e-3 ***   Gene… car               -1
-#> 7 grank (-1,1)    40   0.0186      3.12 2.04e-3 ***   Kola… car               -1
-#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
+#> # A tibble: 7 × 17
+#>   term     estimate std.error statistic p.value test  window     n label measure
+#>   <chr>       <dbl>     <dbl>     <dbl>   <dbl> <chr> <chr>  <int> <chr> <chr>  
+#> 1 t (-1,1)   0.0186   0.00591      3.14 3.22e-3 t     (-1,1)    40 Cros… car    
+#> 2 patell …   0.0186   0.00497      3.73 1.90e-4 pate… (-1,1)    40 Pate… car    
+#> 3 bmp (-1…   0.0186   0.00536      3.46 1.33e-3 bmp   (-1,1)    40 Boeh… car    
+#> 4 kp (-1,…   0.0186   0.00538      3.45 1.37e-3 kp    (-1,1)    40 Kola… car    
+#> 5 corrado…   0.0186   0.00566      3.28 1.05e-3 corr… (-1,1)    40 Corr… car    
+#> 6 gen_sig…   0.0186   0.00658      2.82 4.83e-3 gen_… (-1,1)    40 Gene… car    
+#> 7 grank (…   0.0186   0.00595      3.12 2.04e-3 grank (-1,1)    40 Kola… car    
+#> # ℹ 7 more variables: window_start <int>, window_end <int>, df <dbl>,
+#> #   distribution <chr>, alternative <chr>, median <dbl>, pct_positive <dbl>
 glance(es)
-#> # A tibble: 1 × 11
-#>   model  n_events n_dropped n_firms estimation_window event_window
-#>   <chr>     <int>     <int>   <int> <chr>             <chr>       
-#> 1 market       40         0      40 (-250,-11)        (-10,10)    
+#> # A tibble: 1 × 12
+#>    nobs model  n_events n_dropped n_firms estimation_window event_window
+#>   <int> <chr>     <int>     <int>   <int> <chr>             <chr>       
+#> 1    40 market       40         0      40 (-250,-11)        (-10,10)    
 #> # ℹ 5 more variables: median_n_estimation <dbl>, median_sigma <dbl>,
 #> #   window <chr>, measure <chr>, caar_window <dbl>
 tidy(es$fit, what = "car", window = c(0, 1))

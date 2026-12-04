@@ -21,12 +21,16 @@ autoplot(object, ...)
 # S3 method for class 'es_cross_section'
 autoplot(object, level = 0.95, intercept = FALSE, ...)
 
+# S3 method for class 'es_pseudo'
+autoplot(object, ...)
+
 # S3 method for class 'es_fit'
 autoplot(
   object,
   type = c("caar", "aar", "car_dist"),
   window = NULL,
   level = 0.95,
+  band = "pointwise",
   car_window = c(-1L, 1L),
   ...
 )
@@ -37,6 +41,7 @@ autoplot(
   type = c("caar", "aar", "car_dist"),
   window = NULL,
   level = 0.95,
+  band = "pointwise",
   car_window = object$window,
   ...
 )
@@ -97,6 +102,12 @@ autoplot(object, ...)
 - window:
 
   Relative days to show (default: the whole event window).
+
+- band:
+
+  `"pointwise"` or `"uniform"` (sup-t) bands; see
+  [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md).
+  Pass `seed`, `n_boot` through `...`.
 
 - car_window:
 

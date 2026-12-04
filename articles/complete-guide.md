@@ -19,6 +19,7 @@ is validated and how to extend it. For a five-minute start, see
 
 library(eventstudyfin)
 library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
 ```
 
 ## 1. Introduction
@@ -419,21 +420,27 @@ Figure 3. Choosing the event window and the measure.
 ``` r
 
 es_list_models()
-#> # A tibble: 12 × 5
-#>    name            label                               requires source reference
-#>    <chr>           <chr>                               <chr>    <chr>  <chr>    
-#>  1 mean            Constant mean return                ""       built… MacKinla…
-#>  2 market_adjusted Market-adjusted return              "market" built… Brown an…
-#>  3 market          Market model                        "market" built… MacKinla…
-#>  4 capm            CAPM (zero intercept, excess retur… "mktrf,… built… Sharpe (…
-#>  5 ff3             Fama-French three-factor            "mktrf,… built… Fama and…
-#>  6 carhart         Carhart four-factor                 "mktrf,… built… Carhart …
-#>  7 ff5             Fama-French five-factor             "mktrf,… built… Fama and…
-#>  8 control         Difference in means (control firms) ""       built… Goldsmit…
-#>  9 did             Difference in differences (control… ""       built… Goldsmit…
-#> 10 synth           Synthetic control (w >= 0)          ""       built… Goldsmit…
-#> 11 sdid            Synthetic difference in differences ""       built… Arkhange…
-#> 12 gsynth          Generalized synthetic control (r b… ""       built… Xu (2017…
+#> # A tibble: 18 × 5
+#>    name             label                              requires source reference
+#>    <chr>            <chr>                              <chr>    <chr>  <chr>    
+#>  1 mean             Constant mean return               ""       built… MacKinla…
+#>  2 market_adjusted  Market-adjusted return             "market" built… Brown an…
+#>  3 market           Market model                       "market" built… MacKinla…
+#>  4 capm             CAPM (zero intercept, excess retu… "mktrf,… built… Sharpe (…
+#>  5 ff3              Fama-French three-factor           "mktrf,… built… Fama and…
+#>  6 carhart          Carhart four-factor                "mktrf,… built… Carhart …
+#>  7 ff5              Fama-French five-factor            "mktrf,… built… Fama and…
+#>  8 control          Difference in means (control firm… ""       built… Goldsmit…
+#>  9 did              Difference in differences (contro… ""       built… Goldsmit…
+#> 10 synth            Synthetic control (w >= 0)         ""       built… Goldsmit…
+#> 11 sdid             Synthetic difference in differenc… ""       built… Arkhange…
+#> 12 gsynth           Generalized synthetic control (r … ""       built… Xu (2017…
+#> 13 scholes_williams Scholes-Williams market model      "market" built… Scholes …
+#> 14 dimson           Dimson market model (1 leads/lags) "market" built… Dimson (…
+#> 15 trade_to_trade   Trade-to-trade market model (WLS)  "market" built… Maynes a…
+#> 16 garch            Market model, GARCH(1,1) errors    "market" built… Bollersl…
+#> 17 gjr_garch        Market model, GJR-GARCH(1,1) erro… "market" built… Glosten,…
+#> 18 egarch           Market model, EGARCH(1,1) errors   "market" built… Nelson (…
 ```
 
 | model | expected return | when to use |
@@ -501,20 +508,26 @@ sapply(c(mean = "mean", market = "market", ff3 = "ff3"),
 ``` r
 
 es_list_tests()
-#> # A tibble: 11 × 5
-#>    name       label                            measures  source   reference     
-#>    <chr>      <chr>                            <chr>     <chr>    <chr>         
-#>  1 t          Cross-sectional t                car, bhar built-in Brown and War…
-#>  2 crude      Crude dependence adjustment      car       built-in Brown and War…
-#>  3 patell     Patell standardised residual     car       built-in Patell (1976) 
-#>  4 cluster    Event-date clustered t           car, bhar built-in Goldsmith-Pin…
-#>  5 bmp        Boehmer-Musumeci-Poulsen         car       built-in Boehmer, Musu…
-#>  6 kp         Kolari-Pynnonen adjusted BMP     car       built-in Kolari and Py…
-#>  7 corrado    Corrado rank                     car       built-in Corrado (1989…
-#>  8 sign       Sign                             car, bhar built-in Cowan (1992)  
-#>  9 gen_sign   Generalized sign                 car       built-in Cowan (1992)  
-#> 10 grank      Kolari-Pynnonen generalized rank car       built-in Kolari and Py…
-#> 11 skew_adj_t Skewness-adjusted t              car, bhar built-in Johnson (1978…
+#> # A tibble: 17 × 5
+#>    name        label                            measures  source   reference    
+#>    <chr>       <chr>                            <chr>     <chr>    <chr>        
+#>  1 t           Cross-sectional t                car, bhar built-in Brown and Wa…
+#>  2 crude       Crude dependence adjustment      car       built-in Brown and Wa…
+#>  3 patell      Patell standardised residual     car       built-in Patell (1976)
+#>  4 cluster     Event-date clustered t           car, bhar built-in Goldsmith-Pi…
+#>  5 bmp         Boehmer-Musumeci-Poulsen         car       built-in Boehmer, Mus…
+#>  6 kp          Kolari-Pynnonen adjusted BMP     car       built-in Kolari and P…
+#>  7 adj_patell  Kolari-Pynnonen adjusted Patell  car       built-in Kolari and P…
+#>  8 corrado     Corrado rank                     car       built-in Corrado (198…
+#>  9 cz_sign     Corrado-Zivney sign              car       built-in Corrado and …
+#> 10 sign        Sign                             car, bhar built-in Cowan (1992) 
+#> 11 gen_sign    Generalized sign                 car       built-in Cowan (1992) 
+#> 12 grank       Kolari-Pynnonen generalized rank car       built-in Kolari and P…
+#> 13 wilcoxon    Wilcoxon signed-rank             car, bhar built-in Wilcoxon (19…
+#> 14 skew_adj_t  Skewness-adjusted t              car, bhar built-in Johnson (197…
+#> 15 hall        Hall skewness-corrected t        car, bhar built-in Hall (1992)  
+#> 16 permutation Sign-flip permutation t          car, bhar built-in Fisher (1935…
+#> 17 dutta       Dutta-Knif-Kolari-Pynnonen ASR   car, bhar built-in Dutta, Knif,…
 es_default_tests()
 #> [1] "t"        "patell"   "bmp"      "kp"       "corrado"  "gen_sign" "grank"
 ```
@@ -541,14 +554,14 @@ es_diagnose(fit, window = c(-1, 1))
 #>   !! event_variance   SCAR variance ratio                1.616  size 12.3%
 #>       CARs vary 1.62 times as much as the estimation window predicts; tests using the
 #>       estimation-window variance reject a true null 12% of the time.
-#>       Unreliable: patell, crude, corrado
+#>       Unreliable: patell, adj_patell, crude, corrado, cz_sign
 #>   ok autocorrelation  residual lag-1 autocorrelation    -0.008  size 4.9%
 #>   ok skewness         skewness                           0.284
 #>   ok tails            excess kurtosis                    1.210
 #>   ok sample_size      events                               200
 #>   ok event_dates      distinct event dates                 178
 #>   ok thin_trading     share of zero returns              0.000
-#> Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, skew_adj_t
+#> Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta
 #> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.
 ```
 
@@ -885,8 +898,8 @@ date by default (`base_date` changes it); say which in the table note.
 
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html) returns the
 total and mean per group in the standard
-`term`/`estimate`/`std_error`/`p_value` shape, so table packages format
-it directly. With causalverse, one column per group, in a given
+`term`/`estimate`/`std.error`/`p.value` (broom) shape, so table packages
+format it directly. With causalverse, one column per group, in a given
 journal’s style:
 
 ``` r
@@ -991,13 +1004,12 @@ several):
 
 specs <- list("(2) OLS" = m2, "(3) WLS" = m3, "(4) Date cluster" = m4,
               "(5) Two-way" = m5, "(6) Sefcik-Thompson" = m6)
-coefs <- do.call(rbind, lapply(names(specs), function(s) cbind(spec = s, tidy(specs[[s]]))))
+coefs <- do.call(rbind, lapply(names(specs), function(s) cbind(spec = s, tidy(specs[[s]], conf.int = TRUE))))
 coefs <- coefs[coefs$term %in% c("sue", "sue:I(size < 6)TRUE"), ]
 coefs$spec <- factor(coefs$spec, levels = rev(names(specs)))
 ggplot(coefs, aes(estimate, spec)) +
   geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
-  geom_pointrange(aes(xmin = estimate - qt(0.975, df) * std_error,
-                      xmax = estimate + qt(0.975, df) * std_error), colour = "#4C72B0") +
+  geom_pointrange(aes(xmin = conf.low, xmax = conf.high), colour = "#4C72B0") +
   facet_wrap(~term, scales = "free_x") +
   labs(x = "Coefficient with 95% interval", y = NULL) +
   theme_minimal()
@@ -1494,7 +1506,7 @@ fragile:
 
 r <- tidy(cmp_good)
 r$window <- factor(r$window, levels = unique(r$window))
-r$evidence <- cut(r$p_value, c(0, 0.01, 0.05, 0.1, 1), include.lowest = TRUE,
+r$evidence <- cut(r$p.value, c(0, 0.01, 0.05, 0.1, 1), include.lowest = TRUE,
                   labels = c("p < 0.01", "p < 0.05", "p < 0.10", "not significant"))
 ggplot(r, aes(test, model, fill = evidence)) +
   geom_tile(colour = "white", show.legend = TRUE) +
@@ -1558,13 +1570,11 @@ es_table(sens)
 
 ``` r
 
-s <- tidy(sens)
+s <- tidy(sens, conf.int = TRUE)
 s <- s[s$test == "t", ]
 ggplot(s, aes(estimate, factor(model, levels = rev(unique(model))))) +
   geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
-  geom_pointrange(aes(xmin = estimate - qt(0.975, df) * estimate / statistic,
-                      xmax = estimate + qt(0.975, df) * estimate / statistic),
-                  colour = "#4C72B0") +
+  geom_pointrange(aes(xmin = conf.low, xmax = conf.high), colour = "#4C72B0") +
   labs(x = "CAAR(0, 1) with 95% interval", y = "Estimation window") +
   theme_minimal()
 ```
@@ -1940,7 +1950,79 @@ Every result object has a default figure:
 | Which test? | size and power by scenario | `autoplot(es_brown_warner(...))` |
 | Long horizon | calendar-time portfolio drift | `autoplot(es_calendar_time(...))` |
 
-### 14.3 The methods paragraph
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+sets no theme of its own, so
+[`theme_set()`](https://ggplot2.tidyverse.org/reference/get_theme.html)
+and `+ theme_*()` apply as with any ggplot, and
+`ggplot(fit, aes(event_time, caar))` plots the AAR/CAAR table directly.
+
+### 14.3 Working with other packages
+
+Every [`tidy()`](https://generics.r-lib.org/reference/tidy.html) follows
+broom (`term`, `estimate`, `std.error`, `statistic`, `p.value`, and
+`conf.low`/`conf.high` with `conf.int = TRUE`), every
+[`glance()`](https://generics.r-lib.org/reference/glance.html) has
+`nobs`, and the regressions support
+[`coef()`](https://rdrr.io/r/stats/coef.html),
+[`vcov()`](https://rdrr.io/r/stats/vcov.html),
+[`confint()`](https://rdrr.io/r/stats/confint.html),
+[`residuals()`](https://rdrr.io/r/stats/residuals.html) and
+[`augment()`](https://generics.r-lib.org/reference/augment.html). So
+regression-table and inference packages work without adapters:
+
+``` r
+
+modelsummary::modelsummary(list("OLS" = m2, "Date cluster" = m4),
+                           coef_omit = "Intercept", gof_map = c("nobs", "r.squared"),
+                           output = "markdown")
+```
+
+|                        | OLS     | Date cluster |
+|------------------------|---------|--------------|
+| sue                    | 0.013   | 0.013        |
+|                        | (0.003) | (0.003)      |
+| I(size \< 6)TRUE       | -0.003  | -0.003       |
+|                        | (0.007) | (0.006)      |
+| log(btm)               | -0.002  | -0.002       |
+|                        | (0.005) | (0.006)      |
+| sue × I(size \< 6)TRUE | 0.009   | 0.009        |
+|                        | (0.006) | (0.006)      |
+| Num.Obs.               | 200     | 200          |
+| R2                     | 0.157   | 0.157        |
+
+``` r
+
+lmtest::coeftest(m2)          # same as tidy(m2): HC3 by default
+#> 
+#> t test of coefficients:
+#> 
+#>                        Estimate  Std. Error t value  Pr(>|t|)    
+#> (Intercept)          0.00032762  0.00431658  0.0759    0.9396    
+#> sue                  0.01334872  0.00313618  4.2564 3.226e-05 ***
+#> I(size < 6)TRUE     -0.00266417  0.00652964 -0.4080    0.6837    
+#> log(btm)            -0.00186560  0.00543687 -0.3431    0.7319    
+#> sue:I(size < 6)TRUE  0.00864965  0.00584772  1.4791    0.1407    
+#> ---
+#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+head(augment(m2)[c("event_id", "car", ".fitted", ".resid")], 3)
+#> # A tibble: 3 × 4
+#>   event_id           car  .fitted .resid
+#>   <chr>            <dbl>    <dbl>  <dbl>
+#> 1 F001_2017-07-18 0.0387  0.0125  0.0262
+#> 2 F002_2016-07-05 0.0363  0.00680 0.0295
+#> 3 F003_2019-01-31 0.0289 -0.00401 0.0329
+```
+
+Results are tibbles, so dplyr verbs apply to
+[`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md),
+[`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+and `tibble::as_tibble(fit)` (the abnormal-return panel). Column
+arguments of
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+take bare names as well as strings:
+`es_data(crsp, events, firm = permno, market = vwretd)`.
+
+### 14.4 The methods paragraph
 
 Filled in from the objects above: *We study 200 earnings announcements.
 Announcements after 16:00 are assigned to the next trading day. Normal
@@ -1951,7 +2033,7 @@ returns into dollar changes in market value using pre-event market
 capitalisation, and regress two-day CARs on SUE with
 heteroskedasticity-robust and date-clustered standard errors.*
 
-### 14.4 Checklist
+### 14.5 Checklist
 
 1.  Return definition, timing rule, estimation window, model and every
     sample screen with its count (Table 1,
@@ -2303,7 +2385,7 @@ es_contract()
 #> 16 market_data umd        double    FALSE    Momentum factor.                   
 #> 17 market_data <other>    double    FALSE    Any other factor; its column name …
 es_validate(data.frame(firm = "A", date = Sys.Date(), ret = 3.2), "returns")
-#> Error:
+#> Error in `es_validate()`:
 #> ! Column `ret` (`ret`) looks like it is in percent (99th percentile of |x| is above 1, i.e. above 100%).
 #> i Fix: eventstudyfin expects simple returns in decimal units (0.01 = 1%). Divide by 100 first.
 ```

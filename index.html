@@ -114,11 +114,11 @@
 <tr>
 <td>Data</td>
 <td>
-<code><a href="reference/es_data.html">es_data()</a></code>: long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors</td>
+<code><a href="reference/es_data.html">es_data()</a></code>: long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors, trade-to-trade intervals, per-event market index; <code><a href="reference/es_event_time.html">es_event_time()</a></code> aligns intraday or any-frequency data</td>
 </tr>
 <tr>
 <td>Models</td>
-<td>Factor models <code>"mean"</code>, <code>"market_adjusted"</code>, <code>"market"</code>, <code>"capm"</code>, <code>"ff3"</code>, <code>"carhart"</code>, <code>"ff5"</code>; control-firm models <code>"control"</code>, <code>"did"</code>, <code>"synth"</code>, <code>"sdid"</code>, <code>"gsynth"</code> (Goldsmith-Pinkham and Lyu 2025); your own via <code><a href="reference/es_linear_model.html">es_linear_model()</a></code> / <code><a href="reference/es_model.html">es_model()</a></code>
+<td>Factor models <code>"mean"</code>, <code>"market_adjusted"</code>, <code>"market"</code>, <code>"capm"</code>, <code>"ff3"</code>, <code>"carhart"</code>, <code>"ff5"</code>; thin trading <code>"scholes_williams"</code>, <code>"dimson"</code>, <code>"trade_to_trade"</code>; volatility <code>"garch"</code>, <code>"gjr_garch"</code>, <code>"egarch"</code>; control-firm models <code>"control"</code>, <code>"did"</code>, <code>"synth"</code>, <code>"sdid"</code>, <code>"gsynth"</code> (Goldsmith-Pinkham and Lyu 2025); your own via <code><a href="reference/es_linear_model.html">es_linear_model()</a></code> / <code><a href="reference/es_model.html">es_model()</a></code>
 </td>
 </tr>
 <tr>
@@ -129,7 +129,7 @@
 <tr>
 <td>Tests</td>
 <td>
-<code>"t"</code>, <code>"crude"</code>, <code>"patell"</code>, <code>"bmp"</code>, <code>"kp"</code>, <code>"corrado"</code>, <code>"sign"</code>, <code>"gen_sign"</code>, <code>"grank"</code>, <code>"skew_adj_t"</code>, <code>"cluster"</code>; your own via <code><a href="reference/es_test_method.html">es_test_method()</a></code>; <code><a href="reference/es_diagnose.html">es_diagnose()</a></code> checks their assumptions on your sample and recommends the tests that survive</td>
+<code>"t"</code>, <code>"crude"</code>, <code>"patell"</code>, <code>"adj_patell"</code>, <code>"bmp"</code>, <code>"kp"</code>, <code>"corrado"</code>, <code>"cz_sign"</code>, <code>"sign"</code>, <code>"gen_sign"</code>, <code>"grank"</code>, <code>"wilcoxon"</code>, <code>"skew_adj_t"</code>, <code>"hall"</code>, <code>"permutation"</code>, <code>"cluster"</code>, <code>"dutta"</code>; multiple-testing <code>p_adjust</code>; sup-t uniform bands; your own via <code><a href="reference/es_test_method.html">es_test_method()</a></code>; <code><a href="reference/es_diagnose.html">es_diagnose()</a></code> checks their assumptions on your sample and recommends the tests that survive</td>
 </tr>
 <tr>
 <td>Returns</td>
@@ -143,13 +143,12 @@
 <tr>
 <td>Robustness</td>
 <td>
-<code><a href="reference/es_bootstrap.html">es_bootstrap()</a></code>, <code><a href="reference/es_placebo.html">es_placebo()</a></code>, <code><a href="reference/es_sensitivity.html">es_sensitivity()</a></code>, <code><a href="reference/es_power.html">es_power()</a></code>; calendar time with value weights and Newey-West errors</td>
+<code><a href="reference/es_bootstrap.html">es_bootstrap()</a></code>, <code><a href="reference/es_placebo.html">es_placebo()</a></code>, <code><a href="reference/es_sensitivity.html">es_sensitivity()</a></code>, <code><a href="reference/es_power.html">es_power()</a></code>, <code><a href="reference/es_pseudo_portfolio.html">es_pseudo_portfolio()</a></code> (Ikenberry); <code><a href="reference/es_match_controls.html">es_match_controls()</a></code> (size/book-to-market matching); calendar time with value weights and Newey-West errors</td>
 </tr>
 <tr>
 <td>Reporting</td>
 <td>
-<code><a href="reference/es_table.html">es_table()</a></code> (data frame, Markdown, HTML, LaTeX, gt), <code><a href="reference/es_attrition.html">es_attrition()</a></code>, <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
-</td>
+<code><a href="reference/es_table.html">es_table()</a></code> (data frame, Markdown, HTML, LaTeX, gt), <code><a href="reference/es_attrition.html">es_attrition()</a></code>, <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>; broom <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>/<code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>/<code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>, so modelsummary, texreg and lmtest work; <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> and <code>fortify()</code> for ggplot2</td>
 </tr>
 <tr>
 <td>Data sources</td>

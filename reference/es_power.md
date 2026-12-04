@@ -63,6 +63,7 @@ case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
 Other robustness:
 [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md),
 [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md),
+[`es_pseudo_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pseudo_portfolio.md),
 [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md)
 
 ## Examples

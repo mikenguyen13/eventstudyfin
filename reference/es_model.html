@@ -65,7 +65,9 @@ window rows (a data frame with columns <code>ret</code> and every role in
 <code>requires</code>, complete cases only). Must return a list with elements
 <code>coef</code> (named numeric, may be empty), <code>sigma</code> (residual standard
 deviation), <code>df</code> (residual degrees of freedom) and <code>residuals</code> (one per
-row of <code>data</code>). Any other elements are kept and passed to <code>predict</code>.</p></dd>
+row of <code>data</code>). Optionally <code>params</code>, a named list of scalars reported as
+extra columns of <code>fit$params</code>. Any other elements are kept and passed to
+<code>predict</code>.</p></dd>
 
 
 <dt id="arg-predict">predict<a class="anchor" aria-label="anchor" href="#arg-predict"></a></dt>
@@ -102,7 +104,8 @@ identity (no estimation-error correction).</p></dd>
 <code><a href="es_control_models.html">es_control_models</a></code>,
 <code><a href="es_linear_model.html">es_linear_model()</a></code>,
 <code><a href="es_list_models.html">es_list_models()</a></code>,
-<code><a href="es_models.html">es_models</a></code></p></div>
+<code><a href="es_models.html">es_models</a></code>,
+<code><a href="es_models_extra.html">es_models_extra</a></code></p></div>
     </div>
 
     <div class="section level2">

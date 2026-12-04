@@ -9,7 +9,14 @@ object into tidy tibbles.
 ``` r
 es_ar(fit, window = NULL, estimation = FALSE)
 
-es_aar(fit, window = NULL, level = 0.95)
+es_aar(
+  fit,
+  window = NULL,
+  level = 0.95,
+  band = c("pointwise", "uniform"),
+  n_boot = 1000L,
+  seed = NULL
+)
 
 es_car(fit, window = c(-1L, 1L))
 
@@ -41,6 +48,18 @@ es_bhar(
 - level:
 
   Confidence level for the AAR/CAAR bands. Default 0.95.
+
+- band:
+
+  For `es_aar()`: `"pointwise"` (default) intervals hold day by day;
+  `"uniform"` (sup-t) bands cover the whole AAR and CAAR paths jointly
+  at `level`, from a Rademacher multiplier bootstrap over events
+  (Montiel Olea and Plagborg-Moller 2019). Use uniform bands to read a
+  path, e.g. "no pre-event drift on any day".
+
+- n_boot, seed:
+
+  For `band = "uniform"`: bootstrap draws and seed.
 
 - benchmark:
 
@@ -134,7 +153,7 @@ Other outputs:
 ``` r
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 es_aar(fit)
-#> # A tibble: 21 × 13
+#> # A tibble: 21 × 14
 #>    event_time     n       aar     sd      se      t p_value conf_low conf_high
 #>         <int> <int>     <dbl>  <dbl>   <dbl>  <dbl>   <dbl>    <dbl>     <dbl>
 #>  1        -10    40  0.000737 0.0205 0.00324  0.227  0.821  -0.00582  0.00729 
@@ -148,8 +167,8 @@ es_aar(fit)
 #>  9         -2    40  0.00157  0.0240 0.00379  0.415  0.680  -0.00610  0.00925 
 #> 10         -1    40  0.00510  0.0230 0.00364  1.40   0.169  -0.00226  0.0125  
 #> # ℹ 11 more rows
-#> # ℹ 4 more variables: caar <dbl>, caar_se <dbl>, caar_low <dbl>,
-#> #   caar_high <dbl>
+#> # ℹ 5 more variables: caar <dbl>, caar_se <dbl>, caar_low <dbl>,
+#> #   caar_high <dbl>, band <chr>
 es_car(fit, window = c(-1, 1))
 #> # A tibble: 40 × 13
 #>    event_id  firm  window_start window_end n_days     car var_car sd_car    scar

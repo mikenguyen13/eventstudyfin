@@ -109,6 +109,7 @@ rebuilding anything. The front door is for the common case.
 
 Other pipeline:
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
+[`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md),
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
 [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
 
@@ -176,17 +177,17 @@ summary(es)
 #>  gen_sign (-1,1) 40  0.01855     2.818 0.00483   ***
 #>     grank (-1,1) 40  0.01855     3.118 0.00204   ***
 tidy(es)
-#> # A tibble: 7 × 16
-#>   test  window     n estimate statistic p_value stars label measure window_start
-#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
-#> 1 t     (-1,1)    40   0.0186      3.14 3.22e-3 ***   Cros… car               -1
-#> 2 pate… (-1,1)    40   0.0186      3.73 1.90e-4 ***   Pate… car               -1
-#> 3 bmp   (-1,1)    40   0.0186      3.46 1.33e-3 ***   Boeh… car               -1
-#> 4 kp    (-1,1)    40   0.0186      3.45 1.37e-3 ***   Kola… car               -1
-#> 5 corr… (-1,1)    40   0.0186      3.28 1.05e-3 ***   Corr… car               -1
-#> 6 gen_… (-1,1)    40   0.0186      2.82 4.83e-3 ***   Gene… car               -1
-#> 7 grank (-1,1)    40   0.0186      3.12 2.04e-3 ***   Kola… car               -1
-#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
-#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
+#> # A tibble: 7 × 17
+#>   term     estimate std.error statistic p.value test  window     n label measure
+#>   <chr>       <dbl>     <dbl>     <dbl>   <dbl> <chr> <chr>  <int> <chr> <chr>  
+#> 1 t (-1,1)   0.0186   0.00591      3.14 3.22e-3 t     (-1,1)    40 Cros… car    
+#> 2 patell …   0.0186   0.00497      3.73 1.90e-4 pate… (-1,1)    40 Pate… car    
+#> 3 bmp (-1…   0.0186   0.00536      3.46 1.33e-3 bmp   (-1,1)    40 Boeh… car    
+#> 4 kp (-1,…   0.0186   0.00538      3.45 1.37e-3 kp    (-1,1)    40 Kola… car    
+#> 5 corrado…   0.0186   0.00566      3.28 1.05e-3 corr… (-1,1)    40 Corr… car    
+#> 6 gen_sig…   0.0186   0.00658      2.82 4.83e-3 gen_… (-1,1)    40 Gene… car    
+#> 7 grank (…   0.0186   0.00595      3.12 2.04e-3 grank (-1,1)    40 Kola… car    
+#> # ℹ 7 more variables: window_start <int>, window_end <int>, df <dbl>,
+#> #   distribution <chr>, alternative <chr>, median <dbl>, pct_positive <dbl>
 autoplot(es)
 ```

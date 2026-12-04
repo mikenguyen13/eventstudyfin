@@ -79,6 +79,8 @@ Nothing is estimated here.</p>
 <span>  dividend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  volume <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  trade_to_trade <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  market_by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  winsorize <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  trim <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_zero_returns <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -215,6 +217,24 @@ convention), used with <code>price</code>.</p></dd>
 <dd><p>Optional column of trading volume, preferably share
 turnover (shares traded / shares outstanding), carried into the panel
 for <code><a href="es_volume.html">es_volume()</a></code>.</p></dd>
+
+
+<dt id="arg-trade-to-trade">trade_to_trade<a class="anchor" aria-label="anchor" href="#arg-trade-to-trade"></a></dt>
+<dd><p>If <code>TRUE</code>, a missing firm return marks a day without a
+trade: the next return spans the gap, the market and factor returns on
+that day are compounded over the same days, and a <code>gap</code> column records
+the number of days spanned (Maynes and Rumsey 1993). Use with
+<code>model = "trade_to_trade"</code>, <code>price =</code> (returns are then measured from the
+last traded price), and a <code>max_missing_event</code> that allows the expected
+number of non-trading days. See <a href="es_models_extra.html">es_models_extra</a>.</p></dd>
+
+
+<dt id="arg-market-by">market_by<a class="anchor" aria-label="anchor" href="#arg-market-by"></a></dt>
+<dd><p>Optional column of <code>events</code> naming, per event, the role
+to use as its market return, e.g. the home index in a multi-country
+sample: <code>factors = c(uk = "ftse", jp = "nikkei"), market_by = "index"</code>,
+with <code>index</code> taking values <code>"market"</code>, <code>"uk"</code> or <code>"jp"</code>. The trading
+calendar is shared, so supply <code>calendar</code> when exchanges differ.</p></dd>
 
 
 <dt id="arg-winsorize-trim">winsorize, trim<a class="anchor" aria-label="anchor" href="#arg-winsorize-trim"></a></dt>
@@ -392,6 +412,7 @@ transaction costs. <em>Review of Financial Studies</em>, 12(5), 1113-1141.</p>
     <div class="dont-index"><p><code><a href="es_fit.html">es_fit()</a></code>, <code><a href="event_study.html">event_study()</a></code>, <code><a href="es_simulate.html">es_simulate()</a></code>,
 <code><a href="es_returns_from_prices.html">es_returns_from_prices()</a></code>.</p>
 <p>Other pipeline:
+<code><a href="es_event_time.html">es_event_time()</a></code>,
 <code><a href="es_fit.html">es_fit()</a></code>,
 <code><a href="es_test.html">es_test()</a></code>,
 <code><a href="event_study.html">event_study()</a></code></p></div>

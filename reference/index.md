@@ -10,6 +10,8 @@
   : Estimate expected returns and abnormal returns
 - [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
   : Test for abnormal returns
+- [`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md)
+  : Align returns of any frequency to event time
 
 ## Returns
 
@@ -36,6 +38,11 @@
   [`es_model_carhart()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
   [`es_model_ff5()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
   : Expected-return models
+- [`es_model_scholes_williams()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md)
+  [`es_model_dimson()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md)
+  [`es_model_trade_to_trade()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md)
+  [`es_model_garch()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md)
+  : Expected-return models for thin trading and time-varying volatility
 - [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md)
   : Build an OLS factor model
 - [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md)
@@ -53,6 +60,8 @@
   : Control-firm expected-return models
 - [`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md)
   : Average treatment effect on the treated, with placebo inference
+- [`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md)
+  : Characteristic-matched control firms
 
 ## Test statistics
 
@@ -67,6 +76,12 @@
   [`es_test_grank()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
   [`es_test_skew_adj_t()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
   [`es_test_cluster()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_adj_patell()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_wilcoxon()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_cz_sign()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_hall()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_permutation()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  [`es_test_dutta()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
   : Event-study test statistics
 - [`es_default_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_default_tests.md)
   : Default test batteries
@@ -157,6 +172,8 @@ For data providers and downstream packages.
   : Sensitivity to the estimation window
 - [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md)
   : Power and size curves by sample size
+- [`es_pseudo_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pseudo_portfolio.md)
+  : Pseudo-portfolio (Ikenberry) bootstrap for long-run returns
 
 ## Comparison and publication tables
 
@@ -175,6 +192,9 @@ For data providers and downstream packages.
   [`summary(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.md)
   : Summaries
 - [`tidy(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`glance(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`glance(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_causal_sim>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
@@ -182,6 +202,8 @@ For data providers and downstream packages.
   [`tidy(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_diagnose>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_pseudo>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`glance(`*`<es_pseudo>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
@@ -194,10 +216,24 @@ For data providers and downstream packages.
   [`glance(`*`<es_value>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_volatility>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   : Tidy and glance methods
+- [`coef(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_accessors.md)
+  [`vcov(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_accessors.md)
+  [`confint(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_accessors.md)
+  [`residuals(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_accessors.md)
+  [`fitted(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_accessors.md)
+  [`df.residual(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_accessors.md)
+  [`nobs(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_accessors.md)
+  [`augment(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_accessors.md)
+  : Model accessors for event-study regressions
+- [`as_tibble(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_coerce.md)
+  [`as.data.frame(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_coerce.md)
+  [`fortify(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_coerce.md)
+  : Coerce event-study objects to data frames
 - [`autoplot(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_compare>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_pseudo>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`plot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
@@ -252,5 +288,6 @@ For data providers and downstream packages.
 - [`reexports`](https://mikenguyen13.github.io/eventstudyfin/reference/reexports.md)
   [`tidy`](https://mikenguyen13.github.io/eventstudyfin/reference/reexports.md)
   [`glance`](https://mikenguyen13.github.io/eventstudyfin/reference/reexports.md)
+  [`augment`](https://mikenguyen13.github.io/eventstudyfin/reference/reexports.md)
   [`autoplot`](https://mikenguyen13.github.io/eventstudyfin/reference/reexports.md)
   : Objects exported from other packages

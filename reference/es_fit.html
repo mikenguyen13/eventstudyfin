@@ -116,6 +116,7 @@ MacKinlay 1997). In the estimation window, <code>ar</code> holds the residuals a
     <div class="dont-index"><p><code><a href="es_aggregate.html">es_aar()</a></code>, <code><a href="es_aggregate.html">es_car()</a></code>, <code><a href="es_aggregate.html">es_bhar()</a></code>, <code><a href="es_test.html">es_test()</a></code>.</p>
 <p>Other pipeline:
 <code><a href="es_data.html">es_data()</a></code>,
+<code><a href="es_event_time.html">es_event_time()</a></code>,
 <code><a href="es_test.html">es_test()</a></code>,
 <code><a href="event_study.html">event_study()</a></code></p></div>
     </div>
@@ -131,7 +132,7 @@ MacKinlay 1997). In the estimation window, <code>ar</code> holds the residuals a
 <span class="r-out co"><span class="r-pr">#&gt;</span>   AAR(0) = 0.01659 (t = 5.91); CAAR(-10,10) = 0.01935</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Next: es_test(fit, window = c(-1, 1)), es_car(), es_aar(), autoplot()</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="es_aggregate.html">es_aar</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 13</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 14</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   event_time     n       aar     sd      se      t p_value conf_low conf_high</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>        -<span style="color: #BB0000;">10</span>    40  0.000<span style="text-decoration: underline;">737</span> 0.020<span style="text-decoration: underline;">5</span> 0.003<span style="text-decoration: underline;">24</span>  0.227  0.821  -<span style="color: #BB0000;">0.005</span><span style="color: #BB0000; text-decoration: underline;">82</span>  0.007<span style="text-decoration: underline;">29</span> </span>
@@ -140,8 +141,8 @@ MacKinlay 1997). In the estimation window, <code>ar</code> holds the residuals a
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span>         -<span style="color: #BB0000;">7</span>    40  0.001<span style="text-decoration: underline;">17</span>  0.020<span style="text-decoration: underline;">4</span> 0.003<span style="text-decoration: underline;">23</span>  0.363  0.718  -<span style="color: #BB0000;">0.005</span><span style="color: #BB0000; text-decoration: underline;">36</span>  0.007<span style="text-decoration: underline;">71</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span>         -<span style="color: #BB0000;">6</span>    40  0.000<span style="text-decoration: underline;">661</span> 0.021<span style="text-decoration: underline;">4</span> 0.003<span style="text-decoration: underline;">38</span>  0.196  0.846  -<span style="color: #BB0000;">0.006</span><span style="color: #BB0000; text-decoration: underline;">18</span>  0.007<span style="text-decoration: underline;">50</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span>         -<span style="color: #BB0000;">5</span>    40 -<span style="color: #BB0000;">0.007</span><span style="color: #BB0000; text-decoration: underline;">18</span>  0.020<span style="text-decoration: underline;">1</span> 0.003<span style="text-decoration: underline;">18</span> -<span style="color: #BB0000;">2.26</span>   0.029<span style="text-decoration: underline;">8</span> -<span style="color: #BB0000;">0.013</span><span style="color: #BB0000; text-decoration: underline;">6</span>  -<span style="color: #BB0000;">0.000</span><span style="color: #BB0000; text-decoration: underline;">740</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 4 more variables: caar &lt;dbl&gt;, caar_se &lt;dbl&gt;, caar_low &lt;dbl&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   caar_high &lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 5 more variables: caar &lt;dbl&gt;, caar_se &lt;dbl&gt;, caar_low &lt;dbl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   caar_high &lt;dbl&gt;, band &lt;chr&gt;</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

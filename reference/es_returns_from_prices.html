@@ -77,7 +77,8 @@ midpoints) are used in absolute value.</p>
 <span>  price <span class="op">=</span> <span class="st">"price"</span>,</span>
 <span>  dividend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  calendar <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  calendar <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  trade_to_trade <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -108,6 +109,13 @@ the ex-dividend date (missing means no dividend).</p></dd>
 <dd><p>Optional vector of trading dates. Default: every date in
 <code>data</code>.</p></dd>
 
+
+<dt id="arg-trade-to-trade">trade_to_trade<a class="anchor" aria-label="anchor" href="#arg-trade-to-trade"></a></dt>
+<dd><p>If <code>TRUE</code>, a missing price marks a day without a
+trade and the next return runs from the last traded price, spanning the
+gap (Maynes and Rumsey 1993). Default <code>FALSE</code>: the return after a missing
+price is <code>NA</code>. Pair with <code>es_data(trade_to_trade = TRUE)</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -131,6 +139,8 @@ index return from index levels.</p>
     <p>Center for Research in Security Prices (CRSP). <em>Data Descriptions
 Guide: CRSP US Stock and Index Databases</em>, "Returns" and "Factor to
 Adjust Price".</p>
+<p>Maynes, E., &amp; Rumsey, J. (1993). Conducting event studies with thinly
+traded stocks. <em>Journal of Banking and Finance</em>, 17(1), 145-157.</p>
 <p>Campbell, J. Y., Lo, A. W., &amp; MacKinlay, A. C. (1997). <em>The Econometrics
 of Financial Markets</em>, chapter 1. Princeton University Press.</p>
     </div>

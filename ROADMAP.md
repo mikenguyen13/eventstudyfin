@@ -144,8 +144,15 @@ Abnormal volume and volatility
 ([`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md),
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)).
 
-Matched control-firm and reference-portfolio benchmarks for BHAR
-(size/book-to-market matching; Barber and Lyon 1997). Together with a
+Characteristic-matched controls
+([`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md):
+distance or Lyon-Barber-Tsai size/book-to-market rules, exact cells,
+point in time), reference-portfolio benchmarks per event
+(`es_data(market_by = )`), and the Ikenberry, Lakonishok and Vermaelen
+(1995) pseudo-portfolio bootstrap
+([`es_pseudo_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pseudo_portfolio.md)).
+
+BHAR without a fitted model (Barber and Lyon 1997). Together with a
 market/reference benchmark computed straight from
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
 this lets BHAR studies keep events without an estimation window (IPOs);
@@ -155,8 +162,14 @@ needs a fitted model, while
 [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md)
 already keeps such events.
 
-Wilcoxon signed-rank and Campbell-Wasley rank variants; Kolari-Pynnonen
-adjusted Patell; Lamb (1995) and Sanders-Robins tests.
+Wilcoxon signed-rank, Kolari-Pynnonen adjusted Patell, Corrado-Zivney
+sign, Hall (1992) skewness-corrected, sign-flip permutation and Dutta,
+Knif, Kolari and Pynnonen (2018) long-horizon tests; `p_adjust` in
+[`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md);
+sup-t uniform bands in
+[`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md).
+
+Campbell-Wasley rank variant; Lamb (1995) and Sanders-Robins tests.
 
 Cross-sectional regression of CARs on firm characteristics
 ([`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)),
@@ -201,6 +214,8 @@ Trade-to-trade returns for thinly traded securities (Maynes and Rumsey
 
 ## v0.4: multi-country and multi-asset
 
+Per-event market index (`es_data(market_by = )`).
+
 Multi-country studies: per-exchange trading calendars, local versus
 world market models, currency conversion, non-synchronous trading
 adjustments.
@@ -211,11 +226,18 @@ Multiple-event and multiple-firm-per-event (portfolio) designs.
 
 ## v0.5: intraday and high-frequency events
 
+Any-frequency alignment to event time
+([`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md)),
+so intraday bars run through the event-time layout.
+
 Intraday event windows (minute/second data) with timestamps and time
 zones, overnight gaps, and market-hours calendars.
 
-Intraday volatility and volume (daily abnormal volume and volatility
-shipped in v0.2); GARCH-based expected returns.
+GARCH(1,1), GJR-GARCH and EGARCH variance models;
+[`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
+on a GARCH fit gives conditional abnormal volatility.
+
+Intraday volatility and volume measures.
 
 ## v1.0: stable API
 

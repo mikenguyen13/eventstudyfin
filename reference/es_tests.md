@@ -32,7 +32,29 @@ es_test_grank()
 es_test_skew_adj_t()
 
 es_test_cluster()
+
+es_test_adj_patell()
+
+es_test_wilcoxon()
+
+es_test_cz_sign()
+
+es_test_hall()
+
+es_test_permutation(B = 9999L, seed = 1L)
+
+es_test_dutta()
 ```
+
+## Arguments
+
+- B:
+
+  Number of sign-flip draws for `es_test_permutation()`.
+
+- seed:
+
+  Seed for the draws (restored afterwards), so results are reproducible.
 
 ## Value
 
@@ -61,6 +83,12 @@ regression, \\T\\ the estimation-window length.
 | `"grank"` | \\Z\sqrt{(T-2)/(T-1-Z^2)}\\ | \\t\_{T-2}\\ | non-normality, event-induced variance, multi-day CARs |
 | `"cluster"` | \\\overline{CAR}/se\_{CR}\\, \\se\_{CR}\\ clustered by event date | \\t\_{G-1}\\ | cross-correlation of same-date events |
 | `"skew_adj_t"` | \\\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))\\ | \\N(0,1)\\ | skewness (BHAR) |
+| `"adj_patell"` | Patell \\/\sqrt{1+(N-1)\bar r}\\ | \\N(0,1)\\ | heteroskedasticity + cross-correlation |
+| `"cz_sign"` | \\\sum\_{t\in w}\bar G_t/(\sqrt L\\ S_G)\\, \\G\_{it}=\mathrm{sign}(U\_{it})\\ | \\N(0,1)\\ | non-normality, outliers |
+| `"wilcoxon"` | signed-rank \\(W^+ - N(N+1)/4)/\sigma_W\\ | \\N(0,1)\\ | non-normality (symmetric) |
+| `"hall"` | \\\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma^2 S^3/27 + \hat\gamma/(6N))\\ | \\N(0,1)\\ | skewness |
+| `"permutation"` | sign-flip permutation of the t statistic | exact (as normal z) | non-normality (symmetric) |
+| `"dutta"` | pooled mean abnormal standardised return, two-way (date, firm) clustered | \\t\_{G-1}\\ | cross-correlation, volatility clustering (long horizons) |
 
 Details:
 
@@ -117,6 +145,43 @@ Details:
   Lyon, Barber and Tsai (1999); \\S = \bar x / s_x\\, \\\hat\gamma\\ the
   sample skewness. (Their bootstrapped version is on the roadmap.)
 
+- **adj_patell**: Kolari and Pynnonen (2010) adjustment of the Patell
+  statistic for the average cross-correlation \\\bar r\\ (as for
+  `"kp"`).
+
+- **cz_sign**: Corrado and Zivney (1992) sign test: the sign of each
+  abnormal return relative to the event's median over the estimation and
+  event windows, standardised like the Corrado rank test; multi-day
+  windows follow Cowan (1992).
+
+- **wilcoxon**: Wilcoxon signed-rank test of the event-level measures
+  (zeros dropped, tie-corrected normal approximation, as
+  `wilcox.test(correct = FALSE)`); its `estimate` is the median. It
+  tests CARs or BHARs, not a single averaged CAAR.
+
+- **hall**: Hall (1992) transformation, which adds the cubic term that
+  keeps the skewness correction monotone; \\\hat\gamma\\ is the
+  bias-corrected sample skewness.
+
+- **permutation**: randomisation test under a symmetric null: the signs
+  of the CARs are flipped at random (`B` draws, fixed `seed`) and the
+  studentised mean compared with its permutation distribution. The
+  upper-tail p-value \\p\\ is reported as \\z = \Phi^{-1}(1-p)\\, so
+  every alternative works. Use `es_test_permutation()` to change `B`.
+
+- **dutta**: Dutta, Knif, Kolari and Pynnonen (2018) long-horizon test.
+  Over the test window each event's log return and log expected
+  (benchmark) return are divided by their own standard deviation, and
+  their difference, the abnormal standardised return, is averaged over
+  all event-days; the standard error is clustered by calendar date and
+  firm (CR1), \\G\\ the smaller number of clusters. `estimate` is the
+  mean ASR, not a CAR. Validated against crseEventStudy's reference
+  values. Built for long horizons: over a few days the window standard
+  deviation absorbs the jump being tested, so power is low.
+
+A jackknife test is not offered: the jackknife standard error of a mean
+equals \\s/\sqrt N\\, so a jackknifed CAAR test is the `"t"` test.
+
 ## References
 
 Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
@@ -140,6 +205,15 @@ the sign test in event study hypothesis tests using daily stock returns.
 Cowan, A. R. (1992). Nonparametric event study tests. *Review of
 Quantitative Finance and Accounting*, 2(4), 343-358.
 
+Dutta, A., Knif, J., Kolari, J. W., & Pynnonen, S. (2018). A robust and
+powerful test of abnormal stock returns in long-horizon event studies.
+*Journal of Empirical Finance*, 47, 1-24.
+
+Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd.
+
+Hall, P. (1992). On the removal of skewness by transformation. *Journal
+of the Royal Statistical Society: Series B*, 54(1), 221-228.
+
 Johnson, N. J. (1978). Modified t tests and confidence intervals for
 asymmetrical populations. *Journal of the American Statistical
 Association*, 73(363), 536-544.
@@ -159,6 +233,13 @@ Patell, J. M. (1976). Corporate forecasts of earnings per share and
 stock price behavior: Empirical tests. *Journal of Accounting Research*,
 14(2), 246-276.
 
+Romano, J. P. (1990). On the behavior of randomization tests without a
+group invariance assumption. *Journal of the American Statistical
+Association*, 85(411), 686-692.
+
+Wilcoxon, F. (1945). Individual comparisons by ranking methods.
+*Biometrics Bulletin*, 1(6), 80-83.
+
 ## See also
 
 Other tests:
@@ -171,20 +252,26 @@ Other tests:
 
 ``` r
 es_list_tests()
-#> # A tibble: 11 × 5
-#>    name       label                            measures  source   reference     
-#>    <chr>      <chr>                            <chr>     <chr>    <chr>         
-#>  1 t          Cross-sectional t                car, bhar built-in Brown and War…
-#>  2 crude      Crude dependence adjustment      car       built-in Brown and War…
-#>  3 patell     Patell standardised residual     car       built-in Patell (1976) 
-#>  4 cluster    Event-date clustered t           car, bhar built-in Goldsmith-Pin…
-#>  5 bmp        Boehmer-Musumeci-Poulsen         car       built-in Boehmer, Musu…
-#>  6 kp         Kolari-Pynnonen adjusted BMP     car       built-in Kolari and Py…
-#>  7 corrado    Corrado rank                     car       built-in Corrado (1989…
-#>  8 sign       Sign                             car, bhar built-in Cowan (1992)  
-#>  9 gen_sign   Generalized sign                 car       built-in Cowan (1992)  
-#> 10 grank      Kolari-Pynnonen generalized rank car       built-in Kolari and Py…
-#> 11 skew_adj_t Skewness-adjusted t              car, bhar built-in Johnson (1978…
+#> # A tibble: 17 × 5
+#>    name        label                            measures  source   reference    
+#>    <chr>       <chr>                            <chr>     <chr>    <chr>        
+#>  1 t           Cross-sectional t                car, bhar built-in Brown and Wa…
+#>  2 crude       Crude dependence adjustment      car       built-in Brown and Wa…
+#>  3 patell      Patell standardised residual     car       built-in Patell (1976)
+#>  4 cluster     Event-date clustered t           car, bhar built-in Goldsmith-Pi…
+#>  5 bmp         Boehmer-Musumeci-Poulsen         car       built-in Boehmer, Mus…
+#>  6 kp          Kolari-Pynnonen adjusted BMP     car       built-in Kolari and P…
+#>  7 adj_patell  Kolari-Pynnonen adjusted Patell  car       built-in Kolari and P…
+#>  8 corrado     Corrado rank                     car       built-in Corrado (198…
+#>  9 cz_sign     Corrado-Zivney sign              car       built-in Corrado and …
+#> 10 sign        Sign                             car, bhar built-in Cowan (1992) 
+#> 11 gen_sign    Generalized sign                 car       built-in Cowan (1992) 
+#> 12 grank       Kolari-Pynnonen generalized rank car       built-in Kolari and P…
+#> 13 wilcoxon    Wilcoxon signed-rank             car, bhar built-in Wilcoxon (19…
+#> 14 skew_adj_t  Skewness-adjusted t              car, bhar built-in Johnson (197…
+#> 15 hall        Hall skewness-corrected t        car, bhar built-in Hall (1992)  
+#> 16 permutation Sign-flip permutation t          car, bhar built-in Fisher (1935…
+#> 17 dutta       Dutta-Knif-Kolari-Pynnonen ASR   car, bhar built-in Dutta, Knif,…
 es_test_bmp()
 #> <es_test_method> bmp: Boehmer-Musumeci-Poulsen
 #>   Measures: car

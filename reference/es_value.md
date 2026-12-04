@@ -226,7 +226,7 @@ v
 #>   95% t intervals, standard errors clustered by event.
 tidy(v)
 #> # A tibble: 2 × 11
-#>   group term     estimate   std_error statistic p_value conf_low conf_high     n
+#>   group term     estimate   std.error statistic p.value conf.low conf.high     n
 #>   <chr> <chr>       <dbl>       <dbl>     <dbl>   <dbl>    <dbl>     <dbl> <int>
 #> 1 All   total 3716251830. 2403559263.      1.55   0.130  -1.15e9    8.58e9    40
 #> 2 All   mean    92906296.   60088982.      1.55   0.130  -2.86e7    2.14e8    40

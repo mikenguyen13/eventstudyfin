@@ -147,11 +147,11 @@ ct
 autoplot(ct)
 
 tidy(ct)
-#> # A tibble: 2 × 7
-#>   term       estimate std_error statistic    df  p_value stars
-#>   <chr>         <dbl>     <dbl>     <dbl> <int>    <dbl> <chr>
-#> 1 alpha      0.000304  0.000510     0.595   305 5.52e- 1 ""   
-#> 2 beta_mktrf 1.06      0.0493      21.4     305 9.74e-63 "***"
+#> # A tibble: 2 × 6
+#>   term       estimate std.error statistic    df  p.value
+#>   <chr>         <dbl>     <dbl>     <dbl> <int>    <dbl>
+#> 1 alpha      0.000304  0.000510     0.595   305 5.52e- 1
+#> 2 beta_mktrf 1.06      0.0493      21.4     305 9.74e-63
 # value-weighted (size is log market cap in sim_events), Newey-West errors
 d$events$mcap <- exp(d$events$size)
 es_calendar_time(d, window = c(1, 60), model = "market", weights = "mcap",

@@ -22,7 +22,8 @@ es_returns_from_prices(
   price = "price",
   dividend = NULL,
   adjust = NULL,
-  calendar = NULL
+  calendar = NULL,
+  trade_to_trade = FALSE
 )
 ```
 
@@ -50,6 +51,13 @@ es_returns_from_prices(
 
   Optional vector of trading dates. Default: every date in `data`.
 
+- trade_to_trade:
+
+  If `TRUE`, a missing price marks a day without a trade and the next
+  return runs from the last traded price, spanning the gap (Maynes and
+  Rumsey 1993). Default `FALSE`: the return after a missing price is
+  `NA`. Pair with `es_data(trade_to_trade = TRUE)`.
+
 ## Value
 
 `data` with a numeric column `ret` added, rows in their original order.
@@ -76,6 +84,9 @@ index levels.
 Center for Research in Security Prices (CRSP). *Data Descriptions Guide:
 CRSP US Stock and Index Databases*, "Returns" and "Factor to Adjust
 Price".
+
+Maynes, E., & Rumsey, J. (1993). Conducting event studies with thinly
+traded stocks. *Journal of Banking and Finance*, 17(1), 145-157.
 
 Campbell, J. Y., Lo, A. W., & MacKinlay, A. C. (1997). *The Econometrics
 of Financial Markets*, chapter 1. Princeton University Press.

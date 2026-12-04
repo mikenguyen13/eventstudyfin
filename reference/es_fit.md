@@ -94,6 +94,7 @@ MacKinlay 1997). In the estimation window, `ar` holds the residuals and
 
 Other pipeline:
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
+[`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md),
 [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md),
 [`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md)
 
@@ -109,7 +110,7 @@ fit
 #>   AAR(0) = 0.01659 (t = 5.91); CAAR(-10,10) = 0.01935
 #>   Next: es_test(fit, window = c(-1, 1)), es_car(), es_aar(), autoplot()
 head(es_aar(fit))
-#> # A tibble: 6 × 13
+#> # A tibble: 6 × 14
 #>   event_time     n       aar     sd      se      t p_value conf_low conf_high
 #>        <int> <int>     <dbl>  <dbl>   <dbl>  <dbl>   <dbl>    <dbl>     <dbl>
 #> 1        -10    40  0.000737 0.0205 0.00324  0.227  0.821  -0.00582  0.00729 
@@ -118,6 +119,6 @@ head(es_aar(fit))
 #> 4         -7    40  0.00117  0.0204 0.00323  0.363  0.718  -0.00536  0.00771 
 #> 5         -6    40  0.000661 0.0214 0.00338  0.196  0.846  -0.00618  0.00750 
 #> 6         -5    40 -0.00718  0.0201 0.00318 -2.26   0.0298 -0.0136  -0.000740
-#> # ℹ 4 more variables: caar <dbl>, caar_se <dbl>, caar_low <dbl>,
-#> #   caar_high <dbl>
+#> # ℹ 5 more variables: caar <dbl>, caar_se <dbl>, caar_low <dbl>,
+#> #   caar_high <dbl>, band <chr>
 ```

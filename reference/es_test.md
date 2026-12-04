@@ -20,7 +20,8 @@ es_test(
   measure = c("car", "bhar"),
   benchmark = c("model", "market"),
   winsorize = NULL,
-  trim = NULL
+  trim = NULL,
+  p_adjust = "none"
 )
 ```
 
@@ -69,6 +70,14 @@ es_test(
   [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
   instead.
 
+- p_adjust:
+
+  Multiple-testing adjustment of the p-values across the windows of each
+  test, any method of
+  [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) (e.g.
+  `"holm"`, `"BH"`). Default `"none"`. Adjusted values go to
+  `p_adjusted`; `stars` then follow them.
+
 ## Value
 
 A tibble with one row per test and window: `test`, `window`, `n`,
@@ -95,6 +104,7 @@ section 6.
 
 Other pipeline:
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
+[`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md),
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
 [`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md)
 

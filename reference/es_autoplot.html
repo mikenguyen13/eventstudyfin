@@ -30,7 +30,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Plot event-study results</h1>
-      <small class="dont-index">Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/att.R" class="external-link"><code>R/att.R</code></a>, <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/calendar_time.R" class="external-link"><code>R/calendar_time.R</code></a>, <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/compare.R" class="external-link"><code>R/compare.R</code></a>, and 7 more</small>
+      <small class="dont-index">Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/att.R" class="external-link"><code>R/att.R</code></a>, <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/calendar_time.R" class="external-link"><code>R/calendar_time.R</code></a>, <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/compare.R" class="external-link"><code>R/compare.R</code></a>, and 8 more</small>
       <div class="d-none name"><code>es_autoplot.Rd</code></div>
     </div>
 
@@ -52,12 +52,16 @@
 <span><span class="co"># S3 method for class 'es_cross_section'</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">object</span>, level <span class="op">=</span> <span class="fl">0.95</span>, intercept <span class="op">=</span> <span class="cn">FALSE</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># S3 method for class 'es_pseudo'</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># S3 method for class 'es_fit'</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"caar"</span>, <span class="st">"aar"</span>, <span class="st">"car_dist"</span><span class="op">)</span>,</span>
 <span>  window <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  band <span class="op">=</span> <span class="st">"pointwise"</span>,</span>
 <span>  car_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1L</span>, <span class="fl">1L</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
@@ -68,6 +72,7 @@
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"caar"</span>, <span class="st">"aar"</span>, <span class="st">"car_dist"</span><span class="op">)</span>,</span>
 <span>  window <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  band <span class="op">=</span> <span class="st">"pointwise"</span>,</span>
 <span>  car_window <span class="op">=</span> <span class="va">object</span><span class="op">$</span><span class="va">window</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
@@ -128,6 +133,11 @@ daily ATT.</p></dd>
 
 <dt id="arg-window">window<a class="anchor" aria-label="anchor" href="#arg-window"></a></dt>
 <dd><p>Relative days to show (default: the whole event window).</p></dd>
+
+
+<dt id="arg-band">band<a class="anchor" aria-label="anchor" href="#arg-band"></a></dt>
+<dd><p><code>"pointwise"</code> or <code>"uniform"</code> (sup-t) bands; see <code><a href="es_aggregate.html">es_aar()</a></code>. Pass
+<code>seed</code>, <code>n_boot</code> through <code>...</code>.</p></dd>
 
 
 <dt id="arg-car-window">car_window<a class="anchor" aria-label="anchor" href="#arg-car-window"></a></dt>

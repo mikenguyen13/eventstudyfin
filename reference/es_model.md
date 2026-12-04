@@ -30,7 +30,8 @@ es_model(
   complete cases only). Must return a list with elements `coef` (named
   numeric, may be empty), `sigma` (residual standard deviation), `df`
   (residual degrees of freedom) and `residuals` (one per row of `data`).
-  Any other elements are kept and passed to `predict`.
+  Optionally `params`, a named list of scalars reported as extra columns
+  of `fit$params`. Any other elements are kept and passed to `predict`.
 
 - predict:
 
@@ -65,7 +66,8 @@ Other models:
 [`es_control_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md),
 [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md),
 [`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md),
-[`es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md)
+[`es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md),
+[`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md)
 
 ## Examples
 

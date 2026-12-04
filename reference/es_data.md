@@ -39,6 +39,8 @@ es_data(
   dividend = NULL,
   adjust = NULL,
   volume = NULL,
+  trade_to_trade = FALSE,
+  market_by = NULL,
   winsorize = NULL,
   trim = NULL,
   max_zero_returns = 1,
@@ -175,6 +177,25 @@ es_data(
   Optional column of trading volume, preferably share turnover (shares
   traded / shares outstanding), carried into the panel for
   [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md).
+
+- trade_to_trade:
+
+  If `TRUE`, a missing firm return marks a day without a trade: the next
+  return spans the gap, the market and factor returns on that day are
+  compounded over the same days, and a `gap` column records the number
+  of days spanned (Maynes and Rumsey 1993). Use with
+  `model = "trade_to_trade"`, `price =` (returns are then measured from
+  the last traded price), and a `max_missing_event` that allows the
+  expected number of non-trading days. See
+  [es_models_extra](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md).
+
+- market_by:
+
+  Optional column of `events` naming, per event, the role to use as its
+  market return, e.g. the home index in a multi-country sample:
+  `factors = c(uk = "ftse", jp = "nikkei"), market_by = "index"`, with
+  `index` taking values `"market"`, `"uk"` or `"jp"`. The trading
+  calendar is shared, so supply `calendar` when exchanges differ.
 
 - winsorize, trim:
 
@@ -373,6 +394,7 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 [`es_returns_from_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_returns_from_prices.md).
 
 Other pipeline:
+[`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md),
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
 [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md),
 [`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md)

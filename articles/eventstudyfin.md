@@ -13,6 +13,8 @@ theory, every option and every analysis a paper needs, read
 ``` r
 
 library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))   # autoplot() uses your theme
 ```
 
 ## 1. Your data: two tables
@@ -129,7 +131,7 @@ es_car(fit, c(-1, 1))          # one CAR per event, with event columns attached
 #> # ℹ 30 more rows
 #> # ℹ 4 more variables: df <int>, n_estimation <int>, size <dbl>, true_beta <dbl>
 es_aar(fit)                    # average abnormal return by day
-#> # A tibble: 21 × 13
+#> # A tibble: 21 × 14
 #>    event_time     n       aar     sd      se      t p_value conf_low conf_high
 #>         <int> <int>     <dbl>  <dbl>   <dbl>  <dbl>   <dbl>    <dbl>     <dbl>
 #>  1        -10    40  0.000737 0.0205 0.00324  0.227  0.821  -0.00582  0.00729 
@@ -143,8 +145,8 @@ es_aar(fit)                    # average abnormal return by day
 #>  9         -2    40  0.00157  0.0240 0.00379  0.415  0.680  -0.00610  0.00925 
 #> 10         -1    40  0.00510  0.0230 0.00364  1.40   0.169  -0.00226  0.0125  
 #> # ℹ 11 more rows
-#> # ℹ 4 more variables: caar <dbl>, caar_se <dbl>, caar_low <dbl>,
-#> #   caar_high <dbl>
+#> # ℹ 5 more variables: caar <dbl>, caar_se <dbl>, caar_low <dbl>,
+#> #   caar_high <dbl>, band <chr>
 ```
 
 Which firms reacted more? Regress CARs on event characteristics:
