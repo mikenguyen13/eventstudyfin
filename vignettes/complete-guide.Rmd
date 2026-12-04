@@ -1291,7 +1291,7 @@ Every `tidy()` follows broom (`term`, `estimate`, `std.error`, `statistic`,
 `confint()`, `residuals()` and `augment()`. So regression-table and
 inference packages work without adapters:
 
-```{r, eval = requireNamespace("modelsummary", quietly = TRUE)}
+```{r, eval = requireNamespace("modelsummary", quietly = TRUE) && requireNamespace("broom", quietly = TRUE)}
 modelsummary::modelsummary(list("OLS" = m2, "Date cluster" = m4),
                            coef_omit = "Intercept", gof_map = c("nobs", "r.squared"),
                            output = "markdown")

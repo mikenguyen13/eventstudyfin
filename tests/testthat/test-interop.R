@@ -59,6 +59,7 @@ test_that("lmtest::coeftest and modelsummary read the fits", {
   ct <- lmtest::coeftest(cs)
   expect_equal(unname(ct[, "Std. Error"]), tidy(cs)$std.error)
   skip_if_not_installed("modelsummary")
+  skip_if_not_installed("broom")  # modelsummary reads goodness of fit through broom
   ms <- modelsummary::modelsummary(list(cs, es), output = "data.frame", gof_map = "nobs")
   expect_true(any(grepl("^\\(", ms[[4]])))   # standard errors rendered in parentheses
   expect_true("Num.Obs." %in% ms$term)
