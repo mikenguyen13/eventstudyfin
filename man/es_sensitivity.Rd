@@ -63,6 +63,7 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 Other robustness: 
 \code{\link{es_bootstrap}()},
 \code{\link{es_placebo}()},
-\code{\link{es_power}()}
+\code{\link{es_power}()},
+\code{\link{es_pseudo_portfolio}()}
 }
 \concept{robustness}

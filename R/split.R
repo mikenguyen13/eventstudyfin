@@ -114,7 +114,9 @@ print.es_split <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_split <- function(x, ...) x$results
+tidy.es_split <- function(x, conf.int = FALSE, conf.level = 0.95, ...) {
+  tidy_tests(x$results, conf.int, conf.level)
+}
 
 #' @rdname es_autoplot
 #' @exportS3Method ggplot2::autoplot
@@ -130,6 +132,5 @@ autoplot.es_split <- function(object, window = NULL, level = 0.95, ...) {
                          alpha = 0.12, colour = NA) +
     ggplot2::geom_line(linewidth = 0.8) +
     ggplot2::labs(x = "Trading day relative to event", y = "CAAR", colour = object$by,
-                  fill = object$by, title = sprintf("CAAR by %s", object$by)) +
-    ggplot2::theme_minimal(base_size = 11)
+                  fill = object$by, title = sprintf("CAAR by %s", object$by))
 }

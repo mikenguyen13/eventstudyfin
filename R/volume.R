@@ -207,7 +207,7 @@ print.es_volatility <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_volatility <- function(x, ...) x$daily
+tidy.es_volatility <- function(x, ...) as_broom(x$daily)
 
 #' @rdname es_autoplot
 #' @exportS3Method ggplot2::autoplot
@@ -226,6 +226,5 @@ autoplot.es_volatility <- function(object, ...) {
     ggplot2::geom_point(colour = "#4C72B0") +
     ggplot2::labs(x = "Trading day relative to event", y = "Mean squared SAR (Beaver U)",
                   title = "Abnormal volatility around the event",
-                  subtitle = "Dashed line: expected value with no volatility effect") +
-    ggplot2::theme_minimal(base_size = 11)
+                  subtitle = "Dashed line: expected value with no volatility effect")
 }

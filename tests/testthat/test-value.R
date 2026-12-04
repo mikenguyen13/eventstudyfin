@@ -26,7 +26,7 @@ test_that("es_value: value is BHAR x market value, with hand-computed aggregates
   expect_equal(c(s$total_low, s$total_high), sum(val) + length(val) * c(-h, h))
   # the interval and tidy()'s p-value use the same t distribution
   td <- tidy(v)[tidy(v)$term == "total", ]
-  expect_equal(td$p_value < 0.05, s$total_low > 0 || s$total_high < 0)
+  expect_equal(td$p.value < 0.05, s$total_low > 0 || s$total_high < 0)
   p <- es_value(f, window = c(0, 1), mcap = "mcap", ci = "percentile", n_boot = 199, seed = 1)
   sp <- p$summary[p$summary$group == "All", ]
   expect_true(sp$total_low < sp$total && sp$total < sp$total_high)
@@ -129,8 +129,8 @@ test_that("es_value: groups, missing values, tidy shape and reproducibility", {
   expect_equal(v$summary$group, c("All", "FALSE", "TRUE"))
   expect_equal(v$summary$n[1], nrow(f$params) - 1)
   td <- tidy(v)
-  expect_named(td, c("group", "term", "estimate", "std_error", "statistic", "p_value",
-                     "conf_low", "conf_high", "n", "n_clusters", "unit"))
+  expect_named(td, c("group", "term", "estimate", "std.error", "statistic", "p.value",
+                     "conf.low", "conf.high", "n", "n_clusters", "unit"))
   expect_equal(nrow(td), 6)
   expect_equal(td$estimate[td$group == "All" & td$term == "total"], v$summary$total[1])
   expect_identical(glance(v), v$summary)

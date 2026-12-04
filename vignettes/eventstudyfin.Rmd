@@ -22,6 +22,8 @@ every option and every analysis a paper needs, read
 
 ```{r}
 library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))   # autoplot() uses your theme
 ```
 
 ## 1. Your data: two tables

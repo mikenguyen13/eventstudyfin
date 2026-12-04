@@ -375,7 +375,7 @@ tidy.es_value <- function(x, ...) {
   long <- long[order(match(long$group, m$group)), c("group", "term", "estimate", "std_error",
                                                     "statistic", "p_value", "conf_low",
                                                     "conf_high", "n", "n_clusters", "unit")]
-  tibble::as_tibble(long)
+  as_broom(long)
 }
 
 #' @rdname es_tidiers
@@ -400,6 +400,5 @@ autoplot.es_value <- function(object, ...) {
     ggplot2::labs(x = "Events, largest absolute value first",
                   y = sprintf("Cumulative value (%s)",
                               if (is.na(object$settings$unit)) "local units" else object$settings$unit),
-                  title = "How much of the total comes from the largest events") +
-    ggplot2::theme_minimal(base_size = 11)
+                  title = "How much of the total comes from the largest events")
 }

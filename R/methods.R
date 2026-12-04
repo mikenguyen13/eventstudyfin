@@ -1,9 +1,12 @@
-#' @importFrom generics tidy glance
+#' @importFrom generics tidy glance augment
 #' @export
 generics::tidy
 
 #' @export
 generics::glance
+
+#' @export
+generics::augment
 
 #' @importFrom ggplot2 autoplot
 #' @export
@@ -12,19 +15,33 @@ ggplot2::autoplot
 #' Tidy and glance methods
 #'
 #' `tidy()` returns the main table of an object as a tibble; `glance()`
-#' returns a one-row summary. Both follow the broom conventions.
+#' returns a one-row summary. Both follow the broom conventions, so
+#' `modelsummary::modelsummary()`, `texreg`, `parameters` and `gtsummary`
+#' read them directly.
 #'
-#' * `tidy(<es_fit>, what = "aar")` (default) AAR/CAAR by relative day;
-#'   `what = "car"` per-event CARs over `window`; `"ar"` abnormal returns;
-#'   `"params"` per-event model parameters; `"events"` the event table with
-#'   status and drop reasons.
+#' Coefficient-like tables use broom's column names (`term`, `estimate`,
+#' `std.error`, `statistic`, `p.value`, and `conf.low`/`conf.high` with
+#' `conf.int = TRUE`); the underlying `es_*()` tables keep snake_case
+#' (`p_value`). Intervals a method computes itself (bootstrap percentiles,
+#' cluster-t) are kept; otherwise `conf.int = TRUE` adds Wald intervals from
+#' `estimate`, `std.error` and `df`. For test tables `term` is
+#' `"<test> <window>"` and `std.error` is the standard error implied by the
+#' statistic, `|estimate / statistic|` (for rank and sign tests only a scale).
+#'
+#' * `tidy(<es_fit>, what = "aar")` (default) AAR by relative day as terms
+#'   `AAR[k]`, with the CAAR alongside; `what = "car"` per-event CARs over
+#'   `window`; `"ar"` abnormal returns; `"params"` per-event model
+#'   parameters; `"events"` the event table with status and drop reasons.
 #' * `tidy(<event_study>)` the test results.
-#' * `glance(<es_fit>)`, `glance(<event_study>)` sample sizes, model and
-#'   windows.
+#' * `tidy(<es_data>)` the event table with status and drop reasons.
+#' * `glance()` one row with `nobs` and, for regressions, `r.squared`,
+#'   `adj.r.squared`, `sigma` and `df.residual`.
 #'
-#' @param x An `es_fit`, `event_study` or `es_calendar_time` object.
-#' @param what Which table (for `es_fit`).
+#' @param x An eventstudyfin result object.
+#' @param what Which table (for `es_fit`, `es_att`).
 #' @param window Window for `what = "car"`.
+#' @param conf.int Add `conf.low`/`conf.high` where the table has none.
+#' @param conf.level Confidence level for `conf.int`.
 #' @param ... Unused.
 #' @return A tibble.
 #' @name es_tidiers
@@ -38,10 +55,17 @@ NULL
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
 tidy.es_fit <- function(x, what = c("aar", "car", "ar", "params", "events"),
-                        window = c(-1L, 1L), ...) {
+                        window = c(-1L, 1L), conf.int = FALSE, conf.level = 0.95, ...) {
   what <- match_choice(what, c("aar", "car", "ar", "params", "events"), "what")
   switch(what,
-         aar = es_aar(x),
+         aar = {
+           a <- es_aar(x)
+           as_broom(tibble::tibble(term = sprintf("AAR[%d]", a$event_time), event_time = a$event_time,
+                                   estimate = a$aar, std.error = a$se, statistic = a$t,
+                                   df = pmax(a$n - 1, 1), p.value = a$p_value, n = a$n,
+                                   caar = a$caar, caar_se = a$caar_se),
+                    conf.int, conf.level)
+         },
          car = es_car(x, window = window),
          ar = es_ar(x),
          params = x$params,
@@ -53,6 +77,7 @@ tidy.es_fit <- function(x, what = c("aar", "car", "ar", "params", "events"),
 glance.es_fit <- function(x, ...) {
   a <- es_aar(x)
   tibble::tibble(
+    nobs = nrow(x$params),
     model = x$model$name,
     n_events = nrow(x$params),
     n_dropped = sum(x$events$status == "dropped"),
@@ -67,7 +92,9 @@ glance.es_fit <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.event_study <- function(x, ...) x$tests
+tidy.event_study <- function(x, conf.int = FALSE, conf.level = 0.95, ...) {
+  tidy_tests(x$tests, conf.int, conf.level)
+}
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::glance

@@ -5,11 +5,24 @@
 # `eventstudyfin_error`, so callers (and AI agents) can catch it by type, and
 # its message ends with "i Fix: ..." saying what to change.
 
-es_abort <- function(message, type = "input", fix = NULL, call = NULL, data = list()) {
+es_abort <- function(message, type = "input", fix = NULL, call = es_caller(), data = list()) {
   msg <- if (is.null(fix)) message else paste0(message, "\ni Fix: ", fix)
   stop(structure(class = c(paste0("eventstudyfin_error_", type), "eventstudyfin_error",
                            "error", "condition"),
                  c(list(message = msg, call = call), data)))
+}
+
+# The innermost exported eventstudyfin call on the stack, so a condition
+# names the function the user called rather than an internal helper.
+es_caller <- function() {
+  ex <- getNamespaceExports("eventstudyfin")
+  calls <- sys.calls()
+  for (cl in rev(calls)) {
+    f <- cl[[1]]
+    if (is.call(f) && is.name(f[[1]]) && as.character(f[[1]]) %in% c("::", ":::")) f <- f[[3]]
+    if (is.name(f) && as.character(f) %in% ex) return(cl)
+  }
+  NULL
 }
 
 # Abort unless `ok`: keeps each check on one line.
@@ -21,7 +34,7 @@ es_check <- function(ok, message, type = "input", fix = NULL, data = list()) {
 es_warn <- function(message, type = "warning") {
   warning(structure(class = c(paste0("eventstudyfin_warning_", type), "eventstudyfin_warning",
                               "warning", "condition"),
-                    list(message = message, call = NULL)))
+                    list(message = message, call = es_caller())))
 }
 
 es_inform <- function(message, quiet = FALSE) {
@@ -55,6 +68,21 @@ check_data_frame <- function(x, arg) {
   es_check(nrow(x) > 0, sprintf("`%s` has zero rows.", arg),
            fix = sprintf("Supply a non-empty data frame to `%s`.", arg))
   invisible(x)
+}
+
+# Column arguments take a string or, as in dplyr, a bare name (`firm = permno`,
+# `factors = c(smb = SMB)`). A bare name that is a column of one of `tables`
+# is taken literally; anything else is evaluated as usual, so a variable
+# holding the column name still works.
+quote_columns <- function(args, tables, env = parent.frame()) {
+  cols <- unique(unlist(lapply(tables, names)))
+  for (a in args) {
+    e <- eval(call("substitute", as.name(a)), env)
+    parts <- if (is.call(e) && identical(e[[1]], as.name("c"))) as.list(e)[-1] else list(e)
+    if (!length(parts) || !all(vapply(parts, is.name, TRUE))) next
+    nm <- vapply(parts, as.character, "")
+    if (all(nm %in% cols)) assign(a, nm, envir = env)
+  }
 }
 
 check_string <- function(x, arg, null_ok = FALSE) {

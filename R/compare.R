@@ -163,7 +163,9 @@ print.es_compare <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_compare <- function(x, ...) x$results
+tidy.es_compare <- function(x, conf.int = FALSE, conf.level = 0.95, ...) {
+  tidy_tests(x$results, conf.int, conf.level)
+}
 
 #' @rdname es_autoplot
 #' @exportS3Method ggplot2::autoplot
@@ -180,6 +182,5 @@ autoplot.es_compare <- function(object, ...) {
     ggplot2::scale_shape_manual(values = c("p < 0.05" = 16, "p >= 0.05" = 1)) +
     ggplot2::labs(x = "Window", y = lab, colour = "Model",
                   shape = sprintf("Test `%s`", first),
-                  title = sprintf("%s by model and window", lab)) +
-    ggplot2::theme_minimal(base_size = 11)
+                  title = sprintf("%s by model and window", lab))
 }

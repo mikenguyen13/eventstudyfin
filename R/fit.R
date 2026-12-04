@@ -142,7 +142,7 @@ fit_event <- function(idx, panel, model, spec) {
   list(ar = ar, cov = C,
        params = c(list(event_id = rows$event_id[1], firm = rows$firm[1],
                        n_estimation = nrow(est_c), df = fitted$df, sigma = fitted$sigma),
-                  as.list(fitted$coef)))
+                  as.list(fitted$coef), fitted$params))
 }
 
 validate_fitted <- function(fitted, est, model) {

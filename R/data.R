@@ -151,6 +151,18 @@
 #' @param volume Optional column of trading volume, preferably share
 #'   turnover (shares traded / shares outstanding), carried into the panel
 #'   for [es_volume()].
+#' @param trade_to_trade If `TRUE`, a missing firm return marks a day without a
+#'   trade: the next return spans the gap, the market and factor returns on
+#'   that day are compounded over the same days, and a `gap` column records
+#'   the number of days spanned (Maynes and Rumsey 1993). Use with
+#'   `model = "trade_to_trade"`, `price =` (returns are then measured from the
+#'   last traded price), and a `max_missing_event` that allows the expected
+#'   number of non-trading days. See [es_models_extra].
+#' @param market_by Optional column of `events` naming, per event, the role
+#'   to use as its market return, e.g. the home index in a multi-country
+#'   sample: `factors = c(uk = "ftse", jp = "nikkei"), market_by = "index"`,
+#'   with `index` taking values `"market"`, `"uk"` or `"jp"`. The trading
+#'   calendar is shared, so supply `calendar` when exchanges differ.
 #' @param winsorize,trim Optional tail proportion(s) for firm returns: one
 #'   number for both tails (e.g. `0.01`: 1st and 99th percentiles) or
 #'   `c(lower, upper)`. Use at most one of them.
@@ -236,8 +248,12 @@ es_data <- function(returns = NULL, events = NULL,
                     after_close = NULL,
                     return_type = c("simple", "log"), excess = FALSE,
                     price = NULL, dividend = NULL, adjust = NULL, volume = NULL,
+                    trade_to_trade = FALSE, market_by = NULL,
                     winsorize = NULL, trim = NULL, max_zero_returns = 1,
                     quiet = FALSE, source = NULL, source_args = list()) {
+  quote_columns(c("firm", "date", "ret", "market", "rf", "factors", "event_date", "event_id",
+                  "event_time", "price", "dividend", "adjust", "volume", "market_by"),
+                list(returns, events, market_data))
   if (!is.null(source)) {
     return(es_data_from_source(
       source, source_args, events, returns, market_data, event_time,
@@ -303,6 +319,7 @@ es_data <- function(returns = NULL, events = NULL,
     nontrading_event = nontrading_event, overlap = overlap, after_close = after_close,
     return_type = return_type, excess = excess, winsorize = winsorize, trim = trim,
     max_zero_returns = max_zero_returns,
+    trade_to_trade = isTRUE(trade_to_trade), market_by = market_by,
     columns = list(firm = firm, date = date, ret = ret, event_date = event_date,
                    event_id = event_id, event_time = event_time, price = price,
                    dividend = dividend, adjust = adjust, volume = volume),
@@ -324,6 +341,11 @@ es_data <- function(returns = NULL, events = NULL,
     built <- build_event_time_layout(returns, firm, ret, roles, event_id, event_time, date, spec)
     spec$layout <- "event_time"
   }
+
+  # Per-event market index and trade-to-trade intervals change the inputs of
+  # every model, so they are applied to the panel before any fitting.
+  if (!is.null(market_by)) built$panel <- apply_market_by(built$panel, built$events, market_by, spec)
+  if (spec$trade_to_trade) built$panel <- trade_to_trade_panel(built$panel, spec)
 
   # 3. Event rules: overlap, then minimum-data rules -------------------------
   ev <- flag_overlaps(built$events, spec)
@@ -465,7 +487,8 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
     r$ret <- es_returns_from_prices(returns, firm = firm, date = date,
                                     price = spec$columns$price,
                                     dividend = spec$columns$dividend,
-                                    adjust = spec$columns$adjust, calendar = cal)$ret
+                                    adjust = spec$columns$adjust, calendar = cal,
+                                    trade_to_trade = spec$trade_to_trade)$ret
   }
   r$ret <- rescale_firm_returns(r$ret, dtab$rf[match(r$date, dtab$date)], spec)
   if (spec$excess) dtab <- excess_market(dtab)
@@ -822,4 +845,59 @@ summary.es_data <- function(object, ...) {
 
 available_roles <- function(x) {
   intersect(names(x$panel), c(builtin_roles, names(x$spec$roles)))
+}
+
+# Per-event market index: `market_by` names an event column whose values are
+# role names (`factors = c(us = "sp500", uk = "ftse")`); that role becomes the
+# event's `market` (and `mktrf`), e.g. the home index in a multi-country study.
+apply_market_by <- function(panel, events, market_by, spec) {
+  check_string(market_by, "market_by")
+  check_columns(events, c(market_by = market_by), "events")
+  es_check(!spec$excess, "`market_by` cannot be combined with `excess = TRUE`.",
+           fix = "Use excess-return models (`capm`, `ff3`) with `rf` instead.")
+  idx <- as.character(events[[market_by]][match(panel$event_id, events$event_id)])
+  bad <- setdiff(unique(idx[!is.na(idx)]), names(panel))
+  es_check(!length(bad), sprintf("`market_by` names %s, which %s not market or factor roles.",
+                                 fmt_vec(bad), if (length(bad) == 1) "is" else "are"),
+           type = "missing_role",
+           fix = "Supply each index as a factor role, e.g. `factors = c(us = \"sp500\", uk = \"ftse\")`.")
+  m <- vapply(seq_along(idx), function(i) if (is.na(idx[i])) NA_real_ else panel[[idx[i]]][i], 0)
+  # factor roles are kept on their supplied scale; only market and rf are logged
+  if (spec$return_type == "log") m <- ifelse(idx %in% c("market", "rf"), m, log1p(m))
+  panel$market <- m
+  if ("rf" %in% names(panel)) panel$mktrf <- panel$market - panel$rf
+  panel
+}
+
+# Trade-to-trade intervals (Maynes and Rumsey 1993): a missing firm return
+# marks a day without a trade, the next return spans the gap, and the market
+# and factors on that day are compounded over the same days. `gap` records the
+# number of days spanned, which the "trade_to_trade" model uses for its
+# variance (proportional to the interval length).
+trade_to_trade_panel <- function(panel, spec) {
+  panel <- panel[order(panel$event_id, panel$event_time), , drop = FALSE]
+  roles <- intersect(c("market", "rf", "mktrf", names(spec$roles)), names(panel))
+  lg <- spec$return_type == "log"
+  traded <- !is.na(panel$ret)
+  # interval = trades so far, not counting the row itself: no-trade days share
+  # an id with the trade that ends them
+  g <- stats::ave(as.numeric(traded), panel$event_id, FUN = cumsum) - traded
+  key <- paste(panel$event_id, g)
+  rows <- stats::ave(rep(1, nrow(panel)), key, FUN = sum)
+  span <- stats::ave(panel$event_time, key, FUN = function(t) max(t) - min(t) + 1)
+  first_traded <- stats::ave(as.numeric(traded), panel$event_id, FUN = function(t) t[1])
+  # unknown span: the interval opens before the panel, or days are missing
+  known <- traded & rows == span & !(g == 0 & first_traded == 0)
+  panel$gap <- ifelse(known, rows, NA_real_)
+  for (rl in roles) {
+    acc <- stats::ave(panel[[rl]], key, FUN = function(x) if (lg) sum(x) else prod(1 + x) - 1)
+    panel[[rl]] <- ifelse(traded, acc, panel[[rl]])
+  }
+  # a derived market excess return must match the compounded legs
+  if (!"mktrf" %in% names(spec$roles) && all(c("market", "rf") %in% names(panel))) {
+    panel$mktrf <- panel$market - panel$rf
+  }
+  panel$ret[!known] <- NA_real_
+  rownames(panel) <- NULL
+  panel
 }

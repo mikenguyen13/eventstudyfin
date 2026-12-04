@@ -82,5 +82,5 @@ test_that("es_volatility: Beaver U, variance ratios and SCAR variance (known ans
   expect_lt(vol$summary$p_value, 0.01)
   expect_output(print(vol), "Variance ratio")
   expect_s3_class(autoplot(vol), "ggplot")
-  expect_equal(tidy(vol), vol$daily)
+  expect_equal(tidy(vol)$p.value, vol$daily$p_value)
 })

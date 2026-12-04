@@ -13,6 +13,8 @@
 #' @param type `"caar"`, `"aar"` or `"car_dist"`.
 #' @param window Relative days to show (default: the whole event window).
 #' @param level Confidence level for bands.
+#' @param band `"pointwise"` or `"uniform"` (sup-t) bands; see [es_aar()]. Pass
+#'   `seed`, `n_boot` through `...`.
 #' @param car_window Window for `type = "car_dist"`. For an `event_study`
 #'   the default is its test window.
 #' @param x For `plot()`: the object to plot.
@@ -29,7 +31,7 @@ NULL
 #' @rdname es_autoplot
 #' @exportS3Method ggplot2::autoplot
 autoplot.es_fit <- function(object, type = c("caar", "aar", "car_dist"),
-                            window = NULL, level = 0.95,
+                            window = NULL, level = 0.95, band = "pointwise",
                             car_window = c(-1L, 1L), ...) {
   type <- match_choice(type, c("caar", "aar", "car_dist"), "type")
   lab_model <- object$model$label
@@ -45,15 +47,13 @@ autoplot.es_fit <- function(object, type = c("caar", "aar", "car_dist"),
         ggplot2::labs(x = sprintf("CAR%s", window_label(car_window)), y = "Events",
                       title = "Distribution of cumulative abnormal returns",
                       subtitle = sprintf("%s; N = %d, mean = %.4f, median = %.4f",
-                                         lab_model, nrow(car), m, stats::median(car$car))) +
-        ggplot2::theme_minimal(base_size = 11)
+                                         lab_model, nrow(car), m, stats::median(car$car)))
     )
   }
-  a <- es_aar(object, window = window, level = level)
+  a <- es_aar(object, window = window, level = level, band = band, ...)
   base <- ggplot2::ggplot(a, ggplot2::aes(x = .data$event_time)) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey50") +
-    ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
-    ggplot2::theme_minimal(base_size = 11)
+    ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40")
   if (type == "caar") {
     base +
       ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$caar_low, ymax = .data$caar_high),
@@ -62,8 +62,8 @@ autoplot.es_fit <- function(object, type = c("caar", "aar", "car_dist"),
       ggplot2::geom_point(ggplot2::aes(y = .data$caar), colour = "#4C72B0", size = 1.3) +
       ggplot2::labs(x = "Trading days relative to event", y = "CAAR",
                     title = "Cumulative average abnormal return",
-                    subtitle = sprintf("%s; N = %d; %g%% pointwise confidence band",
-                                       lab_model, max(a$n), 100 * level))
+                    subtitle = sprintf("%s; N = %d; %g%% %s confidence band",
+                                       lab_model, max(a$n), 100 * level, band))
   } else {
     base +
       ggplot2::geom_col(ggplot2::aes(y = .data$aar), fill = "#4C72B0", alpha = 0.8) +
@@ -79,9 +79,9 @@ autoplot.es_fit <- function(object, type = c("caar", "aar", "car_dist"),
 #' @rdname es_autoplot
 #' @exportS3Method ggplot2::autoplot
 autoplot.event_study <- function(object, type = c("caar", "aar", "car_dist"),
-                                 window = NULL, level = 0.95,
+                                 window = NULL, level = 0.95, band = "pointwise",
                                  car_window = object$window, ...) {
-  autoplot.es_fit(object$fit, type = type, window = window, level = level,
+  autoplot.es_fit(object$fit, type = type, window = window, level = level, band = band,
                   car_window = car_window, ...)
 }
 

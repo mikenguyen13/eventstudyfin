@@ -177,7 +177,8 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   colnames(X) <- c("alpha", paste0("beta_", model$linear$regressors))
   f <- ls_fit(X, y, se = se, lag = lag)
   coef <- coef_table(f)
-  out <- list(coef = coef, portfolio = tibble::as_tibble(port), model = model,
+  out <- list(coef = coef, vcov = f$vcov, residuals = f$residuals, fitted = y - f$residuals,
+              used = which(use), portfolio = tibble::as_tibble(port), model = model,
               window = window, sigma = f$sigma, r_squared = f$r_squared,
               n_days = nrow(reg), n_events = nrow(ev),
               excess = isTRUE(model$linear$excess), min_firms = min_firms,
@@ -205,18 +206,21 @@ print.es_calendar_time <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_calendar_time <- function(x, ...) x$coef
+tidy.es_calendar_time <- function(x, conf.int = FALSE, conf.level = 0.95, ...) {
+  as_broom(x$coef, conf.int, conf.level)
+}
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::glance
 glance.es_calendar_time <- function(x, ...) {
   a <- x$coef[x$coef$term == "alpha", ]
-  tibble::tibble(model = x$model$name, window = window_label(x$window),
+  tibble::tibble(r.squared = x$r_squared, sigma = x$sigma, df.residual = x$coef$df[1],
+                 nobs = x$n_days, model = x$model$name, window = window_label(x$window),
                  weights = x$weights %||% "equal", se = x$se %||% "classical",
                  n_events = x$n_events, n_days = x$n_days,
                  mean_firms = mean(x$portfolio$n_firms), excess = x$excess,
                  alpha = a$estimate, alpha_statistic = a$statistic,
-                 alpha_p_value = a$p_value, sigma = x$sigma, r_squared = x$r_squared)
+                 alpha_p_value = a$p_value)
 }
 
 #' @rdname es_autoplot
@@ -242,6 +246,5 @@ autoplot.es_calendar_time <- function(object, ...) {
                                      object$model$label,
                                      if (identical(object$weights, "equal")) "equal" else "value",
                                      a$estimate, a$statistic),
-                  caption = "Dashed: alpha x portfolio days") +
-    ggplot2::theme_minimal(base_size = 11)
+                  caption = "Dashed: alpha x portfolio days")
 }

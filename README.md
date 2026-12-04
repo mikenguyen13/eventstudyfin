@@ -65,14 +65,14 @@ and in the package:
 
 | Step | Functions |
 |---|---|
-| Data | `es_data()`: long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors |
-| Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; control-firm models `"control"`, `"did"`, `"synth"`, `"sdid"`, `"gsynth"` (Goldsmith-Pinkham and Lyu 2025); your own via `es_linear_model()` / `es_model()` |
+| Data | `es_data()`: long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors, trade-to-trade intervals, per-event market index; `es_event_time()` aligns intraday or any-frequency data |
+| Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; thin trading `"scholes_williams"`, `"dimson"`, `"trade_to_trade"`; volatility `"garch"`, `"gjr_garch"`, `"egarch"`; control-firm models `"control"`, `"did"`, `"synth"`, `"sdid"`, `"gsynth"` (Goldsmith-Pinkham and Lyu 2025); your own via `es_linear_model()` / `es_model()` |
 | Outputs | `es_ar()`, `es_aar()`, `es_car()`, `es_bhar()`, `es_calendar_time()`, `es_att()` (cohort ATT with placebo or event-date clustered inference) |
-| Tests | `"t"`, `"crude"`, `"patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"sign"`, `"gen_sign"`, `"grank"`, `"skew_adj_t"`, `"cluster"`; your own via `es_test_method()`; `es_diagnose()` checks their assumptions on your sample and recommends the tests that survive |
+| Tests | `"t"`, `"crude"`, `"patell"`, `"adj_patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"cz_sign"`, `"sign"`, `"gen_sign"`, `"grank"`, `"wilcoxon"`, `"skew_adj_t"`, `"hall"`, `"permutation"`, `"cluster"`, `"dutta"`; multiple-testing `p_adjust`; sup-t uniform bands; your own via `es_test_method()`; `es_diagnose()` checks their assumptions on your sample and recommends the tests that survive |
 | Returns | Simple or log, raw or excess, built from prices (`es_returns_from_prices()`), winsorizing/trimming, thin-trading screen |
 | Analyses | `es_compare()` (models x tests x windows), `es_cross_section()` (OLS/WLS, HC/clustered, Sefcik-Thompson), `es_split()`, `es_volume()`, `es_volatility()`, `es_value()` (money value created, across currencies and in constant prices) |
-| Robustness | `es_bootstrap()`, `es_placebo()`, `es_sensitivity()`, `es_power()`; calendar time with value weights and Newey-West errors |
-| Reporting | `es_table()` (data frame, Markdown, HTML, LaTeX, gt), `es_attrition()`, `print()`, `summary()`, `tidy()`, `glance()`, `autoplot()` |
+| Robustness | `es_bootstrap()`, `es_placebo()`, `es_sensitivity()`, `es_power()`, `es_pseudo_portfolio()` (Ikenberry); `es_match_controls()` (size/book-to-market matching); calendar time with value weights and Newey-West errors |
+| Reporting | `es_table()` (data frame, Markdown, HTML, LaTeX, gt), `es_attrition()`, `print()`, `summary()`; broom `tidy()`/`glance()`/`augment()`, so modelsummary, texreg and lmtest work; `autoplot()` and `fortify()` for ggplot2 |
 | Data sources | Vietnam (`es_source_vn()`), CRSP via DBI, Kenneth French factors, Yahoo; local factors with `es_build_factors()` |
 | Validation | `es_simulate()`, `es_brown_warner()` size/power simulation; `es_simulate_panel()`, `es_causal_sim()` bias and coverage under factor-model misspecification |
 

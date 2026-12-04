@@ -47,6 +47,12 @@
 #'   `es_car()` is `c(-1, 1)`, the conventional three-day announcement window;
 #'   for `es_bhar()` it is the post-event part of the event window.
 #' @param level Confidence level for the AAR/CAAR bands. Default 0.95.
+#' @param band For `es_aar()`: `"pointwise"` (default) intervals hold day by day;
+#'   `"uniform"` (sup-t) bands cover the whole AAR and CAAR paths jointly at
+#'   `level`, from a Rademacher multiplier bootstrap over events (Montiel
+#'   Olea and Plagborg-Moller 2019). Use uniform bands to read a path, e.g.
+#'   "no pre-event drift on any day".
+#' @param n_boot,seed For `band = "uniform"`: bootstrap draws and seed.
 #' @param estimation For `es_ar()`: also return estimation-window residuals?
 #' @param benchmark For `es_bhar()`: `"model"` (fitted expected returns) or
 #'   `"market"` (the market role).
@@ -103,11 +109,12 @@ event_rows <- function(fit, window) {
 
 #' @rdname es_aggregate
 #' @export
-es_aar <- function(fit, window = NULL, level = 0.95) {
+es_aar <- function(fit, window = NULL, level = 0.95, band = c("pointwise", "uniform"),
+                   n_boot = 1000L, seed = NULL) {
   check_fit(fit)
   window <- if (is.null(window)) fit$spec$event_window else check_sub_window(window, fit$spec)
-  es_check(is.numeric(level) && length(level) == 1 && level > 0 && level < 1,
-           "`level` must be a single number between 0 and 1.", fix = "Use e.g. `level = 0.95`.")
+  check_level(level)
+  band <- match_choice(band, c("pointwise", "uniform"), "band")
   ar <- event_rows(fit, window)
   ar <- ar[order(ar$event_id, ar$event_time), , drop = FALSE]
   # Cumulative AR of each event from the window start. A missing day adds 0
@@ -123,13 +130,41 @@ es_aar <- function(fit, window = NULL, level = 0.95) {
   caar_se <- as.vector(tapply(cum, day, function(x) stats::sd(x) / sqrt(length(x))))
   se <- sd / sqrt(n)
   df <- pmax(n - 1, 1)
-  q <- stats::qt(1 - (1 - level) / 2, df)
+  q <- qc <- stats::qt(1 - (1 - level) / 2, df)
+  if (band == "uniform") {
+    n_boot <- check_count(n_boot, "n_boot", min = 99)
+    id <- factor(ar$event_id)
+    crit <- with_seed(seed, sup_t_crit(list(tapply(ar$ar, list(id, day), sum), tapply(cum, list(id, day), sum)),
+                                      list(aar, caar), list(se, caar_se), level, n_boot))
+    q <- crit[1]
+    qc <- crit[2]
+  }
   t <- aar / se
   tibble::tibble(event_time = as.integer(levels(day)), n = as.integer(n), aar = aar,
                  sd = sd, se = se, t = t, p_value = 2 * stats::pt(-abs(t), df),
                  conf_low = aar - q * se, conf_high = aar + q * se,
                  caar = caar, caar_se = caar_se,
-                 caar_low = caar - q * caar_se, caar_high = caar + q * caar_se)
+                 caar_low = caar - qc * caar_se, caar_high = caar + qc * caar_se, band = band)
+}
+
+# Sup-t critical values for paths of means: each event's deviation from the
+# daily mean is multiplied by one Rademacher weight shared across days, which
+# keeps the serial dependence within events; the level-quantile of the largest
+# |t| over days is the critical value (Montiel Olea and Plagborg-Moller 2019).
+sup_t_crit <- function(mats, means, ses, level, n_boot) {
+  N <- nrow(mats[[1]])
+  xi <- matrix(sample(c(-1, 1), N * n_boot, TRUE), n_boot)
+  vapply(seq_along(mats), function(k) {
+    dev <- sweep(mats[[k]], 2, means[[k]])
+    n <- colSums(!is.na(dev))
+    dev[is.na(dev)] <- 0
+    # sqrt(n / (n - 1)) undoes the shrinkage of the multiplier variance
+    r <- abs(sweep(xi %*% dev, 2, sqrt(n * (n - 1)) * ses[[k]], "/"))
+    r[, !is.finite(ses[[k]]) | ses[[k]] <= 0] <- NA   # days with one event or no spread
+    tmax <- apply(r, 1, max, na.rm = TRUE)
+    # read the normal-scale quantile on the t(N - 1) scale, as the pointwise band
+    stats::qt(stats::pnorm(unname(stats::quantile(tmax, level, na.rm = TRUE))), max(N - 1, 1))
+  }, 0)
 }
 
 #' @rdname es_aggregate

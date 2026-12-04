@@ -215,7 +215,9 @@ es_linear_model <- function(name, regressors = character(), intercept = TRUE,
 #'   `requires`, complete cases only). Must return a list with elements
 #'   `coef` (named numeric, may be empty), `sigma` (residual standard
 #'   deviation), `df` (residual degrees of freedom) and `residuals` (one per
-#'   row of `data`). Any other elements are kept and passed to `predict`.
+#'   row of `data`). Optionally `params`, a named list of scalars reported as
+#'   extra columns of `fit$params`. Any other elements are kept and passed to
+#'   `predict`.
 #' @param predict `function(fitted, newdata)` returning expected returns for
 #'   the rows of `newdata` (event-window rows).
 #' @param requires Character vector of roles the model needs.
@@ -287,7 +289,10 @@ builtin_models <- function() {
        market = es_model_market, capm = es_model_capm, ff3 = es_model_ff3,
        carhart = es_model_carhart, ff5 = es_model_ff5, control = es_model_control,
        did = es_model_did, synth = es_model_synth, sdid = es_model_sdid,
-       gsynth = es_model_gsynth)
+       gsynth = es_model_gsynth, scholes_williams = es_model_scholes_williams,
+       dimson = es_model_dimson, trade_to_trade = es_model_trade_to_trade,
+       garch = es_model_garch, gjr_garch = function() es_model_garch("gjr"),
+       egarch = function() es_model_garch("egarch"))
 }
 
 #' Register a model or test under a name

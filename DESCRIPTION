@@ -45,6 +45,8 @@ Suggests:
     frenchdata,
     knitr,
     gt,
+    lmtest,
+    modelsummary,
     nnls,
     quantmod,
     readxl,

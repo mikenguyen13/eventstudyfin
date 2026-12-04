@@ -81,7 +81,7 @@ test_that("BHAR regressions and errors", {
   expect_error(es_cross_section(f, ~ size), "two-sided")
   expect_error(es_cross_section(f, car ~ missing_var), class = "eventstudyfin_error_missing_column")
   expect_s3_class(glance(b), "tbl_df")
-  expect_equal(tidy(b), b$coef)
+  expect_equal(tidy(b)$std.error, b$coef$std_error)
 })
 
 test_that("es_split runs tests by group and tests differences", {
