@@ -175,10 +175,14 @@ Arkhangelsky et al. (2021).
 }
 
 \examples{
-sim <- es_simulate_panel(n_firms = 120, seed = 1)
+# four event dates, so the event-date clustered test has clusters to use
+sim <- es_simulate_panel(n_firms = 120, n_cohorts = 4, seed = 1)
 d <- es_data(sim$returns, sim$events, market = "mkt", quiet = TRUE)
 fit <- es_fit(d, model = es_model_synth())
 es_test(fit, test = c("t", "cluster"), window = c(0, 0))
+# weights of any sign, ridge penalty chosen by cross-validation
+fit_r <- es_fit(d, model = es_model_synth(negative = TRUE, penalty = "cv"))
+es_test(fit_r, test = "t", window = c(0, 0))
 }
 \references{
 Abadie, A., Diamond, A., & Hainmueller, J. (2010). Synthetic control
