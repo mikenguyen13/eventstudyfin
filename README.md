@@ -115,6 +115,17 @@ See [ROADMAP.md](https://github.com/mikenguyen13/eventstudyfin/blob/main/ROADMAP
 time-varying calendar-time loadings, Compustat/IBES event dates, caching,
 multi-country calendars, bond and CDS events, and intraday market-hours windows.
 
+## Contributing
+
+Contributions are welcome, from typo fixes to new test statistics. The
+[contributing guide](https://mikenguyen13.github.io/eventstudyfin/CONTRIBUTING.html)
+explains the workflow, the code style and where each part of the package
+lives; issues labelled
+[good first issue](https://github.com/mikenguyen13/eventstudyfin/labels/good%20first%20issue)
+are a place to start. Please note that this project is released with a
+[Contributor Code of Conduct](https://mikenguyen13.github.io/eventstudyfin/CODE_OF_CONDUCT.html).
+By contributing, you agree to abide by its terms.
+
 ## Citation
 
 ```r

@@ -1,0 +1,13 @@
+linters: linters_with_defaults(
+    line_length_linter(120),
+    object_name_linter(
+      styles = c("snake_case", "symbols"),
+      regexes = c(
+        # matrix and statistic notation from the papers: X, XtX_inv, Fhat, Tn
+        math = "^[A-Z][A-Za-z0-9]*(_[a-z0-9]+)*$",
+        # argument names fixed by broom and base generics
+        generic = "^(conf[.]int|conf[.]level|row[.]names)$"
+      )
+    )
+  )
+encoding: "UTF-8"

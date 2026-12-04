@@ -1,0 +1,33 @@
+name: Bug report
+description: A result looks wrong, an error is unclear, or something crashes.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A minimal reproducible example gets a bug fixed
+        fastest: use the bundled data (`sim_returns`, `sim_events`,
+        `es_simulate()`) or a few rows of your own, and run it with
+        [reprex](https://reprex.tidyverse.org) (`reprex::reprex(session_info = TRUE)`).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: For a wrong number, say where the expected value comes from (a paper, another package, a hand computation).
+    validations:
+      required: true
+  - type: textarea
+    id: reprex
+    attributes:
+      label: Reproducible example
+      description: Code and output from `reprex::reprex(session_info = TRUE)`.
+      render: r
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: eventstudyfin version
+      description: Output of `packageVersion("eventstudyfin")`.
+    validations:
+      required: true

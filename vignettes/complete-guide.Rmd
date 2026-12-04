@@ -1566,6 +1566,21 @@ es_contract()
 es_validate(data.frame(firm = "A", date = Sys.Date(), ret = 3.2), "returns")
 ```
 
+`es_check_source()` runs an adapter through every contract check at once,
+from `fetch()` to a working `es_data()`, and reports each as pass, fail or
+skip. Put `es_check_source(my_source, strict = TRUE)` in the adapter
+package's tests, with a fixture file or a mocked connection, so a change on
+either side shows up as a failing check:
+
+```{r}
+src <- es_source("demo", fetch = function(events = NULL, ...) {
+  list(returns = sim_returns[c("firm", "date", "ret")],
+       events = if (is.null(events)) sim_events else events,
+       market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt))
+})
+es_check_source(src)
+```
+
 **Errors** have class `eventstudyfin_error` plus a specific subclass, so
 pipelines can react to them:
 

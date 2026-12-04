@@ -1,0 +1,33 @@
+name: Feature request
+description: A new model, test statistic, data source or analysis.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do?
+      description: The research question or workflow, not only the function you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: Method and reference
+      description: |
+        For a new statistic or model: the paper (with DOI) that defines it, and
+        where possible a published number or another implementation to check
+        it against. Every method in the package is tested this way.
+  - type: textarea
+    id: api
+    attributes:
+      label: Proposed interface
+      description: How you would call it, using the package's argument names (`window`, `model`, `test`, `measure`, ...).
+      render: r
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to implement it?
+      options:
+        - "Yes, with guidance"
+        - "Yes, I have a draft"
+        - "No"

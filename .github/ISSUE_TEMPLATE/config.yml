@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://mikenguyen13.github.io/eventstudyfin/
+    about: The quick start, the complete guide and the function reference.
+  - name: Usage questions
+    url: https://stackoverflow.com/questions/tagged/r
+    about: Ask how-to questions on Stack Overflow with the [r] tag and mention eventstudyfin.
