@@ -127,8 +127,9 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
 - [x] Vietnam adapter for daily prices and corporate events from files or
       S3 storage (`es_source_vn()`), and local Fama-French factors
       (`es_build_factors()`).
-- [ ] Caching of downloads; CRSP share and exchange code filters, monthly
-      files and CIZ-format defaults.
+- [x] Opt-in caching of downloads (`cache = es_cache_dir()`); CRSP share
+      and exchange code filters, monthly files and the CIZ format
+      (`es_source_crsp(format = "ciz", frequency = "monthly")`).
 - [ ] Vietnam: price-limit-hit flags, a risk-free helper from bond yields,
       a value-weighted market from shares outstanding (Dimson and
       Scholes-Williams betas now ship as models).

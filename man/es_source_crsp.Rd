@@ -6,44 +6,79 @@
 \usage{
 es_source_crsp(
   con,
-  stock_table = "crsp.dsf",
-  index_table = "crsp.dsi",
-  delist_table = "crsp.dsedelist",
+  stock_table = NULL,
+  index_table = NULL,
+  delist_table = NULL,
   market = c("vwretd", "ewretd"),
-  buffer_days = 420L,
-  factors = NULL
+  buffer_days = NULL,
+  factors = NULL,
+  format = c("siz", "ciz"),
+  frequency = c("daily", "monthly"),
+  common_stock = TRUE,
+  exchanges = c("NYSE", "AMEX", "NASDAQ"),
+  names_table = NULL
 )
 }
 \arguments{
 \item{con}{A DBI connection, e.g. \code{DBI::dbConnect(RPostgres::Postgres(), host = "wrds-pgdata.wharton.upenn.edu", port = 9737, dbname = "wrds", sslmode = "require", user = Sys.getenv("WRDS_USER"))}.}
 
-\item{stock_table, index_table, delist_table}{Table names.}
+\item{stock_table, index_table, delist_table, names_table}{Table names.
+\code{NULL} uses the defaults for \code{format} and \code{frequency} described above.
+\code{delist_table} is not used with \code{"ciz"}.}
 
 \item{market}{Column of \code{index_table} used as the market return
 (\code{"vwretd"} value-weighted, \code{"ewretd"} equal-weighted).}
 
 \item{buffer_days}{Calendar days fetched before the first and after the
-last event.}
+last event. Default 420 for daily and 1900 (about five years) for
+monthly data.}
 
 \item{factors}{Optional date-level factor table, e.g. from
 \code{\link[=es_french_factors]{es_french_factors()}}.}
+
+\item{format}{\code{"siz"} (legacy, default) or \code{"ciz"} (flat file format 2.0).}
+
+\item{frequency}{\code{"daily"} (default) or \code{"monthly"}.}
+
+\item{common_stock}{Keep only events on ordinary common stock of US
+companies?}
+
+\item{exchanges}{Exchanges an event firm must be listed on at the event
+date, any of \code{"NYSE"}, \code{"AMEX"}, \code{"NASDAQ"}; \code{NULL} for no restriction.}
 }
 \value{
 An \code{es_source}; \code{fetch(events)} needs \code{events} with \code{firm}
 (PERMNO) and \code{event_date}.
 }
 \description{
-An \code{\link[=es_source]{es_source()}} adapter that reads daily stock returns, the CRSP
-value-weighted market return and delisting returns through any \pkg{DBI}
-connection, such as the WRDS PostgreSQL server. You create and own the
-connection; the adapter never sees or stores credentials.
+An \code{\link[=es_source]{es_source()}} adapter that reads stock returns, a market return and
+delisting returns through any \pkg{DBI} connection, such as the WRDS
+PostgreSQL server. You create and own the connection; the adapter never
+sees or stores credentials.
 }
 \details{
-Delisting returns are merged in as \eqn{(1 + r)(1 + r_{dl}) - 1} on the
-delisting date (Shumway 1997), so delisted firms do not silently drop out.
-Table names default to the legacy WRDS CRSP schema (\code{crsp.dsf},
-\code{crsp.dsi}, \code{crsp.dsedelist}); point them elsewhere for the CIZ format or
-a local copy.
+\strong{Formats.} \code{format = "siz"} reads the legacy tables (\code{crsp.dsf},
+\code{crsp.dsi}, \code{crsp.dsedelist}, \code{crsp.dsenames}, or their monthly \verb{m*}
+counterparts). Delisting returns are merged in as
+\eqn{(1 + r)(1 + r_{dl}) - 1} on the delisting date, or in the delisting
+month for monthly files (Shumway 1997), so delisted firms do not silently
+drop out. \code{format = "ciz"} reads the flat file format 2.0 that replaced
+it from 2025 (\code{crsp.dsf_v2} or \code{crsp.msf_v2}, and
+\code{crsp.stksecurityinfohist}), whose returns already include delisting
+returns. The CIZ format has no \code{vwretd} column, so with \code{"ciz"} the
+market comes from \code{factors} (the \code{market} column of
+\code{\link[=es_french_factors]{es_french_factors()}} is the CRSP value-weighted return of eligible US
+stocks) unless you name an \code{index_table}.
+
+\strong{Sample filters.} With \code{common_stock = TRUE} (default) and
+\code{exchanges = c("NYSE", "AMEX", "NASDAQ")}, an event is kept only if, on
+its event date, the security is ordinary common stock of a US company
+listed on one of those exchanges: share codes 10 and 11 and exchange
+codes 1, 2 and 3 in the legacy format; share type \code{NS}, security type
+\code{EQTY}, subtype \code{COM}, US incorporation, issuer type \code{ACOR} or \code{CORP}
+and primary exchange \code{N}, \code{A} or \code{Q} in CIZ. Dropped events are counted
+in a message. Set \code{common_stock = FALSE} and \code{exchanges = NULL} to skip
+the filter.
 }
 \examples{
 \dontrun{
@@ -54,6 +89,10 @@ con <- DBI::dbConnect(RPostgres::Postgres(),
 ev <- data.frame(firm = c(14593, 10107),
                  event_date = as.Date(c("2020-09-15", "2020-10-22")))
 d <- es_data(events = ev, source = es_source_crsp(con))
+# current CIZ tables, with the Fama-French market and factors
+ff <- es_french_factors("ff3_daily", cache = es_cache_dir())
+d <- es_data(events = ev, source = es_source_crsp(con, format = "ciz", factors = ff),
+             rf = "rf", factors = c(smb = "smb", hml = "hml"))
 }
 }
 \references{
@@ -63,6 +102,7 @@ Finance}, 52(1), 327-340.
 \seealso{
 Other data sources: 
 \code{\link{es_build_factors}()},
+\code{\link{es_cache_dir}()},
 \code{\link{es_french_factors}()},
 \code{\link{es_source_vn}()},
 \code{\link{es_source_yahoo}()},

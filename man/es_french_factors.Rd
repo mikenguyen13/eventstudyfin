@@ -4,7 +4,12 @@
 \alias{es_french_factors}
 \title{Fama-French factors from the Kenneth French data library}
 \usage{
-es_french_factors(dataset = "ff3_daily", download = NULL)
+es_french_factors(
+  dataset = "ff3_daily",
+  download = NULL,
+  cache = NULL,
+  refresh = FALSE
+)
 }
 \arguments{
 \item{dataset}{One or more of \code{"ff3_daily"}, \code{"ff5_daily"},
@@ -13,6 +18,11 @@ are merged by date. Monthly dates are month ends.}
 
 \item{download}{Function taking a library dataset name and returning
 what \code{\link[frenchdata:download_french_data]{frenchdata::download_french_data()}} returns. Replace it in tests.}
+
+\item{cache}{\code{NULL} (default, nothing is stored) or a folder for cached
+downloads, such as \code{\link[=es_cache_dir]{es_cache_dir()}}.}
+
+\item{refresh}{Download again even when a cached copy exists?}
 }
 \value{
 A tibble with \code{date} and one column per role.
@@ -24,9 +34,14 @@ date-level table in the package's role names and units: \code{mktrf}, \code{smb}
 converted from percent to decimals. Pass the result to \code{\link[=es_data]{es_data()}} as
 \code{market_data}, or to a source's \code{factors}.
 }
+\details{
+The library is revised about monthly. With \code{cache}, each dataset is
+downloaded once and read from disk afterwards; \code{refresh = TRUE} fetches
+it again.
+}
 \examples{
 \dontrun{
-ff <- es_french_factors(c("ff5_daily", "mom_daily"))
+ff <- es_french_factors(c("ff5_daily", "mom_daily"), cache = es_cache_dir())
 d <- es_data(my_returns, my_events, market_data = ff, market = "market",
              rf = "rf", factors = c(smb = "smb", hml = "hml", rmw = "rmw",
                                     cma = "cma", umd = "umd"))
@@ -39,6 +54,7 @@ French, K. R. Data Library.
 \seealso{
 Other data sources: 
 \code{\link{es_build_factors}()},
+\code{\link{es_cache_dir}()},
 \code{\link{es_source_crsp}()},
 \code{\link{es_source_vn}()},
 \code{\link{es_source_yahoo}()},

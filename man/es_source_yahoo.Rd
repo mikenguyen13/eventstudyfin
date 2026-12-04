@@ -4,7 +4,13 @@
 \alias{es_source_yahoo}
 \title{Yahoo Finance data source (free)}
 \usage{
-es_source_yahoo(market = "^GSPC", buffer_days = 420L, get = NULL)
+es_source_yahoo(
+  market = "^GSPC",
+  buffer_days = 420L,
+  get = NULL,
+  cache = NULL,
+  refresh = FALSE
+)
 }
 \arguments{
 \item{market}{Ticker of the market index.}
@@ -14,6 +20,12 @@ last event.}
 
 \item{get}{Function \verb{(symbol, from, to)} returning a data frame with
 \code{date} and \code{adjusted}. Default: \pkg{quantmod}. Replace it in tests.}
+
+\item{cache}{\code{NULL} (default, nothing is stored) or a folder for cached
+downloads, such as \code{\link[=es_cache_dir]{es_cache_dir()}}. Each symbol and date range is
+stored once.}
+
+\item{refresh}{Download again even when a cached copy exists?}
 }
 \value{
 An \code{es_source}; \code{fetch(events)} needs \code{events} with \code{firm}
@@ -30,12 +42,13 @@ bias (delisted firms are missing) and occasional errors, so prefer CRSP.
 \dontrun{
 ev <- data.frame(firm = c("AAPL", "MSFT"),
                  event_date = as.Date(c("2023-08-03", "2023-07-25")))
-d <- es_data(events = ev, source = es_source_yahoo())
+d <- es_data(events = ev, source = es_source_yahoo(cache = es_cache_dir()))
 }
 }
 \seealso{
 Other data sources: 
 \code{\link{es_build_factors}()},
+\code{\link{es_cache_dir}()},
 \code{\link{es_french_factors}()},
 \code{\link{es_source_crsp}()},
 \code{\link{es_source_vn}()},

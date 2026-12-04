@@ -1354,7 +1354,7 @@ These need a network connection or a subscription and are not run here.
 
 ```{r, eval = FALSE}
 # Factors from the Kenneth French data library (via frenchdata), in decimals
-ff <- es_french_factors(c("ff5_daily", "mom_daily"))
+ff <- es_french_factors(c("ff5_daily", "mom_daily"), cache = es_cache_dir())
 
 # CRSP through WRDS: you open the connection, so credentials stay with you
 con <- DBI::dbConnect(RPostgres::Postgres(),
@@ -1373,11 +1373,20 @@ es_test(es_fit(es_data(events = yh_events, source = es_source_yahoo())),
         window = c(-1, 1))
 ```
 
-The CRSP adapter reads `crsp.dsf`, `crsp.dsi` (`vwretd` as the market) and
-`crsp.dsedelist`, and compounds delisting returns into the last return
-(Shumway 1997). Point `stock_table`, `index_table` and `delist_table`
-elsewhere for the CIZ tables or a local copy. For control-firm estimators,
-include the whole CRSP common-stock universe.
+The CRSP adapter reads the legacy tables by default (`crsp.dsf`, `crsp.dsi`
+with `vwretd` as the market, `crsp.dsedelist`, `crsp.dsenames`) and
+compounds delisting returns into the last return (Shumway 1997). With
+`format = "ciz"` it reads the flat file format 2.0 that replaced them
+(`crsp.dsf_v2`, `crsp.stksecurityinfohist`), whose returns already include
+delisting returns; the market then comes from `factors`.
+`frequency = "monthly"` switches to the monthly files. By default an event
+is kept only if the security is ordinary common stock of a US company on
+NYSE, AMEX or NASDAQ at the event date, the usual sample screen; dropped
+events are counted in a message, and `common_stock = FALSE,
+exchanges = NULL` turns the screen off. Both `es_french_factors()` and
+`es_source_yahoo()` take `cache = es_cache_dir()` to keep downloads between
+sessions. For control-firm estimators, include the whole CRSP common-stock
+universe.
 
 ## A.2 Vietnam {#vietnam}
 

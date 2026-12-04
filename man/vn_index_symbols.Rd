@@ -20,6 +20,7 @@ vn_index_symbols()
 \seealso{
 Other data sources: 
 \code{\link{es_build_factors}()},
+\code{\link{es_cache_dir}()},
 \code{\link{es_french_factors}()},
 \code{\link{es_source_crsp}()},
 \code{\link{es_source_vn}()},
