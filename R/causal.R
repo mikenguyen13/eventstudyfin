@@ -33,7 +33,13 @@
 #'   average of returns is less volatile than any one stock). Set
 #'   `sum_to_one = TRUE` and/or `intercept = TRUE` for the Abadie,
 #'   Diamond and Hainmueller (2010) and Doudchenko and Imbens (2016)
-#'   variants.
+#'   variants. `negative = TRUE` drops the sign restriction and shrinks the
+#'   weights with a ridge penalty instead (Doudchenko and Imbens 2016),
+#'   which helps when the event firm lies outside the cone of the controls,
+#'   such as a high-beta stock among low-beta controls; `penalty = "cv"`
+#'   picks the penalty by exact leave-one-day-out cross-validation. Residual
+#'   degrees of freedom then use the effective number of parameters,
+#'   \eqn{\mathrm{tr}(H)}.
 #' * **sdid**: synthetic difference in differences (Arkhangelsky et al.
 #'   2021) for one treated firm: unit weights \eqn{\omega} on the simplex
 #'   with an intercept and ridge penalty \eqn{\zeta^2 T_0 \|\omega\|^2},
@@ -49,6 +55,14 @@
 #'   r_{max}\}} is chosen per event by leave-one-out cross-validation on the
 #'   estimation window unless `r` is given. `force = "two-way"` adds time
 #'   effects (the controls' mean return) with loading one.
+#'   `variance = "pseudo"` replaces the OLS forecast variance with the one
+#'   at the heart of Xu's (2017, Algorithm 2) parametric bootstrap: each
+#'   control in turn is treated as the event firm, factors are re-estimated
+#'   from the other controls, and its event-window prediction errors (scaled
+#'   by its own estimation-window \eqn{\sigma}) give the variance and
+#'   day-to-day covariance of the event firm's standardised abnormal
+#'   returns. This also captures factor-estimation error and errors that
+#'   are correlated across event days, which the analytic formula ignores.
 #'
 #' @section Control firms:
 #' Controls come from the `returns` passed to [es_data()] (calendar layout
@@ -86,13 +100,21 @@
 #' @param intercept,sum_to_one For `"synth"`: estimate an intercept, and
 #'   restrict the weights to sum to one?
 #' @param penalty For `"synth"`: ridge penalty \eqn{\eta \ge 0} on the
-#'   weights, as \eqn{\eta\, T_0 \|w\|^2}. Default 0.
+#'   weights, as \eqn{\eta\, T_0 \|w\|^2}. Default 0. With `negative = TRUE`,
+#'   `"cv"` chooses it by leave-one-day-out cross-validation.
+#' @param negative For `"synth"`: allow negative weights (ridge-regularised
+#'   least squares)? Default `FALSE`.
 #' @param zeta For `"sdid"`: unit-weight regularisation; `NULL` uses the
 #'   Arkhangelsky et al. (2021) default above.
 #' @param r For `"gsynth"`: number of factors, or `NULL` to cross-validate.
 #' @param r_max For `"gsynth"`: largest number of factors tried.
 #' @param force For `"gsynth"`: `"unit"` (unit intercepts, the default as in
 #'   the gsynth package) or `"two-way"` (unit intercepts and time effects).
+#' @param variance For `"gsynth"`: `"analytic"` (default, OLS prediction
+#'   variance given the factors) or `"pseudo"` (pseudo-treated controls,
+#'   see Details).
+#' @param n_pseudo For `variance = "pseudo"`: the largest number of
+#'   controls used as pseudo-treated units. Default 100.
 #'
 #' @references
 #' Abadie, A., Diamond, A., & Hainmueller, J. (2010). Synthetic control
@@ -164,34 +186,72 @@ control_mean_model <- function(name, n_match, did, controls, min_controls) {
 #' @rdname es_control_models
 #' @export
 es_model_synth <- function(intercept = FALSE, sum_to_one = FALSE, penalty = 0,
-                           controls = NULL, min_controls = 10L) {
-  es_check(is.numeric(penalty) && length(penalty) == 1 && penalty >= 0,
-           "`penalty` must be a non-negative number.", type = "model")
+                           negative = FALSE, controls = NULL, min_controls = 10L) {
+  es_check(isTRUE(negative) || isFALSE(negative), "`negative` must be TRUE or FALSE.", type = "model")
+  es_check(identical(penalty, "cv") && negative ||
+             is.numeric(penalty) && length(penalty) == 1 && penalty >= 0,
+           "`penalty` must be a non-negative number, or \"cv\" with `negative = TRUE`.",
+           type = "model")
+  es_check(!(negative && sum_to_one), "`negative = TRUE` cannot be combined with `sum_to_one = TRUE`.",
+           type = "model", fix = "Drop one of the two constraints.")
   fit <- function(data, Yc, ...) {
     y <- data$ret
     n <- length(y)
     # An intercept is profiled out by demeaning over time.
     A <- if (intercept) sweep(Yc, 2, colMeans(Yc)) else Yc
     b <- if (intercept) y - mean(y) else y
-    w <- if (sum_to_one) simplex_ls(A, b, penalty * n) else nnls_fista(A, b, penalty * n)
+    rd <- if (negative) ridge_weights(A, b, penalty, n)
+    w <- if (negative) rd$w else if (sum_to_one) simplex_ls(A, b, penalty * n) else
+      nnls_fista(A, b, penalty * n)
     a <- if (intercept) mean(y) - sum(colMeans(Yc) * w) else 0
-    keep <- which(w > 1e-8)
+    keep <- which(abs(w) > 1e-8)
     e <- as.vector(y - a - Yc[, keep, drop = FALSE] %*% w[keep])
     # Unpenalised NNLS keeps at most n non-zero weights (active set), each a
-    # parameter; ridge-shrunk weights are not free, so only the intercept counts.
-    k <- if (penalty > 0) intercept + 0L else length(keep) + intercept
+    # parameter; ridge-shrunk weights are not free, so only the intercept
+    # counts, except unrestricted ridge, whose effective df is tr(H).
+    k <- if (negative) intercept + rd$edf else if (penalty > 0) intercept + 0L else
+      length(keep) + intercept
     es_check(n > k, "Synthetic control uses as many parameters as estimation days.",
              type = "model", fix = "Use a longer estimation window or `penalty > 0`.")
-    list(coef = c(if (intercept) c(alpha = a), n_donors = length(keep)),
+    list(coef = c(if (intercept) c(alpha = a), n_donors = length(keep),
+                  if (negative) c(penalty = rd$lambda / n)),
          sigma = sqrt(sum(e^2) / (n - k)), df = n - k, residuals = e,
          keep = colnames(Yc)[keep], w = w[keep], a = a)
   }
   predict <- function(fitted, Yc, ...) as.vector(fitted$a + Yc[, fitted$keep, drop = FALSE] %*% fitted$w)
   es_control_model("synth", fit, predict, NULL, controls, min_controls,
-                   label = sprintf("Synthetic control (w >= 0%s%s)",
+                   label = sprintf("Synthetic control (%s%s%s)",
+                                   if (negative) "ridge, unrestricted w" else "w >= 0",
                                    if (sum_to_one) ", sum to one" else "",
                                    if (intercept) ", intercept" else ""),
-                   reference = "Goldsmith-Pinkham and Lyu (2025); Abadie, Diamond and Hainmueller (2010)")
+                   reference = if (negative) "Doudchenko and Imbens (2016); Goldsmith-Pinkham and Lyu (2025)" else
+                     "Goldsmith-Pinkham and Lyu (2025); Abadie, Diamond and Hainmueller (2010)")
+}
+
+# Ridge weights (A'A + lambda I)^-1 A'b via the SVD, lambda = penalty * T0
+# or chosen by exact leave-one-day-out CV, as Doudchenko and Imbens (2016)
+# choose their penalty. edf = tr(H).
+ridge_weights <- function(A, b, penalty, n) {
+  s <- svd(A)
+  d2 <- s$d^2
+  ub <- drop(crossprod(s$u, b))
+  shrink <- function(lam) d2 / (d2 + lam)
+  if (identical(penalty, "cv")) {
+    grid <- mean(d2) * 10^seq(-4, 1, length.out = 26)
+    cv <- vapply(grid, function(lam) {
+      h <- drop(s$u^2 %*% shrink(lam))
+      e <- b - drop(s$u %*% (shrink(lam) * ub))
+      mean((e / (1 - h))^2)
+    }, numeric(1))
+    lam <- grid[which.min(cv)]
+  } else {
+    lam <- penalty * n
+    es_check(lam > 0 || ncol(A) < n,
+             "Unrestricted weights need `penalty > 0` when controls outnumber estimation days.",
+             type = "model", fix = "Use `penalty = \"cv\"` or a positive penalty.")
+  }
+  sh <- shrink(lam)
+  list(w = drop(s$v %*% (sh * ub / ifelse(s$d > 0, s$d, Inf))), lambda = lam, edf = sum(sh))
 }
 
 #' @rdname es_control_models
@@ -230,23 +290,22 @@ es_model_sdid <- function(zeta = NULL, controls = NULL, min_controls = 10L) {
 #' @rdname es_control_models
 #' @export
 es_model_gsynth <- function(r = NULL, r_max = 5L, force = c("unit", "two-way"),
+                            variance = c("analytic", "pseudo"), n_pseudo = 100L,
                             controls = NULL, min_controls = 10L) {
   if (!is.null(r)) r <- check_count(r, "r", min = 0)
   r_max <- check_count(r_max, "r_max", min = 0)
   force <- match_choice(force, c("unit", "two-way"), "force")
+  variance <- match_choice(variance, c("analytic", "pseudo"), "variance")
+  n_pseudo <- check_count(n_pseudo, "n_pseudo", min = 2)
   fit <- function(data, Yc, Yc_post, ...) {
     y <- data$ret
     n <- length(y)
     Y <- rbind(Yc, Yc_post)
     pre <- seq_len(n)
-    # Interactive fixed effects on controls only (Xu 2017): remove unit means
-    # (and time means for two-way), then principal components with F'F/T = I.
-    Z <- sweep(Y, 2, colMeans(Y))
-    xi <- if (force == "two-way") rowMeans(Z) else rep(0, nrow(Z))
-    Z <- Z - xi
-    rr <- min(r %||% r_max, ncol(Z) - 1L, n - 3L)
-    sv <- svd(Z, nu = max(rr, 1L), nv = 0)
-    Fhat <- sqrt(nrow(Z)) * sv$u[, seq_len(rr), drop = FALSE]
+    rr <- min(r %||% r_max, ncol(Y) - 1L, n - 3L)
+    fs <- ife_factors(Y, rr, force)
+    Fhat <- fs$F
+    xi <- fs$xi
     yt <- y - xi[pre]
     design <- function(k, rows) cbind(1, Fhat[rows, seq_len(k), drop = FALSE])
     if (is.null(r)) {
@@ -266,7 +325,8 @@ es_model_gsynth <- function(r = NULL, r_max = 5L, force = c("unit", "two-way"),
     XtX_inv <- chol2inv(qr.R(q))[order(q$pivot), order(q$pivot), drop = FALSE]
     list(coef = c(alpha = b[[1]], r = rr), sigma = sqrt(sum(e^2) / (n - ncol(X))),
          df = n - ncol(X), residuals = e, b = b, XtX_inv = XtX_inv,
-         F_post = cbind(1, Fhat[-pre, seq_len(rr), drop = FALSE]), xi_post = xi[-pre])
+         F_post = cbind(1, Fhat[-pre, seq_len(rr), drop = FALSE]), xi_post = xi[-pre],
+         pseudo = if (variance == "pseudo") pseudo_errors(Y, n, rr, force, n_pseudo))
   }
   # Factors exist only on the dates they were estimated on, so prediction
   # indexes the event-window rows (idx) rather than using control returns.
@@ -274,6 +334,7 @@ es_model_gsynth <- function(r = NULL, r_max = 5L, force = c("unit", "two-way"),
     as.vector(fitted$xi_post[idx] + fitted$F_post[idx, , drop = FALSE] %*% fitted$b)
   }
   forecast_cov <- function(fitted, L, idx) {
+    if (!is.null(fitted$pseudo)) return(fitted$pseudo[idx, idx, drop = FALSE])
     X0 <- fitted$F_post[idx, , drop = FALSE]
     diag(L) + X0 %*% fitted$XtX_inv %*% t(X0)
   }
@@ -281,6 +342,38 @@ es_model_gsynth <- function(r = NULL, r_max = 5L, force = c("unit", "two-way"),
                    label = sprintf("Generalized synthetic control (%s)",
                                    if (is.null(r)) sprintf("r by CV, r_max = %d", r_max) else sprintf("r = %d", r)),
                    reference = "Xu (2017); Goldsmith-Pinkham and Lyu (2025)")
+}
+
+# Interactive fixed effects on controls only (Xu 2017): remove unit means
+# (and time means for two-way), then principal components with F'F/T = I.
+ife_factors <- function(Y, rr, force) {
+  Z <- sweep(Y, 2, colMeans(Y))
+  xi <- if (force == "two-way") rowMeans(Z) else rep(0, nrow(Z))
+  Z <- Z - xi
+  sv <- svd(Z, nu = max(rr, 1L), nv = 0)
+  list(F = sqrt(nrow(Z)) * sv$u[, seq_len(rr), drop = FALSE], xi = xi)
+}
+
+# Xu (2017, Algorithm 2, step 1): each control in turn plays the treated
+# unit, with factors re-estimated from the others; its event-window
+# prediction errors, scaled by its own estimation-window sigma, give the
+# second-moment matrix of the standardised forecast error. Up to n_pseudo
+# controls, evenly spaced, keep the cost bounded.
+pseudo_errors <- function(Y, n, rr, force, n_pseudo) {
+  J <- ncol(Y)
+  pre <- seq_len(n)
+  use <- unique(round(seq(1, J, length.out = min(J, n_pseudo))))
+  E <- vapply(use, function(j) {
+    fs <- ife_factors(Y[, -j, drop = FALSE], min(rr, J - 2L), force)
+    X <- cbind(1, fs$F)
+    q <- qr(X[pre, , drop = FALSE])
+    yj <- Y[, j] - fs$xi
+    b <- qr.coef(q, yj[pre])
+    s <- sqrt(sum(qr.resid(q, yj[pre])^2) / (n - ncol(X)))
+    (yj[-pre] - drop(X[-pre, , drop = FALSE] %*% b)) / s
+  }, numeric(nrow(Y) - n))
+  E <- matrix(E, nrow = nrow(Y) - n)
+  tcrossprod(E) / ncol(E)
 }
 
 # ---------------------------------------------------------------------------

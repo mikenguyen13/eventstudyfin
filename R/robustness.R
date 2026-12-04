@@ -17,6 +17,16 @@
 #'   \eqn{n_b = } `subsample` \eqn{\times N} give the null distribution of
 #'   Johnson's (1978) statistic; the p-value uses its (asymmetric) tails.
 #'   No interval is reported for this method.
+#' * `method = "wild"`: wild bootstrap-t with the null imposed. Each draw
+#'   multiplies the measures by random weights \eqn{v_g}, one per cluster
+#'   (Rademacher \eqn{\pm 1}, or Webb's six-point weights when there are
+#'   fewer than 12 clusters), and recomputes \eqn{t^* = \bar x^*/se^*}.
+#'   Nothing is resampled, so every event keeps its own variance: robust to
+#'   event-induced and heterogeneous variance, and with `cluster = "date"`
+#'   the wild cluster bootstrap that stays accurate with few event dates
+#'   (Cameron, Gelbach and Miller 2008; Webb 2023). The p-value is the
+#'   share of \eqn{|t^*| \ge |t|}; the interval is
+#'   \eqn{\bar x \pm q_{1-a}(|t^*|)\, se}.
 #'
 #' **Clustering.** With `cluster = "date"`, whole event dates are resampled
 #' (a block bootstrap), so events announced on the same day, which share
@@ -27,7 +37,7 @@
 #' @param window A window `c(start, end)` or a list of windows. Default as
 #'   in [es_test()].
 #' @param measure `"car"` (default) or `"bhar"`.
-#' @param method `"t"` (default), `"percentile"` or `"skew_adj"`.
+#' @param method `"t"` (default), `"percentile"`, `"skew_adj"` or `"wild"`.
 #' @param cluster `"event"` (default) or `"date"`: the resampling unit.
 #' @param n_boot Number of bootstrap draws. Default 999.
 #' @param level Confidence level of the interval. Default 0.95.
@@ -61,6 +71,9 @@
 #' Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
 #' tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
 #' 165-201.
+#'
+#' Webb, M. D. (2023). Reworking wild bootstrap-based inference for
+#' clustered errors. *Canadian Journal of Economics*, 56(3), 839-858.
 #' @family robustness
 #' @export
 #' @examples
@@ -69,12 +82,12 @@
 #' es_bootstrap(fit, window = c(0, 10), measure = "bhar", method = "skew_adj",
 #'              n_boot = 499, seed = 1)
 es_bootstrap <- function(fit, window = NULL, measure = c("car", "bhar"),
-                         method = c("t", "percentile", "skew_adj"),
+                         method = c("t", "percentile", "skew_adj", "wild"),
                          cluster = c("event", "date"), n_boot = 999L, level = 0.95,
                          subsample = 0.25, benchmark = c("model", "market"), seed = NULL) {
   check_fit(fit)
   measure <- match_choice(measure, c("car", "bhar"), "measure")
-  method <- match_choice(method, c("t", "percentile", "skew_adj"), "method")
+  method <- match_choice(method, c("t", "percentile", "skew_adj", "wild"), "method")
   cluster <- match_choice(cluster, c("event", "date"), "cluster")
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
   n_boot <- check_count(n_boot, "n_boot", min = 99)
@@ -115,7 +128,20 @@ boot_mean <- function(y, cl, method, B, a, subsample) {
   }
   m <- mean(y)
   se <- se_fn(y, groups)
-  if (method == "skew_adj") {
+  if (method == "wild") {
+    # Null imposed: under H0 the restricted residuals are y itself, so each
+    # draw flips whole clusters; Webb's six-point weights when G < 12.
+    gid <- match(cl, names(groups))
+    pts <- if (G < 12) c(-sqrt(1.5), -1, -sqrt(0.5), sqrt(0.5), 1, sqrt(1.5)) else c(-1, 1)
+    draws <- replicate(B, {
+      v <- y * sample(pts, G, replace = TRUE)[gid]
+      mean(v) / se_fn(v, groups)
+    })
+    stat <- m / se
+    p <- boot_p(abs(draws) >= abs(stat))
+    q <- stats::quantile(abs(draws), 1 - 2 * a, names = FALSE, na.rm = TRUE)
+    ci <- m + c(-1, 1) * q * se
+  } else if (method == "skew_adj") {
     t0 <- skew_adj_t(y)
     nb <- max(3L, ceiling(subsample * G))
     draws <- replicate(B, {

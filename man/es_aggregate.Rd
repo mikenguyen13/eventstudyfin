@@ -49,7 +49,9 @@ Olea and Plagborg-Moller 2019). Use uniform bands to read a path, e.g.
 \item{n_boot, seed}{For \code{band = "uniform"}: bootstrap draws and seed.}
 
 \item{benchmark}{For \code{es_bhar()}: \code{"model"} (fitted expected returns) or
-\code{"market"} (the market role).}
+\code{"market"} (the market role). When \code{fit} is an \code{es_data} object, any
+market or factor role (default \code{"market"}, which follows
+\code{es_data(market_by = )}).}
 
 \item{missing}{For \code{es_bhar()}: how to treat missing firm returns inside
 the window (thin trading, or delisting when \code{max_missing_event} allows
@@ -96,6 +98,16 @@ so a BHAR is the same number whichever \code{return_type} you analyse in
 (up to the benchmark, which is fitted on that scale). With
 \code{excess = TRUE} both legs compound excess returns.
 
+\strong{BHAR without a model.} \code{es_bhar()} also accepts an \code{es_data} object
+(calendar layout, simple returns) and then compounds each firm's
+returns against a benchmark role, such as the market or a size and
+book-to-market reference portfolio supplied as a factor (Barber and Lyon
+1997). Like \code{\link[=es_calendar_time]{es_calendar_time()}} it reads the full return history, so it
+needs no estimation window and keeps every event with a known firm and
+trading date, including newly listed firms (IPOs) and events that
+\code{\link[=es_data]{es_data()}} dropped under its estimation-window rules; the holding
+\code{window} may extend beyond the event window.
+
 \strong{BHAR caution.} Goldsmith-Pinkham and Lyu (2025, Lemma 1) show that
 BHARs are hard to read causally: a buy-and-hold counterfactual must match
 the event firm's return volatility as well as its mean, and a diversified
@@ -110,6 +122,8 @@ fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 es_aar(fit)
 es_car(fit, window = c(-1, 1))
 es_bhar(fit, window = c(0, 10))
+# no model, so no estimation window is needed
+es_bhar(es_data(sim_returns, sim_events, market = "mkt"), window = c(0, 60))
 }
 \references{
 Barber, B. M., & Lyon, J. D. (1997). Detecting long-run abnormal stock

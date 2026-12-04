@@ -76,7 +76,8 @@ test_that("same-date correlated events are flagged and only robust tests recomme
   expect_false(f[["kp_calibration"]])
   expect_gt(dg$checks$size[dg$checks$check == "correlation"], 0.3)
   # the tests that keep their size under clustering in es_brown_warner()
-  expect_setequal(dg$recommended, c("crude", "kp", "adj_patell", "corrado", "cz_sign", "grank", "dutta"))
+  expect_setequal(dg$recommended, c("crude", "kp", "adj_patell", "corrado", "cz_sign", "grank", "dutta",
+                                    "date_portfolio"))
 })
 
 test_that("KP over-correction is flagged when events are spread over time", {

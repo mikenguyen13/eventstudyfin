@@ -29,6 +29,7 @@ try(es_validate(data.frame(firm = "A", ret = 1.5), "returns"))
 }
 \seealso{
 Other contract: 
+\code{\link{es_check_source}()},
 \code{\link{es_classes}},
 \code{\link{es_contract}()},
 \code{\link{es_source}()}

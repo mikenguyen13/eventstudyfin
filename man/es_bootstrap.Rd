@@ -8,7 +8,7 @@ es_bootstrap(
   fit,
   window = NULL,
   measure = c("car", "bhar"),
-  method = c("t", "percentile", "skew_adj"),
+  method = c("t", "percentile", "skew_adj", "wild"),
   cluster = c("event", "date"),
   n_boot = 999L,
   level = 0.95,
@@ -25,7 +25,7 @@ in \code{\link[=es_test]{es_test()}}.}
 
 \item{measure}{\code{"car"} (default) or \code{"bhar"}.}
 
-\item{method}{\code{"t"} (default), \code{"percentile"} or \code{"skew_adj"}.}
+\item{method}{\code{"t"} (default), \code{"percentile"}, \code{"skew_adj"} or \code{"wild"}.}
 
 \item{cluster}{\code{"event"} (default) or \code{"date"}: the resampling unit.}
 
@@ -68,6 +68,16 @@ Barber and Tsai (1999) for long-horizon BHARs. Resamples of size
 \eqn{n_b = } \code{subsample} \eqn{\times N} give the null distribution of
 Johnson's (1978) statistic; the p-value uses its (asymmetric) tails.
 No interval is reported for this method.
+\item \code{method = "wild"}: wild bootstrap-t with the null imposed. Each draw
+multiplies the measures by random weights \eqn{v_g}, one per cluster
+(Rademacher \eqn{\pm 1}, or Webb's six-point weights when there are
+fewer than 12 clusters), and recomputes \eqn{t^* = \bar x^*/se^*}.
+Nothing is resampled, so every event keeps its own variance: robust to
+event-induced and heterogeneous variance, and with \code{cluster = "date"}
+the wild cluster bootstrap that stays accurate with few event dates
+(Cameron, Gelbach and Miller 2008; Webb 2023). The p-value is the
+share of \eqn{|t^*| \ge |t|}; the interval is
+\eqn{\bar x \pm q_{1-a}(|t^*|)\, se}.
 }
 
 \strong{Clustering.} With \code{cluster = "date"}, whole event dates are resampled
@@ -99,6 +109,9 @@ Association}, 73(363), 536-544.
 Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
 tests of long-run abnormal stock returns. \emph{Journal of Finance}, 54(1),
 165-201.
+
+Webb, M. D. (2023). Reworking wild bootstrap-based inference for
+clustered errors. \emph{Canadian Journal of Economics}, 56(3), 839-858.
 }
 \seealso{
 Other robustness: 

@@ -76,6 +76,7 @@ reference:
       - es_contract
       - es_validate
       - es_source
+      - es_check_source
       - es_classes
   - title: Extending
     contents:

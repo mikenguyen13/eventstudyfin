@@ -94,6 +94,7 @@ event's estimation regression, \eqn{T} the estimation-window length.\tabular{lll
    \code{"hall"} \tab \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma^2 S^3/27 + \hat\gamma/(6N))} \tab \eqn{N(0,1)} \tab skewness \cr
    \code{"permutation"} \tab sign-flip permutation of the t statistic \tab exact (as normal z) \tab non-normality (symmetric) \cr
    \code{"dutta"} \tab pooled mean abnormal standardised return, two-way (date, firm) clustered \tab \eqn{t_{G-1}} \tab cross-correlation, volatility clustering (long horizons) \cr
+   \code{"date_portfolio"} \tab \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date \tab \eqn{N(0,1)}; \eqn{t_{T-1}} for one date \tab cross-correlation of same-date events, heteroskedasticity across dates \cr
 }
 
 
@@ -168,7 +169,21 @@ event-days; the standard error is clustered by calendar date and firm
 ASR, not a CAR. Validated against crseEventStudy's reference values.
 Built for long horizons: over a few days the window standard deviation
 absorbs the jump being tested, so power is low.
+\item \strong{date_portfolio}: the portfolio approach (Jaffe 1974) applied to
+each event date: events sharing a trading date form one equal-weighted
+portfolio, whose CAR is standardised by \eqn{\sqrt L} times the
+time-series standard deviation of its estimation-window average
+residual (Brown and Warner's crude dependence adjustment, computed per
+date); the \eqn{G} portfolio statistics are then combined as in the
+Patell test. Correlation between events on the same date is absorbed
+by the portfolio; portfolios on different dates are treated as
+independent. With a single event date it is the \code{"crude"} test.
 }
+
+The Corrado rank test above is also the cumulative rank test of Campbell
+and Wasley (1993) and Cowan (1992) with the Corrado and Zivney (1992)
+scaling for missing returns, as written by Kolari and Pynnonen (2011);
+it is not offered twice.
 
 A jackknife test is not offered: the jackknife standard error of a mean
 equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is the \code{"t"} test.
@@ -187,6 +202,10 @@ performance. \emph{Journal of Financial Economics}, 8(3), 205-258.
 
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
+
+Campbell, C. J., & Wasley, C. E. (1993). Measuring security price
+performance using daily NASDAQ returns. \emph{Journal of Financial Economics},
+33(1), 73-92.
 
 Corrado, C. J. (1989). A nonparametric test for abnormal security-price
 performance in event studies. \emph{Journal of Financial Economics}, 23(2),
@@ -207,6 +226,9 @@ Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
 
 Hall, P. (1992). On the removal of skewness by transformation. \emph{Journal
 of the Royal Statistical Society: Series B}, 54(1), 221-228.
+
+Jaffe, J. F. (1974). Special information and insider trading. \emph{Journal of
+Business}, 47(3), 410-428.
 
 Johnson, N. J. (1978). Modified t tests and confidence intervals for
 asymmetrical populations. \emph{Journal of the American Statistical

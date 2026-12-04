@@ -30,6 +30,7 @@
 #' | `"hall"` | \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma^2 S^3/27 + \hat\gamma/(6N))} | \eqn{N(0,1)} | skewness |
 #' | `"permutation"` | sign-flip permutation of the t statistic | exact (as normal z) | non-normality (symmetric) |
 #' | `"dutta"` | pooled mean abnormal standardised return, two-way (date, firm) clustered | \eqn{t_{G-1}} | cross-correlation, volatility clustering (long horizons) |
+#' | `"date_portfolio"` | \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date | \eqn{N(0,1)}; \eqn{t_{T-1}} for one date | cross-correlation of same-date events, heteroskedasticity across dates |
 #'
 #' Details:
 #'
@@ -104,6 +105,21 @@
 #'   Built for long horizons: over a few days the window standard deviation
 #'   absorbs the jump being tested, so power is low.
 #'
+#' * **date_portfolio**: the portfolio approach (Jaffe 1974) applied to
+#'   each event date: events sharing a trading date form one equal-weighted
+#'   portfolio, whose CAR is standardised by \eqn{\sqrt L} times the
+#'   time-series standard deviation of its estimation-window average
+#'   residual (Brown and Warner's crude dependence adjustment, computed per
+#'   date); the \eqn{G} portfolio statistics are then combined as in the
+#'   Patell test. Correlation between events on the same date is absorbed
+#'   by the portfolio; portfolios on different dates are treated as
+#'   independent. With a single event date it is the `"crude"` test.
+#'
+#' The Corrado rank test above is also the cumulative rank test of Campbell
+#' and Wasley (1993) and Cowan (1992) with the Corrado and Zivney (1992)
+#' scaling for missing returns, as written by Kolari and Pynnonen (2011);
+#' it is not offered twice.
+#'
 #' A jackknife test is not offered: the jackknife standard error of a mean
 #' equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is the `"t"` test.
 #'
@@ -117,6 +133,10 @@
 #'
 #' Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 #' of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+#'
+#' Campbell, C. J., & Wasley, C. E. (1993). Measuring security price
+#' performance using daily NASDAQ returns. *Journal of Financial Economics*,
+#' 33(1), 73-92.
 #'
 #' Corrado, C. J. (1989). A nonparametric test for abnormal security-price
 #' performance in event studies. *Journal of Financial Economics*, 23(2),
@@ -137,6 +157,9 @@
 #'
 #' Hall, P. (1992). On the removal of skewness by transformation. *Journal
 #' of the Royal Statistical Society: Series B*, 54(1), 221-228.
+#'
+#' Jaffe, J. F. (1974). Special information and insider trading. *Journal of
+#' Business*, 47(3), 410-428.
 #'
 #' Johnson, N. J. (1978). Modified t tests and confidence intervals for
 #' asymmetrical populations. *Journal of the American Statistical
@@ -566,13 +589,39 @@ es_test_dutta <- function() {
   reference = "Dutta, Knif, Kolari and Pynnonen (2018)")
 }
 
+es_test_date_portfolio <- function() {
+  es_test_method("date_portfolio", function(ctx) {
+    ev <- ctx$fit$events
+    g <- format(ev$trading_date[match(ctx$table$event_id, ev$event_id)])
+    est <- ctx$ar[ctx$ar$window == "estimation", , drop = FALSE]
+    L <- diff(ctx$window) + 1
+    # One portfolio per event date: its estimation-window average residual
+    # carries the cross-correlation of the events it pools.
+    per <- vapply(split(seq_along(ctx$values), g), function(ix) {
+      a <- est[est$event_id %in% ctx$table$event_id[ix], , drop = FALSE]
+      p <- tapply(a$ar, a$event_time, mean, na.rm = TRUE)
+      c(scar = mean(ctx$values[ix]) / (sqrt(L) * stats::sd(p, na.rm = TRUE)),
+        df = sum(!is.na(p)) - 1)
+    }, numeric(2))
+    if (ncol(per) == 1) {
+      return(list(statistic = per[["scar", 1]], distribution = "t", df = per[["df", 1]]))
+    }
+    df <- per["df", ]
+    es_check(all(df > 2), "Each event-date portfolio needs more than 3 estimation days.",
+             type = "test", fix = "Increase `min_estimation`.")
+    list(statistic = sum(per["scar", ]) / sqrt(sum(df / (df - 2))), distribution = "normal",
+         extra = list(n_dates = ncol(per)))
+  }, label = "Event-date portfolios (crude dependence by date)",
+  reference = "Jaffe (1974); Brown and Warner (1980)")
+}
+
 builtin_tests <- function() {
   list(t = es_test_t, crude = es_test_crude, patell = es_test_patell, cluster = es_test_cluster,
        bmp = es_test_bmp, kp = es_test_kp, adj_patell = es_test_adj_patell,
        corrado = es_test_corrado, cz_sign = es_test_cz_sign, sign = es_test_sign,
        gen_sign = es_test_gen_sign, grank = es_test_grank, wilcoxon = es_test_wilcoxon,
        skew_adj_t = es_test_skew_adj_t, hall = es_test_hall, permutation = es_test_permutation,
-       dutta = es_test_dutta)
+       dutta = es_test_dutta, date_portfolio = es_test_date_portfolio)
 }
 
 #' Default test batteries

@@ -51,6 +51,7 @@ es_contract_version()
 }
 \seealso{
 Other contract: 
+\code{\link{es_check_source}()},
 \code{\link{es_classes}},
 \code{\link{es_source}()},
 \code{\link{es_validate}()}

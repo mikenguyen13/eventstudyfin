@@ -129,12 +129,13 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   }
   ignores_corr <- c("t", "patell", "bmp", "sign", "gen_sign", "skew_adj_t", "wilcoxon", "hall",
                     "permutation")
-  ignores_ev <- c("patell", "adj_patell", "crude", "corrado", "cz_sign")
+  ignores_ev <- c("patell", "adj_patell", "crude", "corrado", "cz_sign", "date_portfolio")
   # sign-flip and signed-rank tests assume symmetry, so skewness breaks them too
   mean_based <- c("t", "crude", "patell", "adj_patell", "bmp", "kp", "cluster", "dutta", "wilcoxon",
+                  "date_portfolio",
                   "permutation")
   normal_ref <- c("patell", "adj_patell", "corrado", "cz_sign", "sign", "gen_sign", "skew_adj_t",
-                  "wilcoxon", "hall")
+                  "wilcoxon", "hall", "date_portfolio")
 
   # Correlation matters only on days two event windows share.
   R <- residual_cor_matrix(fit, ids, min(30L, diff(fit$spec$estimation_window) + 1L))
