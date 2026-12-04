@@ -45,7 +45,7 @@ Guidance: event-induced variance -> bmp/t/grank; clustered event dates (cross-co
 - `es_car(fit, window = c(-1, 1))`: event_id, firm, window_start, window_end, n_days, car, var_car, sd_car, scar, df, n_estimation, + event covariates.
 - `es_bhar(fit, window = NULL, benchmark = "model" | "market")`: bhr, benchmark_bhr, bhar per event. `es_bhar(d)` on an es_data (calendar, simple returns): no model, benchmark = any role (default "market", follows market_by), keeps events without an estimation window (IPOs); window may exceed the event window.
 - `es_test()`: test, window, n, estimate, statistic, p_value, stars, then label, measure, window_start, window_end, df, distribution, alternative.
-- `es_calendar_time(d, window, model = "ff3", min_firms = 1, weights = NULL, regression = "ols"|"wls", se = "classical"|"HC1"|"HAC", lag = NULL)`: wls weights days by n_firms; value weights from an event column; Newey-West errors; `autoplot()` draws the cumulative abnormal portfolio return.
+- `es_calendar_time(d, window, model = "ff3", min_firms = 1, weights = NULL, regression = "ols"|"wls", loadings = "constant"|"firm", se = "classical"|"HC1"|"HAC", lag = NULL)`: wls weights days by n_firms; loadings = "firm" nets out each member's own pre-event betas (alpha = mean daily portfolio AR; events without estimation window left out, counted in n_no_loadings); value weights from an event column; Newey-West errors; `autoplot()` draws the cumulative abnormal portfolio return.
 
 ## Analyses, robustness, reporting
 

@@ -91,8 +91,9 @@ Reporting and validation
 - [x] Calendar-time portfolios: value weighting, HC and Newey-West standard
       errors.
 - [x] Calendar-time WLS by portfolio size (`es_calendar_time(regression = "wls")`).
-- [ ] Calendar-time regressions with time-varying factor loadings as the
-      portfolio's composition changes (Mitchell and Stafford 2000).
+- [x] Calendar-time abnormal returns with each member's own factor loadings,
+      so the benchmark follows the portfolio's composition
+      (`es_calendar_time(loadings = "firm")`; Lyon, Barber and Tsai 1999).
 - [x] Abnormal volume and volatility (`es_volume()`, `es_volatility()`).
 - [x] Characteristic-matched controls (`es_match_controls()`: distance or
       Lyon-Barber-Tsai size/book-to-market rules, exact cells, point in time),

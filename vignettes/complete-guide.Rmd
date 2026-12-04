@@ -1166,7 +1166,10 @@ Each day, all firms inside their holding period form one portfolio; the
 intercept of its factor regression is the average daily abnormal return,
 robust to cross-correlation by construction (Jaffe 1974; Mitchell and
 Stafford 2000). Report value-weighted results too (Fama 1998), and use
-Newey-West errors when holding periods overlap:
+Newey-West errors when holding periods overlap. One regression also holds
+the portfolio's factor loadings fixed while its members change;
+`loadings = "firm"` nets out each member's own pre-event loadings instead,
+the calendar-time abnormal return of Lyon, Barber and Tsai (1999):
 
 ```{r}
 d_long$events$mcap <- exp(d_long$events$size)   # size is log market cap here
@@ -1174,6 +1177,8 @@ ct <- list(
   "EW, OLS" = es_calendar_time(d_long, window = c(1, 250), model = "ff3"),
   "EW, Newey-West" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
                                       se = "HAC"),
+  "EW, firm loadings" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
+                                         loadings = "firm"),
   "VW, OLS" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
                                weights = "mcap"),
   "VW, Newey-West" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
