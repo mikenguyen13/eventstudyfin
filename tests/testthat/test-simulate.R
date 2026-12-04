@@ -49,3 +49,26 @@ test_that("es_simulate injects one abnormal return per event", {
   expect_equal(a$returns$ret[d0] - b$returns$ret[d0], c(0.01, 0.02, 0.03))
   expect_error(es_simulate(n_events = 3, abnormal = c(0.01, 0.02)), "one per event")
 })
+
+test_that("tests keep nominal size under clustering and event-induced variance", {
+  skip_on_cran()
+  base <- list(n_events = 30, estimation_window = c(-130, -11), event_window = c(-5, 5))
+  run <- function(...) do.call(es_brown_warner, c(base, list(...)))$summary
+  # clustered, correlated events
+  cl <- run(n_sims = 120, abnormal = 0, clustered = TRUE, cross_correlation = 0.2,
+            test = c("t", "bmp", "kp", "crude", "corrado", "grank"), seed = 21)
+  rate <- stats::setNames(cl$rejection_rate, cl$test)
+  # 120 replications: a 5% rate has a Monte Carlo sd of 2%
+  expect_true(all(rate[c("kp", "crude", "corrado", "grank")] <= 0.11))
+  expect_gt(rate[["bmp"]], 0.15)       # ignoring correlation over-rejects
+  # event-induced variance (x3) without correlation
+  ev <- run(n_sims = 120, abnormal = 0, event_variance = 3,
+            test = c("patell", "bmp", "t", "grank"), seed = 22)
+  rate2 <- stats::setNames(ev$rejection_rate, ev$test)
+  expect_true(all(rate2[c("bmp", "t", "grank")] <= 0.11))
+  expect_gt(rate2[["patell"]], 0.15)   # Boehmer et al. (1991)
+  # power: a 1% event-day abnormal return is detected most of the time
+  pw <- run(n_sims = 60, abnormal = 0.01, test = c("t", "bmp", "grank"), seed = 23)
+  expect_true(all(pw$rejection_rate > 0.6))
+  expect_true(all(pw$rejection_rate < 1))
+})

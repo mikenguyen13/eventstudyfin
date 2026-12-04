@@ -119,3 +119,20 @@ test_that("calendar time: value weights and HC/HAC errors (known answers)", {
   d$events$bad <- -1
   expect_error(es_calendar_time(d, model = "market", weights = "bad"), "positive")
 })
+
+test_that("wild bootstrap imposes the null and is reproducible", {
+  d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf", quiet = TRUE)
+  f <- es_fit(d, quiet = TRUE)
+  b <- es_bootstrap(f, window = c(-1, 1), method = "wild", cluster = "date", n_boot = 499, seed = 2)
+  expect_identical(b, es_bootstrap(f, window = c(-1, 1), method = "wild", cluster = "date",
+                                   n_boot = 499, seed = 2))
+  t <- es_bootstrap(f, window = c(-1, 1), method = "t", cluster = "date", n_boot = 499, seed = 2)
+  expect_equal(b$result$statistic, t$result$statistic)
+  expect_lt(abs(mean(b$draws[[1]])), 0.2)
+  expect_true(b$result$conf_low < b$result$estimate && b$result$estimate < b$result$conf_high)
+  # few clusters switch to Webb weights, which take six values
+  few <- f
+  few$events$trading_date <- rep(few$events$trading_date[1:5], length.out = nrow(few$events))
+  bf <- es_bootstrap(few, window = c(-1, 1), method = "wild", cluster = "date", n_boot = 199, seed = 1)
+  expect_gt(length(unique(round(bf$draws[[1]], 10))), 2^5)
+})

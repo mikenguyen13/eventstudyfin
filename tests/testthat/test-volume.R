@@ -84,3 +84,12 @@ test_that("es_volatility: Beaver U, variance ratios and SCAR variance (known ans
   expect_s3_class(autoplot(vol), "ggplot")
   expect_equal(tidy(vol)$p.value, vol$daily$p_value)
 })
+
+test_that("abnormal volatility under GARCH uses the conditional variance forecast", {
+  d <- es_data(sim_returns, sim_events[1:10, ], market = "mkt", event_window = c(-10, 20), quiet = TRUE)
+  f <- es_fit(d, model = "garch", quiet = TRUE)
+  v <- es_volatility(f, window = c(0, 5))
+  ev <- f$ar[f$ar$window == "event" & f$ar$event_time %in% 0:5 & !is.na(f$ar$sar), ]
+  expect_equal(mean(ev$sar^2), mean(ev$ar^2 / ev$var_ar))
+  expect_s3_class(v, "es_volatility")
+})

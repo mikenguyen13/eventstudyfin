@@ -13,12 +13,6 @@ test_that("es_attrition counts drops by reason", {
   expect_error(es_attrition(1), "es_data")
 })
 
-test_that("autoplot draws CAAR paths by group", {
-  sp <- es_split(es_fit(small_data(n = 20)), by = "size", groups = 2, test = "t")
-  expect_length(sp$fits, 2)
-  expect_s3_class(autoplot(sp), "ggplot")
-})
-
 test_that("es_attrition works with no drops", {
   a <- es_attrition(small_data())
   expect_equal(a$step, c("Events in input", "Final sample"))

@@ -75,3 +75,106 @@ test_that("calendar-time autoplot accumulates alpha plus residuals", {
   # OLS residuals sum to zero, so the path ends where the alpha drift does
   expect_equal(tail(p$data$cum, 1), tail(p$data$drift, 1), tolerance = 1e-10)
 })
+
+test_that("CAR/BHAR are NA for windows without returns; tests share one event set", {
+  s <- small_sim(n = 10)
+  r <- s$returns
+  f2 <- s$events$firm[2]
+  d0 <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
+                min_estimation = 60, quiet = TRUE)
+  cal <- d0$calendar
+  e2 <- match(s$events$event_date[2], cal)
+  r$ret[r$firm == f2 & r$date %in% cal[e2 + (-1:1)]] <- NA
+  d <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
+               event_window = c(-5, 10), min_estimation = 60, max_missing_event = 3,
+               quiet = TRUE)
+  f <- es_fit(d)
+  car <- es_car(f, c(-1, 1))
+  i <- which(car$firm == f2)
+  expect_equal(car$n_days[i], 0L)
+  expect_true(is.na(car$car[i]) && is.na(car$scar[i]) && is.na(car$var_car[i]))
+  tt <- es_test(f, c("t", "bmp", "patell", "kp", "grank"), window = c(-1, 1))
+  expect_equal(unique(tt$n), 9L)
+  expect_equal(unique(tt$estimate), mean(car$car, na.rm = TRUE))
+  b_drop <- es_bhar(f, c(-1, 1), missing = "drop")
+  expect_true(is.na(b_drop$bhar[i]))
+  b_fill <- es_bhar(f, c(-1, 1))
+  expect_equal(b_fill$bhar[i], 0)   # all three days filled with the benchmark
+  expect_equal(b_fill$n_days[i], 3L)
+})
+
+test_that("BHAR defaults: es_test and es_bhar share the post-event window", {
+  f <- es_fit(small_data())
+  tt <- es_test(f, measure = "bhar")
+  expect_equal(tt$window[1], "(0,10)")
+  expect_equal(tt$estimate[1], mean(es_bhar(f)$bhar))
+  es <- event_study(sim_returns, sim_events, market = "mkt", measure = "bhar",
+                    benchmark = "market", quiet = TRUE)
+  expect_equal(es$window, c(0L, 10L))
+  expect_equal(es$bhar, es_bhar(es$fit, benchmark = "market"))
+  expect_output(print(es), "Mean BHAR")
+  expect_true("mean_bhar" %in% names(glance(es)))
+})
+
+test_that("CAAR is the mean cumulative AR on unbalanced panels", {
+  s <- small_sim(n = 10)
+  r <- s$returns
+  d0 <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
+                min_estimation = 60, quiet = TRUE)
+  cal <- d0$calendar
+  e1 <- match(s$events$event_date[1], cal)
+  r$ret[r$firm == s$events$firm[1] & r$date == cal[e1 + 2]] <- NA
+  d <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
+               event_window = c(-5, 10), min_estimation = 60, max_missing_event = 1,
+               quiet = TRUE)
+  f <- es_fit(d)
+  a <- es_aar(f, window = c(0, 5))
+  car05 <- es_car(f, c(0, 5))
+  expect_equal(a$caar[a$event_time == 5], mean(car05$car), tolerance = 1e-12)
+  expect_equal(a$n[a$event_time == 2], 9L)
+})
+
+test_that("BHAR straight from es_data() matches the fitted path and keeps IPOs", {
+  d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf", quiet = TRUE)
+  f <- es_fit(d, quiet = TRUE)
+  a <- es_bhar(f, window = c(0, 10), benchmark = "market")
+  b <- es_bhar(d, window = c(0, 10))
+  expect_equal(b$bhar[match(a$event_id, b$event_id)], a$bhar)
+  ipo <- as.data.frame(sim_events[1, ])
+  ipo$firm <- "IPO"
+  r <- as.data.frame(sim_returns[sim_returns$firm == sim_events$firm[1] &
+                                   sim_returns$date >= ipo$event_date, ])
+  r$firm <- "IPO"
+  d2 <- es_data(rbind(as.data.frame(sim_returns), r), rbind(as.data.frame(sim_events), ipo),
+                market = "mkt", quiet = TRUE)
+  expect_false("IPO" %in% d2$panel$firm)
+  bi <- es_bhar(d2, window = c(0, 20))
+  row <- bi[bi$firm == "IPO", ]
+  m <- sim_returns$mkt[match(r$date[1:21], sim_returns$date)]
+  expect_equal(row$bhar, prod(1 + r$ret[1:21]) - prod(1 + m))
+  expect_error(es_bhar(d, benchmark = "nope"), class = "eventstudyfin_error_missing_role")
+})
+
+test_that("uniform bands contain the pointwise bands and are reproducible", {
+  fit <- es_fit(small_data(n = 30, seed = 3), quiet = TRUE)
+  p <- es_aar(fit)
+  u <- es_aar(fit, band = "uniform", seed = 1)
+  expect_identical(u, es_aar(fit, band = "uniform", seed = 1))
+  expect_true(all(u$caar_high - u$caar_low >= p$caar_high - p$caar_low - 1e-12))
+  expect_true(all(u$conf_high - u$conf_low >= p$conf_high - p$conf_low - 1e-12, na.rm = TRUE))
+  # sup-t lies between pointwise and Bonferroni critical values
+  k <- (u$caar_high - u$caar) / u$caar_se
+  bonf <- stats::qnorm(1 - 0.025 / nrow(u))
+  expect_lt(k[1], bonf + 0.5)
+  expect_s3_class(autoplot(fit, band = "uniform", seed = 1), "ggplot")
+})
+
+test_that("uniform bands have close to nominal joint coverage", {
+  skip_on_cran()
+  hits <- vapply(1:40, function(s) {
+    f <- es_fit(small_data(n = 40, seed = 100 + s), quiet = TRUE)
+    u <- es_aar(f, band = "uniform", n_boot = 299, seed = s)
+    all(u$caar_low <= 0 & u$caar_high >= 0)
+  }, TRUE)
+  expect_gt(mean(hits), 0.8)
+})

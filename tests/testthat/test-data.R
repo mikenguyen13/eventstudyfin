@@ -209,3 +209,71 @@ test_that("factor role names are validated", {
   expect_error(es_data(sim$returns, sim$events, factors = c(a = "smb", a = "hml")),
                class = "eventstudyfin_error_input")
 })
+
+test_that("overlap and contamination are checked independently", {
+  sim <- es_simulate(n_events = 1, seed = 4, pre_days = 300, post_days = 40)
+  r <- sim$returns
+  cal <- sort(unique(r$date))
+  # A at 160; B at 260 (A's event window sits in B's estimation window);
+  # C at 265 (overlaps B and is also contaminated by A)
+  ev <- data.frame(firm = "F001", event_date = cal[c(160, 260, 265)])
+  d <- es_data(r, ev, market = "mkt", estimation_window = c(-130, -11),
+               event_window = c(-5, 10), min_estimation = 30, quiet = TRUE)
+  expect_equal(d$events$overlap, c("none", "both", "both"))
+  dd <- es_data(r, ev, market = "mkt", estimation_window = c(-130, -11),
+                event_window = c(-5, 10), min_estimation = 30, overlap = "drop", quiet = TRUE)
+  expect_equal(dd$events$status, c("ok", "dropped", "dropped"))
+  # B overlaps C but nothing contaminates B: B kept, C dropped
+  ev2 <- data.frame(firm = "F001", event_date = cal[c(260, 265)])
+  d2 <- es_data(r, ev2, market = "mkt", estimation_window = c(-130, -11),
+                event_window = c(-5, 10), min_estimation = 30, overlap = "drop", quiet = TRUE)
+  expect_equal(d2$events$status, c("ok", "dropped"))
+})
+
+test_that("date-times keep their own time zone; after_close rolls forward", {
+  s <- small_sim(n = 3)
+  d0 <- es_data(s$returns, s$events, market = "mkt", estimation_window = c(-130, -11),
+                min_estimation = 60, quiet = TRUE)
+  cal <- d0$calendar
+  D <- s$events$event_date[1]
+  ev <- s$events
+  ev$event_date <- as.POSIXct(paste(format(s$events$event_date), "12:00:00"),
+                              tz = "America/New_York")
+  ev$event_date[1] <- as.POSIXct(paste(format(D), "21:00:00"), tz = "America/New_York")
+  d1 <- es_data(s$returns, ev, market = "mkt", estimation_window = c(-130, -11),
+                min_estimation = 60, quiet = TRUE)
+  expect_equal(d1$events$trading_date, d0$events$trading_date)
+  tk <- as.POSIXct(paste(format(D), "08:00:00"), tz = "Asia/Tokyo")
+  expect_equal(posix_to_date(tk), D)
+  d2 <- es_data(s$returns, ev, market = "mkt", estimation_window = c(-130, -11),
+                min_estimation = 60, after_close = "16:00", quiet = TRUE)
+  expect_equal(d2$events$trading_date[1], cal[match(D, cal) + 1])
+  expect_equal(d2$events$trading_date[2:3], d1$events$trading_date[2:3])
+  expect_error(es_data(s$returns, s$events, market = "mkt", after_close = "16:00"),
+               class = "eventstudyfin_error_column_type")
+  expect_error(es_data(s$returns, s$events, after_close = "4pm"),
+               class = "eventstudyfin_error_input")
+})
+
+test_that("post-event estimation windows are allowed", {
+  s <- es_simulate(n_events = 8, seed = 3, pre_days = 20, post_days = 150)
+  d <- es_data(s$returns, s$events, market = "mkt", estimation_window = c(11, 140),
+               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  f <- es_fit(d)
+  expect_equal(nrow(f$params), 8)
+  expect_true(all(f$ar$event_time[f$ar$window == "estimation"] >= 11))
+  expect_error(es_data(s$returns, s$events, estimation_window = c(5, 140),
+                       event_window = c(-5, 10)), class = "eventstudyfin_error_window")
+})
+
+test_that("es_data accepts bare column names as well as strings", {
+  r <- sim_returns
+  names(r)[names(r) == "mkt"] <- "vwretd"
+  a <- es_data(r, sim_events, market = vwretd, quiet = TRUE)
+  b <- es_data(r, sim_events, market = "vwretd", quiet = TRUE)
+  expect_identical(a$panel, b$panel)
+  col <- "vwretd"
+  expect_identical(es_data(r, sim_events, market = col, quiet = TRUE)$panel, b$panel)
+  expect_identical(event_study(r, sim_events, market = vwretd, quiet = TRUE)$tests,
+                   event_study(r, sim_events, market = "vwretd", quiet = TRUE)$tests)
+})
