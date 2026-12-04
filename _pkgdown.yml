@@ -30,6 +30,7 @@ reference:
       - es_data
       - es_fit
       - es_test
+      - es_event_time
   - title: Returns
     contents:
       - es_returns_from_prices
@@ -40,6 +41,7 @@ reference:
   - title: Expected-return models
     contents:
       - es_models
+      - es_models_extra
       - es_linear_model
       - es_model
       - es_list_models
@@ -47,6 +49,7 @@ reference:
     contents:
       - es_control_models
       - es_att
+      - es_match_controls
   - title: Test statistics
     contents:
       - es_tests
@@ -90,6 +93,7 @@ reference:
       - es_placebo
       - es_sensitivity
       - es_power
+      - es_pseudo_portfolio
   - title: Comparison and publication tables
     contents:
       - es_compare
@@ -100,6 +104,8 @@ reference:
     contents:
       - es_summary
       - es_tidiers
+      - es_accessors
+      - es_coerce
       - es_autoplot
   - title: Simulation
     contents:

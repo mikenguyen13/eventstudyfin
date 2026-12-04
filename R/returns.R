@@ -32,6 +32,10 @@
 #'   (CRSP `cfacpr` convention: adjusted price = price / adjust).
 #' @param calendar Optional vector of trading dates. Default: every date in
 #'   `data`.
+#' @param trade_to_trade If `TRUE`, a missing price marks a day without a
+#'   trade and the next return runs from the last traded price, spanning the
+#'   gap (Maynes and Rumsey 1993). Default `FALSE`: the return after a missing
+#'   price is `NA`. Pair with `es_data(trade_to_trade = TRUE)`.
 #'
 #' @return `data` with a numeric column `ret` added, rows in their original
 #'   order. The first date of each firm has `ret = NA`.
@@ -40,6 +44,9 @@
 #' Center for Research in Security Prices (CRSP). *Data Descriptions
 #' Guide: CRSP US Stock and Index Databases*, "Returns" and "Factor to
 #' Adjust Price".
+#'
+#' Maynes, E., & Rumsey, J. (1993). Conducting event studies with thinly
+#' traded stocks. *Journal of Banking and Finance*, 17(1), 145-157.
 #'
 #' Campbell, J. Y., Lo, A. W., & MacKinlay, A. C. (1997). *The Econometrics
 #' of Financial Markets*, chapter 1. Princeton University Press.
@@ -52,7 +59,8 @@
 #'                 adjust = c(2, 2, 1, 1, 1))   # 2-for-1 split on day 3
 #' es_returns_from_prices(p, dividend = "dividend", adjust = "adjust")
 es_returns_from_prices <- function(data, firm = "firm", date = "date", price = "price",
-                                   dividend = NULL, adjust = NULL, calendar = NULL) {
+                                   dividend = NULL, adjust = NULL, calendar = NULL,
+                                   trade_to_trade = FALSE) {
   check_data_frame(data, "data")
   cols <- c(firm = firm, date = date, price = price, dividend = dividend, adjust = adjust)
   check_columns(data, cols, "data")
@@ -68,7 +76,7 @@ es_returns_from_prices <- function(data, firm = "firm", date = "date", price = "
   day <- match(d, cal)
   f <- match(as.character(data[[firm]]), unique(as.character(data[[firm]])))
   key <- f * (length(cal) + 1) + day
-  prev <- match(key - 1, key)
+  prev <- if (isTRUE(trade_to_trade)) last_trade(f, day, !is.na(p)) else match(key - 1, key)
   data$ret <- (p + dv) / p[prev] - 1
   data
 }
@@ -85,3 +93,16 @@ returns_label <- function(spec) {
 
 # Compound returns on the analysis scale: log returns add, simple returns multiply.
 compound <- function(x, log) if (log) expm1(sum(x)) else prod(1 + x) - 1
+
+# Row of each firm's previous traded (non-missing price) day, so a return
+# spans every day since the last trade (Maynes and Rumsey 1993).
+last_trade <- function(f, day, traded) {
+  o <- order(f, day)
+  pos <- seq_along(o)
+  last <- cummax(ifelse(traded[o], pos, 0L))
+  prev_pos <- c(0L, last[-length(o)])
+  ok <- prev_pos > 0 & c(FALSE, f[o][-1] == f[o][-length(o)]) & f[o][pmax(prev_pos, 1L)] == f[o]
+  out <- rep(NA_integer_, length(o))
+  out[o[ok]] <- o[prev_pos[ok]]
+  out
+}

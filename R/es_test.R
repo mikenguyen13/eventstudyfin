@@ -29,6 +29,10 @@
 #'   CARs); trimming drops the events. Tests that rank daily abnormal
 #'   returns (`"corrado"`) are unaffected. Daily returns are winsorized in
 #'   [es_data()] instead.
+#' @param p_adjust Multiple-testing adjustment of the p-values across the
+#'   windows of each test, any method of [stats::p.adjust()] (e.g. `"holm"`,
+#'   `"BH"`). Default `"none"`. Adjusted values go to `p_adjusted`; `stars`
+#'   then follow them.
 #'
 #' @return A tibble with one row per test and window: `test`, `window`, `n`,
 #'   `estimate` (mean CAR or BHAR), `statistic`, `p_value`, `stars` (`*`
@@ -47,8 +51,9 @@
 es_test <- function(fit, test = NULL, window = NULL,
                     alternative = c("two.sided", "greater", "less"),
                     measure = c("car", "bhar"), benchmark = c("model", "market"),
-                    winsorize = NULL, trim = NULL) {
+                    winsorize = NULL, trim = NULL, p_adjust = "none") {
   check_fit(fit)
+  p_adjust <- match_choice(p_adjust, stats::p.adjust.methods, "p_adjust")
   es_check(is.null(winsorize) || is.null(trim), "Use `winsorize` or `trim`, not both.")
   winsorize <- check_tails(winsorize, "winsorize")
   trim <- check_tails(trim, "trim")
@@ -90,9 +95,13 @@ es_test <- function(fit, test = NULL, window = NULL,
                  pct_positive = mean(ctx$values > 0), stringsAsFactors = FALSE)
     }))
   }))
-  out$stars <- sig_stars(out$p_value)
+  # each test is one family across its windows
+  if (p_adjust != "none") {
+    out$p_adjusted <- stats::ave(out$p_value, out$test, FUN = function(p) stats::p.adjust(p, p_adjust))
+  }
+  out$stars <- sig_stars(out$p_adjusted %||% out$p_value)
   # key columns first so they show when the tibble is printed
-  key <- c("test", "window", "n", "estimate", "statistic", "p_value", "stars")
+  key <- intersect(c("test", "window", "n", "estimate", "statistic", "p_value", "p_adjusted", "stars"), names(out))
   tibble::as_tibble(out[c(key, setdiff(names(out), key))])
 }
 

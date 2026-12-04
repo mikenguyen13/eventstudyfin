@@ -24,6 +24,12 @@
 #' | `"grank"` | \eqn{Z\sqrt{(T-2)/(T-1-Z^2)}} | \eqn{t_{T-2}} | non-normality, event-induced variance, multi-day CARs |
 #' | `"cluster"` | \eqn{\overline{CAR}/se_{CR}}, \eqn{se_{CR}} clustered by event date | \eqn{t_{G-1}} | cross-correlation of same-date events |
 #' | `"skew_adj_t"` | \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))} | \eqn{N(0,1)} | skewness (BHAR) |
+#' | `"adj_patell"` | Patell \eqn{/\sqrt{1+(N-1)\bar r}} | \eqn{N(0,1)} | heteroskedasticity + cross-correlation |
+#' | `"cz_sign"` | \eqn{\sum_{t\in w}\bar G_t/(\sqrt L\, S_G)}, \eqn{G_{it}=\mathrm{sign}(U_{it})} | \eqn{N(0,1)} | non-normality, outliers |
+#' | `"wilcoxon"` | signed-rank \eqn{(W^+ - N(N+1)/4)/\sigma_W} | \eqn{N(0,1)} | non-normality (symmetric) |
+#' | `"hall"` | \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma^2 S^3/27 + \hat\gamma/(6N))} | \eqn{N(0,1)} | skewness |
+#' | `"permutation"` | sign-flip permutation of the t statistic | exact (as normal z) | non-normality (symmetric) |
+#' | `"dutta"` | pooled mean abnormal standardised return, two-way (date, firm) clustered | \eqn{t_{G-1}} | cross-correlation, volatility clustering (long horizons) |
 #'
 #' Details:
 #'
@@ -69,6 +75,37 @@
 #'   Lyon, Barber and Tsai (1999); \eqn{S = \bar x / s_x},
 #'   \eqn{\hat\gamma} the sample skewness. (Their bootstrapped version is on
 #'   the roadmap.)
+#' * **adj_patell**: Kolari and Pynnonen (2010) adjustment of the Patell
+#'   statistic for the average cross-correlation \eqn{\bar r} (as for `"kp"`).
+#' * **cz_sign**: Corrado and Zivney (1992) sign test: the sign of each
+#'   abnormal return relative to the event's median over the estimation and
+#'   event windows, standardised like the Corrado rank test; multi-day
+#'   windows follow Cowan (1992).
+#' * **wilcoxon**: Wilcoxon signed-rank test of the event-level measures
+#'   (zeros dropped, tie-corrected normal approximation, as
+#'   `wilcox.test(correct = FALSE)`); its `estimate` is the median. It tests
+#'   CARs or BHARs, not a single averaged CAAR.
+#' * **hall**: Hall (1992) transformation, which adds the cubic term that
+#'   keeps the skewness correction monotone; \eqn{\hat\gamma} is the
+#'   bias-corrected sample skewness.
+#' * **permutation**: randomisation test under a symmetric null: the signs
+#'   of the CARs are flipped at random (`B` draws, fixed `seed`) and the
+#'   studentised mean compared with its permutation distribution. The
+#'   upper-tail p-value \eqn{p} is reported as \eqn{z = \Phi^{-1}(1-p)}, so
+#'   every alternative works. Use [es_test_permutation()] to change `B`.
+#'
+#' * **dutta**: Dutta, Knif, Kolari and Pynnonen (2018) long-horizon test. Over
+#'   the test window each event's log return and log expected (benchmark)
+#'   return are divided by their own standard deviation, and their
+#'   difference, the abnormal standardised return, is averaged over all
+#'   event-days; the standard error is clustered by calendar date and firm
+#'   (CR1), \eqn{G} the smaller number of clusters. `estimate` is the mean
+#'   ASR, not a CAR. Validated against crseEventStudy's reference values.
+#'   Built for long horizons: over a few days the window standard deviation
+#'   absorbs the jump being tested, so power is low.
+#'
+#' A jackknife test is not offered: the jackknife standard error of a mean
+#' equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is the `"t"` test.
 #'
 #' @references
 #' Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
@@ -92,6 +129,15 @@
 #' Cowan, A. R. (1992). Nonparametric event study tests. *Review of
 #' Quantitative Finance and Accounting*, 2(4), 343-358.
 #'
+#' Dutta, A., Knif, J., Kolari, J. W., & Pynnonen, S. (2018). A robust and
+#' powerful test of abnormal stock returns in long-horizon event studies.
+#' *Journal of Empirical Finance*, 47, 1-24.
+#'
+#' Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd.
+#'
+#' Hall, P. (1992). On the removal of skewness by transformation. *Journal
+#' of the Royal Statistical Society: Series B*, 54(1), 221-228.
+#'
 #' Johnson, N. J. (1978). Modified t tests and confidence intervals for
 #' asymmetrical populations. *Journal of the American Statistical
 #' Association*, 73(363), 536-544.
@@ -110,6 +156,13 @@
 #' Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
 #' price behavior: Empirical tests. *Journal of Accounting Research*, 14(2),
 #' 246-276.
+#'
+#' Romano, J. P. (1990). On the behavior of randomization tests without a
+#' group invariance assumption. *Journal of the American Statistical
+#' Association*, 85(411), 686-692.
+#'
+#' Wilcoxon, F. (1945). Individual comparisons by ranking methods.
+#' *Biometrics Bulletin*, 1(6), 80-83.
 #'
 #' @name es_tests
 #' @family tests
@@ -393,11 +446,133 @@ es_test_cluster <- function() {
   reference = "Goldsmith-Pinkham and Lyu (2025)")
 }
 
+#' @rdname es_tests
+#' @export
+es_test_adj_patell <- function() {
+  es_test_method("adj_patell", function(ctx) {
+    tb <- ctx$table
+    es_check(all(tb$df > 2), "Patell test needs more than 2 residual degrees of freedom per event.",
+             type = "test", fix = "Increase `min_estimation`.")
+    n <- nrow(tb)
+    r <- residual_correlation(ctx$fit, tb$event_id)
+    ok <- is.finite(r) && 1 + (n - 1) * r > 0
+    if (!ok) {
+      es_warn(sprintf("Mean residual correlation %.4f is at or below -1/(N-1); the adjusted Patell statistic is NA.", r),
+              type = "kp_undefined")
+    }
+    # Var(sum SCAR) grows by 1 + (N - 1) r under equicorrelation
+    z <- sum(tb$scar) / sqrt(sum(tb$df / (tb$df - 2)))
+    list(statistic = if (ok) z / sqrt(1 + (n - 1) * r) else NA_real_, distribution = "normal",
+         extra = list(mean_correlation = r))
+  }, label = "Kolari-Pynnonen adjusted Patell", reference = "Kolari and Pynnonen (2010)")
+}
+
+#' @rdname es_tests
+#' @export
+es_test_wilcoxon <- function() {
+  es_test_method("wilcoxon", function(ctx) {
+    x <- ctx$values[ctx$values != 0]
+    n <- length(x)
+    r <- rank(abs(x))
+    ties <- table(r)
+    # normal approximation with the tie correction, as wilcox.test(correct = FALSE)
+    v <- n * (n + 1) * (2 * n + 1) / 24 - sum(ties^3 - ties) / 48
+    list(statistic = (sum(r[x > 0]) - n * (n + 1) / 4) / sqrt(v), distribution = "normal",
+         n = n, estimate = stats::median(ctx$values))
+  }, measures = c("car", "bhar"), label = "Wilcoxon signed-rank",
+  reference = "Wilcoxon (1945)")
+}
+
+#' @rdname es_tests
+#' @export
+es_test_cz_sign <- function() {
+  es_test_method("cz_sign", function(ctx) {
+    ar <- ctx$ar[ctx$ar$event_id %in% ctx$table$event_id & !is.na(ctx$ar$ar), , drop = FALSE]
+    # sign of each AR relative to the event's median over estimation + event days
+    G <- sign(stats::ave(ar$ar, ar$event_id, FUN = urank))
+    Gbar <- tapply(G, ar$event_time, mean)
+    Nt <- tapply(G, ar$event_time, length)
+    S <- sqrt(mean((Nt / nrow(ctx$table)) * Gbar^2))
+    t <- as.integer(names(Gbar))
+    inw <- t >= ctx$window[1] & t <= ctx$window[2]
+    list(statistic = sum(Gbar[inw]) / (sqrt(sum(inw)) * S), distribution = "normal")
+  }, label = "Corrado-Zivney sign", reference = "Corrado and Zivney (1992); Cowan (1992)")
+}
+
+#' @rdname es_tests
+#' @export
+es_test_hall <- function() {
+  es_test_method("hall", function(ctx) {
+    x <- ctx$values
+    n <- length(x)
+    S <- mean(x) / stats::sd(x)
+    g <- n / ((n - 1) * (n - 2)) * sum((x - mean(x))^3) / stats::sd(x)^3
+    # the cubic term makes Hall's transformation monotone in S, unlike Johnson's
+    list(statistic = sqrt(n) * (S + g * S^2 / 3 + g^2 * S^3 / 27 + g / (6 * n)),
+         distribution = "normal", extra = list(skewness = g))
+  }, measures = c("car", "bhar"), label = "Hall skewness-corrected t",
+  reference = "Hall (1992)")
+}
+
+#' @rdname es_tests
+#' @param B Number of sign-flip draws for `es_test_permutation()`.
+#' @param seed Seed for the draws (restored afterwards), so results are
+#'   reproducible.
+#' @export
+es_test_permutation <- function(B = 9999L, seed = 1L) {
+  B <- check_count(B, "B", min = 99)
+  es_test_method("permutation", function(ctx) {
+    x <- ctx$values
+    n <- length(x)
+    tstat <- function(m) m / sqrt((sum(x^2) - n * m^2) / (n - 1) / n)
+    obs <- tstat(mean(x))
+    # Under a symmetric null every sign pattern is equally likely; sum(x^2) is
+    # fixed under flips, so each draw's t needs only its mean.
+    draws <- with_seed(seed, unlist(lapply(split(seq_len(B), ceiling(seq_len(B) / 1000)), function(b) {
+      m <- colMeans(x * matrix(sample(c(-1, 1), n * length(b), TRUE), n))
+      tstat(m)
+    })))
+    p_up <- (1 + sum(draws >= obs)) / (B + 1)
+    # report as a normal-equivalent z so es_test() can apply any alternative
+    list(statistic = stats::qnorm(1 - p_up), distribution = "normal",
+         extra = list(t = obs, draws = B))
+  }, measures = c("car", "bhar"), label = "Sign-flip permutation t",
+  reference = "Fisher (1935); Romano (1990)")
+}
+
+#' @rdname es_tests
+#' @export
+es_test_dutta <- function() {
+  es_test_method("dutta", function(ctx) {
+    w <- ctx$window
+    a <- ctx$ar[ctx$ar$window == "event" & ctx$ar$event_id %in% ctx$table$event_id &
+                  ctx$ar$event_time >= w[1] & ctx$ar$event_time <= w[2] &
+                  !is.na(ctx$ar$ret) & !is.na(ctx$ar$expected), , drop = FALSE]
+    lg <- identical(ctx$fit$spec$return_type, "log")
+    r <- if (lg) a$ret else log1p(a$ret)
+    b <- if (lg) a$expected else log1p(a$expected)
+    # abnormal standardised return: each leg scaled by its own window volatility
+    scale <- function(x) {
+      s <- stats::ave(x, a$event_id, FUN = stats::sd)
+      ifelse(is.finite(s) & s > 0, x / s, 0)
+    }
+    asr <- scale(r) - scale(b)
+    day <- if ("date" %in% names(a) && !anyNA(a$date)) format(a$date) else a$event_time
+    f <- ls_fit(matrix(1, length(asr), 1, dimnames = list(NULL, "(Intercept)")), asr,
+                se = "cluster", cluster = data.frame(day, a$firm))
+    list(statistic = f$coef[[1]] / sqrt(f$vcov[1, 1]), distribution = "t", df = max(f$df, 1),
+         estimate = mean(asr))
+  }, measures = c("car", "bhar"), label = "Dutta-Knif-Kolari-Pynnonen ASR",
+  reference = "Dutta, Knif, Kolari and Pynnonen (2018)")
+}
+
 builtin_tests <- function() {
   list(t = es_test_t, crude = es_test_crude, patell = es_test_patell, cluster = es_test_cluster,
-       bmp = es_test_bmp, kp = es_test_kp, corrado = es_test_corrado,
-       sign = es_test_sign, gen_sign = es_test_gen_sign, grank = es_test_grank,
-       skew_adj_t = es_test_skew_adj_t)
+       bmp = es_test_bmp, kp = es_test_kp, adj_patell = es_test_adj_patell,
+       corrado = es_test_corrado, cz_sign = es_test_cz_sign, sign = es_test_sign,
+       gen_sign = es_test_gen_sign, grank = es_test_grank, wilcoxon = es_test_wilcoxon,
+       skew_adj_t = es_test_skew_adj_t, hall = es_test_hall, permutation = es_test_permutation,
+       dutta = es_test_dutta)
 }
 
 #' Default test batteries

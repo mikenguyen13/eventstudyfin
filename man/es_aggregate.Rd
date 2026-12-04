@@ -10,7 +10,14 @@
 \usage{
 es_ar(fit, window = NULL, estimation = FALSE)
 
-es_aar(fit, window = NULL, level = 0.95)
+es_aar(
+  fit,
+  window = NULL,
+  level = 0.95,
+  band = c("pointwise", "uniform"),
+  n_boot = 1000L,
+  seed = NULL
+)
 
 es_car(fit, window = c(-1L, 1L))
 
@@ -32,6 +39,14 @@ for \code{es_bhar()} it is the post-event part of the event window.}
 \item{estimation}{For \code{es_ar()}: also return estimation-window residuals?}
 
 \item{level}{Confidence level for the AAR/CAAR bands. Default 0.95.}
+
+\item{band}{For \code{es_aar()}: \code{"pointwise"} (default) intervals hold day by day;
+\code{"uniform"} (sup-t) bands cover the whole AAR and CAAR paths jointly at
+\code{level}, from a Rademacher multiplier bootstrap over events (Montiel
+Olea and Plagborg-Moller 2019). Use uniform bands to read a path, e.g.
+"no pre-event drift on any day".}
+
+\item{n_boot, seed}{For \code{band = "uniform"}: bootstrap draws and seed.}
 
 \item{benchmark}{For \code{es_bhar()}: \code{"model"} (fitted expected returns) or
 \code{"market"} (the market role).}

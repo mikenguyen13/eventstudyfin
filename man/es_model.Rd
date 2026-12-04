@@ -22,7 +22,9 @@ window rows (a data frame with columns \code{ret} and every role in
 \code{requires}, complete cases only). Must return a list with elements
 \code{coef} (named numeric, may be empty), \code{sigma} (residual standard
 deviation), \code{df} (residual degrees of freedom) and \code{residuals} (one per
-row of \code{data}). Any other elements are kept and passed to \code{predict}.}
+row of \code{data}). Optionally \code{params}, a named list of scalars reported as
+extra columns of \code{fit$params}. Any other elements are kept and passed to
+\code{predict}.}
 
 \item{predict}{\verb{function(fitted, newdata)} returning expected returns for
 the rows of \code{newdata} (event-window rows).}
@@ -66,6 +68,7 @@ Other models:
 \code{\link{es_control_models}},
 \code{\link{es_linear_model}()},
 \code{\link{es_list_models}()},
-\code{\link{es_models}}
+\code{\link{es_models}},
+\code{\link{es_models_extra}}
 }
 \concept{models}

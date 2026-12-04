@@ -283,15 +283,34 @@ print.es_att <- function(x, ...) {
 }
 
 #' @rdname es_tidiers
-#' @export
+#' @exportS3Method generics::tidy
 tidy.es_att <- function(x, what = c("estimate", "path"), ...) {
-  x[[match_choice(what, c("estimate", "path"), "what")]]
+  if (match_choice(what, c("estimate", "path"), "what") == "path") {
+    p <- x$path
+    return(as_broom(tibble::tibble(term = sprintf("ATT[%d]", p$event_time), event_time = p$event_time,
+                                   estimate = p$att, std.error = p$se, conf.low = p$conf_low,
+                                   conf.high = p$conf_high, catt = p$catt, catt_se = p$catt_se)))
+  }
+  e <- x$estimate
+  as_broom(tibble::tibble(term = paste0("CATT", e$window), estimate = e$catt, std.error = e$se,
+                          statistic = e$statistic, p.value = e$p_value, conf.low = e$conf_low,
+                          conf.high = e$conf_high, placebo_p = e$placebo_p, nobs = e$n_events,
+                          n_cohorts = e$n_cohorts, inference = e$inference))
+}
+
+#' @rdname es_tidiers
+#' @exportS3Method generics::glance
+glance.es_att <- function(x, ...) {
+  s <- x$settings
+  tibble::tibble(nobs = s$n_events, n_cohorts = s$n_cohorts, model = x$fit$model$name,
+                 level = s$level, inference = s$inference, catt = x$estimate$catt,
+                 p.value = x$estimate$p_value)
 }
 
 #' @rdname es_autoplot
 #' @param cumulative For `es_att`: plot the cumulative ATT (default) or the
 #'   daily ATT.
-#' @export
+#' @exportS3Method ggplot2::autoplot
 autoplot.es_att <- function(object, cumulative = TRUE, ...) {
   y <- if (cumulative) c("catt", "catt_low", "catt_high") else c("att", "conf_low", "conf_high")
   p <- object$path[!is.na(object$path[[y[1]]]), , drop = FALSE]
@@ -303,6 +322,5 @@ autoplot.es_att <- function(object, cumulative = TRUE, ...) {
     ggplot2::labs(x = "Trading days relative to event",
                   y = if (cumulative) "Cumulative ATT" else "ATT",
                   title = sprintf("%s (%s level)", object$fit$model$label, object$settings$level),
-                  subtitle = sprintf("%s inference", object$settings$inference)) +
-    ggplot2::theme_minimal()
+                  subtitle = sprintf("%s inference", object$settings$inference))
 }

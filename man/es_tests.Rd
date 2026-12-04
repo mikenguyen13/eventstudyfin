@@ -13,6 +13,12 @@
 \alias{es_test_grank}
 \alias{es_test_skew_adj_t}
 \alias{es_test_cluster}
+\alias{es_test_adj_patell}
+\alias{es_test_wilcoxon}
+\alias{es_test_cz_sign}
+\alias{es_test_hall}
+\alias{es_test_permutation}
+\alias{es_test_dutta}
 \title{Event-study test statistics}
 \usage{
 es_test_t()
@@ -36,6 +42,24 @@ es_test_grank()
 es_test_skew_adj_t()
 
 es_test_cluster()
+
+es_test_adj_patell()
+
+es_test_wilcoxon()
+
+es_test_cz_sign()
+
+es_test_hall()
+
+es_test_permutation(B = 9999L, seed = 1L)
+
+es_test_dutta()
+}
+\arguments{
+\item{B}{Number of sign-flip draws for \code{es_test_permutation()}.}
+
+\item{seed}{Seed for the draws (restored afterwards), so results are
+reproducible.}
 }
 \value{
 An \code{es_test_method} object.
@@ -64,6 +88,12 @@ event's estimation regression, \eqn{T} the estimation-window length.\tabular{lll
    \code{"grank"} \tab \eqn{Z\sqrt{(T-2)/(T-1-Z^2)}} \tab \eqn{t_{T-2}} \tab non-normality, event-induced variance, multi-day CARs \cr
    \code{"cluster"} \tab \eqn{\overline{CAR}/se_{CR}}, \eqn{se_{CR}} clustered by event date \tab \eqn{t_{G-1}} \tab cross-correlation of same-date events \cr
    \code{"skew_adj_t"} \tab \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))} \tab \eqn{N(0,1)} \tab skewness (BHAR) \cr
+   \code{"adj_patell"} \tab Patell \eqn{/\sqrt{1+(N-1)\bar r}} \tab \eqn{N(0,1)} \tab heteroskedasticity + cross-correlation \cr
+   \code{"cz_sign"} \tab \eqn{\sum_{t\in w}\bar G_t/(\sqrt L\, S_G)}, \eqn{G_{it}=\mathrm{sign}(U_{it})} \tab \eqn{N(0,1)} \tab non-normality, outliers \cr
+   \code{"wilcoxon"} \tab signed-rank \eqn{(W^+ - N(N+1)/4)/\sigma_W} \tab \eqn{N(0,1)} \tab non-normality (symmetric) \cr
+   \code{"hall"} \tab \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma^2 S^3/27 + \hat\gamma/(6N))} \tab \eqn{N(0,1)} \tab skewness \cr
+   \code{"permutation"} \tab sign-flip permutation of the t statistic \tab exact (as normal z) \tab non-normality (symmetric) \cr
+   \code{"dutta"} \tab pooled mean abnormal standardised return, two-way (date, firm) clustered \tab \eqn{t_{G-1}} \tab cross-correlation, volatility clustering (long horizons) \cr
 }
 
 
@@ -111,7 +141,37 @@ clustering on event timing. \code{NA} (with a warning) for one date.
 Lyon, Barber and Tsai (1999); \eqn{S = \bar x / s_x},
 \eqn{\hat\gamma} the sample skewness. (Their bootstrapped version is on
 the roadmap.)
+\item \strong{adj_patell}: Kolari and Pynnonen (2010) adjustment of the Patell
+statistic for the average cross-correlation \eqn{\bar r} (as for \code{"kp"}).
+\item \strong{cz_sign}: Corrado and Zivney (1992) sign test: the sign of each
+abnormal return relative to the event's median over the estimation and
+event windows, standardised like the Corrado rank test; multi-day
+windows follow Cowan (1992).
+\item \strong{wilcoxon}: Wilcoxon signed-rank test of the event-level measures
+(zeros dropped, tie-corrected normal approximation, as
+\code{wilcox.test(correct = FALSE)}); its \code{estimate} is the median. It tests
+CARs or BHARs, not a single averaged CAAR.
+\item \strong{hall}: Hall (1992) transformation, which adds the cubic term that
+keeps the skewness correction monotone; \eqn{\hat\gamma} is the
+bias-corrected sample skewness.
+\item \strong{permutation}: randomisation test under a symmetric null: the signs
+of the CARs are flipped at random (\code{B} draws, fixed \code{seed}) and the
+studentised mean compared with its permutation distribution. The
+upper-tail p-value \eqn{p} is reported as \eqn{z = \Phi^{-1}(1-p)}, so
+every alternative works. Use \code{\link[=es_test_permutation]{es_test_permutation()}} to change \code{B}.
+\item \strong{dutta}: Dutta, Knif, Kolari and Pynnonen (2018) long-horizon test. Over
+the test window each event's log return and log expected (benchmark)
+return are divided by their own standard deviation, and their
+difference, the abnormal standardised return, is averaged over all
+event-days; the standard error is clustered by calendar date and firm
+(CR1), \eqn{G} the smaller number of clusters. \code{estimate} is the mean
+ASR, not a CAR. Validated against crseEventStudy's reference values.
+Built for long horizons: over a few days the window standard deviation
+absorbs the jump being tested, so power is low.
 }
+
+A jackknife test is not offered: the jackknife standard error of a mean
+equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is the \code{"t"} test.
 }
 \examples{
 es_list_tests()
@@ -139,6 +199,15 @@ sign test in event study hypothesis tests using daily stock returns.
 Cowan, A. R. (1992). Nonparametric event study tests. \emph{Review of
 Quantitative Finance and Accounting}, 2(4), 343-358.
 
+Dutta, A., Knif, J., Kolari, J. W., & Pynnonen, S. (2018). A robust and
+powerful test of abnormal stock returns in long-horizon event studies.
+\emph{Journal of Empirical Finance}, 47, 1-24.
+
+Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
+
+Hall, P. (1992). On the removal of skewness by transformation. \emph{Journal
+of the Royal Statistical Society: Series B}, 54(1), 221-228.
+
 Johnson, N. J. (1978). Modified t tests and confidence intervals for
 asymmetrical populations. \emph{Journal of the American Statistical
 Association}, 73(363), 536-544.
@@ -157,6 +226,13 @@ tests of long-run abnormal stock returns. \emph{Journal of Finance}, 54(1),
 Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
 price behavior: Empirical tests. \emph{Journal of Accounting Research}, 14(2),
 246-276.
+
+Romano, J. P. (1990). On the behavior of randomization tests without a
+group invariance assumption. \emph{Journal of the American Statistical
+Association}, 85(411), 686-692.
+
+Wilcoxon, F. (1945). Individual comparisons by ranking methods.
+\emph{Biometrics Bulletin}, 1(6), 80-83.
 }
 \seealso{
 Other tests: 

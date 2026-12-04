@@ -127,10 +127,14 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
                                            affects = paste(affects, collapse = ", "),
                                            detail = detail)
   }
-  ignores_corr <- c("t", "patell", "bmp", "sign", "gen_sign", "skew_adj_t")
-  ignores_ev <- c("patell", "crude", "corrado")
-  mean_based <- c("t", "crude", "patell", "bmp", "kp", "cluster")
-  normal_ref <- c("patell", "corrado", "sign", "gen_sign", "skew_adj_t")
+  ignores_corr <- c("t", "patell", "bmp", "sign", "gen_sign", "skew_adj_t", "wilcoxon", "hall",
+                    "permutation")
+  ignores_ev <- c("patell", "adj_patell", "crude", "corrado", "cz_sign")
+  # sign-flip and signed-rank tests assume symmetry, so skewness breaks them too
+  mean_based <- c("t", "crude", "patell", "adj_patell", "bmp", "kp", "cluster", "dutta", "wilcoxon",
+                  "permutation")
+  normal_ref <- c("patell", "adj_patell", "corrado", "cz_sign", "sign", "gen_sign", "skew_adj_t",
+                  "wilcoxon", "hall")
 
   # Correlation matters only on days two event windows share.
   R <- residual_cor_matrix(fit, ids, min(30L, diff(fit$spec$estimation_window) + 1L))
@@ -238,4 +242,4 @@ print.es_diagnose <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_diagnose <- function(x, ...) x$checks
+tidy.es_diagnose <- function(x, ...) as_broom(x$checks)

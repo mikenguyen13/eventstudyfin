@@ -143,9 +143,14 @@ es_cross_section <- function(x, formula, window = NULL, measure = c("car", "bhar
            type = "no_events", fix = "Use fewer regressors or more events.")
   f <- ls_fit(X, y, w[keep], se = se, cluster = if (se == "cluster") tab[cluster])
   coef <- coef_table(f)
-  if (portfolio) coef <- portfolio_se(x, tab, X, w[keep], coef, window_of(x, window, measure))
+  if (portfolio) {
+    ps <- portfolio_se(x, tab, X, w[keep], coef, window_of(x, window, measure))
+    coef <- ps$coef
+    f$vcov[] <- ps$vcov
+  }
   n <- f$n
-  structure(list(coef = coef, vcov = f$vcov, n = n, r_squared = f$r_squared,
+  structure(list(coef = coef, vcov = f$vcov, residuals = f$residuals, fitted = y - f$residuals,
+                 n = n, r_squared = f$r_squared,
                  adj_r_squared = 1 - (1 - f$r_squared) * (n - 1) / (n - f$k),
                  sigma = f$sigma, data = tibble::as_tibble(tab), formula = formula,
                  measure = measure, window = window_of(x, window, measure),
@@ -193,14 +198,13 @@ portfolio_se <- function(fit, tab, X, w, coef, window) {
   es_check(ncol(R) > 2, "Too few estimation days shared by all events for the portfolio method.",
            type = "no_events", fix = "Use `portfolio = FALSE`.")
   P <- crossprod(W, R)                                  # k x T portfolio ARs
-  L <- diff(window) + 1
-  s <- unname(apply(P, 1, stats::sd))
-  coef$std_error <- sqrt(L) * s
+  V <- (diff(window) + 1) * stats::cov(t(P))           # window length x daily covariance
+  coef$std_error <- unname(sqrt(diag(V)))
   coef$statistic <- coef$estimate / coef$std_error
   coef$df <- ncol(R) - 1
   coef$p_value <- 2 * stats::pt(-abs(coef$statistic), coef$df)
   coef$stars <- sig_stars(coef$p_value)
-  coef
+  list(coef = coef, vcov = V)
 }
 
 #' @export
@@ -219,14 +223,17 @@ print.es_cross_section <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_cross_section <- function(x, ...) x$coef
+tidy.es_cross_section <- function(x, conf.int = FALSE, conf.level = 0.95, ...) {
+  as_broom(x$coef, conf.int, conf.level)
+}
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::glance
 glance.es_cross_section <- function(x, ...) {
-  tibble::tibble(measure = x$measure, window = if (is.null(x$window)) NA_character_ else window_label(x$window),
-                 n = x$n, r_squared = x$r_squared, adj_r_squared = x$adj_r_squared,
-                 sigma = x$sigma, weights = x$weights, se = x$se)
+  tibble::tibble(r.squared = x$r_squared, adj.r.squared = x$adj_r_squared, sigma = x$sigma,
+                 df.residual = x$coef$df[1], nobs = x$n, measure = x$measure,
+                 window = if (is.null(x$window)) NA_character_ else window_label(x$window),
+                 weights = x$weights, se = x$se)
 }
 
 #' @rdname es_autoplot
@@ -248,6 +255,5 @@ autoplot.es_cross_section <- function(object, level = 0.95, intercept = FALSE, .
                   title = sprintf("Cross-sectional regression of %s%s", lab,
                                   if (is.null(object$window)) "" else window_label(object$window)),
                   subtitle = sprintf("N = %d; %s, %s standard errors; %g%% confidence intervals",
-                                     object$n, toupper(object$weights), object$se, 100 * level)) +
-    ggplot2::theme_minimal(base_size = 11)
+                                     object$n, toupper(object$weights), object$se, 100 * level))
 }

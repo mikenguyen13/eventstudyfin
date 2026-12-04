@@ -31,6 +31,8 @@ es_data(
   dividend = NULL,
   adjust = NULL,
   volume = NULL,
+  trade_to_trade = FALSE,
+  market_by = NULL,
   winsorize = NULL,
   trim = NULL,
   max_zero_returns = 1,
@@ -120,6 +122,20 @@ convention), used with \code{price}.}
 \item{volume}{Optional column of trading volume, preferably share
 turnover (shares traded / shares outstanding), carried into the panel
 for \code{\link[=es_volume]{es_volume()}}.}
+
+\item{trade_to_trade}{If \code{TRUE}, a missing firm return marks a day without a
+trade: the next return spans the gap, the market and factor returns on
+that day are compounded over the same days, and a \code{gap} column records
+the number of days spanned (Maynes and Rumsey 1993). Use with
+\code{model = "trade_to_trade"}, \verb{price =} (returns are then measured from the
+last traded price), and a \code{max_missing_event} that allows the expected
+number of non-trading days. See \link{es_models_extra}.}
+
+\item{market_by}{Optional column of \code{events} naming, per event, the role
+to use as its market return, e.g. the home index in a multi-country
+sample: \verb{factors = c(uk = "ftse", jp = "nikkei"), market_by = "index"},
+with \code{index} taking values \code{"market"}, \code{"uk"} or \code{"jp"}. The trading
+calendar is shared, so supply \code{calendar} when exchanges differ.}
 
 \item{winsorize, trim}{Optional tail proportion(s) for firm returns: one
 number for both tails (e.g. \code{0.01}: 1st and 99th percentiles) or
@@ -305,6 +321,7 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 \code{\link[=es_returns_from_prices]{es_returns_from_prices()}}.
 
 Other pipeline: 
+\code{\link{es_event_time}()},
 \code{\link{es_fit}()},
 \code{\link{es_test}()},
 \code{\link{event_study}()}

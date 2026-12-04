@@ -11,7 +11,8 @@ es_returns_from_prices(
   price = "price",
   dividend = NULL,
   adjust = NULL,
-  calendar = NULL
+  calendar = NULL,
+  trade_to_trade = FALSE
 )
 }
 \arguments{
@@ -28,6 +29,11 @@ the ex-dividend date (missing means no dividend).}
 
 \item{calendar}{Optional vector of trading dates. Default: every date in
 \code{data}.}
+
+\item{trade_to_trade}{If \code{TRUE}, a missing price marks a day without a
+trade and the next return runs from the last traded price, spanning the
+gap (Maynes and Rumsey 1993). Default \code{FALSE}: the return after a missing
+price is \code{NA}. Pair with \code{es_data(trade_to_trade = TRUE)}.}
 }
 \value{
 \code{data} with a numeric column \code{ret} added, rows in their original
@@ -69,6 +75,9 @@ es_returns_from_prices(p, dividend = "dividend", adjust = "adjust")
 Center for Research in Security Prices (CRSP). \emph{Data Descriptions
 Guide: CRSP US Stock and Index Databases}, "Returns" and "Factor to
 Adjust Price".
+
+Maynes, E., & Rumsey, J. (1993). Conducting event studies with thinly
+traded stocks. \emph{Journal of Banking and Finance}, 17(1), 145-157.
 
 Campbell, J. Y., Lo, A. W., & MacKinlay, A. C. (1997). \emph{The Econometrics
 of Financial Markets}, chapter 1. Princeton University Press.

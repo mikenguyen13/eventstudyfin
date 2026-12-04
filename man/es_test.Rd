@@ -12,7 +12,8 @@ es_test(
   measure = c("car", "bhar"),
   benchmark = c("model", "market"),
   winsorize = NULL,
-  trim = NULL
+  trim = NULL,
+  p_adjust = "none"
 )
 }
 \arguments{
@@ -40,6 +41,11 @@ to the percentiles (standardised CARs are recomputed from the clipped
 CARs); trimming drops the events. Tests that rank daily abnormal
 returns (\code{"corrado"}) are unaffected. Daily returns are winsorized in
 \code{\link[=es_data]{es_data()}} instead.}
+
+\item{p_adjust}{Multiple-testing adjustment of the p-values across the
+windows of each test, any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (e.g. \code{"holm"},
+\code{"BH"}). Default \code{"none"}. Adjusted values go to \code{p_adjusted}; \code{stars}
+then follow them.}
 }
 \value{
 A tibble with one row per test and window: \code{test}, \code{window}, \code{n},
@@ -72,6 +78,7 @@ es_test(fit, measure = "bhar", window = c(0, 10))
 \seealso{
 Other pipeline: 
 \code{\link{es_data}()},
+\code{\link{es_event_time}()},
 \code{\link{es_fit}()},
 \code{\link{event_study}()}
 }

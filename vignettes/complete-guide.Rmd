@@ -31,6 +31,7 @@ five-minute start, see `vignette("eventstudyfin")`.
 ```{r}
 library(eventstudyfin)
 library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
 ```
 
 # 1. Introduction
@@ -607,7 +608,7 @@ by default (`base_date` changes it); say which in the table note.
   (Bradley, Desai and Kim 1988).
 
 `tidy()` returns the total and mean per group in the standard
-`term`/`estimate`/`std_error`/`p_value` shape, so table packages format it
+`term`/`estimate`/`std.error`/`p.value` (broom) shape, so table packages format it
 directly. With causalverse, one column per group, in a given journal's
 style:
 
@@ -674,13 +675,12 @@ glance (`autoplot()` draws one regression; `tidy()` stacks several):
 ```{r, fig.height = 3.2, fig.alt = "Estimates and 95 percent intervals of the SUE slope and its small-firm interaction under five standard-error choices."}
 specs <- list("(2) OLS" = m2, "(3) WLS" = m3, "(4) Date cluster" = m4,
               "(5) Two-way" = m5, "(6) Sefcik-Thompson" = m6)
-coefs <- do.call(rbind, lapply(names(specs), function(s) cbind(spec = s, tidy(specs[[s]]))))
+coefs <- do.call(rbind, lapply(names(specs), function(s) cbind(spec = s, tidy(specs[[s]], conf.int = TRUE))))
 coefs <- coefs[coefs$term %in% c("sue", "sue:I(size < 6)TRUE"), ]
 coefs$spec <- factor(coefs$spec, levels = rev(names(specs)))
 ggplot(coefs, aes(estimate, spec)) +
   geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
-  geom_pointrange(aes(xmin = estimate - qt(0.975, df) * std_error,
-                      xmax = estimate + qt(0.975, df) * std_error), colour = "#4C72B0") +
+  geom_pointrange(aes(xmin = conf.low, xmax = conf.high), colour = "#4C72B0") +
   facet_wrap(~term, scales = "free_x") +
   labs(x = "Coefficient with 95% interval", y = NULL) +
   theme_minimal()
@@ -1011,7 +1011,7 @@ fragile:
 ```{r, fig.height = 3.4, fig.alt = "Grid of p-values by model and test, one panel per window, shaded by significance level."}
 r <- tidy(cmp_good)
 r$window <- factor(r$window, levels = unique(r$window))
-r$evidence <- cut(r$p_value, c(0, 0.01, 0.05, 0.1, 1), include.lowest = TRUE,
+r$evidence <- cut(r$p.value, c(0, 0.01, 0.05, 0.1, 1), include.lowest = TRUE,
                   labels = c("p < 0.01", "p < 0.05", "p < 0.10", "not significant"))
 ggplot(r, aes(test, model, fill = evidence)) +
   geom_tile(colour = "white", show.legend = TRUE) +
@@ -1054,13 +1054,11 @@ es_table(sens)
 ```
 
 ```{r, fig.height = 3, fig.alt = "Two-day CAAR with 95 percent intervals for each estimation-window length and gap; the estimates barely move."}
-s <- tidy(sens)
+s <- tidy(sens, conf.int = TRUE)
 s <- s[s$test == "t", ]
 ggplot(s, aes(estimate, factor(model, levels = rev(unique(model))))) +
   geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
-  geom_pointrange(aes(xmin = estimate - qt(0.975, df) * estimate / statistic,
-                      xmax = estimate + qt(0.975, df) * estimate / statistic),
-                  colour = "#4C72B0") +
+  geom_pointrange(aes(xmin = conf.low, xmax = conf.high), colour = "#4C72B0") +
   labs(x = "CAAR(0, 1) with 95% interval", y = "Estimation window") +
   theme_minimal()
 ```
@@ -1281,7 +1279,35 @@ Every result object has a default figure:
 | Which test? | size and power by scenario | `autoplot(es_brown_warner(...))` |
 | Long horizon | calendar-time portfolio drift | `autoplot(es_calendar_time(...))` |
 
-## 14.3 The methods paragraph
+`autoplot()` sets no theme of its own, so `theme_set()` and `+ theme_*()`
+apply as with any ggplot, and `ggplot(fit, aes(event_time, caar))` plots the
+AAR/CAAR table directly.
+
+## 14.3 Working with other packages
+
+Every `tidy()` follows broom (`term`, `estimate`, `std.error`, `statistic`,
+`p.value`, and `conf.low`/`conf.high` with `conf.int = TRUE`), every
+`glance()` has `nobs`, and the regressions support `coef()`, `vcov()`,
+`confint()`, `residuals()` and `augment()`. So regression-table and
+inference packages work without adapters:
+
+```{r, eval = requireNamespace("modelsummary", quietly = TRUE) && requireNamespace("broom", quietly = TRUE)}
+modelsummary::modelsummary(list("OLS" = m2, "Date cluster" = m4),
+                           coef_omit = "Intercept", gof_map = c("nobs", "r.squared"),
+                           output = "markdown")
+```
+
+```{r, eval = requireNamespace("lmtest", quietly = TRUE)}
+lmtest::coeftest(m2)          # same as tidy(m2): HC3 by default
+head(augment(m2)[c("event_id", "car", ".fitted", ".resid")], 3)
+```
+
+Results are tibbles, so dplyr verbs apply to `es_test()`, `es_car()` and
+`tibble::as_tibble(fit)` (the abnormal-return panel). Column arguments of
+`es_data()` take bare names as well as strings: `es_data(crsp, events,
+firm = permno, market = vwretd)`.
+
+## 14.4 The methods paragraph
 
 Filled in from the objects above: *We study
 `r sum(d$events$status == "ok")` earnings announcements. Announcements
@@ -1293,7 +1319,7 @@ changes in market value using pre-event market capitalisation, and
 regress two-day CARs on SUE with heteroskedasticity-robust and
 date-clustered standard errors.*
 
-## 14.4 Checklist
+## 14.5 Checklist
 
 1. Return definition, timing rule, estimation window, model and every
    sample screen with its count (Table 1, `es_attrition()`).

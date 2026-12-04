@@ -174,7 +174,7 @@ print.es_bootstrap <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_bootstrap <- function(x, ...) x$result
+tidy.es_bootstrap <- function(x, ...) as_broom(x$result)
 
 #' @rdname es_autoplot
 #' @exportS3Method ggplot2::autoplot
@@ -191,8 +191,7 @@ autoplot.es_bootstrap <- function(object, ...) {
     ggplot2::facet_wrap(~window, scales = "free") +
     ggplot2::labs(x = if (r$method[1] == "percentile") "Bootstrap mean" else "Bootstrap statistic under the null",
                   y = "Draws", title = "Bootstrap distribution",
-                  subtitle = "Red line: observed value") +
-    ggplot2::theme_minimal(base_size = 11)
+                  subtitle = "Red line: observed value")
 }
 
 #' Placebo (pseudo-event) tests: size and power on your own data
@@ -491,7 +490,7 @@ print.es_power <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_power <- function(x, ...) x$summary
+tidy.es_power <- function(x, ...) as_broom(x$summary)
 
 #' @rdname es_autoplot
 #' @exportS3Method ggplot2::autoplot
@@ -506,8 +505,7 @@ autoplot.es_power <- function(object, ...) {
     ggplot2::facet_wrap(~test) +
     ggplot2::labs(x = "Injected abnormal return", y = "Rejection rate", colour = "Events",
                   title = "Power and size by sample size",
-                  subtitle = "Dashed line: nominal size") +
-    ggplot2::theme_minimal(base_size = 11)
+                  subtitle = "Dashed line: nominal size")
 }
 
 # Bootstrap p-value (1 + #exceedances) / (B + 1): never exactly zero

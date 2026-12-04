@@ -104,6 +104,7 @@ tests of long-run abnormal stock returns. \emph{Journal of Finance}, 54(1),
 Other robustness: 
 \code{\link{es_placebo}()},
 \code{\link{es_power}()},
+\code{\link{es_pseudo_portfolio}()},
 \code{\link{es_sensitivity}()}
 }
 \concept{robustness}

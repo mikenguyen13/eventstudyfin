@@ -220,5 +220,5 @@ print.es_causal_sim <- function(x, ...) {
 }
 
 #' @rdname es_tidiers
-#' @export
-tidy.es_causal_sim <- function(x, ...) x$summary
+#' @exportS3Method generics::tidy
+tidy.es_causal_sim <- function(x, ...) as_broom(x$summary)

@@ -261,7 +261,7 @@ print.es_brown_warner <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_brown_warner <- function(x, ...) x$summary
+tidy.es_brown_warner <- function(x, ...) as_broom(x$summary)
 
 #' @rdname es_autoplot
 #' @exportS3Method ggplot2::autoplot
@@ -276,8 +276,7 @@ autoplot.es_brown_warner <- function(object, ...) {
     ggplot2::labs(x = "Injected abnormal return", y = "Rejection rate",
                   colour = "Test", title = "Size and power (Brown-Warner simulation)",
                   subtitle = sprintf("%d replications of %d events; dashed line = nominal size",
-                                     object$settings$n_sims, object$settings$n_events)) +
-    ggplot2::theme_minimal(base_size = 11)
+                                     object$settings$n_sims, object$settings$n_events))
 }
 
 # Daily turnover with a firm level, a common market component and noise,

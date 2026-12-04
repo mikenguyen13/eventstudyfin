@@ -79,6 +79,7 @@ autoplot(es)
 \seealso{
 Other pipeline: 
 \code{\link{es_data}()},
+\code{\link{es_event_time}()},
 \code{\link{es_fit}()},
 \code{\link{es_test}()}
 }
