@@ -21,6 +21,8 @@ observation, so no portfolio uses information from t.}
 
 \item{weights}{\code{"value"} (default) or \code{"equal"}.}
 
+\item{firm, date, ret}{Column names.}
+
 \item{mktcap}{Column of market capitalisation; not needed with
 \code{weights = "equal"}.}
 }

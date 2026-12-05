@@ -173,6 +173,7 @@ market_index <- function(r) {
 #'
 #' @inheritParams es_build_factors
 #' @param weights `"value"` (default) or `"equal"`.
+#' @param firm,date,ret Column names.
 #' @param mktcap Column of market capitalisation; not needed with
 #'   `weights = "equal"`.
 #' @return A tibble with `date`, `n_firms` and `market`, ready for the
