@@ -650,6 +650,9 @@ es_bib <- function() {
     "Newey and West (1987)" =
       "Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and
       autocorrelation consistent covariance matrix. *Econometrica*, 55(3), 703-708.",
+    "Park (2004)" =
+      "Park, N. K. (2004). A guide to using event study methods in multi-country settings.
+      *Strategic Management Journal*, 25(7), 655-668.",
     "Patell (1976)" =
       "Patell, J. M. (1976). Corporate forecasts of earnings per share and stock price behavior:
       Empirical tests. *Journal of Accounting Research*, 14(2), 246-276.",
