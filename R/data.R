@@ -67,7 +67,8 @@
 #' that appears in `returns`. Supply `calendar` to override, e.g. an
 #' exchange calendar. Firm returns missing on a calendar date are treated as
 #' missing (thin trading), not skipped, so a stock that did not trade does not
-#' shift its own event clock.
+#' shift its own event clock. In multi-country samples with `market_by`, each
+#' event uses the calendar of its own index.
 #'
 #' @section Defaults and their sources:
 #' * `estimation_window = c(-250, -11)`: 240 trading days ending ten days
@@ -136,7 +137,8 @@
 #'   returns required to keep an event.
 #' @param max_missing_event Maximum number of missing returns allowed in the
 #'   event window.
-#' @param calendar Optional vector of trading dates (calendar layout only).
+#' @param calendar Optional vector of trading dates (calendar layout only), or
+#'   with `market_by` a list of them named by its values, one per exchange.
 #' @param nontrading_event What to do when an event date is not a trading
 #'   day: `"next"` trading day, `"previous"` trading day, or `"drop"` the
 #'   event.
@@ -174,8 +176,10 @@
 #' @param market_by Optional column of `events` naming, per event, the role
 #'   to use as its market return, e.g. the home index in a multi-country
 #'   sample: `factors = c(uk = "ftse", jp = "nikkei"), market_by = "index"`,
-#'   with `index` taking values `"market"`, `"uk"` or `"jp"`. The trading
-#'   calendar is shared, so supply `calendar` when exchanges differ.
+#'   with `index` taking values `"market"`, `"uk"` or `"jp"`. Each event's
+#'   time then counts the trading days of its own index (the dates it has a
+#'   return), so a local holiday is not an event day; pass `calendar` as a
+#'   list named by these values to use exchange calendars instead.
 #' @param winsorize,trim Optional tail proportion(s) for firm returns: one
 #'   number for both tails (e.g. `0.01`: 1st and 99th percentiles) or
 #'   `c(lower, upper)`. Use at most one of them.
@@ -377,6 +381,8 @@ es_data <- function(returns = NULL, events = NULL,
   # Per-event market index and trade-to-trade intervals change the inputs of
   # every model, so they are applied to the panel before any fitting.
   if (!is.null(market_by)) built$panel <- apply_market_by(built$panel, built$events, market_by, spec)
+  # per-market calendars, so rebuilt samples (placebo, sensitivity) count the same days
+  spec$calendars <- built$calendars
   if (spec$trade_to_trade) built$panel <- trade_to_trade_panel(built$panel, spec)
 
   # 3. Event rules: overlap, then minimum-data rules -------------------------
@@ -528,9 +534,11 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   # Trading calendar: event time counts trading days, so it must come from
   # the market (dates with a market return), not from each firm's own rows;
   # otherwise a stock that did not trade would shift its own event clock.
-  cal <- if (!is.null(calendar)) as_date_strict(calendar, "calendar", "calendar") else
-    if ("market" %in% names(roles)) dtab$date[!is.na(dtab$market)] else
-      if (length(roles)) dtab$date else r$date
+  cals <- event_calendars(calendar, events, dtab, spec$market_by)
+  cal <- if (!is.null(cals)) sort(unique(do.call(c, unname(cals)))) else
+    if (!is.null(calendar)) as_date_strict(calendar, "calendar", "calendar") else
+      if ("market" %in% names(roles)) dtab$date[!is.na(dtab$market)] else
+        if (length(roles)) dtab$date else r$date
   cal <- sort(unique(cal[!is.na(cal)]))
   es_check(length(cal) >= 2, "The trading calendar has fewer than two dates.", type = "calendar",
            fix = "Check the `date` column and the market return column for missing values.")
@@ -577,14 +585,25 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   ev <- data.frame(event_id = eid, firm = as.character(events[[firm]]), event_date = ed,
                    stringsAsFactors = FALSE)
 
-  # Roll each event onto the calendar (index of its trading day 0)
-  idx <- switch(spec$nontrading_event,
-                `next` = findInterval(as.numeric(ed) - 0.5, as.numeric(cal)) + 1L,
-                previous = findInterval(as.numeric(ed), as.numeric(cal)),
-                drop = match(ed, cal))
-  outside <- (ed < cal[1] | ed > cal[length(cal)]) & is.na(match(ed, cal))
-  idx[outside | idx < 1L | idx > length(cal)] <- NA_integer_
-  ev$trading_date <- cal[idx]
+  # Roll each event onto its calendar (index of its trading day 0)
+  keys <- if (is.null(cals)) rep(NA_character_, nrow(ev)) else as.character(events[[spec$market_by]])
+  cal_of <- function(k) if (is.na(k)) cal else cals[[k]]
+  idx <- rep(NA_integer_, nrow(ev))
+  outside <- logical(nrow(ev))
+  ev$trading_date <- as.Date(NA)
+  for (k in unique(keys)) {
+    i <- which(keys %in% k)
+    cl <- cal_of(k)
+    j <- switch(spec$nontrading_event,
+                `next` = findInterval(as.numeric(ed[i]) - 0.5, as.numeric(cl)) + 1L,
+                previous = findInterval(as.numeric(ed[i]), as.numeric(cl)),
+                drop = match(ed[i], cl))
+    out <- (ed[i] < cl[1] | ed[i] > cl[length(cl)]) & is.na(match(ed[i], cl))
+    j[out | j < 1L | j > length(cl)] <- NA_integer_
+    idx[i] <- j
+    outside[i] <- out
+    ev$trading_date[i] <- cl[j]
+  }
   ev$status <- "ok"
   ev$reason <- NA_character_
   ev <- set_drop(ev, !ev$firm %in% r$firm, "firm not found in returns")
@@ -594,32 +613,70 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   extra <- setdiff(names(events), c(firm, event_date, event_id, reserved_event_cols))
   if (length(extra)) ev <- cbind(ev, as.data.frame(events[extra], stringsAsFactors = FALSE))
 
-  # Panel: look up each event's relative days by an integer firm-day key
+  # Panel: each event's relative days on its own calendar, then firm returns
+  # looked up by an integer firm-date key
   ok <- which(ev$status == "ok")
   offs <- if (isTRUE(spec$per_event)) {
     lapply(ok, function(i) window_offsets(c(ev$estimation_start[i], ev$estimation_end[i]),
                                           c(ev$event_start[i], ev$event_end[i])))
-  } else rep(list(panel_offsets(spec)), length(ok))
+  } else {
+    rep(list(panel_offsets(spec)), length(ok))
+  }
   at <- rep(ok, vapply(offs, function(o) length(o$t), 1L))
   rel <- unlist(lapply(offs, `[[`, "t"), use.names = FALSE)
-  r_day <- match(r$date, cal)
-  r <- r[!is.na(r_day), , drop = FALSE]
-  r_day <- r_day[!is.na(r_day)]
+  p_date <- rep(as.Date(NA), length(at))
+  for (k in unique(keys[at])) {
+    i <- which(keys[at] %in% k)
+    cl <- cal_of(k)
+    d <- idx[at][i] + rel[i]
+    d[d < 1L | d > length(cl)] <- NA
+    p_date[i] <- cl[d]
+  }
+  r <- r[!is.na(match(r$date, cal)), , drop = FALSE]
   firms <- unique(r$firm)
-  key <- function(f, d) (match(f, firms) - 1) * (length(cal) + 1) + d
-  p_day <- idx[at] + rel
-  p_day[p_day < 1L | p_day > length(cal)] <- NA
+  key <- function(f, d) match(f, firms) * 1e6 + as.numeric(d)
   p_firm <- ev$firm[at]
-  pm <- match(key(p_firm, p_day), key(r$firm, r_day))
-  panel <- data.frame(event_id = ev$event_id[at], firm = p_firm, event_time = rel, date = cal[p_day],
+  pm <- match(key(p_firm, p_date), key(r$firm, r$date))
+  panel <- data.frame(event_id = ev$event_id[at], firm = p_firm, event_time = rel, date = p_date,
                       window = unlist(lapply(offs, `[[`, "window"), use.names = FALSE), ret = r$ret[pm],
                       stringsAsFactors = FALSE)
   if (!is.null(r$volume)) panel$volume <- r$volume[pm]
   dpos <- match(panel$date, dtab$date)
   for (rl in setdiff(names(dtab), "date")) panel[[rl]] <- dtab[[rl]][dpos]
 
-  list(panel = panel, events = ev, calendar = cal,
+  list(panel = panel, events = ev, calendar = cal, calendars = cals,
        returns = tibble::as_tibble(r), market = tibble::as_tibble(dtab))
+}
+
+# Per-event trading calendars. With `market_by`, an event counts the trading
+# days of its own index (the dates that index has a return, or its entry in a
+# named `calendar` list), so a local holiday is not a trading day for that
+# market's firms. NULL means one shared calendar.
+event_calendars <- function(calendar, events, dtab, market_by) {
+  if (is.null(market_by)) {
+    es_check(!is.list(calendar), "A list of calendars needs `market_by` to say which one each event uses.",
+             type = "calendar", fix = "Set `market_by =`, or pass one vector of trading dates.")
+    return(NULL)
+  }
+  if (!is.null(calendar) && !is.list(calendar)) return(NULL)
+  check_string(market_by, "market_by")
+  check_columns(events, c(market_by = market_by), "events")
+  keys <- unique(stats::na.omit(as.character(events[[market_by]])))
+  if (!length(keys)) return(NULL)
+  if (is.list(calendar)) {
+    miss <- setdiff(keys, names(calendar))
+    es_check(!length(miss), sprintf("`calendar` has no trading dates for %s.", fmt_vec(miss)),
+             type = "calendar", fix = "Name the list of calendars by the values of the `market_by` column.")
+    out <- lapply(calendar[keys], as_date_strict, col = "calendar", arg = "calendar")
+  } else {
+    if (!all(keys %in% names(dtab))) return(NULL)   # apply_market_by() reports unknown roles
+    out <- lapply(keys, function(k) dtab$date[!is.na(dtab[[k]])])
+  }
+  out <- stats::setNames(lapply(out, function(cl) sort(unique(cl[!is.na(cl)]))), keys)
+  short <- keys[lengths(out) < 2]
+  es_check(!length(short), sprintf("The trading calendar of %s has fewer than two dates.", fmt_vec(short)),
+           type = "calendar", fix = "Check that index's return column for missing values.")
+  out
 }
 
 # Drop still-usable events where `cond` holds; `why` is one reason or one per event.

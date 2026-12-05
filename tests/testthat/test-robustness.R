@@ -55,6 +55,24 @@ test_that("rebuild_es_data reproduces the original study", {
   expect_equal(es_car(es_fit(d2), c(-1, 1))$car, es_car(es_fit(d), c(-1, 1))$car)
 })
 
+test_that("rebuilt multi-country samples keep each event's index and calendar", {
+  set.seed(9)
+  days <- seq(as.Date("2021-01-04"), by = "day", length.out = 480)
+  days <- days[as.POSIXlt(days)$wday %in% 1:5]
+  md <- data.frame(date = days, mkt = stats::rnorm(length(days), 0, 0.01),
+                   nikkei = stats::rnorm(length(days), 0, 0.01))
+  md$nikkei[c(295, 302)] <- NA
+  r <- data.frame(firm = rep(c("US1", "JP1"), each = length(days)), date = days,
+                  ret = stats::rnorm(2 * length(days), 0, 0.02))
+  r$ret[r$firm == "JP1" & is.na(md$nikkei[match(r$date, md$date)])] <- NA
+  ev <- data.frame(firm = c("US1", "JP1"), event_date = days[300], home = c("market", "jp"))
+  d <- es_data(r, ev, market_data = md, market = "mkt", factors = c(jp = "nikkei"), market_by = "home",
+               estimation_window = c(-200, -11), event_window = c(-10, 10), quiet = TRUE)
+  ev2 <- d$events[c("event_id", "firm", "event_date", "home")]
+  expect_equal(rebuild_es_data(d, ev2)$panel, d$panel)
+  expect_s3_class(es_placebo(d, n_sims = 3, seed = 1, test = "t", window = c(0, 0)), "es_placebo")
+})
+
 test_that("es_placebo: injected abnormal returns shift placebo CARs exactly", {
   s <- es_simulate(n_events = 10, seed = 6, pre_days = 140, post_days = 120)
   d <- es_data(s$returns, s$events, market = "mkt", estimation_window = c(-130, -11),

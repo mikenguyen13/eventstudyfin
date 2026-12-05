@@ -64,35 +64,10 @@ es_volume <- function(x, model = c("mean", "market"), constant = 0.000255,
   model <- match_choice(model, c("mean", "market"), "model")
   es_check(is.numeric(constant) && length(constant) == 1 && constant > 0,
            "`constant` must be a positive number.", fix = "Use the default 0.000255.")
-  lv <- function(v) log(v + constant)
-  p <- x$panel
-  p$ret <- lv(p$volume)
-  if (model == "market") {
-    # Every event sits on relative day 0, so an index averaged over events
-    # in event time would contain, and remove, the event effect itself.
-    es_check(identical(x$spec$layout, "calendar"),
-             "The volume market model needs calendar dates.", type = "model",
-             fix = "Use model = \"mean\", or build `x` with dates and an `events` table.")
-    p$market <- if (!is.null(market_volume)) {
-      es_check(length(market_volume) == nrow(x$market),
-               "`market_volume` must be one value per date of `x$market`.")
-      lv(market_volume)[match(p$date, x$market$date)]
-    } else {
-      # Demeaned by firm so the index does not jump as firms with different
-      # normal volume enter or leave the data, which would correlate
-      # abnormal volume across events close in time.
-      r <- x$returns
-      v <- lv(r$volume)
-      v <- v - stats::ave(v, r$firm, FUN = function(z) mean(z, na.rm = TRUE))
-      mv <- tapply(v, as.numeric(r$date), mean, na.rm = TRUE)
-      unname(mv[as.character(as.numeric(p$date))])
-    }
-  }
-  x$panel <- p
-  x$spec$outcome <- "volume"
-  f <- es_fit(x, model = model, quiet = quiet)
-  f$model$label <- paste(f$model$label, "(log turnover)")
-  f
+  es_check(is.null(market_volume) || length(market_volume) == nrow(x$market),
+           "`market_volume` must be one value per date of `x$market`.")
+  outcome_fit(x, "volume", NULL, "firm", "date", outcome_transform("log", constant), model,
+              market_volume, "volume", "log turnover", quiet)
 }
 
 #' Abnormal volatility and event-induced variance

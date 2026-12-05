@@ -68,7 +68,9 @@ es_source_vn <- function(backend, event_codes = NULL, market = "VNINDEX", factor
       es_check(nrow(m) > 0, sprintf("Market symbol `%s` is not in the price table.", market),
                type = "source", fix = "Use another `market` symbol or pass a data frame.")
       data.frame(date = m$date, market = m$ret)
-    } else market
+    } else {
+      market
+    }
     # indices share the price table with stocks; keep them out of the stock returns
     rets <- rets[!rets$firm %in% c(vn_index_symbols(), market) & rets$firm %in% events$firm, , drop = FALSE]
     if (!is.null(factors)) md <- if (is.null(md)) factors else merge(md, factors, by = "date", all.x = TRUE)
@@ -176,6 +178,62 @@ vn_prices <- function(backend, columns = vn_columns(), indices = FALSE) {
   if (!indices) out <- out[!out$firm %in% vn_index_symbols(), , drop = FALSE]
   rownames(out) <- NULL
   tibble::as_tibble(out)
+}
+
+#' Flag daily price-limit hits on Vietnamese exchanges
+#'
+#' Vietnamese exchanges cap each day's move at a share of the reference
+#' price: +/-7% on HOSE, +/-10% on HNX and +/-15% on UPCoM. A stock that
+#' closes at its limit has not finished reacting, so its event-day return
+#' understates the news and the rest arrives on later days. Use the flags to
+#' count such events, to widen the event window for them, or to report
+#' results with and without them.
+#'
+#' A day is flagged when its close-to-close return is within `tolerance` of
+#' the limit. The flag is approximate: rounding to the price tick keeps the
+#' largest possible move a little under the limit, and the UPCoM reference
+#' price is the previous session's average price rather than its close. If
+#' your data have ceiling and floor prices, compare the close with those
+#' instead.
+#'
+#' @param prices Data frame with `firm`, `date` and `ret`, e.g. from
+#'   [vn_prices()].
+#' @param exchange Exchange of each firm: a single name for all firms, or a
+#'   vector named by firm, e.g. `setNames(listings$exchange, listings$symbol)`.
+#' @param limits Daily limit by exchange (decimal). The defaults are the
+#'   current limits; limits have changed over time, and newly listed or
+#'   long-suspended stocks trade under wider ones on their first day, so set
+#'   these to match your sample.
+#' @param tolerance How close to the limit a return must be to count as a hit.
+#' @return `prices` with logical columns `limit_up` and `limit_down` (`NA`
+#'   when the return or the exchange is missing).
+#' @family data sources
+#' @export
+#' @examples
+#' be <- vn_files(vn_example_files())
+#' listings <- be("listings")
+#' hits <- vn_limit_hits(vn_prices(be), setNames(listings$exchange, listings$symbol))
+#' table(hits$limit_up)
+vn_limit_hits <- function(prices, exchange, limits = c(HOSE = 0.07, HNX = 0.10, UPCOM = 0.15),
+                          tolerance = 0.005) {
+  check_data_frame(prices, "prices")
+  check_columns(prices, c(firm = "firm", ret = "ret"), "prices")
+  es_check(is.numeric(limits) && !is.null(names(limits)) && all(limits > 0 & limits < 1),
+           "`limits` must be named daily limits between 0 and 1.",
+           fix = "Use e.g. `limits = c(HOSE = 0.07, HNX = 0.10, UPCOM = 0.15)`.")
+  es_check(is.numeric(tolerance) && length(tolerance) == 1 && tolerance >= 0 && tolerance < min(limits),
+           "`tolerance` must be a number between 0 and the smallest limit.", fix = "Use e.g. `tolerance = 0.005`.")
+  es_check(is.character(exchange) && (length(exchange) == 1 || !is.null(names(exchange))),
+           "`exchange` must be one exchange name, or a vector of exchanges named by firm.",
+           fix = "Use e.g. `exchange = setNames(listings$exchange, listings$symbol)`.")
+  ex <- toupper(if (is.null(names(exchange))) rep(exchange, nrow(prices)) else exchange[as.character(prices$firm)])
+  bad <- setdiff(stats::na.omit(ex), toupper(names(limits)))
+  es_check(!length(bad), sprintf("No price limit for exchange %s.", fmt_vec(bad, 5)),
+           fix = "Add it to `limits`, e.g. `limits = c(HOSE = 0.07, HNX = 0.10, UPCOM = 0.15)`.")
+  lim <- unname(limits[match(ex, toupper(names(limits)))])
+  prices$limit_up <- prices$ret >= lim - tolerance
+  prices$limit_down <- prices$ret <= -lim + tolerance
+  prices
 }
 
 #' Backends for Vietnamese price and event tables

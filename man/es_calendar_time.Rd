@@ -11,6 +11,7 @@ es_calendar_time(
   min_firms = 1L,
   weights = NULL,
   regression = c("ols", "wls"),
+  loadings = c("constant", "firm"),
   se = c("classical", "HC1", "HAC"),
   lag = NULL
 )
@@ -34,6 +35,10 @@ event column used as value weights.}
 \item{regression}{\code{"ols"} (default) or \code{"wls"} (weights proportional to
 the number of firms in the portfolio).}
 
+\item{loadings}{\code{"constant"} (default: one regression of the portfolio
+return on the factors) or \code{"firm"} (each member's own pre-event
+loadings; see Details).}
+
 \item{se}{\code{"classical"} (default), \code{"HC1"} or \code{"HAC"} (Newey-West).}
 
 \item{lag}{Number of lags for \code{se = "HAC"}; default
@@ -45,7 +50,9 @@ An object of class \code{es_calendar_time} with elements \code{coef}
 \code{portfolio} (tibble of daily portfolio returns and firm counts),
 \code{model}, \code{window}, \code{sigma}, \code{r_squared}, \code{n_days}, \code{n_events},
 \code{excess} (whether returns were measured in excess of \code{rf}), \code{weights},
-\code{se} and \code{lag}. \code{autoplot()} draws the cumulative abnormal portfolio
+\code{loadings}, \code{n_no_loadings} (events left out for lack of an estimation
+window), \code{se} and \code{lag}. With \code{loadings = "firm"}, \code{portfolio} also has
+the daily abnormal return \code{ar}, and \code{coef} has only \code{alpha}. \code{autoplot()} draws the cumulative abnormal portfolio
 return over calendar time.
 }
 \description{
@@ -99,6 +106,21 @@ residuals has variance \eqn{\sigma^2/n_t}: days with thin portfolios no
 longer dominate the alpha (Fama 1998; Mitchell and Stafford 2000).
 Combine with \code{se = "HC1"} or \code{"HAC"} if the \eqn{1/n_t} variance model
 is only approximate, for example under cross-correlation.
+
+\strong{Time-varying loadings.} One regression gives the portfolio constant
+factor loadings, although its members, and so its exposures, change from
+day to day (Fama 1998; Mitchell and Stafford 2000). With
+\code{loadings = "firm"} each member keeps its own loadings, estimated by
+\code{\link[=es_fit]{es_fit()}} on its estimation window: its abnormal return on day \eqn{t}
+is \eqn{AR_{it} = R_{it} - R_{ft} - \hat b_i' f_t}, without the
+estimation-window intercept, so the portfolio's benchmark moves with its
+composition. The daily portfolio abnormal return is the (weighted) mean
+over current members, the calendar-time abnormal return of Jaffe (1974)
+and Mandelker (1974) and the mean monthly abnormal return of Lyon, Barber
+and Tsai (1999), and \code{alpha} is its time-series mean, tested with the
+same \code{regression}, \code{se} and \code{lag} choices. Events without an estimation
+window (IPOs) have no loadings and are left out; their number is
+reported.
 }
 \examples{
 d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf")
@@ -110,6 +132,8 @@ tidy(ct)
 d$events$mcap <- exp(d$events$size)
 es_calendar_time(d, window = c(1, 60), model = "market", weights = "mcap",
                  se = "HAC")
+# each member's own pre-event beta instead of one portfolio beta
+es_calendar_time(d, window = c(1, 60), model = "market", loadings = "firm")
 }
 \references{
 Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite,
@@ -121,6 +145,13 @@ finance. \emph{Journal of Financial Economics}, 49(3), 283-306.
 
 Jaffe, J. F. (1974). Special information and insider trading. \emph{Journal of
 Business}, 47(3), 410-428.
+
+Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
+tests of long-run abnormal stock returns. \emph{Journal of Finance}, 54(1),
+165-201.
+
+Mandelker, G. (1974). Risk and return: The case of merging firms.
+\emph{Journal of Financial Economics}, 1(4), 303-335.
 
 Jensen, M. C. (1968). The performance of mutual funds in the period
 1945-1964. \emph{Journal of Finance}, 23(2), 389-416.

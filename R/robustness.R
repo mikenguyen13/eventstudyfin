@@ -327,6 +327,7 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
                        event_id = paste0(ev$event_id[ok], "_p", s), stringsAsFactors = FALSE)
       # a pseudo-event keeps the windows of the event it stands in for
       if (isTRUE(sp$per_event)) pe <- cbind(pe, ev[ok, per_event_cols, drop = FALSE])
+      if (!is.null(sp$market_by)) pe[[sp$market_by]] <- ev[[sp$market_by]][ok]
       d <- tryCatch(rebuild_es_data(x, pe), error = function(e) NULL)
       if (is.null(d)) next
       for (a in abnormal) {
@@ -396,7 +397,8 @@ rebuild_es_data <- function(x, events, ...) {
   args <- utils::modifyList(list(
     returns = as.data.frame(x$returns), events = events, market_data = as.data.frame(x$market),
     market = if ("market" %in% roles) "market", rf = if ("rf" %in% roles) "rf",
-    factors = if (length(fac)) stats::setNames(fac, fac), calendar = x$calendar,
+    factors = if (length(fac)) stats::setNames(fac, fac), calendar = sp$calendars %||% x$calendar,
+    market_by = sp$market_by,
     event_id = if ("event_id" %in% names(events)) "event_id",
     volume = if ("volume" %in% names(x$returns)) "volume",
     estimation_window = if (isTRUE(sp$per_event)) per_event_cols[1:2] else
