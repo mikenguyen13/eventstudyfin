@@ -92,6 +92,9 @@ quarterly earnings announcements declined in the past three decades?
 
 Other analyses:
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md),
+[`es_intraday_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_returns.md),
+[`es_intraday_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_test.md),
+[`es_model_check()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_check.md),
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
 [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md),
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)

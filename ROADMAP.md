@@ -99,12 +99,13 @@ control, synthetic DiD, generalized synthetic control; cohort ATT
 with placebo and event-date clustered inference; the `"cluster"` test;
 misspecification simulator and Monte Carlo.
 
-Negative synthetic-control weights with regularisation, and
-characteristic-matched control helpers (size, book-to-market, industry)
-that build `controls` tables.
+Negative synthetic-control weights with ridge regularisation and a
+cross-validated penalty (`es_model_synth(negative = TRUE)`), and
+characteristic-matched control helpers
+([`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md)).
 
-Parametric bootstrap for Gsynth (Xu 2017), as an alternative to placebo
-inference.
+Gsynth forecast variance from pseudo-treated controls, the core of Xu’s
+(2017) parametric bootstrap (`es_model_gsynth(variance = "pseudo")`).
 
 Return definitions: log/excess returns, returns from prices with
 dividends and splits, winsorizing/trimming, thin-trading screen.
@@ -121,9 +122,9 @@ portfolio inference
 subsample difference tests
 ([`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)).
 
-Event-date clustering corrections: portfolio (calendar-day) aggregation
-of clustered events, Kolari-Pynnonen adjustment for the Patell test,
-crude dependence by calendar date.
+Event-date clustering corrections: event-date portfolios with crude
+dependence per date (`test = "date_portfolio"`), Kolari-Pynnonen
+adjusted Patell (`"adj_patell"`).
 
 Bootstrap: skewness-adjusted bootstrap for BHAR (Lyon, Barber and Tsai
 1999), bootstrap-t and percentile with event or date resampling
@@ -132,13 +133,16 @@ placebo studies
 ([`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md)),
 estimation-window sensitivity, power curves.
 
-Wild bootstrap for CARs.
+Wild (cluster) bootstrap for CARs (`es_bootstrap(method = "wild")`).
 
 Calendar-time portfolios: value weighting, HC and Newey-West standard
 errors.
 
-Calendar-time WLS by portfolio size and rolling factor loadings
-(Mitchell and Stafford 2000; Fama 1998).
+Calendar-time WLS by portfolio size
+(`es_calendar_time(regression = "wls")`).
+
+Calendar-time regressions with time-varying factor loadings as the
+portfolio’s composition changes (Mitchell and Stafford 2000).
 
 Abnormal volume and volatility
 ([`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md),
@@ -152,15 +156,10 @@ point in time), reference-portfolio benchmarks per event
 (1995) pseudo-portfolio bootstrap
 ([`es_pseudo_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pseudo_portfolio.md)).
 
-BHAR without a fitted model (Barber and Lyon 1997). Together with a
-market/reference benchmark computed straight from
-[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
-this lets BHAR studies keep events without an estimation window (IPOs);
-today
+BHAR without a fitted model (Barber and Lyon 1997):
 [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
-needs a fitted model, while
-[`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md)
-already keeps such events.
+on an `es_data` object, against the market or any reference-portfolio
+role, keeps events without an estimation window (IPOs).
 
 Wilcoxon signed-rank, Kolari-Pynnonen adjusted Patell, Corrado-Zivney
 sign, Hall (1992) skewness-corrected, sign-flip permutation and Dutta,
@@ -169,7 +168,13 @@ Knif, Kolari and Pynnonen (2018) long-horizon tests; `p_adjust` in
 sup-t uniform bands in
 [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md).
 
-Campbell-Wasley rank variant; Lamb (1995) and Sanders-Robins tests.
+Campbell-Wasley (1993) cumulative rank test: identical to the
+`"corrado"` test with Corrado-Zivney scaling and Cowan’s multi-day sum.
+
+Lamb (1995) and Sanders-Robins (1991) tests, once their formulas can be
+checked against the original papers (no verifiable public source: the
+one open implementation of Lamb is flagged by its own authors as
+unconfirmed, and none exists for Sanders-Robins).
 
 Cross-sectional regression of CARs on firm characteristics
 ([`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)),
@@ -199,15 +204,16 @@ and local Fama-French factors
 Caching of downloads; CRSP share and exchange code filters, monthly
 files and CIZ-format defaults.
 
-Vietnam: price-limit-hit flags, Dimson and Scholes-Williams betas for
-thin trading, a risk-free helper from bond yields, a value-weighted
-market from shares outstanding.
+Vietnam: price-limit-hit flags, a risk-free helper from bond yields, a
+value-weighted market from shares outstanding (Dimson and
+Scholes-Williams betas now ship as models).
 
 Compustat / IBES event-date adapters (earnings announcement dates with
 after-hours adjustment) in the same style.
 
-Adapter conformance test kit (`es_check_source()`) so third-party
-adapters can verify they meet the input contract.
+Adapter conformance test kit
+([`es_check_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_source.md))
+so third-party adapters can verify they meet the input contract.
 
 Trade-to-trade returns for thinly traded securities (Maynes and Rumsey
 1993) and Scholes-Williams / Dimson betas.
@@ -231,13 +237,18 @@ Any-frequency alignment to event time
 so intraday bars run through the event-time layout.
 
 Intraday event windows (minute/second data) with timestamps and time
-zones, overnight gaps, and market-hours calendars.
+zones, overnight gaps, and market-hours calendars
+([`es_intraday_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_returns.md),
+[`es_intraday_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_test.md)
+with data-driven windows).
 
 GARCH(1,1), GJR-GARCH and EGARCH variance models;
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
 on a GARCH fit gives conditional abnormal volatility.
 
-Intraday volatility and volume measures.
+Intraday volatility and volume measures
+([`es_intraday_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_test.md)
+on squared returns or turnover against same-clock-time control days).
 
 ## v1.0: stable API
 

@@ -63,6 +63,7 @@ returns. *Journal of Financial Economics*, 43(3), 341-372.
 
 Other robustness:
 [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md),
+[`es_mde()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_mde.md),
 [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md),
 [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md),
 [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md)

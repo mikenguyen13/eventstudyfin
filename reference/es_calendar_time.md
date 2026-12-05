@@ -18,6 +18,7 @@ es_calendar_time(
   model = "ff3",
   min_firms = 1L,
   weights = NULL,
+  regression = c("ols", "wls"),
   se = c("classical", "HC1", "HAC"),
   lag = NULL
 )
@@ -49,6 +50,11 @@ es_calendar_time(
 
   `NULL` (equal weights) or the name of a positive numeric event column
   used as value weights.
+
+- regression:
+
+  `"ols"` (default) or `"wls"` (weights proportional to the number of
+  firms in the portfolio).
 
 - se:
 
@@ -107,8 +113,14 @@ White's heteroskedasticity-robust estimator, useful because the number
 of firms in the portfolio, and so its variance, changes over time;
 `"HAC"` is Newey and West (1987) with a Bartlett kernel and `lag` lags
 (default \\\lfloor 4 (T/100)^{2/9} \rfloor\\), robust also to the
-autocorrelation that overlapping holding periods create. WLS by
-portfolio size remains on the roadmap.
+autocorrelation that overlapping holding periods create.
+
+**WLS.** `regression = "wls"` weights each day by the number of firms in
+the portfolio, since an average of \\n_t\\ roughly independent residuals
+has variance \\\sigma^2/n_t\\: days with thin portfolios no longer
+dominate the alpha (Fama 1998; Mitchell and Stafford 2000). Combine with
+`se = "HC1"` or `"HAC"` if the \\1/n_t\\ variance model is only
+approximate, for example under cross-correlation.
 
 ## References
 
@@ -141,7 +153,7 @@ Other outputs:
 d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf")
 ct <- es_calendar_time(d, window = c(1, 60), model = "market")
 ct
-#> <es_calendar_time> Market model (excess returns), holding window (1,60), equal-weighted, classical standard errors
+#> <es_calendar_time> Market model (excess returns), holding window (1,60), equal-weighted, OLS, classical standard errors
 #>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.601
 #>   Daily alpha = 0.00030 (t = 0.60, p = 0.552), excess returns
 autoplot(ct)
@@ -156,7 +168,7 @@ tidy(ct)
 d$events$mcap <- exp(d$events$size)
 es_calendar_time(d, window = c(1, 60), model = "market", weights = "mcap",
                  se = "HAC")
-#> <es_calendar_time> Market model (excess returns), holding window (1,60), value (`mcap`)-weighted, HAC standard errors (5 lags)
+#> <es_calendar_time> Market model (excess returns), holding window (1,60), value (`mcap`)-weighted, OLS, HAC standard errors (5 lags)
 #>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.442
 #>   Daily alpha = 0.00032 (t = 0.46, p = 0.647), excess returns
 ```

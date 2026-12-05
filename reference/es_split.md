@@ -7,7 +7,8 @@ within each group, and tests whether the groups differ. A difference
 between two groups is tested with Welch's two-sample t test on the
 measure (unequal variances) and the Wilcoxon rank-sum (Mann-Whitney)
 test, which is robust to outliers; across all groups, with the
-Kruskal-Wallis test.
+Kruskal-Wallis test and Welch's (1951) one-way ANOVA (equal means,
+unequal variances).
 
 ## Usage
 
@@ -65,8 +66,9 @@ then the
 [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
 columns), `difference` (tibble, one row per window: `comparison`,
 `difference`, Welch `t_statistic`, `t_df`, `t_p_value`, Wilcoxon
-`w_statistic`, `w_p_value`, Kruskal-Wallis `kw_p_value`), `groups`
-(event id and group) and `fits` (one `es_fit` per group).
+`w_statistic`, `w_p_value`, Kruskal-Wallis `kw_p_value`, Welch ANOVA
+`anova_p_value`), `groups` (event id and group) and `fits` (one `es_fit`
+per group).
 [`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md)
 makes a table of the group results;
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
@@ -86,10 +88,16 @@ Welch, B. L. (1947). The generalization of "Student's" problem when
 several different population variances are involved. *Biometrika*,
 34(1-2), 28-35.
 
+Welch, B. L. (1951). On the comparison of several mean values: An
+alternative approach. *Biometrika*, 38(3-4), 330-336.
+
 ## See also
 
 Other analyses:
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md),
+[`es_intraday_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_returns.md),
+[`es_intraday_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_test.md),
+[`es_model_check()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_check.md),
 [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md),
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md),
 [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)
@@ -107,8 +115,8 @@ sp
 #>  Q3    (-1,1) 13 2.49     1.66       76.9       2.08*  1.93* 
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided). 
 #> Difference tests:
-#>  window comparison difference welch_t p     wilcoxon_p kruskal_p
-#>  (-1,1) Q3 - Q1    0.0018     0.12    0.904 1.000      0.626    
+#>  window comparison difference welch_t p     wilcoxon_p kruskal_p welch_anova_p
+#>  (-1,1) Q3 - Q1    0.0018     0.12    0.904 1.000      0.626     0.441        
 es_table(sp)
 #>  Group Window N  CAAR (%) Median (%) % positive t      BMP t 
 #>  Q1    (-1,1) 14 2.308    3.069      71.4       2.72** 2.89**

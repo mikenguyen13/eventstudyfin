@@ -58,6 +58,13 @@ over-rejects in small samples (about 9% at the 5% level with 40 events
 and no effect in simulations). Averaging over a window first makes it
 close to normal; prefer the window summary.
 
+**Against a GARCH benchmark.** Fit with `model = "garch"` (or
+`"gjr_garch"`, `"egarch"`, `"dcc"`) and the SARs are scaled by the
+forecast conditional variance \\h\_{t\|T}\\ rather than a constant
+\\\hat\sigma_i^2\\, so \\U\_{it}\\ measures volatility above what
+volatility clustering already predicts (Savickas 2003). This is the
+abnormal volatility measure that eventstudytools.com calls AVyC.
+
 ## References
 
 Beaver, W. H. (1968). The information content of annual earnings
@@ -71,10 +78,16 @@ Landsman, W. R., & Maydew, E. L. (2002). Has the information content of
 quarterly earnings announcements declined in the past three decades?
 *Journal of Accounting Research*, 40(3), 797-808.
 
+Savickas, R. (2003). Event-induced volatility and tests for abnormal
+performance. *Journal of Financial Research*, 26(2), 165-178.
+
 ## See also
 
 Other analyses:
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md),
+[`es_intraday_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_returns.md),
+[`es_intraday_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_test.md),
+[`es_model_check()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_check.md),
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
 [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md),
 [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)

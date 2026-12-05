@@ -75,6 +75,7 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 
 Other robustness:
 [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md),
+[`es_mde()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_mde.md),
 [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md),
 [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md),
 [`es_pseudo_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pseudo_portfolio.md)

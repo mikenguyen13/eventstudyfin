@@ -95,7 +95,9 @@ MacKinlay 1997). In the estimation window, `ar` holds the residuals and
 Other pipeline:
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
 [`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md),
+[`es_read_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read_arc.md),
 [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md),
+[`es_write_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_write_arc.md),
 [`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md)
 
 ## Examples

@@ -64,7 +64,9 @@ es_bhar(
 - benchmark:
 
   For `es_bhar()`: `"model"` (fitted expected returns) or `"market"`
-  (the market role).
+  (the market role). When `fit` is an `es_data` object, any market or
+  factor role (default `"market"`, which follows
+  `es_data(market_by = )`).
 
 - missing:
 
@@ -80,14 +82,18 @@ A tibble. See Details for columns.
 
 ## Details
 
-- `es_ar()`: abnormal returns, one row per event and relative day.
+- `es_ar()`: abnormal returns, one row per event and relative day, with
+  the single-event test \\p\\-value of each event-window AR (`p_value`,
+  two-sided, \\SAR\_{it} \sim t\_{df_i}\\).
 
 - `es_aar()`: average abnormal return (AAR) per relative day and the
   cumulative average abnormal return (CAAR) from the start of `window`,
   with cross-sectional standard errors and confidence bands.
 
 - `es_car()`: cumulative abnormal return per event over `window`, with
-  its prediction-error variance and standardised CAR (SCAR).
+  its prediction-error variance, standardised CAR (SCAR) and the
+  single-event test \\p\\-value (`p_value`, two-sided, \\SCAR_i \sim
+  t\_{df_i}\\; Campbell, Lo and MacKinlay 1997, ch. 4).
 
 - `es_bhar()`: buy-and-hold abnormal return per event over `window`.
 
@@ -112,6 +118,19 @@ always compound on the simple scale, \\\prod_t(1+R\_{it}) = \exp(\sum_t
 you analyse in (up to the benchmark, which is fitted on that scale).
 With `excess = TRUE` both legs compound excess returns.
 
+**BHAR without a model.** `es_bhar()` also accepts an `es_data` object
+(calendar layout, simple returns) and then compounds each firm's returns
+against a benchmark role, such as the market or a size and
+book-to-market reference portfolio supplied as a factor (Barber and Lyon
+1997). Like
+[`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md)
+it reads the full return history, so it needs no estimation window and
+keeps every event with a known firm and trading date, including newly
+listed firms (IPOs) and events that
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+dropped under its estimation-window rules; the holding `window` may
+extend beyond the event window.
+
 **BHAR caution.** Goldsmith-Pinkham and Lyu (2025, Lemma 1) show that
 BHARs are hard to read causally: a buy-and-hold counterfactual must
 match the event firm's return volatility as well as its mean, and a
@@ -131,6 +150,9 @@ returns: The empirical power and specification of test statistics.
 
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The
 case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+
+Campbell, J. Y., Lo, A. W., & MacKinlay, A. C. (1997). *The Econometrics
+of Financial Markets*. Princeton University Press.
 
 Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
 event studies. arXiv:2511.15123.
@@ -170,7 +192,7 @@ es_aar(fit)
 #> # ℹ 5 more variables: caar <dbl>, caar_se <dbl>, caar_low <dbl>,
 #> #   caar_high <dbl>, band <chr>
 es_car(fit, window = c(-1, 1))
-#> # A tibble: 40 × 13
+#> # A tibble: 40 × 14
 #>    event_id  firm  window_start window_end n_days     car var_car sd_car    scar
 #>    <chr>     <chr>        <int>      <int>  <int>   <dbl>   <dbl>  <dbl>   <dbl>
 #>  1 F001_201… F001            -1          1      3 5.56e-2 7.58e-4 0.0275 2.02   
@@ -184,7 +206,8 @@ es_car(fit, window = c(-1, 1))
 #>  9 F009_201… F009            -1          1      3 3.95e-2 1.40e-3 0.0374 1.06   
 #> 10 F010_201… F010            -1          1      3 2.91e-3 1.04e-3 0.0323 0.0900 
 #> # ℹ 30 more rows
-#> # ℹ 4 more variables: df <int>, n_estimation <int>, size <dbl>, true_beta <dbl>
+#> # ℹ 5 more variables: df <int>, n_estimation <int>, size <dbl>,
+#> #   true_beta <dbl>, p_value <dbl>
 es_bhar(fit, window = c(0, 10))
 #> # A tibble: 40 × 10
 #>    event_id   firm  window_start window_end n_days     bhr benchmark_bhr    bhar
@@ -199,6 +222,23 @@ es_bhar(fit, window = c(0, 10))
 #>  8 F008_2016… F008             0         10     11  0.185        0.00800  0.177 
 #>  9 F009_2016… F009             0         10     11 -0.0567       0.0241  -0.0808
 #> 10 F010_2016… F010             0         10     11 -0.0189       0.0489  -0.0679
+#> # ℹ 30 more rows
+#> # ℹ 2 more variables: size <dbl>, true_beta <dbl>
+# no model, so no estimation window is needed
+es_bhar(es_data(sim_returns, sim_events, market = "mkt"), window = c(0, 60))
+#> # A tibble: 40 × 10
+#>    event_id   firm  window_start window_end n_days     bhr benchmark_bhr    bhar
+#>    <chr>      <chr>        <int>      <int>  <int>   <dbl>         <dbl>   <dbl>
+#>  1 F001_2016… F001             0         60     61  0.181        0.0744   0.107 
+#>  2 F002_2016… F002             0         60     61 -0.0190       0.0177  -0.0367
+#>  3 F003_2016… F003             0         60     61 -0.253       -0.113   -0.141 
+#>  4 F004_2016… F004             0         60     61  0.476        0.124    0.352 
+#>  5 F005_2016… F005             0         60     61 -0.0735      -0.0570  -0.0165
+#>  6 F006_2016… F006             0         60     61  0.211       -0.105    0.316 
+#>  7 F007_2016… F007             0         60     61  0.192       -0.00693  0.199 
+#>  8 F008_2016… F008             0         60     61  0.275        0.0453   0.230 
+#>  9 F009_2016… F009             0         60     61 -0.188       -0.0697  -0.119 
+#> 10 F010_2016… F010             0         60     61  0.149        0.0595   0.0897
 #> # ℹ 30 more rows
 #> # ℹ 2 more variables: size <dbl>, true_beta <dbl>
 ```

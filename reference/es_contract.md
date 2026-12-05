@@ -57,6 +57,7 @@ removing columns, or changing types or units, is a major change.
 ## See also
 
 Other contract:
+[`es_check_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_source.md),
 [`es_classes`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md),
 [`es_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md),
 [`es_validate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_validate.md)

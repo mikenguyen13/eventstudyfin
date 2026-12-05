@@ -22,6 +22,7 @@ es_model_synth(
   intercept = FALSE,
   sum_to_one = FALSE,
   penalty = 0,
+  negative = FALSE,
   controls = NULL,
   min_controls = 10L
 )
@@ -32,6 +33,8 @@ es_model_gsynth(
   r = NULL,
   r_max = 5L,
   force = c("unit", "two-way"),
+  variance = c("analytic", "pseudo"),
+  n_pseudo = 100L,
   controls = NULL,
   min_controls = 10L
 )
@@ -63,7 +66,13 @@ es_model_gsynth(
 - penalty:
 
   For `"synth"`: ridge penalty \\\eta \ge 0\\ on the weights, as
-  \\\eta\\ T_0 \\w\\^2\\. Default 0.
+  \\\eta\\ T_0 \\w\\^2\\. Default 0. With `negative = TRUE`, `"cv"`
+  chooses it by leave-one-day-out cross-validation.
+
+- negative:
+
+  For `"synth"`: allow negative weights (ridge-regularised least
+  squares)? Default `FALSE`.
 
 - zeta:
 
@@ -82,6 +91,16 @@ es_model_gsynth(
 
   For `"gsynth"`: `"unit"` (unit intercepts, the default as in the
   gsynth package) or `"two-way"` (unit intercepts and time effects).
+
+- variance:
+
+  For `"gsynth"`: `"analytic"` (default, OLS prediction variance given
+  the factors) or `"pseudo"` (pseudo-treated controls, see Details).
+
+- n_pseudo:
+
+  For `variance = "pseudo"`: the largest number of controls used as
+  pseudo-treated units. Default 100.
 
 ## Value
 
@@ -114,6 +133,13 @@ An `es_model` object.
   average of returns is less volatile than any one stock). Set
   `sum_to_one = TRUE` and/or `intercept = TRUE` for the Abadie, Diamond
   and Hainmueller (2010) and Doudchenko and Imbens (2016) variants.
+  `negative = TRUE` drops the sign restriction and shrinks the weights
+  with a ridge penalty instead (Doudchenko and Imbens 2016), which helps
+  when the event firm lies outside the cone of the controls, such as a
+  high-beta stock among low-beta controls; `penalty = "cv"` picks the
+  penalty by exact leave-one-day-out cross-validation. Residual degrees
+  of freedom then use the effective number of parameters,
+  \\\mathrm{tr}(H)\\.
 
 - **sdid**: synthetic difference in differences (Arkhangelsky et
   al. 2021) for one treated firm: unit weights \\\omega\\ on the simplex
@@ -130,7 +156,15 @@ An `es_model` object.
   estimation window. \\r \in \\0, \dots, r\_{max}\\\\ is chosen per
   event by leave-one-out cross-validation on the estimation window
   unless `r` is given. `force = "two-way"` adds time effects (the
-  controls' mean return) with loading one.
+  controls' mean return) with loading one. `variance = "pseudo"`
+  replaces the OLS forecast variance with the one at the heart of Xu's
+  (2017, Algorithm 2) parametric bootstrap: each control in turn is
+  treated as the event firm, factors are re-estimated from the other
+  controls, and its event-window prediction errors (scaled by its own
+  estimation-window \\\sigma\\) give the variance and day-to-day
+  covariance of the event firm's standardised abnormal returns. This
+  also captures factor-estimation error and errors that are correlated
+  across event days, which the analytic formula ignores.
 
 ## Control firms
 
@@ -192,25 +226,36 @@ with interactive fixed effects models. *Political Analysis*, 25(1),
 ## See also
 
 Other models:
+[`es_beta_path()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_beta_path.md),
 [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md),
 [`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md),
 [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md),
 [`es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md),
-[`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md)
+[`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md),
+[`es_models_tv`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_tv.md)
 
 ## Examples
 
 ``` r
-sim <- es_simulate_panel(n_firms = 120, seed = 1)
+# four event dates, so the event-date clustered test has clusters to use
+sim <- es_simulate_panel(n_firms = 120, n_cohorts = 4, seed = 1)
 d <- es_data(sim$returns, sim$events, market = "mkt", quiet = TRUE)
 fit <- es_fit(d, model = es_model_synth())
 es_test(fit, test = c("t", "cluster"), window = c(0, 0))
-#> Warning: The event-date clustered test needs at least two event dates; it is NA.
 #> # A tibble: 2 × 16
-#>   test    window     n estimate statistic   p_value stars label          measure
-#>   <chr>   <chr>  <int>    <dbl>     <dbl>     <dbl> <chr> <chr>          <chr>  
-#> 1 t       (0,0)     12   0.0317      5.58  0.000166 "***" Cross-section… car    
-#> 2 cluster (0,0)     12   0.0317     NA    NA        ""    Event-date cl… car    
-#> # ℹ 7 more variables: window_start <int>, window_end <int>, df <dbl>,
-#> #   distribution <chr>, alternative <chr>, median <dbl>, pct_positive <dbl>
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (0,0)     12   0.0327      4.73 6.18e-4 ***   Cros… car                0
+#> 2 clus… (0,0)     12   0.0327      3.54 3.83e-2 **    Even… car                0
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
+# weights of any sign, ridge penalty chosen by cross-validation
+fit_r <- es_fit(d, model = es_model_synth(negative = TRUE, penalty = "cv"))
+es_test(fit_r, test = "t", window = c(0, 0))
+#> # A tibble: 1 × 16
+#>   test  window     n estimate statistic p_value stars label measure window_start
+#>   <chr> <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr> <chr>          <int>
+#> 1 t     (0,0)     12   0.0359      5.20 2.93e-4 ***   Cros… car                0
+#> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
+#> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```

@@ -43,7 +43,7 @@ A tibble (`as_tibble`, `fortify`) or data frame.
 ``` r
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 head(tibble::as_tibble(fit))
-#> # A tibble: 6 × 11
+#> # A tibble: 6 × 12
 #>   event_id firm  event_time date       window      ret expected       ar  var_ar
 #>   <chr>    <chr>      <int> <date>     <chr>     <dbl>    <dbl>    <dbl>   <dbl>
 #> 1 F001_20… F001         -10 2016-11-11 event  -0.0118  -8.56e-3 -3.24e-3 2.51e-4
@@ -52,7 +52,7 @@ head(tibble::as_tibble(fit))
 #> 4 F001_20… F001          -7 2016-11-16 event   0.00260  9.65e-4  1.63e-3 2.51e-4
 #> 5 F001_20… F001          -6 2016-11-17 event  -0.00208 -3.06e-3  9.78e-4 2.50e-4
 #> 6 F001_20… F001          -5 2016-11-18 event   0.0232   2.65e-3  2.06e-2 2.51e-4
-#> # ℹ 2 more variables: market <dbl>, sar <dbl>
+#> # ℹ 3 more variables: market <dbl>, sar <dbl>, p_value <dbl>
 library(ggplot2)
 ggplot(fit, aes(event_time, caar)) + geom_line()
 ```

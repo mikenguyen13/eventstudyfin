@@ -91,8 +91,11 @@ alternative, N) are added below the table.
 ## See also
 
 Other reporting:
+[`es_advise()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_advise.md),
 [`es_attrition()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_attrition.md),
 [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md),
+[`es_export()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_export.md),
+[`es_report()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_report.md),
 [`es_windows()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_windows.md)
 
 ## Examples

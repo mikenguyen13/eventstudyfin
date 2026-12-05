@@ -92,6 +92,7 @@ user passes through `source_args`); eventstudyfin never stores them.
 ## See also
 
 Other contract:
+[`es_check_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_source.md),
 [`es_classes`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md),
 [`es_contract()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.md),
 [`es_validate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_validate.md)

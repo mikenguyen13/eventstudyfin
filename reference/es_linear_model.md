@@ -69,11 +69,13 @@ number of estimated coefficients.
 ## See also
 
 Other models:
+[`es_beta_path()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_beta_path.md),
 [`es_control_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md),
 [`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md),
 [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md),
 [`es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md),
-[`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md)
+[`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md),
+[`es_models_tv`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_tv.md)
 
 ## Examples
 

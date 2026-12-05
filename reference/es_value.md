@@ -209,6 +209,9 @@ recent merger wave. *Journal of Finance*, 60(2), 757-782.
 
 Other analyses:
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md),
+[`es_intraday_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_returns.md),
+[`es_intraday_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_test.md),
+[`es_model_check()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_check.md),
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md),
 [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)

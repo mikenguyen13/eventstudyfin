@@ -66,12 +66,12 @@ package:
 | Step | Functions |
 |----|----|
 | Data | [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md): long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors, trade-to-trade intervals, per-event market index; [`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md) aligns intraday or any-frequency data |
-| Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; thin trading `"scholes_williams"`, `"dimson"`, `"trade_to_trade"`; volatility `"garch"`, `"gjr_garch"`, `"egarch"`; control-firm models `"control"`, `"did"`, `"synth"`, `"sdid"`, `"gsynth"` (Goldsmith-Pinkham and Lyu 2025); your own via [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md) / [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md) |
-| Outputs | [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md), [`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md) (cohort ATT with placebo or event-date clustered inference) |
-| Tests | `"t"`, `"crude"`, `"patell"`, `"adj_patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"cz_sign"`, `"sign"`, `"gen_sign"`, `"grank"`, `"wilcoxon"`, `"skew_adj_t"`, `"hall"`, `"permutation"`, `"cluster"`, `"dutta"`; multiple-testing `p_adjust`; sup-t uniform bands; your own via [`es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md); [`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md) checks their assumptions on your sample and recommends the tests that survive |
+| Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; thin trading `"scholes_williams"`, `"dimson"`, `"trade_to_trade"`; volatility `"garch"`, `"gjr_garch"`, `"egarch"`; control-firm models `"control"`, `"did"`, `"synth"` (optionally ridge weights that may be negative), `"sdid"`, `"gsynth"` (analytic or pseudo-treated variance) (Goldsmith-Pinkham and Lyu 2025); your own via [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md) / [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md) |
+| Outputs | [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md) (also straight from [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md), keeping IPOs), [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md), [`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md) (cohort ATT with placebo or event-date clustered inference) |
+| Tests | `"t"`, `"crude"`, `"patell"`, `"adj_patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"cz_sign"`, `"sign"`, `"gen_sign"`, `"grank"`, `"wilcoxon"`, `"skew_adj_t"`, `"hall"`, `"permutation"`, `"cluster"`, `"dutta"`, `"date_portfolio"`; multiple-testing `p_adjust`; sup-t uniform bands; your own via [`es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md); [`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md) checks their assumptions on your sample and recommends the tests that survive |
 | Returns | Simple or log, raw or excess, built from prices ([`es_returns_from_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_returns_from_prices.md)), winsorizing/trimming, thin-trading screen |
 | Analyses | [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md) (models x tests x windows), [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md) (OLS/WLS, HC/clustered, Sefcik-Thompson), [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md), [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md), [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md), [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md) (money value created, across currencies and in constant prices) |
-| Robustness | [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md), [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md), [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md), [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md), [`es_pseudo_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pseudo_portfolio.md) (Ikenberry); [`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md) (size/book-to-market matching); calendar time with value weights and Newey-West errors |
+| Robustness | [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md) (bootstrap-t, percentile, skewness-adjusted, wild cluster), [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md), [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md), [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md), [`es_pseudo_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pseudo_portfolio.md) (Ikenberry); [`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md) (size/book-to-market matching); calendar time with value weights, WLS by portfolio size and Newey-West errors |
 | Reporting | [`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md) (data frame, Markdown, HTML, LaTeX, gt), [`es_attrition()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_attrition.md), [`print()`](https://rdrr.io/r/base/print.html), [`summary()`](https://rdrr.io/r/base/summary.html); broom [`tidy()`](https://generics.r-lib.org/reference/tidy.html)/[`glance()`](https://generics.r-lib.org/reference/glance.html)/[`augment()`](https://generics.r-lib.org/reference/augment.html), so modelsummary, texreg and lmtest work; [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) and `fortify()` for ggplot2 |
 | Data sources | Vietnam ([`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md)), CRSP via DBI, Kenneth French factors, Yahoo; local factors with [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md) |
 | Validation | [`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md), [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md) size/power simulation; [`es_simulate_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate_panel.md), [`es_causal_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_causal_sim.md) bias and coverage under factor-model misspecification |
@@ -113,7 +113,9 @@ contract
 [`es_validate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_validate.md))
 and a small adapter interface
 ([`es_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md),
-`es_data(source = )`) let data providers and downstream packages plug in
+`es_data(source = )`), with a conformance kit
+([`es_check_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_source.md))
+for adapter tests, let data providers and downstream packages plug in
 their own data without forking; result objects are documented,
 extensible S3 classes
 ([`?es_classes`](https://mikenguyen13.github.io/eventstudyfin/reference/es_classes.md)).
@@ -132,8 +134,22 @@ website](https://mikenguyen13.github.io/eventstudyfin/llms.txt).
 
 See
 [ROADMAP.md](https://github.com/mikenguyen13/eventstudyfin/blob/main/ROADMAP.md):
-event-clustering corrections, bootstrap inference, Compustat/IBES event
-dates, thin-trading betas, multi-country calendars, and intraday events.
+time-varying calendar-time loadings, Compustat/IBES event dates,
+caching, multi-country calendars, bond and CDS events, and intraday
+market-hours windows.
+
+## Contributing
+
+Contributions are welcome, from typo fixes to new test statistics. The
+[contributing
+guide](https://mikenguyen13.github.io/eventstudyfin/CONTRIBUTING.html)
+explains the workflow, the code style and where each part of the package
+lives; issues labelled [good first
+issue](https://github.com/mikenguyen13/eventstudyfin/labels/good%20first%20issue)
+are a place to start. Please note that this project is released with a
+[Contributor Code of
+Conduct](https://mikenguyen13.github.io/eventstudyfin/CODE_OF_CONDUCT.html).
+By contributing, you agree to abide by its terms.
 
 ## Citation
 

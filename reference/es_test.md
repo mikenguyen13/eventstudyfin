@@ -45,6 +45,9 @@ es_test(
   three-day announcement window; for BHARs the post-event part of the
   event window, as in
   [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md).
+  `"daily"` tests every day of the event window on its own (the AAR
+  tests), `"cumulative"` every window from the start of the event window
+  to each day (the CAAR path).
 
 - alternative:
 
@@ -106,6 +109,8 @@ Other pipeline:
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
 [`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md),
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
+[`es_read_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read_arc.md),
+[`es_write_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_write_arc.md),
 [`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md)
 
 ## Examples

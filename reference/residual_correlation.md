@@ -37,6 +37,7 @@ A single number, the average off-diagonal correlation.
 Other tests:
 [`es_default_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_default_tests.md),
 [`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md),
+[`es_joint`](https://mikenguyen13.github.io/eventstudyfin/reference/es_joint.md),
 [`es_list_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_tests.md),
 [`es_tests`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
 

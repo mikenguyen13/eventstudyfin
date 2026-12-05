@@ -43,6 +43,12 @@ glance(x, ...)
 # S3 method for class 'es_diagnose'
 tidy(x, ...)
 
+# S3 method for class 'es_intraday_test'
+tidy(x, ...)
+
+# S3 method for class 'es_intraday_test'
+glance(x, ...)
+
 # S3 method for class 'es_pseudo'
 tidy(x, ...)
 
@@ -66,6 +72,12 @@ glance(x, ...)
 tidy(x, conf.int = FALSE, conf.level = 0.95, ...)
 
 # S3 method for class 'event_study'
+glance(x, ...)
+
+# S3 method for class 'es_panel'
+tidy(x, conf.int = TRUE, conf.level = x$settings$conf, ...)
+
+# S3 method for class 'es_panel'
 glance(x, ...)
 
 # S3 method for class 'es_bootstrap'
@@ -170,7 +182,7 @@ glance(es)
 #> # ℹ 5 more variables: median_n_estimation <dbl>, median_sigma <dbl>,
 #> #   window <chr>, measure <chr>, caar_window <dbl>
 tidy(es$fit, what = "car", window = c(0, 1))
-#> # A tibble: 40 × 13
+#> # A tibble: 40 × 14
 #>    event_id  firm  window_start window_end n_days      car var_car sd_car   scar
 #>    <chr>     <chr>        <int>      <int>  <int>    <dbl>   <dbl>  <dbl>  <dbl>
 #>  1 F001_201… F001             0          1      2  0.0423  5.06e-4 0.0225  1.88 
@@ -184,5 +196,6 @@ tidy(es$fit, what = "car", window = c(0, 1))
 #>  9 F009_201… F009             0          1      2  0.0174  9.28e-4 0.0305  0.570
 #> 10 F010_201… F010             0          1      2  0.00817 6.94e-4 0.0263  0.310
 #> # ℹ 30 more rows
-#> # ℹ 4 more variables: df <int>, n_estimation <int>, size <dbl>, true_beta <dbl>
+#> # ℹ 5 more variables: df <int>, n_estimation <int>, size <dbl>,
+#> #   true_beta <dbl>, p_value <dbl>
 ```

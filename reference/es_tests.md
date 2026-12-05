@@ -19,7 +19,11 @@ es_test_patell()
 
 es_test_bmp()
 
-es_test_kp()
+es_test_kp(overlap = FALSE)
+
+es_test_pw()
+
+es_test_sq()
 
 es_test_corrado()
 
@@ -27,7 +31,7 @@ es_test_sign()
 
 es_test_gen_sign()
 
-es_test_grank()
+es_test_grank(type = c("t", "z"))
 
 es_test_skew_adj_t()
 
@@ -47,6 +51,17 @@ es_test_dutta()
 ```
 
 ## Arguments
+
+- overlap:
+
+  For `es_test_kp()`: weight each pair's correlation by the overlap of
+  the two test windows (`"kp_overlap"`, Kolari, Pape and Pynnonen 2018)?
+  Default `FALSE` (`"kp"`).
+
+- type:
+
+  For `es_test_grank()`: `"t"` (GRANK-T, default, `"grank"`) or `"z"`
+  (GRANK-Z, `"grank_z"`).
 
 - B:
 
@@ -77,10 +92,14 @@ regression, \\T\\ the estimation-window length.
 | `"patell"` | \\\sum_i SCAR_i / \sqrt{\sum_i df_i/(df_i-2)}\\ | \\N(0,1)\\ | heteroskedasticity across firms |
 | `"bmp"` | \\\overline{SCAR}/(s\_{SCAR}/\sqrt N)\\ | \\t\_{N-1}\\ | \+ event-induced variance |
 | `"kp"` | BMP \\\times\sqrt{(1-\bar r)/(1+(N-1)\bar r)}\\ | \\t\_{N-1}\\ | \+ cross-correlation |
+| `"kp_overlap"` | as `"kp"`, \\\bar r\\ over the days event windows share | \\t\_{N-1}\\ | \+ partially overlapping windows |
+| `"pw"` | precision-weighted CAAR over its cross-sectional standard error | \\t\_{N-1}\\ | heteroskedasticity across firms, event-induced variance |
 | `"corrado"` | \\\sum\_{t\in w}\bar U_t/(\sqrt L\\ S_U)\\ | \\N(0,1)\\ | non-normality |
 | `"sign"` | \\(w - N/2)/\sqrt{N/4}\\ | \\N(0,1)\\ | non-normality |
 | `"gen_sign"` | \\(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}\\ | \\N(0,1)\\ | non-normality, skewness |
 | `"grank"` | \\Z\sqrt{(T-2)/(T-1-Z^2)}\\ | \\t\_{T-2}\\ | non-normality, event-induced variance, multi-day CARs |
+| `"grank_z"` | \\Z\\ of `"grank"` | \\N(0,1)\\ | as `"grank"` |
+| `"sq"` | rank of \\\overline{CAR}\\ among estimation-window portfolio CARs of the same length | empirical (as normal z) | non-normality, few events, a single event |
 | `"cluster"` | \\\overline{CAR}/se\_{CR}\\, \\se\_{CR}\\ clustered by event date | \\t\_{G-1}\\ | cross-correlation of same-date events |
 | `"skew_adj_t"` | \\\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))\\ | \\N(0,1)\\ | skewness (BHAR) |
 | `"adj_patell"` | Patell \\/\sqrt{1+(N-1)\bar r}\\ | \\N(0,1)\\ | heteroskedasticity + cross-correlation |
@@ -89,6 +108,7 @@ regression, \\T\\ the estimation-window length.
 | `"hall"` | \\\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma^2 S^3/27 + \hat\gamma/(6N))\\ | \\N(0,1)\\ | skewness |
 | `"permutation"` | sign-flip permutation of the t statistic | exact (as normal z) | non-normality (symmetric) |
 | `"dutta"` | pooled mean abnormal standardised return, two-way (date, firm) clustered | \\t\_{G-1}\\ | cross-correlation, volatility clustering (long horizons) |
+| `"date_portfolio"` | \\\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}\\, one portfolio per event date | \\N(0,1)\\; \\t\_{T-1}\\ for one date | cross-correlation of same-date events, heteroskedasticity across dates |
 
 Details:
 
@@ -118,6 +138,24 @@ Details:
   clustered. If \\1 + (N-1)\bar r \le 0\\ the adjustment is undefined,
   and the statistic is `NA` with a warning.
 
+- **kp_overlap**: Kolari, Pape and Pynnonen (2018). Two CARs are
+  correlated only through the days their windows share, so each pair's
+  residual correlation is scaled by its overlap, \\\bar r =
+  \overline{r\_{ij}\\\tau\_{ij}/\sqrt{L_iL_j}}\\ with \\\tau\_{ij}\\ the
+  calendar days the two test windows have in common (the quantity
+  [`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md)
+  reports). With all windows on the same dates it equals `"kp"`; with no
+  overlap it is BMP. `"kp"` instead uses the correlation of all pairs,
+  which over-corrects when events are spread over time.
+
+- **pw**: precision-weighted CAAR \\\sum_i w_i CAR_i\\ with \\w_i
+  \propto 1/\hat\sigma^2(CAR_i)\\, the efficient estimator when CAR
+  variances differ across firms (the weighting implicit in the Patell
+  test), divided by its cross-sectional standard error
+  \\\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j CAR_j)^2}\\, which
+  stays valid under event-induced variance. Its `estimate` is the
+  precision-weighted CAAR.
+
 - **corrado**: Corrado (1989) rank test using the Corrado and
   Zivney (1992) uniform ranks \\U\_{it} = rank\_{it}/(T_i+1) - 1/2\\
   over the estimation and event windows, \\\bar U_t\\ the
@@ -134,6 +172,20 @@ Details:
   is treated as one day: \\SCAR_i^\* = SCAR_i/s\_{SCAR}\\ is ranked
   together with the estimation-window standardised residuals; \\Z = \bar
   U_0/S\_{\bar U}\\, \\S\_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2\\.
+  `"grank_z"` reports \\Z\\ itself against \\N(0,1)\\ (their GRANK-Z;
+  the t transformation is GRANK-T).
+
+- **sq**: Gelbach, Helland and Klick (2013) sample-quantile test, built
+  for one event or a few, where no central limit theorem applies. The
+  null distribution is empirical: every \\L\\-day window of the
+  estimation period gives one CAR per event, averaged across events at
+  the same relative position (the estimation-period counterpart of
+  \\\overline{CAR}\\). The upper-tail p-value \\p = (1 +
+  \\\\\overline{CAR}\_s \ge \overline{CAR}\\)/(1 + S)\\ over the \\S\\
+  windows is reported as \\z = \Phi^{-1}(1-p)\\, so every alternative
+  works; with \\S\\ windows the smallest attainable two-sided p-value is
+  \\2/(S+1)\\. Valid when abnormal returns are stationary, so the
+  estimation window must be long relative to \\L\\.
 
 - **cluster**: cross-sectional t with CR1 standard errors clustered by
   the event's trading date (\\G\\ dates), so events on the same date,
@@ -143,7 +195,9 @@ Details:
 
 - **skew_adj_t**: Johnson (1978) skewness-adjusted t as used for BHAR by
   Lyon, Barber and Tsai (1999); \\S = \bar x / s_x\\, \\\hat\gamma\\ the
-  sample skewness. (Their bootstrapped version is on the roadmap.)
+  sample skewness. Their bootstrapped version is
+  [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md)
+  with `method = "skew_adj"`.
 
 - **adj_patell**: Kolari and Pynnonen (2010) adjustment of the Patell
   statistic for the average cross-correlation \\\bar r\\ (as for
@@ -179,6 +233,21 @@ Details:
   values. Built for long horizons: over a few days the window standard
   deviation absorbs the jump being tested, so power is low.
 
+- **date_portfolio**: the portfolio approach (Jaffe 1974) applied to
+  each event date: events sharing a trading date form one equal-weighted
+  portfolio, whose CAR is standardised by \\\sqrt L\\ times the
+  time-series standard deviation of its estimation-window average
+  residual (Brown and Warner's crude dependence adjustment, computed per
+  date); the \\G\\ portfolio statistics are then combined as in the
+  Patell test. Correlation between events on the same date is absorbed
+  by the portfolio; portfolios on different dates are treated as
+  independent. With a single event date it is the `"crude"` test.
+
+The Corrado rank test above is also the cumulative rank test of Campbell
+and Wasley (1993) and Cowan (1992) with the Corrado and Zivney (1992)
+scaling for missing returns, as written by Kolari and Pynnonen (2011);
+it is not offered twice.
+
 A jackknife test is not offered: the jackknife standard error of a mean
 equals \\s/\sqrt N\\, so a jackknifed CAAR test is the `"t"` test.
 
@@ -193,6 +262,10 @@ performance. *Journal of Financial Economics*, 8(3), 205-258.
 
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The
 case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+
+Campbell, C. J., & Wasley, C. E. (1993). Measuring security price
+performance using daily NASDAQ returns. *Journal of Financial
+Economics*, 33(1), 73-92.
 
 Corrado, C. J. (1989). A nonparametric test for abnormal security-price
 performance in event studies. *Journal of Financial Economics*, 23(2),
@@ -211,12 +284,24 @@ powerful test of abnormal stock returns in long-horizon event studies.
 
 Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd.
 
+Gelbach, J. B., Helland, E., & Klick, J. (2013). Valid inference in
+single-firm, single-event studies. *American Law and Economics Review*,
+15(2), 495-541.
+
 Hall, P. (1992). On the removal of skewness by transformation. *Journal
 of the Royal Statistical Society: Series B*, 54(1), 221-228.
+
+Jaffe, J. F. (1974). Special information and insider trading. *Journal
+of Business*, 47(3), 410-428.
 
 Johnson, N. J. (1978). Modified t tests and confidence intervals for
 asymmetrical populations. *Journal of the American Statistical
 Association*, 73(363), 536-544.
+
+Kolari, J. W., Pape, B., & Pynnonen, S. (2018). Event study testing with
+cross-sectional correlation due to partially overlapping event windows.
+SSRN working paper 3167271.
+[doi:10.2139/ssrn.3167271](https://doi.org/10.2139/ssrn.3167271)
 
 Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. *Review of Financial
@@ -245,6 +330,7 @@ Wilcoxon, F. (1945). Individual comparisons by ranking methods.
 Other tests:
 [`es_default_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_default_tests.md),
 [`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md),
+[`es_joint`](https://mikenguyen13.github.io/eventstudyfin/reference/es_joint.md),
 [`es_list_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_tests.md),
 [`residual_correlation()`](https://mikenguyen13.github.io/eventstudyfin/reference/residual_correlation.md)
 
@@ -252,26 +338,20 @@ Other tests:
 
 ``` r
 es_list_tests()
-#> # A tibble: 17 × 5
-#>    name        label                            measures  source   reference    
-#>    <chr>       <chr>                            <chr>     <chr>    <chr>        
-#>  1 t           Cross-sectional t                car, bhar built-in Brown and Wa…
-#>  2 crude       Crude dependence adjustment      car       built-in Brown and Wa…
-#>  3 patell      Patell standardised residual     car       built-in Patell (1976)
-#>  4 cluster     Event-date clustered t           car, bhar built-in Goldsmith-Pi…
-#>  5 bmp         Boehmer-Musumeci-Poulsen         car       built-in Boehmer, Mus…
-#>  6 kp          Kolari-Pynnonen adjusted BMP     car       built-in Kolari and P…
-#>  7 adj_patell  Kolari-Pynnonen adjusted Patell  car       built-in Kolari and P…
-#>  8 corrado     Corrado rank                     car       built-in Corrado (198…
-#>  9 cz_sign     Corrado-Zivney sign              car       built-in Corrado and …
-#> 10 sign        Sign                             car, bhar built-in Cowan (1992) 
-#> 11 gen_sign    Generalized sign                 car       built-in Cowan (1992) 
-#> 12 grank       Kolari-Pynnonen generalized rank car       built-in Kolari and P…
-#> 13 wilcoxon    Wilcoxon signed-rank             car, bhar built-in Wilcoxon (19…
-#> 14 skew_adj_t  Skewness-adjusted t              car, bhar built-in Johnson (197…
-#> 15 hall        Hall skewness-corrected t        car, bhar built-in Hall (1992)  
-#> 16 permutation Sign-flip permutation t          car, bhar built-in Fisher (1935…
-#> 17 dutta       Dutta-Knif-Kolari-Pynnonen ASR   car, bhar built-in Dutta, Knif,…
+#> # A tibble: 22 × 5
+#>    name       label                           measures  source   reference      
+#>    <chr>      <chr>                           <chr>     <chr>    <chr>          
+#>  1 t          Cross-sectional t               car, bhar built-in Brown and Warn…
+#>  2 crude      Crude dependence adjustment     car       built-in Brown and Warn…
+#>  3 patell     Patell standardised residual    car       built-in Patell (1976)  
+#>  4 cluster    Event-date clustered t          car, bhar built-in Goldsmith-Pink…
+#>  5 bmp        Boehmer-Musumeci-Poulsen        car       built-in Boehmer, Musum…
+#>  6 kp         Kolari-Pynnonen adjusted BMP    car       built-in Kolari and Pyn…
+#>  7 adj_patell Kolari-Pynnonen adjusted Patell car       built-in Kolari and Pyn…
+#>  8 corrado    Corrado rank                    car       built-in Corrado (1989)…
+#>  9 cz_sign    Corrado-Zivney sign             car       built-in Corrado and Zi…
+#> 10 sign       Sign                            car, bhar built-in Cowan (1992)   
+#> # ℹ 12 more rows
 es_test_bmp()
 #> <es_test_method> bmp: Boehmer-Musumeci-Poulsen
 #>   Measures: car

@@ -420,7 +420,7 @@ Figure 3. Choosing the event window and the measure.
 ``` r
 
 es_list_models()
-#> # A tibble: 18 × 5
+#> # A tibble: 20 × 5
 #>    name             label                              requires source reference
 #>    <chr>            <chr>                              <chr>    <chr>  <chr>    
 #>  1 mean             Constant mean return               ""       built… MacKinla…
@@ -441,6 +441,8 @@ es_list_models()
 #> 16 garch            Market model, GARCH(1,1) errors    "market" built… Bollersl…
 #> 17 gjr_garch        Market model, GJR-GARCH(1,1) erro… "market" built… Glosten,…
 #> 18 egarch           Market model, EGARCH(1,1) errors   "market" built… Nelson (…
+#> 19 rolling          Rolling market model (60 days)     "market" built… Chow (19…
+#> 20 dcc              Market model, DCC-GARCH(1,1) beta  "market" built… Engle (2…
 ```
 
 | model | expected return | when to use |
@@ -508,26 +510,20 @@ sapply(c(mean = "mean", market = "market", ff3 = "ff3"),
 ``` r
 
 es_list_tests()
-#> # A tibble: 17 × 5
-#>    name        label                            measures  source   reference    
-#>    <chr>       <chr>                            <chr>     <chr>    <chr>        
-#>  1 t           Cross-sectional t                car, bhar built-in Brown and Wa…
-#>  2 crude       Crude dependence adjustment      car       built-in Brown and Wa…
-#>  3 patell      Patell standardised residual     car       built-in Patell (1976)
-#>  4 cluster     Event-date clustered t           car, bhar built-in Goldsmith-Pi…
-#>  5 bmp         Boehmer-Musumeci-Poulsen         car       built-in Boehmer, Mus…
-#>  6 kp          Kolari-Pynnonen adjusted BMP     car       built-in Kolari and P…
-#>  7 adj_patell  Kolari-Pynnonen adjusted Patell  car       built-in Kolari and P…
-#>  8 corrado     Corrado rank                     car       built-in Corrado (198…
-#>  9 cz_sign     Corrado-Zivney sign              car       built-in Corrado and …
-#> 10 sign        Sign                             car, bhar built-in Cowan (1992) 
-#> 11 gen_sign    Generalized sign                 car       built-in Cowan (1992) 
-#> 12 grank       Kolari-Pynnonen generalized rank car       built-in Kolari and P…
-#> 13 wilcoxon    Wilcoxon signed-rank             car, bhar built-in Wilcoxon (19…
-#> 14 skew_adj_t  Skewness-adjusted t              car, bhar built-in Johnson (197…
-#> 15 hall        Hall skewness-corrected t        car, bhar built-in Hall (1992)  
-#> 16 permutation Sign-flip permutation t          car, bhar built-in Fisher (1935…
-#> 17 dutta       Dutta-Knif-Kolari-Pynnonen ASR   car, bhar built-in Dutta, Knif,…
+#> # A tibble: 22 × 5
+#>    name       label                           measures  source   reference      
+#>    <chr>      <chr>                           <chr>     <chr>    <chr>          
+#>  1 t          Cross-sectional t               car, bhar built-in Brown and Warn…
+#>  2 crude      Crude dependence adjustment     car       built-in Brown and Warn…
+#>  3 patell     Patell standardised residual    car       built-in Patell (1976)  
+#>  4 cluster    Event-date clustered t          car, bhar built-in Goldsmith-Pink…
+#>  5 bmp        Boehmer-Musumeci-Poulsen        car       built-in Boehmer, Musum…
+#>  6 kp         Kolari-Pynnonen adjusted BMP    car       built-in Kolari and Pyn…
+#>  7 adj_patell Kolari-Pynnonen adjusted Patell car       built-in Kolari and Pyn…
+#>  8 corrado    Corrado rank                    car       built-in Corrado (1989)…
+#>  9 cz_sign    Corrado-Zivney sign             car       built-in Corrado and Zi…
+#> 10 sign       Sign                            car, bhar built-in Cowan (1992)   
+#> # ℹ 12 more rows
 es_default_tests()
 #> [1] "t"        "patell"   "bmp"      "kp"       "corrado"  "gen_sign" "grank"
 ```
@@ -554,14 +550,14 @@ es_diagnose(fit, window = c(-1, 1))
 #>   !! event_variance   SCAR variance ratio                1.616  size 12.3%
 #>       CARs vary 1.62 times as much as the estimation window predicts; tests using the
 #>       estimation-window variance reject a true null 12% of the time.
-#>       Unreliable: patell, adj_patell, crude, corrado, cz_sign
+#>       Unreliable: patell, adj_patell, crude, corrado, cz_sign, date_portfolio, sq
 #>   ok autocorrelation  residual lag-1 autocorrelation    -0.008  size 4.9%
 #>   ok skewness         skewness                           0.284
 #>   ok tails            excess kurtosis                    1.210
 #>   ok sample_size      events                               200
 #>   ok event_dates      distinct event dates                 178
 #>   ok thin_trading     share of zero returns              0.000
-#> Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta
+#> Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta, kp_overlap, pw, grank_z
 #> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.
 ```
 
@@ -1039,8 +1035,8 @@ by_size
 #>  Q3    (0,1)  34 1.58     1.59       73.5       3.01*** 3.34***
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided). 
 #> Difference tests:
-#>  window comparison difference welch_t p     wilcoxon_p kruskal_p
-#>  (0,1)  Q3 - Q1    0.0031     0.38    0.704 0.732      0.786
+#>  window comparison difference welch_t p     wilcoxon_p kruskal_p welch_anova_p
+#>  (0,1)  Q3 - Q1    0.0031     0.38    0.704 0.732      0.786     0.764
 autoplot(by_size)
 ```
 
@@ -1176,7 +1172,7 @@ ch
 #>  sue           0.01335  0.00305   4.37  <0.001  ***
 #>  smallTRUE     -0.00259 0.00629   -0.41 0.681      
 #>  sue:smallTRUE 0.00886  0.00557   1.59  0.113      
-#>   R-squared 0.156, adjusted 0.143
+#>   R-squared 0.156, adjusted 0.143; largest VIF 1.2 (sue:smallTRUE)
 ```
 
 ``` r
@@ -2388,6 +2384,38 @@ es_validate(data.frame(firm = "A", date = Sys.Date(), ret = 3.2), "returns")
 #> Error in `es_validate()`:
 #> ! Column `ret` (`ret`) looks like it is in percent (99th percentile of |x| is above 1, i.e. above 100%).
 #> i Fix: eventstudyfin expects simple returns in decimal units (0.01 = 1%). Divide by 100 first.
+```
+
+[`es_check_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_source.md)
+runs an adapter through every contract check at once, from `fetch()` to
+a working
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
+and reports each as pass, fail or skip. Put
+`es_check_source(my_source, strict = TRUE)` in the adapter package’s
+tests, with a fixture file or a mocked connection, so a change on either
+side shows up as a failing check:
+
+``` r
+
+src <- es_source("demo", fetch = function(events = NULL, ...) {
+  list(returns = sim_returns[c("firm", "date", "ret")],
+       events = if (is.null(events)) sim_events else events,
+       market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt))
+})
+es_check_source(src)
+#> <es_source_check> 12 passed, 0 failed, 0 skipped
+#>   [ok  ] is an es_source with a compatible contract
+#>   [ok  ] fetch() runs
+#>   [ok  ] returns a list with `returns` and `events`
+#>   [ok  ] `returns` meets the contract
+#>   [ok  ] `events` meets the contract
+#>   [ok  ] `market_data` meets the contract
+#>   [ok  ] ids are character and dates are Date
+#>   [ok  ] every event firm has returns
+#>   [ok  ] event dates fall inside the return history
+#>   [ok  ] `market_data` has `market` covering the return dates
+#>   [ok  ] honours the `events` it is given
+#>   [ok  ] es_data(source = ) builds
 ```
 
 **Errors** have class `eventstudyfin_error` plus a specific subclass, so

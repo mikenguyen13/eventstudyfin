@@ -81,11 +81,13 @@ equilibrium under conditions of risk. *Journal of Finance*, 19(3),
 ## See also
 
 Other models:
+[`es_beta_path()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_beta_path.md),
 [`es_control_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md),
 [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md),
 [`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md),
 [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md),
-[`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md)
+[`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md),
+[`es_models_tv`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_tv.md)
 
 ## Examples
 
@@ -96,7 +98,7 @@ es_model_market()
 #>   OLS with intercept, regressors: market
 #>   Reference: MacKinlay (1997); Fama, Fisher, Jensen and Roll (1969)
 es_list_models()
-#> # A tibble: 18 × 5
+#> # A tibble: 20 × 5
 #>    name             label                              requires source reference
 #>    <chr>            <chr>                              <chr>    <chr>  <chr>    
 #>  1 mean             Constant mean return               ""       built… MacKinla…
@@ -117,4 +119,6 @@ es_list_models()
 #> 16 garch            Market model, GARCH(1,1) errors    "market" built… Bollersl…
 #> 17 gjr_garch        Market model, GJR-GARCH(1,1) erro… "market" built… Glosten,…
 #> 18 egarch           Market model, EGARCH(1,1) errors   "market" built… Nelson (…
+#> 19 rolling          Rolling market model (60 days)     "market" built… Chow (19…
+#> 20 dcc              Market model, DCC-GARCH(1,1) beta  "market" built… Engle (2…
 ```

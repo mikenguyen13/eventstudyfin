@@ -98,7 +98,8 @@ es_data(
 
   Optional column name of a unique event identifier (in `events` for the
   calendar layout, in `returns` for the event-time layout). Defaults to
-  `"<firm>_<event_date>"` (calendar) or the firm id (event time).
+  an `event_id` column of `events` if there is one, else
+  `"<firm>_<event_date>"` (calendar), or to the firm id (event time).
 
 - event_time:
 
@@ -112,6 +113,23 @@ es_data(
   precedes the event window; a post-event estimation window (e.g.
   `c(11, 250)`) is allowed for samples where the pre-event period is
   unrepresentative, such as IPOs.
+
+  **Per-event windows** (calendar layout): give the names of a start and
+  an end column of `events` instead, e.g.
+  `event_window = c("ew_start", "ew_end")`, for either window or both.
+  Each event is then fitted on its own estimation window and its
+  abnormal returns cover its own event window, as in eventstudytools.com
+  request files
+  ([`es_read_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read_arc.md)).
+  The columns are kept in `$events` as `estimation_start`,
+  `estimation_end`, `event_start` and `event_end`; `$spec` holds the
+  span of all windows. A test window keeps, for each event, the days
+  inside that event's own window (`n_days` in
+  [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)),
+  so `window = d$spec$event_window` tests every event over its full
+  window.
+  [`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md)
+  needs one window pair.
 
 - min_estimation:
 
@@ -396,7 +414,9 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 Other pipeline:
 [`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md),
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
+[`es_read_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read_arc.md),
 [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md),
+[`es_write_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_write_arc.md),
 [`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md)
 
 ## Examples

@@ -9,7 +9,8 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The complete guide: event studies from design to publication">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
+<meta property="og:title" content="The complete guide: event studies from design to publication">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -28,9 +29,40 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/eventstudyfin.html">Quick start</a></li>
-<li class="active nav-item"><a class="nav-link" href="../articles/complete-guide.html">Complete guide</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/eventstudyfin.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="active nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
+<li><a class="dropdown-item" href="../articles/eventstudyfin.html">Quick start</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html">Complete guide</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#return-definitions">Return definitions</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#windows">Event windows</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#models">Normal-return models</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#inference">Test statistics</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Analyses</h6></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#dollar-value">Dollar value created</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#heterogeneity">Cross-sectional heterogeneity</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#volume-volatility">Volume and volatility</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#long-horizon">Long horizons</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Causal inference and robustness</h6></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#causal">Control-firm estimators</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#robustness">Robustness checks</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#power">Power and sample size</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Reporting and data</h6></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#reporting">Tables and figures</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#data-sources">Data sources (US, Vietnam)</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Developers</h6></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#validation">How the package is validated</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#extending">Extending the package</a></li>
+  </ul>
+</li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -202,7 +234,7 @@ Section 11 relaxes this assumption.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="data-and-sample">3. Data and sample<a class="anchor" aria-label="anchor" href="#data-and-sample"></a>
+<h2 id="data">3. Data and sample<a class="anchor" aria-label="anchor" href="#data"></a>
 </h2>
 <div class="section level3">
 <h3 id="the-running-example">3.1 The running example<a class="anchor" aria-label="anchor" href="#the-running-example"></a>
@@ -405,7 +437,7 @@ usual sign of a stock that rarely trades (Lesmond, Ogden and Trzcinka
 </div>
 </div>
 <div class="section level2">
-<h2 id="research-design-windows">4. Research design: windows<a class="anchor" aria-label="anchor" href="#research-design-windows"></a>
+<h2 id="windows">4. Research design: windows<a class="anchor" aria-label="anchor" href="#windows"></a>
 </h2>
 <p>All windows count <strong>trading days</strong> relative to day
 0.</p>
@@ -495,11 +527,11 @@ measure.</div>
 </div>
 </div>
 <div class="section level2">
-<h2 id="normal-return-models">5. Normal-return models<a class="anchor" aria-label="anchor" href="#normal-return-models"></a>
+<h2 id="models">5. Normal-return models<a class="anchor" aria-label="anchor" href="#models"></a>
 </h2>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_list_models.html">es_list_models</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 18 × 5</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 20 × 5</span></span></span>
 <span><span class="co">#&gt;    name             label                              requires source reference</span></span>
 <span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                              <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> mean             Constant mean return               <span style="color: #949494;">""</span>       built… MacKinla…</span></span>
@@ -519,7 +551,9 @@ measure.</div>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">15</span> trade_to_trade   Trade-to-trade market model (WLS)  <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… Maynes a…</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">16</span> garch            Market model, GARCH(1,1) errors    <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… Bollersl…</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">17</span> gjr_garch        Market model, GJR-GARCH(1,1) erro… <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… Glosten,…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">18</span> egarch           Market model, EGARCH(1,1) errors   <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… Nelson (…</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">18</span> egarch           Market model, EGARCH(1,1) errors   <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… Nelson (…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">19</span> rolling          Rolling market model (60 days)     <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… Chow (19…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">20</span> dcc              Market model, DCC-GARCH(1,1) beta  <span style="color: #949494;">"</span>market<span style="color: #949494;">"</span> built… Engle (2…</span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -596,7 +630,7 @@ tests:</p>
 <span><span class="co">#&gt; 0.02312291 0.02063382 0.02052775</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="statistical-inference">6. Statistical inference<a class="anchor" aria-label="anchor" href="#statistical-inference"></a>
+<h2 id="inference">6. Statistical inference<a class="anchor" aria-label="anchor" href="#inference"></a>
 </h2>
 <div class="section level3">
 <h3 id="three-problems-a-test-must-survive">6.1 Three problems a test must survive<a class="anchor" aria-label="anchor" href="#three-problems-a-test-must-survive"></a>
@@ -696,26 +730,20 @@ Kolari and Pynnonen 2011).</li>
 </table>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_list_tests.html">es_list_tests</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 17 × 5</span></span></span>
-<span><span class="co">#&gt;    name        label                            measures  source   reference    </span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> t           Cross-sectional t                car, bhar built-in Brown and Wa…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> crude       Crude dependence adjustment      car       built-in Brown and Wa…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> patell      Patell standardised residual     car       built-in Patell (1976)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> cluster     Event-date clustered t           car, bhar built-in Goldsmith-Pi…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> bmp         Boehmer-Musumeci-Poulsen         car       built-in Boehmer, Mus…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> kp          Kolari-Pynnonen adjusted BMP     car       built-in Kolari and P…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> adj_patell  Kolari-Pynnonen adjusted Patell  car       built-in Kolari and P…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> corrado     Corrado rank                     car       built-in Corrado (198…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> cz_sign     Corrado-Zivney sign              car       built-in Corrado and …</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> sign        Sign                             car, bhar built-in Cowan (1992) </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">11</span> gen_sign    Generalized sign                 car       built-in Cowan (1992) </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">12</span> grank       Kolari-Pynnonen generalized rank car       built-in Kolari and P…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">13</span> wilcoxon    Wilcoxon signed-rank             car, bhar built-in Wilcoxon (19…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">14</span> skew_adj_t  Skewness-adjusted t              car, bhar built-in Johnson (197…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">15</span> hall        Hall skewness-corrected t        car, bhar built-in Hall (1992)  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">16</span> permutation Sign-flip permutation t          car, bhar built-in Fisher (1935…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">17</span> dutta       Dutta-Knif-Kolari-Pynnonen ASR   car, bhar built-in Dutta, Knif,…</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 22 × 5</span></span></span>
+<span><span class="co">#&gt;    name       label                           measures  source   reference      </span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> t          Cross-sectional t               car, bhar built-in Brown and Warn…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> crude      Crude dependence adjustment     car       built-in Brown and Warn…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> patell     Patell standardised residual    car       built-in Patell (1976)  </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> cluster    Event-date clustered t          car, bhar built-in Goldsmith-Pink…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> bmp        Boehmer-Musumeci-Poulsen        car       built-in Boehmer, Musum…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> kp         Kolari-Pynnonen adjusted BMP    car       built-in Kolari and Pyn…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> adj_patell Kolari-Pynnonen adjusted Patell car       built-in Kolari and Pyn…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> corrado    Corrado rank                    car       built-in Corrado (1989)…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> cz_sign    Corrado-Zivney sign             car       built-in Corrado and Zi…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> sign       Sign                            car, bhar built-in Cowan (1992)   </span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 12 more rows</span></span></span>
 <span><span class="fu"><a href="../reference/es_default_tests.html">es_default_tests</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "t"        "patell"   "bmp"      "kp"       "corrado"  "gen_sign" "grank"</span></span></code></pre></div>
 <p>Report at least one parametric and one nonparametric test that handle
@@ -737,14 +765,14 @@ test’s size on your own data.</p>
 <span><span class="co">#&gt;   !! event_variance   SCAR variance ratio                1.616  size 12.3%</span></span>
 <span><span class="co">#&gt;       CARs vary 1.62 times as much as the estimation window predicts; tests using the</span></span>
 <span><span class="co">#&gt;       estimation-window variance reject a true null 12% of the time.</span></span>
-<span><span class="co">#&gt;       Unreliable: patell, adj_patell, crude, corrado, cz_sign</span></span>
+<span><span class="co">#&gt;       Unreliable: patell, adj_patell, crude, corrado, cz_sign, date_portfolio, sq</span></span>
 <span><span class="co">#&gt;   ok autocorrelation  residual lag-1 autocorrelation    -0.008  size 4.9%</span></span>
 <span><span class="co">#&gt;   ok skewness         skewness                           0.284</span></span>
 <span><span class="co">#&gt;   ok tails            excess kurtosis                    1.210</span></span>
 <span><span class="co">#&gt;   ok sample_size      events                               200</span></span>
 <span><span class="co">#&gt;   ok event_dates      distinct event dates                 178</span></span>
 <span><span class="co">#&gt;   ok thin_trading     share of zero returns              0.000</span></span>
-<span><span class="co">#&gt; Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta</span></span>
+<span><span class="co">#&gt; Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta, kp_overlap, pw, grank_z</span></span>
 <span><span class="co">#&gt; Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.</span></span></code></pre></div>
 <p>Figure 5 turns the diagnosis into a choice of tests; within each leaf
 the first tests are parametric and those after “+” are rank or sign
@@ -795,7 +823,7 @@ near 5%.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="main-results">7. Main results<a class="anchor" aria-label="anchor" href="#main-results"></a>
+<h2 id="results">7. Main results<a class="anchor" aria-label="anchor" href="#results"></a>
 </h2>
 <div class="section level3">
 <h3 id="the-average-reaction">7.1 The average reaction<a class="anchor" aria-label="anchor" href="#the-average-reaction"></a>
@@ -888,7 +916,7 @@ with one sign. We keep the good-news events:</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="economic-magnitude-dollar-value-created-and-destroyed">8. Economic magnitude: dollar value created and destroyed<a class="anchor" aria-label="anchor" href="#economic-magnitude-dollar-value-created-and-destroyed"></a>
+<h2 id="dollar-value">8. Economic magnitude: dollar value created and destroyed<a class="anchor" aria-label="anchor" href="#dollar-value"></a>
 </h2>
 <p>A 1.5% return means little until you know how large the firms are.
 Papers in finance, accounting and marketing translate abnormal returns
@@ -1061,7 +1089,7 @@ one column per group, in a given journal’s style:</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="heterogeneity-which-firms-react-more">9. Heterogeneity: which firms react more?<a class="anchor" aria-label="anchor" href="#heterogeneity-which-firms-react-more"></a>
+<h2 id="heterogeneity">9. Heterogeneity: which firms react more?<a class="anchor" aria-label="anchor" href="#heterogeneity"></a>
 </h2>
 <div class="section level3">
 <h3 id="cross-sectional-regressions">9.1 Cross-sectional regressions<a class="anchor" aria-label="anchor" href="#cross-sectional-regressions"></a>
@@ -1177,8 +1205,8 @@ terciles:</p>
 <span><span class="co">#&gt;  Q3    (0,1)  34 1.58     1.59       73.5       3.01*** 3.34***</span></span>
 <span><span class="co">#&gt; N = number of events. Cells are test statistics. Stars: * p &lt; 0.10, ** p &lt; 0.05, *** p &lt; 0.01 (two-sided). </span></span>
 <span><span class="co">#&gt; Difference tests:</span></span>
-<span><span class="co">#&gt;  window comparison difference welch_t p     wilcoxon_p kruskal_p</span></span>
-<span><span class="co">#&gt;  (0,1)  Q3 - Q1    0.0031     0.38    0.704 0.732      0.786</span></span>
+<span><span class="co">#&gt;  window comparison difference welch_t p     wilcoxon_p kruskal_p welch_anova_p</span></span>
+<span><span class="co">#&gt;  (0,1)  Q3 - Q1    0.0031     0.38    0.704 0.732      0.786     0.764</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">by_size</span><span class="op">)</span></span></code></pre></div>
 <p><img src="complete-guide_files/figure-html/unnamed-chunk-29-1.png" class="r-plt" alt="CAR with confidence interval for each size tercile, small to large." width="672"></p>
 <p>Report N, mean and median CAR and the share positive per group, with
@@ -1186,7 +1214,7 @@ a parametric and a rank-based difference test.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="mechanisms-why-do-prices-react">10. Mechanisms: why do prices react?<a class="anchor" aria-label="anchor" href="#mechanisms-why-do-prices-react"></a>
+<h2 id="mechanisms">10. Mechanisms: why do prices react?<a class="anchor" aria-label="anchor" href="#mechanisms"></a>
 </h2>
 <p>Heterogeneity says who reacts; mechanisms say why. Event studies have
 four standard ways to probe the channel.</p>
@@ -1212,7 +1240,7 @@ inside one wide window:</p>
 the news within two days.</p>
 </div>
 <div class="section level3">
-<h3 id="information-versus-disagreement-volume-and-volatility">10.2 Information versus disagreement: volume and volatility<a class="anchor" aria-label="anchor" href="#information-versus-disagreement-volume-and-volatility"></a>
+<h3 id="volume-volatility">10.2 Information versus disagreement: volume and volatility<a class="anchor" aria-label="anchor" href="#volume-volatility"></a>
 </h3>
 <p>Prices respond to the <em>average</em> revision in beliefs; trading
 volume and volatility respond to <em>any</em> revision, including
@@ -1292,7 +1320,7 @@ clustering:</p>
 <span><span class="co">#&gt;  sue           0.01335  0.00305   4.37  &lt;0.001  ***</span></span>
 <span><span class="co">#&gt;  smallTRUE     -0.00259 0.00629   -0.41 0.681      </span></span>
 <span><span class="co">#&gt;  sue:smallTRUE 0.00886  0.00557   1.59  0.113      </span></span>
-<span><span class="co">#&gt;   R-squared 0.156, adjusted 0.143</span></span></code></pre></div>
+<span><span class="co">#&gt;   R-squared 0.156, adjusted 0.143; largest VIF 1.2 (sue:smallTRUE)</span></span></code></pre></div>
 <div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">ch</span><span class="op">)</span></span></code></pre></div>
 <p><img src="complete-guide_files/figure-html/unnamed-chunk-36-1.png" class="r-plt" alt="Coefficient plot of the channel regression; the interaction interval spans zero." width="672"></p>
@@ -1314,7 +1342,7 @@ placebo event dates; section 11 uses placebo firms for inference.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="identification-when-the-factor-model-is-wrong">11. Identification: when the factor model is wrong<a class="anchor" aria-label="anchor" href="#identification-when-the-factor-model-is-wrong"></a>
+<h2 id="causal">11. Identification: when the factor model is wrong<a class="anchor" aria-label="anchor" href="#causal"></a>
 </h2>
 <div class="section level3">
 <h3 id="the-problem">11.1 The problem<a class="anchor" aria-label="anchor" href="#the-problem"></a>
@@ -1804,7 +1832,7 @@ p-value is 1/21. Use several hundred in a paper.</p>
 to appear is driven by a few events.</p>
 </div>
 <div class="section level3">
-<h3 id="power-how-many-events-do-you-need">12.6 Power: how many events do you need?<a class="anchor" aria-label="anchor" href="#power-how-many-events-do-you-need"></a>
+<h3 id="power">12.6 Power: how many events do you need?<a class="anchor" aria-label="anchor" href="#power"></a>
 </h3>
 <p><code><a href="../reference/es_power.html">es_power()</a></code> simulates rejection rates for several sample
 sizes and effect sizes; use it when planning a study, and to judge
@@ -1829,7 +1857,7 @@ more.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="long-horizons-bhar-versus-calendar-time">13. Long horizons: BHAR versus calendar time<a class="anchor" aria-label="anchor" href="#long-horizons-bhar-versus-calendar-time"></a>
+<h2 id="long-horizon">13. Long horizons: BHAR versus calendar time<a class="anchor" aria-label="anchor" href="#long-horizon"></a>
 </h2>
 <p>Over months, small errors in expected returns compound, BHARs are
 skewed and holding periods overlap in calendar time (Barber and Lyon
@@ -2723,7 +2751,7 @@ ggplot, and <code>ggplot(fit, aes(event_time, caar))</code> plots the
 AAR/CAAR table directly.</p>
 </div>
 <div class="section level3">
-<h3 id="working-with-other-packages">14.3 Working with other packages<a class="anchor" aria-label="anchor" href="#working-with-other-packages"></a>
+<h3 id="interop">14.3 Working with other packages<a class="anchor" aria-label="anchor" href="#interop"></a>
 </h3>
 <p>Every <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> follows broom (<code>term</code>,
 <code>estimate</code>, <code>std.error</code>, <code>statistic</code>,
@@ -2865,13 +2893,13 @@ windows, bootstrap, placebo dates, outliers, power.</li>
 </div>
 </div>
 <div class="section level2">
-<h2 id="appendix-a--data-sources">Appendix A. Data sources<a class="anchor" aria-label="anchor" href="#appendix-a--data-sources"></a>
+<h2 id="data-sources">Appendix A. Data sources<a class="anchor" aria-label="anchor" href="#data-sources"></a>
 </h2>
 <p>Each source returns tables in the shape of
 <code><a href="../reference/es_contract.html">es_contract()</a></code>, so the event study code is identical
 whatever the source.</p>
 <div class="section level3">
-<h3 id="a-1-united-states">A.1 United States<a class="anchor" aria-label="anchor" href="#a-1-united-states"></a>
+<h3 id="us-data">A.1 United States<a class="anchor" aria-label="anchor" href="#us-data"></a>
 </h3>
 <p>These need a network connection or a subscription and are not run
 here.</p>
@@ -2903,7 +2931,7 @@ For control-firm estimators, include the whole CRSP common-stock
 universe.</p>
 </div>
 <div class="section level3">
-<h3 id="a-2-vietnam">A.2 Vietnam<a class="anchor" aria-label="anchor" href="#a-2-vietnam"></a>
+<h3 id="vietnam">A.2 Vietnam<a class="anchor" aria-label="anchor" href="#vietnam"></a>
 </h3>
 <p><code><a href="../reference/vn_example_files.html">vn_example_files()</a></code> writes <strong>synthetic</strong>
 files laid out like vendor exports, so this runs offline. With your own
@@ -3022,7 +3050,7 @@ hundreds.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="appendix-b--how-the-package-is-validated">Appendix B. How the package is validated<a class="anchor" aria-label="anchor" href="#appendix-b--how-the-package-is-validated"></a>
+<h2 id="validation">Appendix B. How the package is validated<a class="anchor" aria-label="anchor" href="#validation"></a>
 </h2>
 <p>Three independent layers run in the test suite
 (<code>tests/testthat/</code>):</p>
@@ -3064,7 +3092,7 @@ correlation 0.2, <code>kp</code>, <code>crude</code>,
 BMP more than 15%.</p>
 </div>
 <div class="section level2">
-<h2 id="appendix-c--extending-the-package">Appendix C. Extending the package<a class="anchor" aria-label="anchor" href="#appendix-c--extending-the-package"></a>
+<h2 id="extending">Appendix C. Extending the package<a class="anchor" aria-label="anchor" href="#extending"></a>
 </h2>
 <p>Models and tests are plain R objects; built-ins are made the same way
 as yours. <code><a href="../reference/es_data.html">es_data()</a></code> maps columns to <strong>roles</strong>
@@ -3176,9 +3204,35 @@ checks each table with the same errors the engine raises:</p>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `es_validate()`:</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Column `ret` (`ret`) looks like it is in percent (99th percentile of |x| is above 1, i.e. above 100%).</span></span>
 <span><span class="co">#&gt; i Fix: eventstudyfin expects simple returns in decimal units (0.01 = 1%). Divide by 100 first.</span></span></code></pre></div>
+<p><code><a href="../reference/es_check_source.html">es_check_source()</a></code> runs an adapter through every contract
+check at once, from <code>fetch()</code> to a working
+<code><a href="../reference/es_data.html">es_data()</a></code>, and reports each as pass, fail or skip. Put
+<code>es_check_source(my_source, strict = TRUE)</code> in the adapter
+package’s tests, with a fixture file or a mocked connection, so a change
+on either side shows up as a failing check:</p>
+<div class="sourceCode" id="cb79"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">src</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_source.html">es_source</a></span><span class="op">(</span><span class="st">"demo"</span>, fetch <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">events</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>returns <span class="op">=</span> <span class="va">sim_returns</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"date"</span>, <span class="st">"ret"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>       events <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">events</span><span class="op">)</span><span class="op">)</span> <span class="va">sim_events</span> <span class="kw">else</span> <span class="va">events</span>,</span>
+<span>       market_data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="va">sim_factors</span><span class="op">$</span><span class="va">date</span>, market <span class="op">=</span> <span class="va">sim_factors</span><span class="op">$</span><span class="va">mkt</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/es_check_source.html">es_check_source</a></span><span class="op">(</span><span class="va">src</span><span class="op">)</span></span>
+<span><span class="co">#&gt; &lt;es_source_check&gt; 12 passed, 0 failed, 0 skipped</span></span>
+<span><span class="co">#&gt;   [ok  ] is an es_source with a compatible contract</span></span>
+<span><span class="co">#&gt;   [ok  ] fetch() runs</span></span>
+<span><span class="co">#&gt;   [ok  ] returns a list with `returns` and `events`</span></span>
+<span><span class="co">#&gt;   [ok  ] `returns` meets the contract</span></span>
+<span><span class="co">#&gt;   [ok  ] `events` meets the contract</span></span>
+<span><span class="co">#&gt;   [ok  ] `market_data` meets the contract</span></span>
+<span><span class="co">#&gt;   [ok  ] ids are character and dates are Date</span></span>
+<span><span class="co">#&gt;   [ok  ] every event firm has returns</span></span>
+<span><span class="co">#&gt;   [ok  ] event dates fall inside the return history</span></span>
+<span><span class="co">#&gt;   [ok  ] `market_data` has `market` covering the return dates</span></span>
+<span><span class="co">#&gt;   [ok  ] honours the `events` it is given</span></span>
+<span><span class="co">#&gt;   [ok  ] es_data(source = ) builds</span></span></code></pre></div>
 <p><strong>Errors</strong> have class <code>eventstudyfin_error</code>
 plus a specific subclass, so pipelines can react to them:</p>
-<div class="sourceCode" id="cb79"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb80"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d_ext</span>, <span class="st">"ff5"</span><span class="op">)</span>,</span>
 <span>         eventstudyfin_error_missing_role <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="va">e</span><span class="op">$</span><span class="va">missing_roles</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "rmw" "cma"</span></span></code></pre></div>

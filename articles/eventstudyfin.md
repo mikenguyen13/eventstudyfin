@@ -115,7 +115,7 @@ es_test(fit, window = list(c(0, 0), c(-1, 1)))           # test abnormal returns
 ``` r
 
 es_car(fit, c(-1, 1))          # one CAR per event, with event columns attached
-#> # A tibble: 40 × 13
+#> # A tibble: 40 × 14
 #>    event_id  firm  window_start window_end n_days     car var_car sd_car    scar
 #>    <chr>     <chr>        <int>      <int>  <int>   <dbl>   <dbl>  <dbl>   <dbl>
 #>  1 F001_201… F001            -1          1      3 5.56e-2 7.58e-4 0.0275 2.02   
@@ -129,7 +129,8 @@ es_car(fit, c(-1, 1))          # one CAR per event, with event columns attached
 #>  9 F009_201… F009            -1          1      3 3.95e-2 1.40e-3 0.0374 1.06   
 #> 10 F010_201… F010            -1          1      3 2.91e-3 1.04e-3 0.0323 0.0900 
 #> # ℹ 30 more rows
-#> # ℹ 4 more variables: df <int>, n_estimation <int>, size <dbl>, true_beta <dbl>
+#> # ℹ 5 more variables: df <int>, n_estimation <int>, size <dbl>,
+#> #   true_beta <dbl>, p_value <dbl>
 es_aar(fit)                    # average abnormal return by day
 #> # A tibble: 21 × 14
 #>    event_time     n       aar     sd      se      t p_value conf_low conf_high
@@ -158,7 +159,7 @@ es_cross_section(fit, car ~ size, window = c(-1, 1))
 #>  term        estimate std_error t    p_value sig
 #>  (Intercept) 0.00663  0.04051   0.16 0.871      
 #>  size        0.00165  0.00569   0.29 0.773      
-#>   R-squared 0.004, adjusted -0.023
+#>   R-squared 0.004, adjusted -0.023; largest VIF 1.0 (size)
 ```
 
 A table for the paper (also `format = "latex"`, `"markdown"` or `"gt"`):
