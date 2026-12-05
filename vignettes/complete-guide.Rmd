@@ -1366,6 +1366,12 @@ us_events <- data.frame(firm = c(14593, 10107),                 # PERMNOs
 d_crsp <- es_data(events = us_events, source = es_source_crsp(con, factors = ff))
 es_test(es_fit(d_crsp, model = "carhart"), window = c(-1, 1))
 
+# Earnings announcements from IBES, timed in US Eastern time: those after
+# the 16:00 close move to the next trading day
+earn <- es_events_ibes(con, "2023-01-01", "2023-12-31", permno = c(14593, 10107))
+d_earn <- es_data(events = earn, source = es_source_crsp(con), after_close = "16:00")
+es_test(es_fit(d_earn), window = list(c(0, 1), c(-1, 1)))
+
 # Yahoo Finance (via quantmod), for teaching; survivorship-biased
 yh_events <- data.frame(firm = c("AAPL", "MSFT"),
                         event_date = as.Date(c("2023-08-03", "2023-07-25")))
@@ -1387,6 +1393,16 @@ exchanges = NULL` turns the screen off. Both `es_french_factors()` and
 `es_source_yahoo()` take `cache = es_cache_dir()` to keep downloads between
 sessions. For control-firm estimators, include the whole CRSP common-stock
 universe.
+
+Earnings announcements are the most studied events. `es_events_ibes()`
+returns IBES announcement dates with times, linked to PERMNOs through the
+WRDS IBES-CRSP link in force on the date; `es_events_compustat()` returns
+the Compustat report date `rdq`, linked through the CRSP-Compustat link
+table. A release after the close is news for the next session, so
+`after_close = "16:00"` moves it to the next trading day. IBES and
+Compustat disagree on some dates; DellaVigna and Pollet (2009) take the
+earlier of the two, and a `(0, 1)` window absorbs an announcement dated a
+day early.
 
 ## A.2 Vietnam {#vietnam}
 
@@ -1679,6 +1695,9 @@ performance in event studies. *Journal of Financial Economics*, 23(2),
 
 Cowan, A. R. (1992). Nonparametric event study tests. *Review of
 Quantitative Finance and Accounting*, 2(4), 343-358.
+
+DellaVigna, S., and Pollet, J. M. (2009). Investor inattention and Friday
+earnings announcements. *Journal of Finance*, 64(2), 709-749.
 
 Efron, B., and Tibshirani, R. J. (1993). *An Introduction to the
 Bootstrap*. Chapman & Hall.

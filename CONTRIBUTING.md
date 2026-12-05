@@ -88,7 +88,7 @@ or another implementation to check it against.
 | Analyses | `cross_section.R`, `split.R`, `volume.R`, `value.R`, `compare.R` |
 | Robustness | `robustness.R`, `matching.R`, `simulate.R`, `causal_sim.R` |
 | Reporting | `table.R`, `plot.R`, `methods.R`, `broom.R`, `attrition.R` |
-| Data | `contract.R` (input contract, source registry), `vn.R`, `us_sources.R`, `factors.R`, `returns.R` |
+| Data | `contract.R` (input contract, source registry), `vn.R`, `us_sources.R`, `earnings.R`, `factors.R`, `returns.R` |
 | Internals | `utils.R` (conditions and argument checks), `regression.R` (least squares and covariance estimators) |
 
 ## Extending the package

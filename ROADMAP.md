@@ -134,8 +134,8 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
       from bond yields (`es_rf_from_yield()`), a value-weighted market from
       shares outstanding (`es_market_return()`); Dimson and Scholes-Williams
       betas ship as models.
-- [ ] Compustat / IBES event-date adapters (earnings announcement dates
-      with after-hours adjustment) in the same style.
+- [x] Compustat / IBES earnings-announcement dates with after-hours
+      adjustment (`es_events_ibes()`, `es_events_compustat()`).
 - [x] Adapter conformance test kit (`es_check_source()`) so third-party
       adapters can verify they meet the input contract.
 - [x] Trade-to-trade returns for thinly traded securities

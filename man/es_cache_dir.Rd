@@ -21,6 +21,7 @@ es_cache_dir()
 \seealso{
 Other data sources: 
 \code{\link{es_build_factors}()},
+\code{\link{es_events_earnings}},
 \code{\link{es_french_factors}()},
 \code{\link{es_market_return}()},
 \code{\link{es_rf_from_yield}()},
