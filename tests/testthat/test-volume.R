@@ -1,9 +1,13 @@
 vol_data <- function(...) {
-  sim <- es_simulate(n_events = 15, abnormal_volume = 0.7, volume = TRUE, seed = 4,
-                     pre_days = 140, post_days = 25, ...)
-  list(sim = sim, d = es_data(sim$returns, sim$events, market = "mkt", volume = "turnover",
-                              estimation_window = c(-130, -11), event_window = c(-5, 10),
-                              min_estimation = 60, quiet = TRUE))
+  sim <- es_simulate(
+    n_events = 15, abnormal_volume = 0.7, volume = TRUE, seed = 4,
+    pre_days = 140, post_days = 25, ...
+  )
+  list(sim = sim, d = es_data(sim$returns, sim$events,
+    market = "mkt", volume = "turnover",
+    estimation_window = c(-130, -11), event_window = c(-5, 10),
+    min_estimation = 60, quiet = TRUE
+  ))
 }
 
 test_that("volume = TRUE adds turnover without changing returns", {
@@ -47,11 +51,15 @@ test_that("market model uses the cross-sectional mean of demeaned log turnover",
 test_that("volume works in the event-time layout and validates input", {
   v <- vol_data()
   p <- v$d$panel
-  et <- data.frame(firm = p$firm, event_time = p$event_time, ret = p$ret, mkt = p$market,
-                   turnover = p$volume)
-  d <- es_data(et, event_time = "event_time", market = "mkt", volume = "turnover",
-               estimation_window = c(-130, -11), event_window = c(-5, 10), min_estimation = 60,
-               quiet = TRUE)
+  et <- data.frame(
+    firm = p$firm, event_time = p$event_time, ret = p$ret, mkt = p$market,
+    turnover = p$volume
+  )
+  d <- es_data(et,
+    event_time = "event_time", market = "mkt", volume = "turnover",
+    estimation_window = c(-130, -11), event_window = c(-5, 10), min_estimation = 60,
+    quiet = TRUE
+  )
   expect_s3_class(es_volume(d), "es_fit")
   # an index built from the events themselves would absorb the event effect
   expect_error(es_volume(d, model = "market"), class = "eventstudyfin_error_model")
@@ -62,10 +70,14 @@ test_that("volume works in the event-time layout and validates input", {
 })
 
 test_that("es_volatility: Beaver U, variance ratios and SCAR variance (known answer)", {
-  sim <- es_simulate(n_events = 30, event_variance = 4, abnormal_window = c(0, 1), seed = 7,
-                     pre_days = 140, post_days = 25)
-  f <- es_fit(es_data(sim$returns, sim$events, market = "mkt", estimation_window = c(-130, -11),
-                      event_window = c(-5, 10), min_estimation = 60, quiet = TRUE))
+  sim <- es_simulate(
+    n_events = 30, event_variance = 4, abnormal_window = c(0, 1), seed = 7,
+    pre_days = 140, post_days = 25
+  )
+  f <- es_fit(es_data(sim$returns, sim$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  ))
   vol <- es_volatility(f, window = c(0, 1))
   a0 <- f$ar[f$ar$window == "event" & f$ar$event_time == 0, ]
   df <- f$params$df[match(a0$event_id, f$params$event_id)]
@@ -75,8 +87,10 @@ test_that("es_volatility: Beaver U, variance ratios and SCAR variance (known ans
   expect_equal(d0$cs_var_sar, var(a0$sar))
   e1 <- f$ar[f$ar$event_id == f$params$event_id[1] & f$ar$event_time %in% 0:1, ]
   expect_equal(vol$events$var_ratio[1], var(e1$ar) / f$params$sigma[1]^2)
-  expect_equal(vol$events$p_value[1],
-               pf(vol$events$var_ratio[1], 1, f$params$df[1], lower.tail = FALSE))
+  expect_equal(
+    vol$events$p_value[1],
+    pf(vol$events$var_ratio[1], 1, f$params$df[1], lower.tail = FALSE)
+  )
   expect_equal(vol$summary$cs_var_scar, var(es_car(f, c(0, 1))$scar))
   # quadrupled variance is detected
   expect_lt(vol$summary$p_value, 0.01)

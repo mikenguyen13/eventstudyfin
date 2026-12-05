@@ -81,8 +81,10 @@ market_fitted <- function(data, alpha, beta, extra = list()) {
   X <- cbind(1, data$market)
   e <- data$ret - alpha - beta * data$market
   n <- length(e)
-  c(list(coef = c(alpha = alpha, beta_market = beta), sigma = sqrt(sum(e^2) / (n - 2)),
-         df = n - 2, residuals = e, XtX_inv = solve(crossprod(X))), extra)
+  c(list(
+    coef = c(alpha = alpha, beta_market = beta), sigma = sqrt(sum(e^2) / (n - 2)),
+    df = n - 2, residuals = e, XtX_inv = solve(crossprod(X))
+  ), extra)
 }
 
 market_predict <- function(fitted, newdata) {
@@ -100,61 +102,73 @@ shift_market <- function(data, k) data$market[match(data$event_time + k, data$ev
 #' @rdname es_models_extra
 #' @export
 es_model_scholes_williams <- function() {
-  es_model("scholes_williams", requires = "market", label = "Scholes-Williams market model",
-           reference = "Scholes and Williams (1977)", predict = market_predict,
-           forecast_cov = market_cov, fit = function(data) {
-    slope <- function(m) {
-      ok <- !is.na(m)
-      stats::cov(data$ret[ok], m[ok]) / stats::var(m[ok])
+  es_model("scholes_williams",
+    requires = "market", label = "Scholes-Williams market model",
+    reference = "Scholes and Williams (1977)", predict = market_predict,
+    forecast_cov = market_cov, fit = function(data) {
+      slope <- function(m) {
+        ok <- !is.na(m)
+        stats::cov(data$ret[ok], m[ok]) / stats::var(m[ok])
+      }
+      lag <- shift_market(data, -1)
+      rho <- stats::cor(data$market, lag, use = "complete.obs")
+      beta <- (slope(lag) + slope(data$market) + slope(shift_market(data, 1))) / (1 + 2 * rho)
+      market_fitted(
+        data, mean(data$ret) - beta * mean(data$market), beta,
+        list(params = list(rho_market = rho))
+      )
     }
-    lag <- shift_market(data, -1)
-    rho <- stats::cor(data$market, lag, use = "complete.obs")
-    beta <- (slope(lag) + slope(data$market) + slope(shift_market(data, 1))) / (1 + 2 * rho)
-    market_fitted(data, mean(data$ret) - beta * mean(data$market), beta,
-                  list(params = list(rho_market = rho)))
-  })
+  )
 }
 
 #' @rdname es_models_extra
 #' @export
 es_model_dimson <- function(lags = 1L) {
   lags <- check_count(lags, "lags", min = 1)
-  es_model("dimson", requires = "market", label = sprintf("Dimson market model (%d leads/lags)", lags),
-           reference = "Dimson (1979)", predict = market_predict, forecast_cov = market_cov,
-           fit = function(data) {
-    M <- vapply(-lags:lags, function(k) shift_market(data, k), numeric(nrow(data)))
-    ok <- stats::complete.cases(M)
-    es_check(sum(ok) > 2 * lags + 3, "Too few days with all leads and lags of the market.",
-             type = "model")
-    b <- stats::lm.fit(cbind(1, M[ok, , drop = FALSE]), data$ret[ok])$coefficients
-    market_fitted(data, b[[1]], sum(b[-1]))
-  })
+  es_model("dimson",
+    requires = "market", label = sprintf("Dimson market model (%d leads/lags)", lags),
+    reference = "Dimson (1979)", predict = market_predict, forecast_cov = market_cov,
+    fit = function(data) {
+      M <- vapply(-lags:lags, function(k) shift_market(data, k), numeric(nrow(data)))
+      ok <- stats::complete.cases(M)
+      es_check(sum(ok) > 2 * lags + 3, "Too few days with all leads and lags of the market.",
+        type = "model"
+      )
+      b <- stats::lm.fit(cbind(1, M[ok, , drop = FALSE]), data$ret[ok])$coefficients
+      market_fitted(data, b[[1]], sum(b[-1]))
+    }
+  )
 }
 
 #' @rdname es_models_extra
 #' @export
 es_model_trade_to_trade <- function() {
   design <- function(d) cbind(alpha = d$gap, beta_market = d$market)
-  es_model("trade_to_trade", requires = "market",
-           label = "Trade-to-trade market model (WLS)", reference = "Maynes and Rumsey (1993)",
-           fit = function(data) {
-             es_check(!is.null(data$gap), "The trade-to-trade model needs interval lengths.",
-                      type = "model", fix = "Build the data with es_data(trade_to_trade = TRUE).")
-             X <- design(data)
-             w <- 1 / data$gap
-             XtWX_inv <- solve(crossprod(X * w, X))
-             b <- drop(XtWX_inv %*% crossprod(X * w, data$ret))
-             e <- drop(data$ret - X %*% b)
-             n <- length(e)
-             list(coef = b, sigma = sqrt(sum(w * e^2) / (n - 2)), df = n - 2, residuals = e,
-                  XtWX_inv = XtWX_inv)
-           },
-           predict = function(fitted, newdata) drop(design(newdata) %*% fitted$coef),
-           # Var(AR) = sigma^2 (n_t + x0'(X'WX)^-1 x0): per-day variance times the span
-           forecast_cov = function(fitted, newdata) {
-             X0 <- design(newdata)
-             diag(newdata$gap, nrow(X0)) + X0 %*% fitted$XtWX_inv %*% t(X0)
-           })
+  es_model("trade_to_trade",
+    requires = "market",
+    label = "Trade-to-trade market model (WLS)", reference = "Maynes and Rumsey (1993)",
+    fit = function(data) {
+      es_check(!is.null(data$gap), "The trade-to-trade model needs interval lengths.",
+        type = "model", fix = "Build the data with es_data(trade_to_trade = TRUE)."
+      )
+      X <- design(data)
+      w <- 1 / data$gap
+      XtWX_inv <- solve(crossprod(X * w, X))
+      b <- drop(XtWX_inv %*% crossprod(X * w, data$ret))
+      e <- drop(data$ret - X %*% b)
+      n <- length(e)
+      list(
+        coef = b, sigma = sqrt(sum(w * e^2) / (n - 2)), df = n - 2, residuals = e,
+        XtWX_inv = XtWX_inv
+      )
+    },
+    predict = function(fitted, newdata) drop(design(newdata) %*% fitted$coef),
+    # Var(AR) = sigma^2 (n_t + x0'(X'WX)^-1 x0): per-day variance times the span
+    forecast_cov = function(fitted, newdata) {
+      X0 <- design(newdata)
+      diag(newdata$gap, nrow(X0)) + X0 %*% fitted$XtWX_inv %*% t(X0)
+    }
+  )
 }
 
 #' @rdname es_models_extra
@@ -162,28 +176,34 @@ es_model_trade_to_trade <- function() {
 es_model_garch <- function(variance = c("garch", "gjr", "egarch")) {
   variance <- match_choice(variance, c("garch", "gjr", "egarch"), "variance")
   name <- c(garch = "garch", gjr = "gjr_garch", egarch = "egarch")[[variance]]
-  es_model(name, requires = "market", predict = market_predict,
-           label = c(garch = "Market model, GARCH(1,1) errors", gjr = "Market model, GJR-GARCH(1,1) errors",
-                     egarch = "Market model, EGARCH(1,1) errors")[[variance]],
-           reference = c(garch = "Bollerslev (1986)", gjr = "Glosten, Jagannathan and Runkle (1993)",
-                         egarch = "Nelson (1991)")[[variance]],
-           fit = function(data) {
-             b <- qr.coef(qr(cbind(1, data$market)), data$ret)
-             base <- market_fitted(data, b[[1]], b[[2]])
-             g <- fit_garch(base$residuals[order(data$event_time)], variance)
-             base$last_time <- max(data$event_time)
-             c(base, g)
-           },
-           forecast_cov = function(fitted, newdata) {
-             k <- newdata$event_time - fitted$last_time
-             # an estimation window after the event has no forecast origin
-             # before it: use the long-run (unconditional) variance
-             k[k < 1] <- Inf
-             h <- garch_forecast(fitted, k)
-             X0 <- cbind(1, newdata$market)
-             # conditional variance in units of sigma^2, plus the OLS mean correction
-             diag(h / fitted$sigma^2, nrow(X0)) + X0 %*% fitted$XtX_inv %*% t(X0)
-           })
+  es_model(name,
+    requires = "market", predict = market_predict,
+    label = c(
+      garch = "Market model, GARCH(1,1) errors", gjr = "Market model, GJR-GARCH(1,1) errors",
+      egarch = "Market model, EGARCH(1,1) errors"
+    )[[variance]],
+    reference = c(
+      garch = "Bollerslev (1986)", gjr = "Glosten, Jagannathan and Runkle (1993)",
+      egarch = "Nelson (1991)"
+    )[[variance]],
+    fit = function(data) {
+      b <- qr.coef(qr(cbind(1, data$market)), data$ret)
+      base <- market_fitted(data, b[[1]], b[[2]])
+      g <- fit_garch(base$residuals[order(data$event_time)], variance)
+      base$last_time <- max(data$event_time)
+      c(base, g)
+    },
+    forecast_cov = function(fitted, newdata) {
+      k <- newdata$event_time - fitted$last_time
+      # an estimation window after the event has no forecast origin
+      # before it: use the long-run (unconditional) variance
+      k[k < 1] <- Inf
+      h <- garch_forecast(fitted, k)
+      X0 <- cbind(1, newdata$market)
+      # conditional variance in units of sigma^2, plus the OLS mean correction
+      diag(h / fitted$sigma^2, nrow(X0)) + X0 %*% fitted$XtX_inv %*% t(X0)
+    }
+  )
 }
 
 # Conditional variances of residuals e under a GARCH-type recursion.
@@ -215,26 +235,44 @@ fit_garch <- function(e, variance) {
       return(c((1 - b) * log(v), x[2], x[3], b))
     }
     pers <- 0.999 * stats::plogis(x[1])
-    w <- exp(c(x[-1], 0)) / sum(exp(c(x[-1], 0)))   # shares of persistence
-    if (variance == "garch") c(v * (1 - pers), pers * w[1], pers * w[2])
-    else c(v * (1 - pers), pers * w[1], 2 * pers * w[2], pers * w[3])
+    w <- exp(c(x[-1], 0)) / sum(exp(c(x[-1], 0))) # shares of persistence
+    if (variance == "garch") {
+      c(v * (1 - pers), pers * w[1], pers * w[2])
+    } else {
+      c(v * (1 - pers), pers * w[1], 2 * pers * w[2], pers * w[3])
+    }
   }
-  persist <- function(p) switch(variance, garch = p[2] + p[3], gjr = p[2] + p[3] / 2 + p[4],
-                                egarch = abs(p[4]))
+  persist <- function(p) {
+    switch(variance,
+      garch = p[2] + p[3],
+      gjr = p[2] + p[3] / 2 + p[4],
+      egarch = abs(p[4])
+    )
+  }
   nll <- function(x) {
     h <- garch_path(unpack(x), e, variance)
-    if (any(!is.finite(h) | h <= 0)) return(1e10)
+    if (any(!is.finite(h) | h <= 0)) {
+      return(1e10)
+    }
     0.5 * sum(log(h) + e^2 / h)
   }
-  start <- switch(variance, garch = c(2, -2), gjr = c(2, -3, -3), egarch = c(1.5, 0.1, 0))
+  start <- switch(variance,
+    garch = c(2, -2),
+    gjr = c(2, -3, -3),
+    egarch = c(1.5, 0.1, 0)
+  )
   o <- stats::optim(start, nll, control = list(maxit = 1000))
   es_check(o$value < 1e10, "GARCH likelihood could not be evaluated.", type = "model")
   p <- unpack(o$par)
   h <- garch_path(p, e, variance)
-  list(garch_par = p, variance = variance, h_last = h[length(h)], e_last = e[length(e)],
-       persistence = persist(p),
-       params = list(omega = p[1], arch = p[2], gamma = if (variance == "garch") 0 else p[3],
-                     garch = p[length(p)], persistence = persist(p)))
+  list(
+    garch_par = p, variance = variance, h_last = h[length(h)], e_last = e[length(e)],
+    persistence = persist(p),
+    params = list(
+      omega = p[1], arch = p[2], gamma = if (variance == "garch") 0 else p[3],
+      garch = p[length(p)], persistence = persist(p)
+    )
+  )
 }
 
 # k-step-ahead conditional variance from the last estimation day.

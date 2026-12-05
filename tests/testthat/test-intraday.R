@@ -1,8 +1,10 @@
 # Minute bars 10:00 onwards on consecutive days, one firm.
 minute_bars <- function(n_days = 40, minutes = 0:59, sd = 1e-3, firm = "A") {
   g <- expand.grid(minute = minutes, day = as.Date("2024-01-01") + seq_len(n_days) - 1)
-  data.frame(firm = firm, time = as.POSIXct(paste(g$day, "10:00"), tz = "UTC") + 60 * g$minute,
-             ret = stats::rnorm(nrow(g), 0, sd), stringsAsFactors = FALSE)
+  data.frame(
+    firm = firm, time = as.POSIXct(paste(g$day, "10:00"), tz = "UTC") + 60 * g$minute,
+    ret = stats::rnorm(nrow(g), 0, sd), stringsAsFactors = FALSE
+  )
 }
 at <- function(x, tz = "UTC") as.POSIXct(x, tz = tz)
 
@@ -11,27 +13,37 @@ at <- function(x, tz = "UTC") as.POSIXct(x, tz = tz)
 hand_bars <- function() {
   days <- as.Date("2024-01-01") + 0:9
   ret <- c(outer(rep(1, 6), (1:9 - 5) / 1000), c(0, 0, 0.010, 0.001, -0.009, 0))
-  data.frame(firm = "A", time = as.POSIXct(paste(rep(days, each = 6), "10:00"), tz = "UTC") + 60 * (0:5),
-             ret = ret)
+  data.frame(
+    firm = "A", time = as.POSIXct(paste(rep(days, each = 6), "10:00"), tz = "UTC") + 60 * (0:5),
+    ret = ret
+  )
 }
 
 test_that("es_intraday_returns: per-day returns, NA first bars, sorted output", {
-  p <- data.frame(firm = c("B", "A", "A", "A", "A", "B"),
-                  time = at(c("2024-01-02 09:31", "2024-01-03 09:30", "2024-01-02 09:30",
-                              "2024-01-02 09:31", "2024-01-03 09:31", "2024-01-02 09:30")),
-                  price = c(51, 99, 100, 101, 98, 50))
+  p <- data.frame(
+    firm = c("B", "A", "A", "A", "A", "B"),
+    time = at(c(
+      "2024-01-02 09:31", "2024-01-03 09:30", "2024-01-02 09:30",
+      "2024-01-02 09:31", "2024-01-03 09:31", "2024-01-02 09:30"
+    )),
+    price = c(51, 99, 100, 101, 98, 50)
+  )
   r <- es_intraday_returns(p)
   expect_s3_class(r, "tbl_df")
   expect_equal(r$firm, c("A", "A", "A", "A", "B", "B"))
-  expect_equal(r$time, at(c("2024-01-02 09:30", "2024-01-02 09:31", "2024-01-03 09:30",
-                            "2024-01-03 09:31", "2024-01-02 09:30", "2024-01-02 09:31")))
+  expect_equal(r$time, at(c(
+    "2024-01-02 09:30", "2024-01-02 09:31", "2024-01-03 09:30",
+    "2024-01-03 09:31", "2024-01-02 09:30", "2024-01-02 09:31"
+  )))
   expect_equal(r$ret, c(NA, log(101 / 100), NA, log(98 / 99), NA, log(51 / 50)))
   o <- es_intraday_returns(p, type = "simple", overnight = TRUE)
   expect_equal(o$ret, c(NA, 0.01, 99 / 101 - 1, 98 / 99 - 1, NA, 0.02))
   # trading days are dates in the time stamps' own time zone
   # (18:59 and 19:00 in New York straddle midnight UTC)
-  ny <- data.frame(firm = "A", time = at(c("2024-01-02 18:59", "2024-01-02 19:00"), "America/New_York"),
-                   price = c(10, 11))
+  ny <- data.frame(
+    firm = "A", time = at(c("2024-01-02 18:59", "2024-01-02 19:00"), "America/New_York"),
+    price = c(10, 11)
+  )
   expect_equal(es_intraday_returns(ny)$ret, c(NA, log(1.1)))
   # a missing price voids its own return and the next
   p$price[4] <- NA
@@ -107,8 +119,10 @@ test_that("size equals p under the null on control-day pseudo-events", {
   days <- unique(as.Date(one$time))
   # pseudo-firm k: the same series with events on day k; the other 39 days are controls
   bars <- do.call(rbind, lapply(seq_along(days), function(k) transform(one, firm = sprintf("f%02d", k))))
-  ev <- data.frame(firm = rep(sprintf("f%02d", seq_along(days)), each = 2),
-                   event_time = as.POSIXct(paste(rep(days, each = 2), c("10:05", "10:20")), tz = "UTC"))
+  ev <- data.frame(
+    firm = rep(sprintf("f%02d", seq_along(days)), each = 2),
+    event_time = as.POSIXct(paste(rep(days, each = 2), c("10:05", "10:20")), tz = "UTC")
+  )
   two <- es_intraday_test(bars, ev, p = 0.05)$events
   # leave-one-day-out: exactly the minimum and maximum day reject at each clock time
   expect_equal(mean(two$significant), 0.05)
@@ -165,8 +179,10 @@ test_that("windows never cross a day boundary", {
   expect_equal(unique(it$path$n_control), 39L)
   # an event before the open is tested from the first bar; one too close to
   # the close, or after it, is not tested
-  late <- data.frame(firm = "A", event_time = at(c("2024-01-20 10:58", "2024-01-20 12:00",
-                                                   "2024-01-20 08:00")))
+  late <- data.frame(firm = "A", event_time = at(c(
+    "2024-01-20 10:58", "2024-01-20 12:00",
+    "2024-01-20 08:00"
+  )))
   expect_warning(x <- es_intraday_test(b, late, init_window = 3), class = "eventstudyfin_warning_not_tested")
   expect_equal(x$events$status, c("ok", "short_window", "after_close"))
   expect_equal(x$events$start[1], at("2024-01-20 10:00"))
@@ -178,8 +194,10 @@ test_that("several events a day: a window stops at the next event", {
   set.seed(11)
   b <- minute_bars()
   b$ret[b$time == at("2024-01-20 10:10")] <- 0.03
-  ev <- data.frame(firm = "A", event_time = at(c("2024-01-20 10:10:00", "2024-01-20 10:16:30")),
-                   id = c("first", "second"))
+  ev <- data.frame(
+    firm = "A", event_time = at(c("2024-01-20 10:10:00", "2024-01-20 10:16:30")),
+    id = c("first", "second")
+  )
   it <- es_intraday_test(b, ev, event_id = "id")
   e <- it$events
   # the second event at 10:16:30 starts at the 10:17 bar
@@ -201,8 +219,10 @@ test_that("several events a day: a window stops at the next event", {
   cd <- es_intraday_test(b, ev, control_days = as.Date("2024-01-01") + 0:19, init_window = 3, p = 0.1)
   expect_equal(cd$control_days$date, as.Date("2024-01-01") + 0:18)
   per_firm <- data.frame(firm = "A", date = as.Date("2024-01-01") + 0:19)
-  expect_equal(es_intraday_test(b, ev, control_days = per_firm, init_window = 3, p = 0.1)$events,
-               cd$events)
+  expect_equal(
+    es_intraday_test(b, ev, control_days = per_firm, init_window = 3, p = 0.1)$events,
+    cd$events
+  )
 })
 
 test_that("market benchmarks are estimated on control days only", {
@@ -257,15 +277,18 @@ test_that("input validation", {
   expect_error(es_intraday_test(b, ev, model = "market"), class = "eventstudyfin_error_missing_role")
   expect_error(es_intraday_test(b, ev, value = "ar"), class = "eventstudyfin_error_missing_column")
   expect_error(es_intraday_test(b, transform(ev, event_time = "2024-01-10 10:02")),
-               class = "eventstudyfin_error_column_type")
+    class = "eventstudyfin_error_column_type"
+  )
   expect_error(es_intraday_test(b, ev, control_days = 1:3), class = "eventstudyfin_error_input")
   expect_error(es_intraday_test(rbind(b, b), ev), class = "eventstudyfin_error_duplicate")
   expect_error(es_intraday_test(b, rbind(ev, ev)), class = "eventstudyfin_error_duplicate")
   expect_error(es_intraday_test(b, data.frame(firm = "Z", event_time = ev$event_time)),
-               class = "eventstudyfin_error_no_events")
+    class = "eventstudyfin_error_no_events"
+  )
   # too few control days to ever reject is a warning
   expect_warning(es_intraday_test(b, ev, init_window = 1, p = 0.05),
-                 class = "eventstudyfin_warning_few_controls")
+    class = "eventstudyfin_warning_few_controls"
+  )
 })
 
 test_that("squared returns detect an intraday volatility shock", {

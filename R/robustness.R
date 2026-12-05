@@ -88,8 +88,10 @@
 #' @examples
 #' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 #' es_bootstrap(fit, window = list(c(0, 0), c(-1, 1)), n_boot = 499, seed = 1)
-#' es_bootstrap(fit, window = c(0, 10), measure = "bhar", method = "skew_adj",
-#'              n_boot = 499, seed = 1)
+#' es_bootstrap(fit,
+#'   window = c(0, 10), measure = "bhar", method = "skew_adj",
+#'   n_boot = 499, seed = 1
+#' )
 es_bootstrap <- function(fit, window = NULL, measure = c("car", "bhar"),
                          method = c("t", "percentile", "skew_adj", "wild"),
                          cluster = c("event", "date"), n_boot = 999L, level = 0.95,
@@ -109,8 +111,11 @@ es_bootstrap <- function(fit, window = NULL, measure = c("car", "bhar"),
     res <- lapply(windows, function(w) {
       tb <- if (measure == "car") car_table(fit, w) else es_bhar(fit, w, benchmark = benchmark)
       y <- if (measure == "car") tb$car else tb$bhar
-      cl <- if (cluster == "date") format(fit$events$trading_date[match(tb$event_id, fit$events$event_id)]) else
+      cl <- if (cluster == "date") {
+        format(fit$events$trading_date[match(tb$event_id, fit$events$event_id)])
+      } else {
         tb$event_id
+      }
       ok <- !is.na(y)
       y <- y[ok]
       cl <- cl[ok]
@@ -120,9 +125,13 @@ es_bootstrap <- function(fit, window = NULL, measure = c("car", "bhar"),
     result$method <- method
     result$cluster <- cluster
     result$n_boot <- n_boot
-    structure(list(result = tibble::as_tibble(result), draws = lapply(res, `[[`, "draws"),
-                   measure = measure, level = level),
-              class = "es_bootstrap")
+    structure(
+      list(
+        result = tibble::as_tibble(result), draws = lapply(res, `[[`, "draws"),
+        measure = measure, level = level
+      ),
+      class = "es_bootstrap"
+    )
   })
 }
 
@@ -133,7 +142,7 @@ boot_mean <- function(y, cl, method, B, a, subsample, weights = "auto") {
   groups <- split(seq_len(n), cl)
   G <- length(groups)
   se_fn <- function(v, g) {
-    s <- vapply(g, function(ix) sum(v[ix] - mean(v)), 0)   # cluster sums of deviations
+    s <- vapply(g, function(ix) sum(v[ix] - mean(v)), 0) # cluster sums of deviations
     sqrt(length(g) / (length(g) - 1) * sum(s^2)) / length(v)
   }
   m <- mean(y)
@@ -143,9 +152,11 @@ boot_mean <- function(y, cl, method, B, a, subsample, weights = "auto") {
     # draw reweights whole clusters.
     gid <- match(cl, names(groups))
     if (weights == "auto") weights <- if (G < 12) "webb" else "rademacher"
-    pts <- switch(weights, rademacher = c(-1, 1),
-                  webb = c(-sqrt(1.5), -1, -sqrt(0.5), sqrt(0.5), 1, sqrt(1.5)),
-                  mammen = c(-(sqrt(5) - 1) / 2, (sqrt(5) + 1) / 2))
+    pts <- switch(weights,
+      rademacher = c(-1, 1),
+      webb = c(-sqrt(1.5), -1, -sqrt(0.5), sqrt(0.5), 1, sqrt(1.5)),
+      mammen = c(-(sqrt(5) - 1) / 2, (sqrt(5) + 1) / 2)
+    )
     prob <- if (weights == "mammen") c(sqrt(5) + 1, sqrt(5) - 1) / (2 * sqrt(5))
     draws <- replicate(B, {
       v <- y * sample(pts, G, replace = TRUE, prob = prob)[gid]
@@ -163,7 +174,7 @@ boot_mean <- function(y, cl, method, B, a, subsample, weights = "auto") {
       skew_adj_t(y[unlist(g)], center = m)
     })
     p <- min(1, 2 * min(boot_p(draws >= t0), boot_p(draws <= t0)))
-    ci <- c(NA_real_, NA_real_)   # Lyon, Barber and Tsai test only; no interval
+    ci <- c(NA_real_, NA_real_) # Lyon, Barber and Tsai test only; no interval
     stat <- t0
   } else {
     draws <- replicate(B, {
@@ -183,9 +194,13 @@ boot_mean <- function(y, cl, method, B, a, subsample, weights = "auto") {
       ci <- stats::quantile(draws, c(a, 1 - a), names = FALSE)
     }
   }
-  list(summary = data.frame(n = n, n_clusters = G, estimate = m, std_error = se, statistic = stat,
-                            p_value = p, conf_low = ci[1], conf_high = ci[2]),
-       draws = draws)
+  list(
+    summary = data.frame(
+      n = n, n_clusters = G, estimate = m, std_error = se, statistic = stat,
+      p_value = p, conf_low = ci[1], conf_high = ci[2]
+    ),
+    draws = draws
+  )
 }
 
 # Johnson (1978) skewness-adjusted t, as in Lyon, Barber and Tsai (1999).
@@ -200,15 +215,23 @@ skew_adj_t <- function(x, center = 0) {
 #' @export
 print.es_bootstrap <- function(x, ...) {
   r <- x$result
-  cat(sprintf("<es_bootstrap> %s of the mean %s, %d draws, resampling %ss\n",
-              c(t = "Bootstrap-t", percentile = "Percentile bootstrap",
-                skew_adj = "Skewness-adjusted bootstrap", wild = "Wild bootstrap-t")[[r$method[1]]],
-              toupper(x$measure), r$n_boot[1], r$cluster[1]))
-  print(data.frame(window = r$window, n = r$n, clusters = r$n_clusters,
-                   estimate = sprintf("%.5f", r$estimate), statistic = sprintf("%.2f", r$statistic),
-                   p_boot = format_p(r$p_value),
-                   ci = sprintf("[%.5f, %.5f]", r$conf_low, r$conf_high)),
-        row.names = FALSE, right = FALSE)
+  cat(sprintf(
+    "<es_bootstrap> %s of the mean %s, %d draws, resampling %ss\n",
+    c(
+      t = "Bootstrap-t", percentile = "Percentile bootstrap",
+      skew_adj = "Skewness-adjusted bootstrap", wild = "Wild bootstrap-t"
+    )[[r$method[1]]],
+    toupper(x$measure), r$n_boot[1], r$cluster[1]
+  ))
+  print(
+    data.frame(
+      window = r$window, n = r$n, clusters = r$n_clusters,
+      estimate = sprintf("%.5f", r$estimate), statistic = sprintf("%.2f", r$statistic),
+      p_boot = format_p(r$p_value),
+      ci = sprintf("[%.5f, %.5f]", r$conf_low, r$conf_high)
+    ),
+    row.names = FALSE, right = FALSE
+  )
   invisible(x)
 }
 
@@ -222,16 +245,22 @@ autoplot.es_bootstrap <- function(object, ...) {
   r <- object$result
   d <- do.call(rbind, Map(function(v, w) data.frame(window = w, draw = v), object$draws, r$window))
   d$window <- factor(d$window, levels = r$window)
-  obs <- data.frame(window = factor(r$window, levels = r$window),
-                    value = if (r$method[1] == "percentile") r$estimate else r$statistic)
+  obs <- data.frame(
+    window = factor(r$window, levels = r$window),
+    value = if (r$method[1] == "percentile") r$estimate else r$statistic
+  )
   ggplot2::ggplot(d, ggplot2::aes(x = .data$draw)) +
     ggplot2::geom_histogram(bins = 40, fill = "#4C72B0", colour = "white", alpha = 0.85) +
-    ggplot2::geom_vline(data = obs, ggplot2::aes(xintercept = .data$value), colour = "#C44E52",
-                        linewidth = 0.9) +
+    ggplot2::geom_vline(
+      data = obs, ggplot2::aes(xintercept = .data$value), colour = "#C44E52",
+      linewidth = 0.9
+    ) +
     ggplot2::facet_wrap(~window, scales = "free") +
-    ggplot2::labs(x = if (r$method[1] == "percentile") "Bootstrap mean" else "Bootstrap statistic under the null",
-                  y = "Draws", title = "Bootstrap distribution",
-                  subtitle = "Red line: observed value")
+    ggplot2::labs(
+      x = if (r$method[1] == "percentile") "Bootstrap mean" else "Bootstrap statistic under the null",
+      y = "Draws", title = "Bootstrap distribution",
+      subtitle = "Red line: observed value"
+    )
 }
 
 #' Placebo (pseudo-event) tests: size and power on your own data
@@ -282,10 +311,14 @@ autoplot.es_bootstrap <- function(object, ...) {
 #' @export
 #' @examples
 #' \donttest{
-#' d <- es_data(sim_returns, sim_events, market = "mkt",
-#'              estimation_window = c(-120, -11))
-#' pl <- es_placebo(d, n_sims = 20, abnormal = c(0, 0.01),
-#'                  test = c("t", "bmp"), seed = 1)
+#' d <- es_data(sim_returns, sim_events,
+#'   market = "mkt",
+#'   estimation_window = c(-120, -11)
+#' )
+#' pl <- es_placebo(d,
+#'   n_sims = 20, abnormal = c(0, 0.01),
+#'   test = c("t", "bmp"), seed = 1
+#' )
 #' pl
 #' }
 es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0L),
@@ -299,8 +332,10 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
   windows <- resolve_windows(window %||% default_window(x$spec, measure), x$spec)
   sp <- x$spec
   exclude <- exclude %||% (diff(sp$event_window) + 1L)
-  actual <- es_test(es_fit(x, model, quiet = TRUE), test = test, window = windows,
-                    alternative = alternative, measure = measure)
+  actual <- es_test(es_fit(x, model, quiet = TRUE),
+    test = test, window = windows,
+    alternative = alternative, measure = measure
+  )
   cal <- x$calendar
   ev <- x$events[x$events$status == "ok", , drop = FALSE]
   r <- x$returns[!is.na(x$returns$ret), , drop = FALSE]
@@ -316,15 +351,19 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
     d[vapply(d, function(z) all(abs(z - taken[[f]]) >= exclude, na.rm = TRUE), NA)]
   })
   names(cand) <- unique(ev$firm)
-  es_check(any(lengths(cand) > 0), "No firm has room for a pseudo-event.", type = "no_events",
-           fix = "Use a longer return history, a shorter estimation window or a smaller `exclude`.")
+  es_check(any(lengths(cand) > 0), "No firm has room for a pseudo-event.",
+    type = "no_events",
+    fix = "Use a longer return history, a shorter estimation window or a smaller `exclude`."
+  )
   with_seed(seed, {
     raw <- list()
     for (s in seq_len(n_sims)) {
       ok <- lengths(cand[ev$firm]) > 0
       day <- vapply(cand[ev$firm[ok]], function(v) v[sample.int(length(v), 1)], 1L)
-      pe <- data.frame(firm = ev$firm[ok], event_date = cal[day],
-                       event_id = paste0(ev$event_id[ok], "_p", s), stringsAsFactors = FALSE)
+      pe <- data.frame(
+        firm = ev$firm[ok], event_date = cal[day],
+        event_id = paste0(ev$event_id[ok], "_p", s), stringsAsFactors = FALSE
+      )
       # a pseudo-event keeps the windows of the event it stands in for
       if (isTRUE(sp$per_event)) pe <- cbind(pe, ev[ok, per_event_cols, drop = FALSE])
       if (!is.null(sp$market_by)) pe[[sp$market_by]] <- ev[[sp$market_by]][ok]
@@ -335,9 +374,11 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
         f <- tryCatch(es_fit(dd, model, quiet = TRUE), error = function(e) NULL)
         if (is.null(f)) next
         tt <- es_test(f, test = test, window = windows, alternative = alternative, measure = measure)
-        raw[[length(raw) + 1]] <- data.frame(abnormal = a, sim = s, test = tt$test, window = tt$window,
-                                             statistic = tt$statistic, p_value = tt$p_value,
-                                             estimate = tt$estimate, stringsAsFactors = FALSE)
+        raw[[length(raw) + 1]] <- data.frame(
+          abnormal = a, sim = s, test = tt$test, window = tt$window,
+          statistic = tt$statistic, p_value = tt$p_value,
+          estimate = tt$estimate, stringsAsFactors = FALSE
+        )
       }
     }
   })
@@ -349,12 +390,18 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
     z <- null$statistic[null$test == actual$test[i] & null$window == actual$window[i]]
     if (!length(z)) NA_real_ else boot_p(abs(z) >= abs(actual$statistic[i]))
   }, 0)
-  structure(list(summary = tibble::as_tibble(summ), raw = tibble::as_tibble(raw), actual = actual,
-                 settings = list(n_sims = n_sims, n_events = nrow(ev),
-                                 model = if (is.character(model)) model else model$name,
-                                 window = windows[[1]],
-                                 alpha = alpha, alternative = alternative, exclude = exclude)),
-            class = c("es_placebo", "es_brown_warner"))
+  structure(
+    list(
+      summary = tibble::as_tibble(summ), raw = tibble::as_tibble(raw), actual = actual,
+      settings = list(
+        n_sims = n_sims, n_events = nrow(ev),
+        model = if (is.character(model)) model else model$name,
+        window = windows[[1]],
+        alpha = alpha, alternative = alternative, exclude = exclude
+      )
+    ),
+    class = c("es_placebo", "es_brown_warner")
+  )
 }
 
 rejection_summary <- function(raw, alpha) {
@@ -363,9 +410,11 @@ rejection_summary <- function(raw, alpha) {
   out <- do.call(rbind, lapply(grp, function(g) {
     p <- mean(g$p_value < alpha, na.rm = TRUE)
     n <- sum(!is.na(g$p_value))
-    data.frame(abnormal = g$abnormal[1], test = g$test[1], n_sims = n, rejection_rate = p,
-               mc_se = sqrt(p * (1 - p) / n), mean_statistic = mean(g$statistic, na.rm = TRUE),
-               sd_statistic = stats::sd(g$statistic, na.rm = TRUE), stringsAsFactors = FALSE)
+    data.frame(
+      abnormal = g$abnormal[1], test = g$test[1], n_sims = n, rejection_rate = p,
+      mc_se = sqrt(p * (1 - p) / n), mean_statistic = mean(g$statistic, na.rm = TRUE),
+      sd_statistic = stats::sd(g$statistic, na.rm = TRUE), stringsAsFactors = FALSE
+    )
   }))
   rownames(out) <- NULL
   out
@@ -376,16 +425,21 @@ print.es_placebo <- function(x, ...) {
   NextMethod()
   a <- x$actual
   cat("Actual events, with empirical p-values from the placebo distribution:\n")
-  print(data.frame(test = a$test, window = a$window, statistic = sprintf("%.2f", a$statistic),
-                   p_value = format_p(a$p_value), empirical_p = format_p(a$empirical_p)),
-        row.names = FALSE, right = FALSE)
+  print(
+    data.frame(
+      test = a$test, window = a$window, statistic = sprintf("%.2f", a$statistic),
+      p_value = format_p(a$p_value), empirical_p = format_p(a$empirical_p)
+    ),
+    row.names = FALSE, right = FALSE
+  )
   invisible(x)
 }
 
 check_calendar_data <- function(x) {
   es_check(inherits(x, "es_data") && identical(x$spec$layout, "calendar") && !is.null(x$returns),
-           "`x` must be an es_data object in the calendar layout.",
-           fix = "Build it with es_data(returns, events, ...) using calendar dates.")
+    "`x` must be an es_data object in the calendar layout.",
+    fix = "Build it with es_data(returns, events, ...) using calendar dates."
+  )
 }
 
 # Rebuild es_data from the stored, already transformed history with new
@@ -401,12 +455,16 @@ rebuild_es_data <- function(x, events, ...) {
     market_by = sp$market_by,
     event_id = if ("event_id" %in% names(events)) "event_id",
     volume = if ("volume" %in% names(x$returns)) "volume",
-    estimation_window = if (isTRUE(sp$per_event)) per_event_cols[1:2] else
-      sp$estimation_window,
+    estimation_window = if (isTRUE(sp$per_event)) {
+      per_event_cols[1:2]
+    } else {
+      sp$estimation_window
+    },
     event_window = if (isTRUE(sp$per_event)) per_event_cols[3:4] else sp$event_window,
     min_estimation = sp$min_estimation, max_missing_event = sp$max_missing_event,
     nontrading_event = sp$nontrading_event, overlap = sp$overlap,
-    max_zero_returns = sp$max_zero_returns %||% 1, quiet = TRUE), list(...))
+    max_zero_returns = sp$max_zero_returns %||% 1, quiet = TRUE
+  ), list(...))
   d <- suppressMessages(do.call(es_data, args))
   # the stored history is already on the analysis scale; keep its flags
   keep <- c("return_type", "excess", "winsorize", "trim")
@@ -416,7 +474,9 @@ rebuild_es_data <- function(x, events, ...) {
 }
 
 inject_abnormal <- function(d, a, window) {
-  if (a == 0) return(d)
+  if (a == 0) {
+    return(d)
+  }
   inw <- d$panel$window == "event" & d$panel$event_time >= window[1] & d$panel$event_time <= window[2]
   d$panel$ret[inw] <- d$panel$ret[inw] + a / (diff(window) + 1)
   d
@@ -454,8 +514,10 @@ inject_abnormal <- function(d, a, window) {
 #' @export
 #' @examples
 #' d <- es_data(sim_returns, sim_events, market = "mkt")
-#' s <- es_sensitivity(d, lengths = c(100, 200), gaps = c(0, 20),
-#'                     test = c("t", "bmp"), windows = list(c(-1, 1)))
+#' s <- es_sensitivity(d,
+#'   lengths = c(100, 200), gaps = c(0, 20),
+#'   test = c("t", "bmp"), windows = list(c(-1, 1))
+#' )
 #' es_table(s)
 es_sensitivity <- function(x, lengths = c(60L, 120L, 240L), gaps = c(0L, 10L, 30L),
                            model = "market", test = c("t", "bmp"), windows = NULL,
@@ -468,13 +530,17 @@ es_sensitivity <- function(x, lengths = c(60L, 120L, 240L), gaps = c(0L, 10L, 30
   fits <- lapply(seq_len(nrow(specs)), function(i) {
     L <- specs$L[i]
     g <- specs$gap[i]
-    d <- rebuild_es_data(x, ev, estimation_window = c(ew[1] - g - L, ew[1] - g - 1L),
-                      min_estimation = min(x$spec$min_estimation, ceiling(0.8 * L)))
+    d <- rebuild_es_data(x, ev,
+      estimation_window = c(ew[1] - g - L, ew[1] - g - 1L),
+      min_estimation = min(x$spec$min_estimation, ceiling(0.8 * L))
+    )
     es_fit(d, model, quiet = TRUE)
   })
   names(fits) <- sprintf("L=%d, gap=%d", specs$L, specs$gap)
-  es_compare(fits, test = test, windows = windows, measure = measure,
-             common_events = common_events, ...)
+  es_compare(fits,
+    test = test, windows = windows, measure = measure,
+    common_events = common_events, ...
+  )
 }
 
 #' Power and size curves by sample size
@@ -502,24 +568,32 @@ es_sensitivity <- function(x, lengths = c(60L, 120L, 240L), gaps = c(0L, 10L, 30
 #' @export
 #' @examples
 #' \donttest{
-#' pw <- es_power(n_events = c(20, 50), abnormal = c(0, 0.005, 0.01),
-#'                n_sims = 20, test = c("t", "bmp"), seed = 1)
+#' pw <- es_power(
+#'   n_events = c(20, 50), abnormal = c(0, 0.005, 0.01),
+#'   n_sims = 20, test = c("t", "bmp"), seed = 1
+#' )
 #' pw
 #' autoplot(pw)
 #' }
 es_power <- function(n_events = c(25L, 50L, 100L), abnormal = c(0, 0.0025, 0.005, 0.01),
                      n_sims = 100L, ..., seed = NULL) {
-  es_check(is.numeric(n_events) && length(n_events) > 0 && all(n_events >= 3),
-           "`n_events` must be sample sizes of at least 3.")
+  es_check(
+    is.numeric(n_events) && length(n_events) > 0 && all(n_events >= 3),
+    "`n_events` must be sample sizes of at least 3."
+  )
   with_seed(seed, {
     summ <- do.call(rbind, lapply(n_events, function(n) {
       b <- es_brown_warner(n_sims = n_sims, n_events = n, abnormal = abnormal, ...)
       cbind(n_events = as.integer(n), b$summary)
     }))
   })
-  structure(list(summary = tibble::as_tibble(summ),
-                 settings = list(n_sims = n_sims, alpha = list(...)$alpha %||% 0.05)),
-            class = "es_power")
+  structure(
+    list(
+      summary = tibble::as_tibble(summ),
+      settings = list(n_sims = n_sims, alpha = list(...)$alpha %||% 0.05)
+    ),
+    class = "es_power"
+  )
 }
 
 #' @export
@@ -527,7 +601,8 @@ print.es_power <- function(x, ...) {
   s <- x$summary
   cat(sprintf("<es_power> %d replications per cell; rejection rates (size at AR=0)\n", x$settings$n_sims))
   w <- stats::reshape(as.data.frame(s[c("n_events", "test", "abnormal", "rejection_rate")]),
-                      idvar = c("n_events", "test"), timevar = "abnormal", direction = "wide")
+    idvar = c("n_events", "test"), timevar = "abnormal", direction = "wide"
+  )
   names(w) <- sub("rejection_rate.", "AR=", names(w), fixed = TRUE)
   w[-(1:2)] <- lapply(w[-(1:2)], function(v) sprintf("%.3f", v))
   print(w, row.names = FALSE)
@@ -543,15 +618,19 @@ tidy.es_power <- function(x, ...) as_broom(x$summary)
 autoplot.es_power <- function(object, ...) {
   s <- object$summary
   s$n_events <- factor(s$n_events)
-  ggplot2::ggplot(s, ggplot2::aes(x = .data$abnormal, y = .data$rejection_rate,
-                                  colour = .data$n_events)) +
+  ggplot2::ggplot(s, ggplot2::aes(
+    x = .data$abnormal, y = .data$rejection_rate,
+    colour = .data$n_events
+  )) +
     ggplot2::geom_hline(yintercept = object$settings$alpha, linetype = "dashed", colour = "grey40") +
     ggplot2::geom_line() +
     ggplot2::geom_point() +
     ggplot2::facet_wrap(~test) +
-    ggplot2::labs(x = "Injected abnormal return", y = "Rejection rate", colour = "Events",
-                  title = "Power and size by sample size",
-                  subtitle = "Dashed line: nominal size")
+    ggplot2::labs(
+      x = "Injected abnormal return", y = "Rejection rate", colour = "Events",
+      title = "Power and size by sample size",
+      subtitle = "Dashed line: nominal size"
+    )
 }
 
 # Bootstrap p-value (1 + #exceedances) / (B + 1): never exactly zero
@@ -608,10 +687,14 @@ es_mde <- function(fit, window = c(-1L, 1L), n = NULL, alpha = 0.05, power = 0.8
   check_fit(fit)
   alternative <- match_choice(alternative, c("two.sided", "one.sided"), "alternative")
   variance <- match_choice(variance, c("cross_section", "model"), "variance")
-  es_check(is.numeric(alpha) && length(alpha) == 1 && alpha > 0 && alpha < 0.5,
-           "`alpha` must be a single number between 0 and 0.5.")
-  es_check(is.numeric(power) && length(power) == 1 && power > alpha && power < 1,
-           "`power` must be a single number between `alpha` and 1.")
+  es_check(
+    is.numeric(alpha) && length(alpha) == 1 && alpha > 0 && alpha < 0.5,
+    "`alpha` must be a single number between 0 and 0.5."
+  )
+  es_check(
+    is.numeric(power) && length(power) == 1 && power > alpha && power < 1,
+    "`power` must be a single number between `alpha` and 1."
+  )
   es_check(isTRUE(correlation) || isFALSE(correlation), "`correlation` must be TRUE or FALSE.")
   w <- check_sub_window(window, fit$spec)
   tb <- car_table(fit, w)
@@ -627,9 +710,13 @@ es_mde <- function(fit, window = c(-1L, 1L), n = NULL, alpha = 0.05, power = 0.8
   }
   se <- s * sqrt((1 + (n - 1) * rho) / (1 - rho))
   mde <- vapply(seq_along(n), function(k) {
-    stats::power.t.test(n = n[k], sd = se[k], sig.level = alpha, power = power,
-                        type = "one.sample", alternative = alternative, tol = 1e-10)$delta
+    stats::power.t.test(
+      n = n[k], sd = se[k], sig.level = alpha, power = power,
+      type = "one.sample", alternative = alternative, tol = 1e-10
+    )$delta
   }, 0)
-  tibble::tibble(n = as.integer(n), mde = mde, sd = se, alpha = alpha, power = power,
-                 window = window_label(w))
+  tibble::tibble(
+    n = as.integer(n), mde = mde, sd = se, alpha = alpha, power = power,
+    window = window_label(w)
+  )
 }

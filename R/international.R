@@ -39,10 +39,14 @@
 #' m
 es_model_world <- function(world = "world", extra = character()) {
   check_string(world, "world")
-  es_check(is.character(extra), "`extra` must be a character vector of role names.", type = "model",
-           fix = "Use e.g. `extra = \"world_lag1\"`.")
-  es_linear_model("world", regressors = unique(c("market", world, extra)), label = "World market model",
-                  reference = "Park (2004)")
+  es_check(is.character(extra), "`extra` must be a character vector of role names.",
+    type = "model",
+    fix = "Use e.g. `extra = \"world_lag1\"`."
+  )
+  es_linear_model("world",
+    regressors = unique(c("market", world, extra)), label = "World market model",
+    reference = "Park (2004)"
+  )
 }
 
 #' Lagged and leading returns for markets that close at different times
@@ -72,7 +76,9 @@ es_lag_returns <- function(data, cols, k = 1, date = "date") {
   check_data_frame(data, "data")
   check_columns(data, stats::setNames(c(date, cols), c("date", cols)), "data")
   es_check(is.numeric(k) && length(k) > 0 && all(k != 0 & k == round(k)),
-           "`k` must be non-zero whole numbers (positive lags, negative leads).", fix = "Use e.g. `k = 1`.")
+    "`k` must be non-zero whole numbers (positive lags, negative leads).",
+    fix = "Use e.g. `k = 1`."
+  )
   d <- as.numeric(as_date_strict(data[[date]], date, "date"))
   for (cl in cols) {
     v <- data[[cl]]
@@ -123,10 +129,14 @@ es_lag_returns <- function(data, cols, k = 1, date = "date") {
 #' @family data sources
 #' @export
 #' @examples
-#' r <- data.frame(firm = "7203.T", date = as.Date("2024-01-04") + 0:2, ret = c(0.01, 0, -0.02),
-#'                 currency = "JPY")
-#' fx <- data.frame(date = as.Date("2024-01-03") + 0:3, currency = "JPY",
-#'                  rate = c(0.00700, 0.00707, 0.00700, 0.00700))
+#' r <- data.frame(
+#'   firm = "7203.T", date = as.Date("2024-01-04") + 0:2, ret = c(0.01, 0, -0.02),
+#'   currency = "JPY"
+#' )
+#' fx <- data.frame(
+#'   date = as.Date("2024-01-03") + 0:3, currency = "JPY",
+#'   rate = c(0.00700, 0.00707, 0.00700, 0.00700)
+#' )
 #' es_convert_currency(r, fx, firm = "firm")
 es_convert_currency <- function(data, fx, ret = "ret", currency = "currency", to = "USD", firm = NULL,
                                 date = "date") {
@@ -135,17 +145,22 @@ es_convert_currency <- function(data, fx, ret = "ret", currency = "currency", to
   check_columns(fx, c(date = "date", currency = "currency", rate = "rate"), "fx")
   check_columns(data, stats::setNames(c(date, ret, firm), c("date", ret, if (!is.null(firm)) "firm")), "data")
   es_check(is.character(to) && length(to) == 1 && !is.na(to), "`to` must be one currency code.",
-           fix = "Use e.g. `to = \"USD\"`.")
+    fix = "Use e.g. `to = \"USD\"`."
+  )
   es_check(is.character(currency) && length(currency) == 1, "`currency` must be a column name or one currency code.",
-           fix = "Use e.g. `currency = \"currency\"` or `currency = \"JPY\"`.")
+    fix = "Use e.g. `currency = \"currency\"` or `currency = \"JPY\"`."
+  )
   cur <- if (currency %in% names(data)) as.character(data[[currency]]) else rep(currency, nrow(data))
   rate <- as.numeric(fx$rate)
   es_check(all(is.na(rate) | rate > 0), "Exchange rates in `fx$rate` must be positive.",
-           fix = "Quote rates as units of `to` per unit of the local currency.")
+    fix = "Quote rates as units of `to` per unit of the local currency."
+  )
   fx_cur <- as.character(fx$currency)
   miss <- setdiff(unique(cur[!is.na(cur) & cur != to]), fx_cur)
-  es_check(!length(miss), sprintf("`fx` has no rates for %s.", fmt_vec(miss)), type = "missing_value",
-           fix = "Add their exchange rates to `fx`.")
+  es_check(!length(miss), sprintf("`fx` has no rates for %s.", fmt_vec(miss)),
+    type = "missing_value",
+    fix = "Add their exchange rates to `fx`."
+  )
   d <- as.numeric(as_date_strict(data[[date]], date, "date"))
   fd <- as.numeric(as_date_strict(fx$date, "date", "fx$date"))
   # each row's previous observation in its own series (firm, or currency for date-level data)

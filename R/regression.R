@@ -13,8 +13,10 @@ ls_fit <- function(X, y, w = NULL, se = "classical", cluster = NULL, lag = NULL)
   Xw <- X * sw
   yw <- y * sw
   qx <- qr(Xw)
-  es_check(qx$rank == k, "The regressors are collinear.", type = "model",
-           fix = "Drop redundant variables or factor levels.")
+  es_check(qx$rank == k, "The regressors are collinear.",
+    type = "model",
+    fix = "Drop redundant variables or factor levels."
+  )
   bread <- chol2inv(qr.R(qx))[order(qx$pivot), order(qx$pivot), drop = FALSE]
   b <- drop(bread %*% crossprod(Xw, yw))
   e <- drop(yw - Xw %*% b)
@@ -30,8 +32,11 @@ ls_fit <- function(X, y, w = NULL, se = "classical", cluster = NULL, lag = NULL)
     cluster = {
       cl <- as.data.frame(cluster)
       # Two-way: V_a + V_b - V_ab (Cameron, Gelbach and Miller 2011)
-      parts <- if (ncol(cl) == 1) list(list(cl[[1]], 1)) else
+      parts <- if (ncol(cl) == 1) {
+        list(list(cl[[1]], 1))
+      } else {
         list(list(cl[[1]], 1), list(cl[[2]], 1), list(paste(cl[[1]], cl[[2]], sep = "\r"), -1))
+      }
       Reduce(`+`, lapply(parts, function(p) p[[2]] * cluster_vcov(Xw, e, p[[1]], bread, n, k)))
     },
     HAC = {
@@ -43,14 +48,17 @@ ls_fit <- function(X, y, w = NULL, se = "classical", cluster = NULL, lag = NULL)
         m <- m + (1 - l / (L + 1)) * (g + t(g))
       }
       sandwich(m) * n / df
-    })
+    }
+  )
   if (se == "cluster") df <- min(vapply(as.data.frame(cluster), function(z) length(unique(z)), 1L)) - 1L
   dimnames(V) <- list(colnames(X), colnames(X))
   # weighted R-squared; uncentred without an intercept
   ybar <- if (colnames(X)[1] %in% c("(Intercept)", "alpha")) sum(sw * yw) / sum(sw^2) else 0
   r2 <- 1 - sum(e^2) / sum((yw - ybar * sw)^2)
-  list(coef = stats::setNames(b, colnames(X)), vcov = V, df = df, residuals = e / sw,
-       sigma = sqrt(sum(e^2) / (n - k)), r_squared = r2, n = n, k = k, bread = bread)
+  list(
+    coef = stats::setNames(b, colnames(X)), vcov = V, df = df, residuals = e / sw,
+    sigma = sqrt(sum(e^2) / (n - k)), r_squared = r2, n = n, k = k, bread = bread
+  )
 }
 
 hat_values <- function(Xw, bread) rowSums((Xw %*% bread) * Xw)
@@ -66,7 +74,9 @@ coef_table <- function(f, dist = "t") {
   se <- sqrt(diag(f$vcov))
   stat <- f$coef / se
   p <- 2 * stats::pt(-abs(stat), df = max(f$df, 1))
-  tibble::tibble(term = names(f$coef), estimate = unname(f$coef), std_error = unname(se),
-                 statistic = unname(stat), df = f$df, p_value = unname(p),
-                 stars = sig_stars(unname(p)))
+  tibble::tibble(
+    term = names(f$coef), estimate = unname(f$coef), std_error = unname(se),
+    statistic = unname(stat), df = f$df, p_value = unname(p),
+    stars = sig_stars(unname(p))
+  )
 }

@@ -1,26 +1,34 @@
 study <- function(n = 12, seed = 1, ...) {
   sim <- small_sim(n = n, seed = seed)
-  event_study(sim$returns, sim$events, market = "mkt", estimation_window = c(-130, -11),
-              event_window = c(-5, 10), min_estimation = 60, quiet = TRUE, ...)
+  event_study(sim$returns, sim$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE, ...
+  )
 }
 
 section <- function(x, ...) capture.output(es_report_section(x, ...))
 
 test_that("p-values are worded on the cut points of the significance stars", {
   p <- c(NA, 0.001, 0.0099, 0.01, 0.049, 0.05, 0.099, 0.10, 0.5)
-  expect_equal(p_wording(p),
-               c("not evaluable", rep("strongly significant", 2), rep("significant", 2),
-                 rep("marginally significant", 2), rep("not statistically significant", 2)))
+  expect_equal(
+    p_wording(p),
+    c(
+      "not evaluable", rep("strongly significant", 2), rep("significant", 2),
+      rep("marginally significant", 2), rep("not statistically significant", 2)
+    )
+  )
   expect_equal(sig_stars(p)[p_wording(p) == "significant"], c("**", "**"))
 })
 
 test_that("the summary reads the headline test's own p-value", {
   es <- study()
-  i <- match("t", es$tests$test)   # robust to every flagged problem here
-  for (case in list(c(0.004, "strongly significant (t = %.2f, p = 0.004)"),
-                    c(0.03, "it is significant (t = %.2f, p = 0.030)"),
-                    c(0.07, "marginally significant (t = %.2f, p = 0.070)"),
-                    c(0.4, "not statistically significant (t = %.2f, p = 0.400)"))) {
+  i <- match("t", es$tests$test) # robust to every flagged problem here
+  for (case in list(
+    c(0.004, "strongly significant (t = %.2f, p = 0.004)"),
+    c(0.03, "it is significant (t = %.2f, p = 0.030)"),
+    c(0.07, "marginally significant (t = %.2f, p = 0.070)"),
+    c(0.4, "not statistically significant (t = %.2f, p = 0.400)")
+  )) {
     es$tests$p_value[i] <- as.numeric(case[1])
     out <- paste(section(es, "summary", advice = FALSE), collapse = " ")
     expect_match(out, "By the Cross-sectional t test, which survives every problem", fixed = TRUE)
@@ -28,7 +36,9 @@ test_that("the summary reads the headline test's own p-value", {
   }
   es$tests$p_value[i] <- NA
   expect_match(paste(section(es, "summary", advice = FALSE), collapse = " "),
-               "By the Cross-sectional t test it is not evaluable", fixed = TRUE)
+    "By the Cross-sectional t test it is not evaluable",
+    fixed = TRUE
+  )
 })
 
 test_that("the summary counts rejections, names the caveat and falls back to the first test", {
@@ -55,14 +65,16 @@ test_that("es_report writes Markdown with every section without pandoc", {
   md <- readLines(p)
   expect_equal(md[1], "# R&D\\_100% \\*test\\*")
   expect_equal(md[3], "A. \\<B\\>")
-  expect_equal(md[grepl("^## ", md)], paste("##", c("Summary", "Design", "Results", "Diagnostics",
-                                                    "Robustness", "References")))
+  expect_equal(md[grepl("^## ", md)], paste("##", c(
+    "Summary", "Design", "Results", "Diagnostics",
+    "Robustness", "References"
+  )))
   expect_true(any(grepl("^- \\*\\*Warning: few events\\.\\*\\* Only 12 events", md)))
   expect_true(any(startsWith(md, "MacKinlay, A. C. (1997). Event studies in economics and finance.")))
   figs <- regmatches(md, regexpr("rep_files/[^)]+\\.png", md))
   expect_length(figs, 2)
   expect_true(all(file.exists(file.path(dir, figs))))
-  expect_false(any(grepl("params", md, fixed = TRUE)))   # no YAML left over
+  expect_false(any(grepl("params", md, fixed = TRUE))) # no YAML left over
 })
 
 test_that("es_report takes formats from the file or as given, and skips missing toolchains", {
@@ -75,9 +87,13 @@ test_that("es_report takes formats from the file or as given, and skips missing 
   expect_equal(report_format("r.markdown"), "md")
   expect_equal(report_format("report"), "html")
   skip_if(rmarkdown::pandoc_available())
-  expect_message(p <- es_report(es, file.path(dir, "b.html"), format = c("html", "md"),
-                                sections = "summary", advice = FALSE),
-                 "skipping html output because pandoc is not available")
+  expect_message(
+    p <- es_report(es, file.path(dir, "b.html"),
+      format = c("html", "md"),
+      sections = "summary", advice = FALSE
+    ),
+    "skipping html output because pandoc is not available"
+  )
   expect_equal(basename(p), "b.md")
 })
 
@@ -115,10 +131,14 @@ test_that("free text is escaped for each output format", {
 })
 
 test_that("references are expanded and every built-in citation is known", {
-  expect_equal(split_refs(c("Brown and Warner (1980, 1985); Patell (1976)", "", NA)),
-               c("Brown and Warner (1980)", "Brown and Warner (1985)", "Patell (1976)"))
-  keys <- split_refs(c(es_list_tests()$reference, es_list_models()$reference,
-                       vapply(advice_rules(), `[[`, "", "reference")))
+  expect_equal(
+    split_refs(c("Brown and Warner (1980, 1985); Patell (1976)", "", NA)),
+    c("Brown and Warner (1980)", "Brown and Warner (1985)", "Patell (1976)")
+  )
+  keys <- split_refs(c(
+    es_list_tests()$reference, es_list_models()$reference,
+    vapply(advice_rules(), `[[`, "", "reference")
+  ))
   expect_equal(setdiff(keys, names(es_bib())), character())
 })
 
@@ -144,7 +164,7 @@ test_that("design and results sections report the fit and the tables", {
   expect_true(any(grepl(sprintf("^\\|R-squared .*\\| +%s\\|", formatC(r2, digits = 3, format = "fg")), out)))
   expect_true("Table: Tests over (-1,1)" %in% out)
   expect_true(any(grepl("^\\|\\(-1,1\\) +\\| 12\\|", out)))
-  expect_equal(sum(grepl("^\\|-?[0-9]+ +\\| 12\\|", out)), 16)   # one AAR row per event day
+  expect_equal(sum(grepl("^\\|-?[0-9]+ +\\| 12\\|", out)), 16) # one AAR row per event day
 })
 
 test_that("an es_fit is reported with the default tests, and tiny samples skip diagnostics", {

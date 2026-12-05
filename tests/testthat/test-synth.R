@@ -12,10 +12,12 @@ synth_panel <- function(J = 10, n_t = 30, t0 = 21, w = c(0.5, 0.3, 0.2), effect 
     e <- rnorm(n_t, 0, noise)
   })
   mix <- function(m) drop(m[, seq_along(w)] %*% w)
-  data.frame(unit = rep(c("T", sprintf("D%02d", seq_len(J))), each = n_t),
-             year = rep(seq_len(n_t), J + 1),
-             y = c(mix(y0) + e + effect * (seq_len(n_t) >= t0), y0),
-             x1 = c(mix(x1), x1), x2 = c(mix(x2), x2))
+  data.frame(
+    unit = rep(c("T", sprintf("D%02d", seq_len(J))), each = n_t),
+    year = rep(seq_len(n_t), J + 1),
+    y = c(mix(y0) + e + effect * (seq_len(n_t) >= t0), y0),
+    x1 = c(mix(x1), x1), x2 = c(mix(x2), x2)
+  )
 }
 
 # Largest violation of the optimality conditions of min ||b - A w||^2 on the
@@ -81,8 +83,10 @@ test_that("the placebo p-value is the rank of the treated unit's RMSPE ratio", {
   expect_equal(sc$placebo$rank, as.integer(rank(-c(r_tr, r_pl), ties.method = "max")))
   expect_equal(glance(sc)$n_placebos, 5L)
   pp <- sc$placebo_path
-  expect_equal(pp$gap[pp$unit == "D02"],
-               es_synth(x[x$unit != "T", ], "unit", "year", "y", "D02", 9, inference = "none")$path$gap)
+  expect_equal(
+    pp$gap[pp$unit == "D02"],
+    es_synth(x[x$unit != "T", ], "unit", "year", "y", "D02", 9, inference = "none")$path$gap
+  )
 })
 
 test_that("placebos never use the treated unit as a donor", {
@@ -124,14 +128,17 @@ test_that("pre_filter keeps placebos within pre_filter times the treated pre-MSP
   # a filter nothing passes leaves no p-value
   x0 <- synth_panel(J = 4, seed = 1)
   expect_warning(none <- es_synth(x0, "unit", "year", "y", "T", 21, pre_filter = 1),
-                 class = "eventstudyfin_warning")
+    class = "eventstudyfin_warning"
+  )
   expect_true(is.na(none$p_value))
 })
 
 test_that("V is equal, regression-based or MSPE-optimal, with exact W given V", {
   x <- synth_panel(J = 10, noise = 0.5, seed = 7)
-  args <- list(x, "unit", "year", "y", "T", 21, predictors = c("x1", "x2"),
-               special = list(5, 15), inference = "none", seed = 1)
+  args <- list(x, "unit", "year", "y", "T", 21,
+    predictors = c("x1", "x2"),
+    special = list(5, 15), inference = "none", seed = 1
+  )
   fit <- function(v) do.call(es_synth, c(args, v = v))
   eq <- fit("equal")
   reg <- fit("regression")
@@ -175,16 +182,20 @@ test_that("V is equal, regression-based or MSPE-optimal, with exact W given V", 
 
 test_that("special predictors, pre_period and Date periods", {
   x <- synth_panel(J = 6, noise = 0.2, seed = 4)
-  sc <- es_synth(x, "unit", "year", "y", "T", 21, inference = "none",
-                 special = list(5, early = 1:4, list("x1", 10:12)))
+  sc <- es_synth(x, "unit", "year", "y", "T", 21,
+    inference = "none",
+    special = list(5, early = 1:4, list("x1", 10:12))
+  )
   expect_equal(sc$v$predictor, c("y(5)", "early", "x1(10-12)"))
   tr <- x[x$unit == "T", ]
   expect_equal(sc$balance$treated, c(tr$y[5], mean(tr$y[1:4]), mean(tr$x1[10:12])))
   sc2 <- es_synth(x, "unit", "year", "y", "T", 21, special = c(5, 10), inference = "none")
   expect_equal(sc2$v$predictor, c("y(5)", "y(10)"))
   # pre_period restricts the predictor averages and the fitted MSPE
-  sp <- es_synth(x, "unit", "year", "y", "T", 21, predictors = "x2", pre_period = 11:20,
-                 inference = "none")
+  sp <- es_synth(x, "unit", "year", "y", "T", 21,
+    predictors = "x2", pre_period = 11:20,
+    inference = "none"
+  )
   expect_equal(sp$balance$treated, mean(tr$x2[11:20]))
   op <- es_synth(x, "unit", "year", "y", "T", 21, pre_period = 11:20, inference = "none")
   expect_equal(op$v$predictor, sprintf("y(%d)", 11:20))
@@ -218,8 +229,10 @@ test_that("in-time placebo and leave-one-out", {
   expect_equal(unique(loo$dropped), c("D01", "D02", "D03"))
   expect_equal(nrow(loo), 3 * 30)
   expect_named(loo, c("dropped", "time", "treated", "synthetic", "gap"))
-  ref <- es_synth(x, "unit", "year", "y", "T", 21, donors = sprintf("D%02d", 2:10),
-                  inference = "none")
+  ref <- es_synth(x, "unit", "year", "y", "T", 21,
+    donors = sprintf("D%02d", 2:10),
+    inference = "none"
+  )
   expect_equal(loo$synthetic[loo$dropped == "D01"], ref$path$synthetic)
   expect_gt(ref$pre_rmspe, 0.01)
 })
@@ -231,8 +244,10 @@ test_that("print, tidy, glance and autoplot", {
   expect_output(print(sc), "Weights: ")
   g <- glance(sc)
   expect_named(g, c("att", "pre_rmspe", "post_rmspe", "ratio", "p_value", "n_donors", "n_placebos"))
-  expect_equal(c(g$att, g$pre_rmspe, g$post_rmspe, g$ratio, g$p_value),
-               c(sc$att, sc$pre_rmspe, sc$post_rmspe, sc$ratio, sc$p_value))
+  expect_equal(
+    c(g$att, g$pre_rmspe, g$post_rmspe, g$ratio, g$p_value),
+    c(sc$att, sc$pre_rmspe, sc$post_rmspe, sc$ratio, sc$p_value)
+  )
   expect_equal(g$n_donors, 6L)
   expect_identical(tidy(sc), sc$path)
   expect_identical(tidy(sc, "weights"), sc$weights)
@@ -263,10 +278,13 @@ test_that("predictors, weights and pre-period fit match or beat the Synth packag
     foo = x, predictors = c("x1", "x2"), predictors.op = "mean", time.predictors.prior = 1:14,
     special.predictors = list(list("y", 4, "mean"), list("y", 10, "mean")), dependent = "y",
     unit.variable = "id", unit.names.variable = "unit", time.variable = "year",
-    treatment.identifier = 1, controls.identifier = 2:9, time.optimize.ssr = 1:14, time.plot = 1:20))
+    treatment.identifier = 1, controls.identifier = 2:9, time.optimize.ssr = 1:14, time.plot = 1:20
+  ))
   utils::capture.output(so <- Synth::synth(dp))
-  sc <- es_synth(x, "unit", "year", "y", "T", 15, predictors = c("x1", "x2"), special = list(4, 10),
-                 inference = "none", seed = 1)
+  sc <- es_synth(x, "unit", "year", "y", "T", 15,
+    predictors = c("x1", "x2"), special = list(4, 10),
+    inference = "none", seed = 1
+  )
   expect_equal(sc$balance$treated, unname(dp$X1[, 1]))
   # Our search reaches a pre-period MSPE at least as low as Synth's.
   expect_lte(sc$pre_rmspe^2, mean((dp$Z1 - dp$Z0 %*% so$solution.w)^2) * (1 + 1e-6))
@@ -297,8 +315,10 @@ test_that("the V search escapes a local optimum that traps a single descent", {
   y <- 5 + outer(1:nt, rep(0.1, n)) + th %*% t(zc) + lam %*% t(mu) + matrix(rnorm(nt * n, 0, 0.3), nt)
   x <- data.frame(unit = rep(1:n, each = nt), year = rep(1:nt, n), y = as.vector(y))
   for (j in 1:3) x[[paste0("x", j)]] <- rep(zc[, j], each = nt) + rnorm(n * nt, 0, 0.1)
-  sc <- es_synth(x, "unit", "year", "y", 1, 19, predictors = c("x1", "x2", "x3"),
-                 special = c(3, 9, 15), inference = "none", seed = 1)
+  sc <- es_synth(x, "unit", "year", "y", 1, 19,
+    predictors = c("x1", "x2", "x3"),
+    special = c(3, 9, 15), inference = "none", seed = 1
+  )
   # Synth::synth(dataprep(...)) with the same predictors and windows reaches 0.125645.
   expect_lt(sc$pre_rmspe^2, 0.125645)
 })
@@ -307,25 +327,33 @@ test_that("on the Basque data the fit beats Synth's own example", {
   skip_on_cran()
   skip_if_not_installed("Synth")
   basque <- get(utils::data("basque", package = "Synth", envir = environment()))
-  sec <- c("sec.agriculture", "sec.energy", "sec.industry", "sec.construction",
-           "sec.services.venta", "sec.services.nonventa")
+  sec <- c(
+    "sec.agriculture", "sec.energy", "sec.industry", "sec.construction",
+    "sec.services.venta", "sec.services.nonventa"
+  )
   school <- c("school.illit", "school.prim", "school.med", "school.high", "school.post.high", "invest")
   # Synth's example: predictors averaged over 1964-1969, special predictors,
   # MSPE over 1960-1969, Spain (unit 1) excluded.
-  special <- c(lapply(stats::setNames(school, school), function(p) list(p, 1964:1969)),
-               list(gdpcap = 1960:1969),
-               lapply(stats::setNames(sec, sec), function(p) list(p, seq(1961, 1969, 2))),
-               list(popdens = list("popdens", 1969)))
-  sc <- es_synth(basque, "regionno", "year", "gdpcap", treated = 17, treat_time = 1970,
-                 special = special, donors = c(2:16, 18), pre_period = 1960:1969,
-                 inference = "none", seed = 1)
+  special <- c(
+    lapply(stats::setNames(school, school), function(p) list(p, 1964:1969)),
+    list(gdpcap = 1960:1969),
+    lapply(stats::setNames(sec, sec), function(p) list(p, seq(1961, 1969, 2))),
+    list(popdens = list("popdens", 1969))
+  )
+  sc <- es_synth(basque, "regionno", "year", "gdpcap",
+    treated = 17, treat_time = 1970,
+    special = special, donors = c(2:16, 18), pre_period = 1960:1969,
+    inference = "none", seed = 1
+  )
   mspe <- mean(sc$path$gap[sc$path$time %in% 1960:1969]^2)
   # synth(dataprep(...), method = "BFGS") from ?Synth::synth reaches 0.008864606
   # (Cataluna 0.851, Madrid 0.149).
   expect_lt(mspe, 0.0088)
   # No V beats the best simplex fit to the 1960-1969 outcomes themselves.
-  b <- es_synth(basque, "regionno", "year", "gdpcap", 17, 1970, donors = c(2:16, 18),
-                pre_period = 1960:1969, inference = "none")
+  b <- es_synth(basque, "regionno", "year", "gdpcap", 17, 1970,
+    donors = c(2:16, 18),
+    pre_period = 1960:1969, inference = "none"
+  )
   expect_gte(mspe, mean(b$path$gap[b$path$time %in% 1960:1969]^2) * (1 - 1e-6))
 })
 
@@ -347,7 +375,8 @@ test_that("es_synth validates its inputs", {
   expect_error(syn(predictors = "unit"), class = "eventstudyfin_error_column_type")
   expect_error(syn(predictors = "nope"), class = "eventstudyfin_error_missing_column")
   expect_error(es_synth(rbind(x, x[1, ]), "unit", "year", "y", "T", 21),
-               class = "eventstudyfin_error_duplicate")
+    class = "eventstudyfin_error_duplicate"
+  )
   xc <- x
   xc$year <- as.character(xc$year)
   expect_error(es_synth(xc, "unit", "year", "y", "T", "21"), class = "eventstudyfin_error_column_type")
@@ -357,10 +386,13 @@ test_that("es_synth validates its inputs", {
   # a donor with a gap is dropped, with a warning
   xm <- x[!(x$unit == "D04" & x$year == 3), ]
   expect_warning(sc <- es_synth(xm, "unit", "year", "y", "T", 21, inference = "none"),
-                 class = "eventstudyfin_warning_missing_value")
+    class = "eventstudyfin_warning_missing_value"
+  )
   expect_false("D04" %in% sc$weights$unit)
-  expect_error(es_synth(x[x$unit %in% c("T", "D01"), ], "unit", "year", "y", "T", 21),
-               "too few for placebo")
+  expect_error(
+    es_synth(x[x$unit %in% c("T", "D01"), ], "unit", "year", "y", "T", 21),
+    "too few for placebo"
+  )
   sc <- syn()
   expect_error(es_synth_in_time(sc, 25), "fake_time")
   expect_error(es_synth_in_time(sc, 1), "fake_time")

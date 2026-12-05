@@ -75,8 +75,10 @@
 #' returns$ret <- rnorm(nrow(returns), 0.01, 0.08)
 #' returns$mktcap <- exp(rnorm(nrow(returns), 5, 1))
 #' july <- as.Date(c("2020-07-01", "2021-07-01", "2022-07-01"))
-#' chars <- expand.grid(firm = firms, formation_date = july,
-#'                      stringsAsFactors = FALSE)
+#' chars <- expand.grid(
+#'   firm = firms, formation_date = july,
+#'   stringsAsFactors = FALSE
+#' )
 #' chars$size <- exp(rnorm(nrow(chars), 5, 1))
 #' chars$bm <- exp(rnorm(nrow(chars)))
 #' f <- es_build_factors(returns, chars, bm = "bm")
@@ -93,25 +95,36 @@ es_build_factors <- function(returns, characteristics, rf = NULL,
   check_data_frame(characteristics, "characteristics")
   check_columns(returns, c(firm = firm, date = date, ret = ret, mktcap = mktcap), "returns")
   chars <- c(bm = bm, op = op, inv = inv, mom = mom)
-  check_columns(characteristics, c(firm = firm, formation_date = formation_date, size = size,
-                                   chars, breakpoint_universe = breakpoint_universe),
-                "characteristics")
+  check_columns(
+    characteristics, c(
+      firm = firm, formation_date = formation_date, size = size,
+      chars, breakpoint_universe = breakpoint_universe
+    ),
+    "characteristics"
+  )
   es_check(is.numeric(breakpoints) && length(breakpoints) == 2 && all(diff(c(0, breakpoints, 1)) > 0),
-           "`breakpoints` must be two increasing percentiles strictly between 0 and 1.",
-           fix = "Use e.g. `breakpoints = c(0.3, 0.7)`.")
+    "`breakpoints` must be two increasing percentiles strictly between 0 and 1.",
+    fix = "Use e.g. `breakpoints = c(0.3, 0.7)`."
+  )
 
-  r <- data.frame(firm = as.character(returns[[firm]]),
-                  date = as_date_strict(returns[[date]], date, "date"),
-                  ret = returns[[ret]], mktcap = returns[[mktcap]], stringsAsFactors = FALSE)
+  r <- data.frame(
+    firm = as.character(returns[[firm]]),
+    date = as_date_strict(returns[[date]], date, "date"),
+    ret = returns[[ret]], mktcap = returns[[mktcap]], stringsAsFactors = FALSE
+  )
   check_numeric_col(r$ret, ret, "ret")
   check_return_scale(r$ret, ret, "ret")
   r <- r[order(r$firm, r$date), , drop = FALSE]
   r$w <- lagged_weight(r$mktcap, r$firm)
 
-  ch <- data.frame(firm = as.character(characteristics[[firm]]),
-                   fdate = as_date_strict(characteristics[[formation_date]], formation_date,
-                                          "formation_date"),
-                   size = characteristics[[size]], stringsAsFactors = FALSE)
+  ch <- data.frame(
+    firm = as.character(characteristics[[firm]]),
+    fdate = as_date_strict(
+      characteristics[[formation_date]], formation_date,
+      "formation_date"
+    ),
+    size = characteristics[[size]], stringsAsFactors = FALSE
+  )
   ch$bp <- if (is.null(breakpoint_universe)) TRUE else characteristics[[breakpoint_universe]] %in% TRUE
   for (k in names(chars)) ch[[k]] <- characteristics[[chars[[k]]]]
 
@@ -192,8 +205,10 @@ es_market_return <- function(returns, weights = c("value", "equal"), firm = "fir
   value <- weights == "value"
   check_data_frame(returns, "returns")
   check_columns(returns, c(firm = firm, date = date, ret = ret, if (value) c(mktcap = mktcap)), "returns")
-  r <- data.frame(firm = as.character(returns[[firm]]), date = as_date_strict(returns[[date]], date, "date"),
-                  ret = returns[[ret]], stringsAsFactors = FALSE)
+  r <- data.frame(
+    firm = as.character(returns[[firm]]), date = as_date_strict(returns[[date]], date, "date"),
+    ret = returns[[ret]], stringsAsFactors = FALSE
+  )
   check_numeric_col(r$ret, ret, "ret")
   r$w <- if (value) returns[[mktcap]] else 1
   r <- r[order(r$firm, r$date), , drop = FALSE]
@@ -234,18 +249,23 @@ es_rf_from_yield <- function(yields, date = "date", yield = "yield", periods = 2
   check_data_frame(yields, "yields")
   check_columns(yields, c(date = date, yield = yield), "yields")
   es_check(is.numeric(periods) && length(periods) == 1 && periods >= 1,
-           "`periods` must be a number of periods per year.", fix = "Use e.g. `periods = 252`.")
+    "`periods` must be a number of periods per year.",
+    fix = "Use e.g. `periods = 252`."
+  )
   es_check(isTRUE(percent) || isFALSE(percent), "`percent` must be TRUE or FALSE.")
   y <- suppressWarnings(as.numeric(yields[[yield]])) / if (percent) 100 else 1
   es_check(percent || all(y <= 1, na.rm = TRUE), sprintf("Yields in `%s` look like percent.", yield),
-           fix = "Set `percent = TRUE`.")
+    fix = "Set `percent = TRUE`."
+  )
   d <- as_date_strict(yields[[date]], date, "date")
   keep <- !is.na(d) & !is.na(y)
   o <- order(d[keep])
   d <- d[keep][o]
   y <- y[keep][o]
   rf <- if (compounding == "annual") (1 + y)^(1 / periods) - 1 else y / periods
-  if (is.null(dates)) return(tibble::tibble(date = d, rf = rf))
+  if (is.null(dates)) {
+    return(tibble::tibble(date = d, rf = rf))
+  }
   dates <- as_date_strict(dates, "dates", "dates")
   i <- findInterval(as.numeric(dates), as.numeric(d))
   tibble::tibble(date = dates, rf = rf[ifelse(i > 0, i, NA)])
@@ -277,8 +297,11 @@ sort_groups <- function(ch, k, size_bp, bps, sort) {
       c("L", "M", "H")[findInterval(d[[k]][rows], b, left.open = TRUE) + 1]
     }
     c3 <- character(nrow(d))
-    if (sort == "independent") c3 <- cut_at(seq_len(nrow(d))) else
+    if (sort == "independent") {
+      c3 <- cut_at(seq_len(nrow(d)))
+    } else {
       for (sg in c("S", "B")) c3[s == sg] <- cut_at(which(s == sg))
+    }
     grp[ix] <- paste(s, c3, sep = "_")
   }
   data.frame(firm = ch$firm, fdate = ch$fdate, grp = grp, stringsAsFactors = FALSE)
@@ -294,6 +317,8 @@ portfolio_returns <- function(r, g, dates) {
   key <- match(r$date, dates)
   ok <- !is.na(lab) & !is.na(r$ret) & !is.na(r$w) & !is.na(key)
   labs <- if (any(grepl("_", g$grp))) as.vector(outer(c("S", "B"), c("L", "M", "H"), paste, sep = "_")) else c("S", "B")
-  as.data.frame(stats::setNames(lapply(labs, function(l) vw(r$ret, r$w, ok & lab == l, key, length(dates))),
-                                labs))
+  as.data.frame(stats::setNames(
+    lapply(labs, function(l) vw(r$ret, r$w, ok & lab == l, key, length(dates))),
+    labs
+  ))
 }

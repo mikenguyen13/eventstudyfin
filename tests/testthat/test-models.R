@@ -55,7 +55,9 @@ test_that("factor models match lm() on excess returns", {
   f3 <- es_fit(d, "ff3")
   m3 <- lm(ex ~ mktrf + smb + hml, data = p)
   expect_equal(unlist(f3$params[4, c("alpha", "beta_mktrf", "beta_smb", "beta_hml")]),
-               coef(m3), tolerance = 1e-10, ignore_attr = TRUE)
+    coef(m3),
+    tolerance = 1e-10, ignore_attr = TRUE
+  )
   f4 <- es_fit(d, "carhart")
   m4 <- lm(ex ~ mktrf + smb + hml + umd, data = p)
   expect_equal(f4$params$beta_umd[4], unname(coef(m4)["umd"]), tolerance = 1e-10)
@@ -74,8 +76,10 @@ test_that("factor models match lm() on excess returns", {
 
 test_that("missing roles produce an actionable error", {
   sim <- small_sim()
-  d <- es_data(sim$returns, sim$events, market = "mkt", estimation_window = c(-130, -11),
-               min_estimation = 60, quiet = TRUE)
+  d <- es_data(sim$returns, sim$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    min_estimation = 60, quiet = TRUE
+  )
   err <- expect_error(es_fit(d, "ff3"), class = "eventstudyfin_error_missing_role")
   expect_match(conditionMessage(err), "rf")
   expect_match(conditionMessage(err), "factors = c\\(")
@@ -87,8 +91,10 @@ test_that("custom models via es_model() and es_linear_model()", {
   d <- small_data()
   med <- es_model("median", fit = function(data) {
     m <- median(data$ret)
-    list(coef = c(median = m), sigma = sd(data$ret - m), df = nrow(data) - 1,
-         residuals = data$ret - m)
+    list(
+      coef = c(median = m), sigma = sd(data$ret - m), df = nrow(data) - 1,
+      residuals = data$ret - m
+    )
   }, predict = function(fitted, newdata) rep(fitted$coef[["median"]], nrow(newdata)))
   f <- es_fit(d, med)
   expect_true("median" %in% names(f$params))
@@ -100,10 +106,13 @@ test_that("custom models via es_model() and es_linear_model()", {
   id <- d$events$event_id[1]
   p <- d$panel[d$panel$event_id == id & d$panel$window == "estimation", ]
   expect_equal(f2$params$beta_smb[1], unname(coef(lm(ret ~ market + smb, p))["smb"]),
-               tolerance = 1e-10)
+    tolerance = 1e-10
+  )
 
-  bad <- es_model("bad", fit = function(data) list(coef = numeric()),
-                  predict = function(f, n) 0)
+  bad <- es_model("bad",
+    fit = function(data) list(coef = numeric()),
+    predict = function(f, n) 0
+  )
   expect_error(es_fit(d, bad), class = "eventstudyfin_error_model")
   expect_error(es_model("x", fit = 1, predict = 2), class = "eventstudyfin_error_model")
   expect_error(es_linear_model("z", intercept = FALSE), class = "eventstudyfin_error_model")
@@ -113,8 +122,10 @@ test_that("collinear regressors drop the event with a reason", {
   sim <- small_sim()
   r <- sim$returns
   r$dup <- r$mkt
-  d <- es_data(r, sim$events, market = "mkt", factors = c(dup = "dup"),
-               estimation_window = c(-130, -11), min_estimation = 60, quiet = TRUE)
+  d <- es_data(r, sim$events,
+    market = "mkt", factors = c(dup = "dup"),
+    estimation_window = c(-130, -11), min_estimation = 60, quiet = TRUE
+  )
   m <- es_linear_model("collinear", regressors = c("market", "dup"))
   expect_error(es_fit(d, m, quiet = TRUE), class = "eventstudyfin_error_no_events")
 })
@@ -127,7 +138,8 @@ test_that("model registry", {
   expect_error(es_register_model(m), class = "eventstudyfin_error_registry")
   expect_silent(es_register_model(m, overwrite = TRUE))
   expect_error(es_register_model(es_linear_model("market", "market")),
-               class = "eventstudyfin_error_registry")
+    class = "eventstudyfin_error_registry"
+  )
   f <- es_fit(small_data(), "reg_test")
   expect_equal(f$model$name, "reg_test")
   expect_output(print(m), "reg_test")

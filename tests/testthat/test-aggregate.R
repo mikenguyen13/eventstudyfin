@@ -44,12 +44,14 @@ test_that("BHAR compounds returns and benchmarks", {
 
 test_that("calendar-time portfolio alpha equals lm() on the portfolio", {
   sim <- small_sim(n = 20)
-  d <- es_data(sim$returns, sim$events, market = "mkt", rf = "rf",
-               factors = c(smb = "smb", hml = "hml"), estimation_window = c(-130, -11),
-               event_window = c(-5, 20), min_estimation = 60, quiet = TRUE)
+  d <- es_data(sim$returns, sim$events,
+    market = "mkt", rf = "rf",
+    factors = c(smb = "smb", hml = "hml"), estimation_window = c(-130, -11),
+    event_window = c(-5, 20), min_estimation = 60, quiet = TRUE
+  )
   ct <- es_calendar_time(d, window = c(1, 20), model = "ff3")
   p <- d$panel[d$panel$window == "event" & d$panel$event_time >= 1 &
-                 d$panel$event_time <= 20, ]
+    d$panel$event_time <= 20, ]
   port <- aggregate(ret ~ date, data = p, FUN = mean)
   fac <- unique(p[c("date", "rf", "mktrf", "smb", "hml")])
   port <- merge(port, fac, by = "date")
@@ -66,9 +68,11 @@ test_that("calendar-time portfolio alpha equals lm() on the portfolio", {
 
 test_that("calendar-time autoplot accumulates alpha plus residuals", {
   sim <- small_sim(n = 20)
-  d <- es_data(sim$returns, sim$events, market = "mkt", rf = "rf",
-               factors = c(smb = "smb", hml = "hml"), estimation_window = c(-130, -11),
-               event_window = c(-5, 20), min_estimation = 60, quiet = TRUE)
+  d <- es_data(sim$returns, sim$events,
+    market = "mkt", rf = "rf",
+    factors = c(smb = "smb", hml = "hml"), estimation_window = c(-130, -11),
+    event_window = c(-5, 20), min_estimation = 60, quiet = TRUE
+  )
   ct <- es_calendar_time(d, window = c(1, 20), model = "ff3")
   p <- autoplot(ct)
   expect_s3_class(p, "ggplot")
@@ -80,14 +84,18 @@ test_that("CAR/BHAR are NA for windows without returns; tests share one event se
   s <- small_sim(n = 10)
   r <- s$returns
   f2 <- s$events$firm[2]
-  d0 <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
-                min_estimation = 60, quiet = TRUE)
+  d0 <- es_data(r, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    min_estimation = 60, quiet = TRUE
+  )
   cal <- d0$calendar
   e2 <- match(s$events$event_date[2], cal)
   r$ret[r$firm == f2 & r$date %in% cal[e2 + (-1:1)]] <- NA
-  d <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, max_missing_event = 3,
-               quiet = TRUE)
+  d <- es_data(r, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, max_missing_event = 3,
+    quiet = TRUE
+  )
   f <- es_fit(d)
   car <- es_car(f, c(-1, 1))
   i <- which(car$firm == f2)
@@ -99,7 +107,7 @@ test_that("CAR/BHAR are NA for windows without returns; tests share one event se
   b_drop <- es_bhar(f, c(-1, 1), missing = "drop")
   expect_true(is.na(b_drop$bhar[i]))
   b_fill <- es_bhar(f, c(-1, 1))
-  expect_equal(b_fill$bhar[i], 0)   # all three days filled with the benchmark
+  expect_equal(b_fill$bhar[i], 0) # all three days filled with the benchmark
   expect_equal(b_fill$n_days[i], 3L)
 })
 
@@ -108,8 +116,10 @@ test_that("BHAR defaults: es_test and es_bhar share the post-event window", {
   tt <- es_test(f, measure = "bhar")
   expect_equal(tt$window[1], "(0,10)")
   expect_equal(tt$estimate[1], mean(es_bhar(f)$bhar))
-  es <- event_study(sim_returns, sim_events, market = "mkt", measure = "bhar",
-                    benchmark = "market", quiet = TRUE)
+  es <- event_study(sim_returns, sim_events,
+    market = "mkt", measure = "bhar",
+    benchmark = "market", quiet = TRUE
+  )
   expect_equal(es$window, c(0L, 10L))
   expect_equal(es$bhar, es_bhar(es$fit, benchmark = "market"))
   expect_output(print(es), "Mean BHAR")
@@ -119,14 +129,18 @@ test_that("BHAR defaults: es_test and es_bhar share the post-event window", {
 test_that("CAAR is the mean cumulative AR on unbalanced panels", {
   s <- small_sim(n = 10)
   r <- s$returns
-  d0 <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
-                min_estimation = 60, quiet = TRUE)
+  d0 <- es_data(r, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    min_estimation = 60, quiet = TRUE
+  )
   cal <- d0$calendar
   e1 <- match(s$events$event_date[1], cal)
   r$ret[r$firm == s$events$firm[1] & r$date == cal[e1 + 2]] <- NA
-  d <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, max_missing_event = 1,
-               quiet = TRUE)
+  d <- es_data(r, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, max_missing_event = 1,
+    quiet = TRUE
+  )
   f <- es_fit(d)
   a <- es_aar(f, window = c(0, 5))
   car05 <- es_car(f, c(0, 5))
@@ -143,10 +157,11 @@ test_that("BHAR straight from es_data() matches the fitted path and keeps IPOs",
   ipo <- as.data.frame(sim_events[1, ])
   ipo$firm <- "IPO"
   r <- as.data.frame(sim_returns[sim_returns$firm == sim_events$firm[1] &
-                                   sim_returns$date >= ipo$event_date, ])
+    sim_returns$date >= ipo$event_date, ])
   r$firm <- "IPO"
   d2 <- es_data(rbind(as.data.frame(sim_returns), r), rbind(as.data.frame(sim_events), ipo),
-                market = "mkt", quiet = TRUE)
+    market = "mkt", quiet = TRUE
+  )
   expect_false("IPO" %in% d2$panel$firm)
   bi <- es_bhar(d2, window = c(0, 20))
   row <- bi[bi$firm == "IPO", ]

@@ -61,8 +61,10 @@ es_spread_changes <- function(data, level = "spread", firm = "firm", date = "dat
   unit <- match_choice(unit, c("bp", "percent", "decimal"), "unit")
   change <- match_choice(change, c("absolute", "relative"), "change")
   check_data_frame(data, "data")
-  check_columns(data, stats::setNames(c(date, level, firm), c("date", level, if (!is.null(firm)) "firm")),
-                "data")
+  check_columns(
+    data, stats::setNames(c(date, level, firm), c("date", level, if (!is.null(firm)) "firm")),
+    "data"
+  )
   d <- as.numeric(as_date_strict(data[[date]], date, "date"))
   series <- if (is.null(firm)) rep("", nrow(data)) else as.character(data[[firm]])
   scale <- c(bp = 1e-4, percent = 1e-2, decimal = 1)[[unit]]
@@ -70,8 +72,9 @@ es_spread_changes <- function(data, level = "spread", firm = "firm", date = "dat
     v <- data[[cl]]
     check_numeric_col(v, cl, "level")
     es_check(change == "absolute" || all(is.na(v) | v > 0),
-             sprintf("Relative changes need positive levels in `%s`.", cl),
-             fix = "Use `change = \"absolute\"`, or drop non-positive quotes.")
+      sprintf("Relative changes need positive levels in `%s`.", cl),
+      fix = "Use `change = \"absolute\"`, or drop non-positive quotes."
+    )
     # previous quote of the same series, skipping days without one
     o <- order(series, d)
     o <- o[!is.na(v[o]) & !is.na(d[o])]
@@ -79,8 +82,9 @@ es_spread_changes <- function(data, level = "spread", firm = "firm", date = "dat
     same <- c(FALSE, series[o][-1] == series[o][-length(o)])
     prev[o] <- ifelse(same, c(NA, v[o][-length(o)]), NA)
     es_check(!any(duplicated(paste(series[o], d[o]))),
-             sprintf("`%s` has more than one quote per %s and date.", cl, if (is.null(firm)) "series" else "firm"),
-             type = "duplicate", fix = "Keep one quote per firm and date.")
+      sprintf("`%s` has more than one quote per %s and date.", cl, if (is.null(firm)) "series" else "firm"),
+      type = "duplicate", fix = "Keep one quote per firm and date."
+    )
     data[[paste0(cl, "_change")]] <- if (change == "absolute") (v - prev) * scale else v / prev - 1
   }
   data

@@ -27,30 +27,42 @@
 #' @examples
 #' \dontrun{
 #' ff <- es_french_factors(c("ff5_daily", "mom_daily"), cache = es_cache_dir())
-#' d <- es_data(my_returns, my_events, market_data = ff, market = "market",
-#'              rf = "rf", factors = c(smb = "smb", hml = "hml", rmw = "rmw",
-#'                                     cma = "cma", umd = "umd"))
+#' d <- es_data(my_returns, my_events,
+#'   market_data = ff, market = "market",
+#'   rf = "rf", factors = c(
+#'     smb = "smb", hml = "hml", rmw = "rmw",
+#'     cma = "cma", umd = "umd"
+#'   )
+#' )
 #' }
 es_french_factors <- function(dataset = "ff3_daily", download = NULL, cache = NULL,
                               refresh = FALSE) {
-  names_map <- c(ff3_daily = "Fama/French 3 Factors [Daily]",
-                 ff5_daily = "Fama/French 5 Factors (2x3) [Daily]",
-                 mom_daily = "Momentum Factor (Mom) [Daily]",
-                 ff3_monthly = "Fama/French 3 Factors",
-                 ff5_monthly = "Fama/French 5 Factors (2x3)",
-                 mom_monthly = "Momentum Factor (Mom)")
+  names_map <- c(
+    ff3_daily = "Fama/French 3 Factors [Daily]",
+    ff5_daily = "Fama/French 5 Factors (2x3) [Daily]",
+    mom_daily = "Momentum Factor (Mom) [Daily]",
+    ff3_monthly = "Fama/French 3 Factors",
+    ff5_monthly = "Fama/French 5 Factors (2x3)",
+    mom_monthly = "Momentum Factor (Mom)"
+  )
   for (d in dataset) match_choice(d, names(names_map), "dataset")
   if (is.null(download)) {
     es_check(requireNamespace("frenchdata", quietly = TRUE),
-             "es_french_factors() needs the frenchdata package.", type = "source",
-             fix = "install.packages(\"frenchdata\")")
+      "es_french_factors() needs the frenchdata package.",
+      type = "source",
+      fix = "install.packages(\"frenchdata\")"
+    )
     download <- frenchdata::download_french_data
   }
-  roles <- c("Mkt-RF" = "mktrf", SMB = "smb", HML = "hml", RMW = "rmw", CMA = "cma",
-             Mom = "umd", RF = "rf")
+  roles <- c(
+    "Mkt-RF" = "mktrf", SMB = "smb", HML = "hml", RMW = "rmw", CMA = "cma",
+    Mom = "umd", RF = "rf"
+  )
   tabs <- lapply(dataset, function(d) {
-    raw <- cached(cache, paste0("french_", d), refresh,
-                  function() as.data.frame(download(names_map[[d]])$subsets$data[[1]]))
+    raw <- cached(
+      cache, paste0("french_", d), refresh,
+      function() as.data.frame(download(names_map[[d]])$subsets$data[[1]])
+    )
     x <- raw
     names(x) <- trimws(names(x))
     keep <- intersect(names(roles), names(x))
@@ -100,11 +112,16 @@ es_cache_dir <- function() tools::R_user_dir("eventstudyfin", which = "cache")
 # unless they ask for it.
 cached <- function(cache, key, refresh, fetch) {
   es_check(isTRUE(refresh) || isFALSE(refresh), "`refresh` must be TRUE or FALSE.")
-  if (is.null(cache)) return(fetch())
+  if (is.null(cache)) {
+    return(fetch())
+  }
   es_check(is.character(cache) && length(cache) == 1 && !is.na(cache), "`cache` must be a folder path.",
-           fix = "Use e.g. `cache = es_cache_dir()`.")
+    fix = "Use e.g. `cache = es_cache_dir()`."
+  )
   path <- file.path(cache, paste0(gsub("[^A-Za-z0-9_.-]", "_", key), ".rds"))
-  if (!refresh && file.exists(path)) return(readRDS(path))
+  if (!refresh && file.exists(path)) {
+    return(readRDS(path))
+  }
   out <- fetch()
   dir.create(cache, recursive = TRUE, showWarnings = FALSE)
   saveRDS(out, path)
@@ -170,16 +187,21 @@ cached <- function(cache, key, refresh, fetch) {
 #' @examples
 #' \dontrun{
 #' con <- DBI::dbConnect(RPostgres::Postgres(),
-#'                       host = "wrds-pgdata.wharton.upenn.edu",
-#'                       port = 9737, dbname = "wrds", sslmode = "require",
-#'                       user = Sys.getenv("WRDS_USER"))
-#' ev <- data.frame(firm = c(14593, 10107),
-#'                  event_date = as.Date(c("2020-09-15", "2020-10-22")))
+#'   host = "wrds-pgdata.wharton.upenn.edu",
+#'   port = 9737, dbname = "wrds", sslmode = "require",
+#'   user = Sys.getenv("WRDS_USER")
+#' )
+#' ev <- data.frame(
+#'   firm = c(14593, 10107),
+#'   event_date = as.Date(c("2020-09-15", "2020-10-22"))
+#' )
 #' d <- es_data(events = ev, source = es_source_crsp(con))
 #' # current CIZ tables, with the Fama-French market and factors
 #' ff <- es_french_factors("ff3_daily", cache = es_cache_dir())
-#' d <- es_data(events = ev, source = es_source_crsp(con, format = "ciz", factors = ff),
-#'              rf = "rf", factors = c(smb = "smb", hml = "hml"))
+#' d <- es_data(
+#'   events = ev, source = es_source_crsp(con, format = "ciz", factors = ff),
+#'   rf = "rf", factors = c(smb = "smb", hml = "hml")
+#' )
 #' }
 es_source_crsp <- function(con, stock_table = NULL, index_table = NULL, delist_table = NULL,
                            market = c("vwretd", "ewretd"), buffer_days = NULL, factors = NULL,
@@ -187,12 +209,14 @@ es_source_crsp <- function(con, stock_table = NULL, index_table = NULL, delist_t
                            common_stock = TRUE, exchanges = c("NYSE", "AMEX", "NASDAQ"),
                            names_table = NULL) {
   es_check(requireNamespace("DBI", quietly = TRUE), "es_source_crsp() needs the DBI package.",
-           type = "source", fix = "install.packages(\"DBI\")")
+    type = "source", fix = "install.packages(\"DBI\")"
+  )
   market <- match_choice(market, c("vwretd", "ewretd"), "market")
   format <- match_choice(format, c("siz", "ciz"), "format")
   frequency <- match_choice(frequency, c("daily", "monthly"), "frequency")
   es_check(isTRUE(common_stock) || isFALSE(common_stock), "`common_stock` must be TRUE or FALSE.",
-           type = "source")
+    type = "source"
+  )
   for (e in exchanges) match_choice(e, c("NYSE", "AMEX", "NASDAQ"), "exchanges")
   daily <- frequency == "daily"
   ciz <- format == "ciz"
@@ -202,67 +226,92 @@ es_source_crsp <- function(con, stock_table = NULL, index_table = NULL, delist_t
   delist_table <- delist_table %||% sprintf("crsp.%ssedelist", f)
   names_table <- names_table %||% if (ciz) "crsp.stksecurityinfohist" else sprintf("crsp.%ssenames", f)
   es_check(!is.null(index_table) || (!is.null(factors) && "market" %in% names(factors)),
-           "The CIZ format has no market index column, so a market return is needed.",
-           type = "source", fix = "Pass `factors = es_french_factors()`, or name an `index_table`.")
+    "The CIZ format has no market index column, so a market return is needed.",
+    type = "source", fix = "Pass `factors = es_french_factors()`, or name an `index_table`."
+  )
   buffer_days <- buffer_days %||% if (daily) 420L else 1900L
   # CIZ renamed the date and return columns
-  cols <- if (!ciz) c(date = "date", ret = "ret") else if (daily) c(date = "dlycaldt", ret = "dlyret") else
+  cols <- if (!ciz) {
+    c(date = "date", ret = "ret")
+  } else if (daily) {
+    c(date = "dlycaldt", ret = "dlyret")
+  } else {
     c(date = "mthcaldt", ret = "mthret")
+  }
   filter_on <- common_stock || length(exchanges) > 0
-  es_source("crsp", label = "CRSP via DBI", version = "0.2.0",
-            description = "CRSP returns, market index and delisting returns from a DBI connection.",
-            fetch = function(events = NULL, ...) {
-    es_check(!is.null(events), "The CRSP source needs `events` (firm = PERMNO, event_date).",
-             type = "source", fix = "Pass `events =` to es_data().")
-    es_validate(events, "events")
-    permno <- suppressWarnings(as.integer(events$firm))
-    es_check(!anyNA(permno), "CRSP event `firm` values must be integer PERMNOs.", type = "source")
-    ev_date <- as_date_strict(events$event_date, "event_date", "event_date")
-    # PERMNOs are integers and dates are formatted by R, so the SQL is safe to build
-    q <- function(sql) DBI::dbGetQuery(con, sql)
-    if (filter_on) {
-      ok <- crsp_universe(q, names_table, ciz, unique(permno), permno, ev_date, common_stock, exchanges)
-      if (!all(ok)) {
-        es_inform(sprintf("CRSP filter: %d of %d event%s dropped (not %s at the event date).",
-                          sum(!ok), length(ok), plural(length(ok)),
-                          paste(c(if (common_stock) "US common stock",
-                                  if (length(exchanges)) paste(exchanges, collapse = "/")),
-                                collapse = " on ")))
+  es_source("crsp",
+    label = "CRSP via DBI", version = "0.2.0",
+    description = "CRSP returns, market index and delisting returns from a DBI connection.",
+    fetch = function(events = NULL, ...) {
+      es_check(!is.null(events), "The CRSP source needs `events` (firm = PERMNO, event_date).",
+        type = "source", fix = "Pass `events =` to es_data()."
+      )
+      es_validate(events, "events")
+      permno <- suppressWarnings(as.integer(events$firm))
+      es_check(!anyNA(permno), "CRSP event `firm` values must be integer PERMNOs.", type = "source")
+      ev_date <- as_date_strict(events$event_date, "event_date", "event_date")
+      # PERMNOs are integers and dates are formatted by R, so the SQL is safe to build
+      q <- function(sql) DBI::dbGetQuery(con, sql)
+      if (filter_on) {
+        ok <- crsp_universe(q, names_table, ciz, unique(permno), permno, ev_date, common_stock, exchanges)
+        if (!all(ok)) {
+          es_inform(sprintf(
+            "CRSP filter: %d of %d event%s dropped (not %s at the event date).",
+            sum(!ok), length(ok), plural(length(ok)),
+            paste(
+              c(
+                if (common_stock) "US common stock",
+                if (length(exchanges)) paste(exchanges, collapse = "/")
+              ),
+              collapse = " on "
+            )
+          ))
+        }
+        events <- events[ok, , drop = FALSE]
+        permno <- permno[ok]
+        ev_date <- ev_date[ok]
+        es_check(length(permno) > 0, "No event passes the CRSP sample filters.",
+          type = "source",
+          fix = "Check the PERMNOs, or set `common_stock = FALSE` and `exchanges = NULL`."
+        )
       }
-      events <- events[ok, , drop = FALSE]
-      permno <- permno[ok]
-      ev_date <- ev_date[ok]
-      es_check(length(permno) > 0, "No event passes the CRSP sample filters.", type = "source",
-               fix = "Check the PERMNOs, or set `common_stock = FALSE` and `exchanges = NULL`.")
+      rng <- format(range(ev_date) + c(-1, 1) * buffer_days)
+      ids <- paste(unique(permno), collapse = ", ")
+      r <- q(sprintf(
+        "SELECT permno, %s AS date, %s AS ret FROM %s WHERE permno IN (%s) AND %s BETWEEN '%s' AND '%s'",
+        cols[["date"]], cols[["ret"]], stock_table, ids, cols[["date"]], rng[1], rng[2]
+      ))
+      r$date <- as.Date(r$date)
+      r$ret <- as.numeric(r$ret)
+      if (!ciz) {
+        dl <- q(sprintf(
+          "SELECT permno, dlstdt, dlret FROM %s WHERE permno IN (%s) AND dlret IS NOT NULL",
+          delist_table, ids
+        ))
+        # monthly files date the delisting return by its month
+        key <- function(d) format(as.Date(d), if (daily) "%Y-%m-%d" else "%Y-%m")
+        k <- match(paste(r$permno, key(r$date)), paste(dl$permno, key(dl$dlstdt)))
+        hit <- !is.na(k)
+        r$ret[hit] <- (1 + ifelse(is.na(r$ret[hit]), 0, r$ret[hit])) * (1 + dl$dlret[k[hit]]) - 1
+      }
+      md <- if (!is.null(index_table)) {
+        m <- q(sprintf(
+          "SELECT date, %s AS market FROM %s WHERE date BETWEEN '%s' AND '%s'",
+          market, index_table, rng[1], rng[2]
+        ))
+        data.frame(date = as.Date(m$date), market = as.numeric(m$market))
+      }
+      if (!is.null(factors)) {
+        fac <- factors[if (is.null(md)) names(factors) else setdiff(names(factors), "market")]
+        md <- if (is.null(md)) as.data.frame(fac) else merge(md, fac, by = "date", all.x = TRUE)
+      }
+      events$firm <- as.character(permno)
+      list(
+        returns = data.frame(firm = as.character(r$permno), date = r$date, ret = r$ret),
+        events = events, market_data = md
+      )
     }
-    rng <- format(range(ev_date) + c(-1, 1) * buffer_days)
-    ids <- paste(unique(permno), collapse = ", ")
-    r <- q(sprintf("SELECT permno, %s AS date, %s AS ret FROM %s WHERE permno IN (%s) AND %s BETWEEN '%s' AND '%s'",
-                   cols[["date"]], cols[["ret"]], stock_table, ids, cols[["date"]], rng[1], rng[2]))
-    r$date <- as.Date(r$date)
-    r$ret <- as.numeric(r$ret)
-    if (!ciz) {
-      dl <- q(sprintf("SELECT permno, dlstdt, dlret FROM %s WHERE permno IN (%s) AND dlret IS NOT NULL",
-                      delist_table, ids))
-      # monthly files date the delisting return by its month
-      key <- function(d) format(as.Date(d), if (daily) "%Y-%m-%d" else "%Y-%m")
-      k <- match(paste(r$permno, key(r$date)), paste(dl$permno, key(dl$dlstdt)))
-      hit <- !is.na(k)
-      r$ret[hit] <- (1 + ifelse(is.na(r$ret[hit]), 0, r$ret[hit])) * (1 + dl$dlret[k[hit]]) - 1
-    }
-    md <- if (!is.null(index_table)) {
-      m <- q(sprintf("SELECT date, %s AS market FROM %s WHERE date BETWEEN '%s' AND '%s'",
-                     market, index_table, rng[1], rng[2]))
-      data.frame(date = as.Date(m$date), market = as.numeric(m$market))
-    }
-    if (!is.null(factors)) {
-      fac <- factors[if (is.null(md)) names(factors) else setdiff(names(factors), "market")]
-      md <- if (is.null(md)) as.data.frame(fac) else merge(md, fac, by = "date", all.x = TRUE)
-    }
-    events$firm <- as.character(permno)
-    list(returns = data.frame(firm = as.character(r$permno), date = r$date, ret = r$ret),
-         events = events, market_data = md)
-  })
+  )
 }
 
 # TRUE for each event whose security, on its event date, is in the chosen
@@ -270,15 +319,19 @@ es_source_crsp <- function(con, stock_table = NULL, index_table = NULL, delist_t
 crsp_universe <- function(q, names_table, ciz, ids, permno, ev_date, common_stock, exchanges) {
   sql_ids <- paste(ids, collapse = ", ")
   if (ciz) {
-    nm <- q(sprintf(paste("SELECT permno, secinfostartdt AS start, secinfoenddt AS stop, sharetype,",
-                          "securitytype, securitysubtype, usincflg, issuertype, primaryexch",
-                          "FROM %s WHERE permno IN (%s)"), names_table, sql_ids))
+    nm <- q(sprintf(paste(
+      "SELECT permno, secinfostartdt AS start, secinfoenddt AS stop, sharetype,",
+      "securitytype, securitysubtype, usincflg, issuertype, primaryexch",
+      "FROM %s WHERE permno IN (%s)"
+    ), names_table, sql_ids))
     common <- nm$sharetype == "NS" & nm$securitytype == "EQTY" & nm$securitysubtype == "COM" &
       nm$usincflg == "Y" & nm$issuertype %in% c("ACOR", "CORP")
     exch <- nm$primaryexch %in% c(NYSE = "N", AMEX = "A", NASDAQ = "Q")[exchanges]
   } else {
-    nm <- q(sprintf("SELECT permno, namedt AS start, nameendt AS stop, shrcd, exchcd FROM %s WHERE permno IN (%s)",
-                    names_table, sql_ids))
+    nm <- q(sprintf(
+      "SELECT permno, namedt AS start, nameendt AS stop, shrcd, exchcd FROM %s WHERE permno IN (%s)",
+      names_table, sql_ids
+    ))
     common <- nm$shrcd %in% c(10, 11)
     exch <- nm$exchcd %in% c(NYSE = 1, AMEX = 2, NASDAQ = 3)[exchanges]
   }
@@ -313,8 +366,10 @@ crsp_universe <- function(q, names_table, ciz, ids, permno, ev_date, common_stoc
 #' @export
 #' @examples
 #' \dontrun{
-#' ev <- data.frame(firm = c("AAPL", "MSFT"),
-#'                  event_date = as.Date(c("2023-08-03", "2023-07-25")))
+#' ev <- data.frame(
+#'   firm = c("AAPL", "MSFT"),
+#'   event_date = as.Date(c("2023-08-03", "2023-07-25"))
+#' )
 #' d <- es_data(events = ev, source = es_source_yahoo(cache = es_cache_dir()))
 #' }
 es_source_yahoo <- function(market = "^GSPC", buffer_days = 420L, get = NULL, cache = NULL,
@@ -322,27 +377,37 @@ es_source_yahoo <- function(market = "^GSPC", buffer_days = 420L, get = NULL, ca
   if (is.null(get)) {
     get <- function(symbol, from, to) {
       es_check(requireNamespace("quantmod", quietly = TRUE), "es_source_yahoo() needs the quantmod package.",
-               type = "source", fix = "install.packages(\"quantmod\")")
+        type = "source", fix = "install.packages(\"quantmod\")"
+      )
       x <- quantmod::getSymbols(symbol, src = "yahoo", from = from, to = to, auto.assign = FALSE)
       data.frame(date = as.Date(zoo::index(x)), adjusted = as.numeric(quantmod::Ad(x)))
     }
   }
-  es_source("yahoo", label = "Yahoo Finance", version = "0.2.0",
-            description = "Adjusted daily closes from Yahoo Finance (free; survivorship-biased).",
-            fetch = function(events = NULL, ...) {
-    es_check(!is.null(events), "The Yahoo source needs `events` (firm = ticker, event_date).",
-             type = "source", fix = "Pass `events =` to es_data().")
-    es_validate(events, "events")
-    rng <- range(as_date_strict(events$event_date, "event_date", "event_date")) + c(-1, 1) * buffer_days
-    px <- lapply(unique(c(as.character(events$firm), market)), function(s) {
-      p <- cached(cache, paste("yahoo", s, rng[1], rng[2], sep = "_"), refresh,
-                  function() get(s, rng[1], rng[2]))
-      p <- p[order(p$date), , drop = FALSE]
-      data.frame(firm = s, date = as.Date(p$date)[-1],
-                 ret = p$adjusted[-1] / p$adjusted[-nrow(p)] - 1)
-    })
-    r <- do.call(rbind, px)
-    list(returns = r[r$firm != market, , drop = FALSE], events = events,
-         market_data = data.frame(date = r$date[r$firm == market], market = r$ret[r$firm == market]))
-  })
+  es_source("yahoo",
+    label = "Yahoo Finance", version = "0.2.0",
+    description = "Adjusted daily closes from Yahoo Finance (free; survivorship-biased).",
+    fetch = function(events = NULL, ...) {
+      es_check(!is.null(events), "The Yahoo source needs `events` (firm = ticker, event_date).",
+        type = "source", fix = "Pass `events =` to es_data()."
+      )
+      es_validate(events, "events")
+      rng <- range(as_date_strict(events$event_date, "event_date", "event_date")) + c(-1, 1) * buffer_days
+      px <- lapply(unique(c(as.character(events$firm), market)), function(s) {
+        p <- cached(
+          cache, paste("yahoo", s, rng[1], rng[2], sep = "_"), refresh,
+          function() get(s, rng[1], rng[2])
+        )
+        p <- p[order(p$date), , drop = FALSE]
+        data.frame(
+          firm = s, date = as.Date(p$date)[-1],
+          ret = p$adjusted[-1] / p$adjusted[-nrow(p)] - 1
+        )
+      })
+      r <- do.call(rbind, px)
+      list(
+        returns = r[r$firm != market, , drop = FALSE], events = events,
+        market_data = data.frame(date = r$date[r$firm == market], market = r$ret[r$firm == market])
+      )
+    }
+  )
 }

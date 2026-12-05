@@ -7,8 +7,10 @@ test_that("calendar-time portfolios keep IPOs and delisted firms", {
   # firm 1 lists on its event date (no estimation history); firm 2 delists at +5
   r <- r[!(r$firm == f1 & r$date < s$events$event_date[1]), ]
   r <- r[!(r$firm == f2 & r$date > cal0[match(s$events$event_date[2], cal0) + 5]), ]
-  d <- es_data(r, s$events, market = "mkt", rf = "rf", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  d <- es_data(r, s$events,
+    market = "mkt", rf = "rf", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
   expect_equal(d$events$status[1:2], c("dropped", "dropped"))
   ct <- es_calendar_time(d, window = c(1, 20), model = "market")
   expect_equal(ct$n_events, 12L)
@@ -29,8 +31,10 @@ test_that("calendar-time portfolios keep IPOs and delisted firms", {
   expect_true(ct$excess)
   expect_equal(ct$model$name, "market_excess")
   # without rf: raw returns, flagged as such
-  d_raw <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
-                   min_estimation = 60, quiet = TRUE)
+  d_raw <- es_data(r, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    min_estimation = 60, quiet = TRUE
+  )
   ct_raw <- es_calendar_time(d_raw, window = c(1, 20), model = "market")
   expect_false(ct_raw$excess)
   expect_output(print(ct_raw), "raw returns")
@@ -77,8 +81,10 @@ test_that("firm loadings leave out events without an estimation window and say s
   r <- s$returns
   # the first firm lists on its event date, so it has no pre-event loadings
   r <- r[!(r$firm == s$events$firm[1] & r$date < s$events$event_date[1]), ]
-  d <- es_data(r, s$events, market = "mkt", rf = "rf", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  d <- es_data(r, s$events,
+    market = "mkt", rf = "rf", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
   ct <- es_calendar_time(d, window = c(1, 20), model = "market", loadings = "firm")
   expect_equal(ct$n_no_loadings, 1L)
   expect_equal(ct$n_events, 11L)
@@ -87,5 +93,6 @@ test_that("firm loadings leave out events without an estimation window and say s
   expect_s3_class(autoplot(ct), "ggplot")
   expect_equal(nrow(augment(ct)), ct$n_days)
   expect_error(es_calendar_time(d, model = "market", loadings = "rolling"),
-               class = "eventstudyfin_error_input")
+    class = "eventstudyfin_error_input"
+  )
 })

@@ -48,17 +48,21 @@
 #' head(es_aar(fit))
 es_fit <- function(x, model = "market", quiet = FALSE) {
   es_check(inherits(x, "es_data"), "`x` must be an es_data object.",
-           fix = "Create it first with es_data(returns, events, ...).")
+    fix = "Create it first with es_data(returns, events, ...)."
+  )
   model <- resolve_model(model)
   # Control-firm models build their control matrix from the data first.
   if (is.function(model$prepare)) model <- model$prepare(x)
   have <- available_roles(x)
   need <- setdiff(model$requires, have)
   es_check(!length(need),
-           sprintf("Model `%s` needs role%s %s, but the data only provide %s.", model$name,
-                   plural(length(need)), fmt_vec(need),
-                   if (length(have)) fmt_vec(have) else "(no market or factor roles)"),
-           type = "missing_role", fix = role_fix(need), data = list(missing_roles = need))
+    sprintf(
+      "Model `%s` needs role%s %s, but the data only provide %s.", model$name,
+      plural(length(need)), fmt_vec(need),
+      if (length(have)) fmt_vec(have) else "(no market or factor roles)"
+    ),
+    type = "missing_role", fix = role_fix(need), data = list(missing_roles = need)
+  )
 
   panel <- as.data.frame(x$panel)
   ids <- x$events$event_id[x$events$status == "ok"]
@@ -72,24 +76,33 @@ es_fit <- function(x, model = "market", quiet = FALSE) {
   events$status[m] <- "dropped"
   events$reason[m] <- unlist(fits[dropped])
   es_check(!all(dropped),
-           sprintf("Model `%s` could not be fitted for any event (%s).", model$name,
-                   summarise_reasons(events)),
-           type = "no_events",
-           fix = "Check that the model's factor columns are non-missing in the estimation window.")
+    sprintf(
+      "Model `%s` could not be fitted for any event (%s).", model$name,
+      summarise_reasons(events)
+    ),
+    type = "no_events",
+    fix = "Check that the model's factor columns are non-missing in the estimation window."
+  )
   if (any(dropped)) {
-    es_inform(sprintf("es_fit(): dropped %d of %d events (%s).", sum(dropped), length(ids),
-                      summarise_reasons(events[m, , drop = FALSE])), quiet)
+    es_inform(sprintf(
+      "es_fit(): dropped %d of %d events (%s).", sum(dropped), length(ids),
+      summarise_reasons(events[m, , drop = FALSE])
+    ), quiet)
   }
 
   fits <- fits[!dropped]
   ar <- do.call(rbind, lapply(fits, `[[`, "ar"))
   ar$sar <- ar$ar / sqrt(ar$var_ar)
   rownames(ar) <- NULL
-  structure(list(ar = tibble::as_tibble(ar),
-                 params = tibble::as_tibble(bind_rows_fill(lapply(fits, `[[`, "params"))),
-                 events = events, model = model, cov = lapply(fits, `[[`, "cov"),
-                 spec = x$spec, calendar = x$calendar),
-            class = "es_fit")
+  structure(
+    list(
+      ar = tibble::as_tibble(ar),
+      params = tibble::as_tibble(bind_rows_fill(lapply(fits, `[[`, "params"))),
+      events = events, model = model, cov = lapply(fits, `[[`, "cov"),
+      spec = x$spec, calendar = x$calendar
+    ),
+    class = "es_fit"
+  )
 }
 
 # Fit one event: estimate on the estimation window, predict the event window.
@@ -101,11 +114,15 @@ fit_event <- function(idx, panel, model, spec) {
   est <- rows$window == "estimation"
   est_c <- rows[est & usable, , drop = FALSE]
   if (nrow(est_c) < spec$min_estimation) {
-    return(sprintf("insufficient estimation data for model `%s` (%d < min_estimation = %d)",
-                   model$name, nrow(est_c), spec$min_estimation))
+    return(sprintf(
+      "insufficient estimation data for model `%s` (%d < min_estimation = %d)",
+      model$name, nrow(est_c), spec$min_estimation
+    ))
   }
   fitted <- tryCatch(model$fit(est_c), error = function(e) e)
-  if (inherits(fitted, "error")) return(paste("model fit failed:", conditionMessage(fitted)))
+  if (inherits(fitted, "error")) {
+    return(paste("model fit failed:", conditionMessage(fitted)))
+  }
   validate_fitted(fitted, est_c, model)
   if (!is.finite(fitted$sigma) || fitted$sigma <= 0) {
     return("zero or undefined residual variance in the estimation window")
@@ -113,8 +130,10 @@ fit_event <- function(idx, panel, model, spec) {
   evt <- !est
   n_bad <- sum(evt & !usable)
   if (n_bad > spec$max_missing_event) {
-    return(sprintf("missing event-window returns or factors (%d > max_missing_event = %d)",
-                   n_bad, spec$max_missing_event))
+    return(sprintf(
+      "missing event-window returns or factors (%d > max_missing_event = %d)",
+      n_bad, spec$max_missing_event
+    ))
   }
 
   # Expected returns wherever the model inputs exist, also on days without a
@@ -128,8 +147,11 @@ fit_event <- function(idx, panel, model, spec) {
   # standardised tests need it (MacKinlay 1997, eq. 7-8).
   ok <- evt & usable
   C <- matrix(NA_real_, sum(evt), sum(evt), dimnames = rep(list(rows$event_time[evt]), 2))
-  C[ok[evt], ok[evt]] <- if (is.null(model$forecast_cov)) diag(sum(ok)) else
+  C[ok[evt], ok[evt]] <- if (is.null(model$forecast_cov)) {
+    diag(sum(ok))
+  } else {
     model$forecast_cov(fitted, rows[ok, , drop = FALSE])
+  }
 
   s2 <- fitted$sigma^2
   var_ar <- rep(s2, nrow(rows))
@@ -139,25 +161,36 @@ fit_event <- function(idx, panel, model, spec) {
   ar$ar <- rows$ret - expected
   ar$var_ar <- var_ar
   if ("market" %in% names(rows)) ar$market <- rows$market
-  list(ar = ar, cov = C,
-       params = c(list(event_id = rows$event_id[1], firm = rows$firm[1],
-                       n_estimation = nrow(est_c), df = fitted$df, sigma = fitted$sigma),
-                  as.list(fitted$coef), fitted$params))
+  list(
+    ar = ar, cov = C,
+    params = c(
+      list(
+        event_id = rows$event_id[1], firm = rows$firm[1],
+        n_estimation = nrow(est_c), df = fitted$df, sigma = fitted$sigma
+      ),
+      as.list(fitted$coef), fitted$params
+    )
+  )
 }
 
 validate_fitted <- function(fitted, est, model) {
   miss <- setdiff(c("coef", "sigma", "df", "residuals"), names(fitted))
   es_check(!length(miss),
-           sprintf("The `fit` function of model `%s` did not return %s.", model$name, fmt_vec(miss)),
-           type = "model", fix = "See ?es_model for the required return value.")
+    sprintf("The `fit` function of model `%s` did not return %s.", model$name, fmt_vec(miss)),
+    type = "model", fix = "See ?es_model for the required return value."
+  )
   long <- names(Filter(function(p) length(p) != 1, fitted$params))
   es_check(!length(long),
-           sprintf("Model `%s` returned `params` that are not single values: %s.", model$name, fmt_vec(long)),
-           type = "model", fix = "Keep one number per name in `params`; store vectors elsewhere in the fitted list.")
+    sprintf("Model `%s` returned `params` that are not single values: %s.", model$name, fmt_vec(long)),
+    type = "model", fix = "Keep one number per name in `params`; store vectors elsewhere in the fitted list."
+  )
   es_check(length(fitted$residuals) == nrow(est),
-           sprintf("Model `%s` returned %d residuals for %d estimation rows.", model$name,
-                   length(fitted$residuals), nrow(est)),
-           type = "model", fix = "Return one residual per estimation-window row.")
+    sprintf(
+      "Model `%s` returned %d residuals for %d estimation rows.", model$name,
+      length(fitted$residuals), nrow(est)
+    ),
+    type = "model", fix = "Return one residual per estimation-window row."
+  )
 }
 
 # Tell the user which es_data() arguments supply the missing roles.
@@ -169,8 +202,10 @@ role_fix <- function(need) {
   )
   other <- setdiff(need, c("market", "rf", "mktrf"))
   if (length(other)) {
-    parts <- c(parts, sprintf("`factors = c(%s)`",
-                              paste(sprintf("%s = \"<column>\"", other), collapse = ", ")))
+    parts <- c(parts, sprintf(
+      "`factors = c(%s)`",
+      paste(sprintf("%s = \"<column>\"", other), collapse = ", ")
+    ))
   }
   paste0("Supply ", paste(parts, collapse = " and "), " in es_data().")
 }
@@ -186,15 +221,21 @@ bind_rows_fill <- function(lst) {
 print.es_fit <- function(x, ...) {
   n <- nrow(x$params)
   cat(sprintf("<es_fit> %s, %d events\n", x$model$label, n))
-  cat(sprintf("  Estimation window: %s; event window: %s\n",
-              window_label(x$spec$estimation_window), window_label(x$spec$event_window)))
-  cat(sprintf("  Median estimation obs: %d; median sigma: %.4f\n",
-              as.integer(stats::median(x$params$n_estimation)), stats::median(x$params$sigma)))
+  cat(sprintf(
+    "  Estimation window: %s; event window: %s\n",
+    window_label(x$spec$estimation_window), window_label(x$spec$event_window)
+  ))
+  cat(sprintf(
+    "  Median estimation obs: %d; median sigma: %.4f\n",
+    as.integer(stats::median(x$params$n_estimation)), stats::median(x$params$sigma)
+  ))
   a <- es_aar(x)
   d0 <- a[a$event_time == 0, ]
   if (nrow(d0)) {
-    cat(sprintf("  AAR(0) = %.5f (t = %.2f); CAAR%s = %.5f\n", d0$aar, d0$t,
-                window_label(x$spec$event_window), utils::tail(a$caar, 1)))
+    cat(sprintf(
+      "  AAR(0) = %.5f (t = %.2f); CAAR%s = %.5f\n", d0$aar, d0$t,
+      window_label(x$spec$event_window), utils::tail(a$caar, 1)
+    ))
   }
   nd <- sum(x$events$status == "dropped")
   if (nd) cat(sprintf("  Dropped events: %d (see `$events`)\n", nd))

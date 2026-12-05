@@ -127,8 +127,10 @@
 #' tidy(ct)
 #' # value-weighted (size is log market cap in sim_events), Newey-West errors
 #' d$events$mcap <- exp(d$events$size)
-#' es_calendar_time(d, window = c(1, 60), model = "market", weights = "mcap",
-#'                  se = "HAC")
+#' es_calendar_time(d,
+#'   window = c(1, 60), model = "market", weights = "mcap",
+#'   se = "HAC"
+#' )
 #' # each member's own pre-event beta instead of one portfolio beta
 #' es_calendar_time(d, window = c(1, 60), model = "market", loadings = "firm")
 es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms = 1L,
@@ -136,49 +138,63 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
                              loadings = c("constant", "firm"),
                              se = c("classical", "HC1", "HAC"), lag = NULL) {
   es_check(inherits(x, "es_data"), "`x` must be an es_data object.",
-           fix = "Create it with es_data(returns, events, ...).")
+    fix = "Create it with es_data(returns, events, ...)."
+  )
   es_check(identical(x$spec$layout, "calendar") && !is.null(x$returns),
-           "Calendar-time portfolios need calendar dates.",
-           fix = "Build `x` with the calendar layout (dates plus an `events` table).")
+    "Calendar-time portfolios need calendar dates.",
+    fix = "Build `x` with the calendar layout (dates plus an `events` table)."
+  )
   # A portfolio return is an average of simple returns, not of log returns.
   es_check(!identical(x$spec$return_type, "log"),
-           "Calendar-time portfolios need simple returns, but `x` uses log returns.",
-           fix = "Rebuild `x` with es_data(..., return_type = \"simple\").")
+    "Calendar-time portfolios need simple returns, but `x` uses log returns.",
+    fix = "Rebuild `x` with es_data(..., return_type = \"simple\")."
+  )
   model <- resolve_model(model)
   es_check(isTRUE(model$linear$intercept),
-           sprintf("Model `%s` is not an OLS factor model with an intercept.", model$name),
-           type = "model", fix = "Use \"market\", \"ff3\", \"carhart\", \"ff5\" or es_linear_model(..., intercept = TRUE).")
+    sprintf("Model `%s` is not an OLS factor model with an intercept.", model$name),
+    type = "model", fix = "Use \"market\", \"ff3\", \"carhart\", \"ff5\" or es_linear_model(..., intercept = TRUE)."
+  )
   have <- setdiff(names(x$market), "date")
   # Jensen's alpha: run the market model in excess returns when rf exists
   if (identical(model$linear$regressors, "market") && !model$linear$excess &&
-      is.null(model$linear$offset) && all(c("rf", "mktrf") %in% have)) {
-    model <- es_linear_model("market_excess", regressors = "mktrf", excess = TRUE,
-                             label = "Market model (excess returns)",
-                             reference = "Jensen (1968); Fama (1998)")
+    is.null(model$linear$offset) && all(c("rf", "mktrf") %in% have)) {
+    model <- es_linear_model("market_excess",
+      regressors = "mktrf", excess = TRUE,
+      label = "Market model (excess returns)",
+      reference = "Jensen (1968); Fama (1998)"
+    )
   }
   need <- setdiff(model$requires, have)
-  es_check(!length(need), sprintf("Model `%s` needs role%s %s.", model$name, plural(length(need)),
-                                  fmt_vec(need)),
-           type = "missing_role", fix = role_fix(need))
+  es_check(!length(need), sprintf(
+    "Model `%s` needs role%s %s.", model$name, plural(length(need)),
+    fmt_vec(need)
+  ),
+  type = "missing_role", fix = role_fix(need)
+  )
   window <- check_window(window, "window")
   min_firms <- check_count(min_firms, "min_firms", min = 1)
   se <- match_choice(se, c("classical", "HC1", "HAC"), "se")
   regression <- match_choice(regression, c("ols", "wls"), "regression")
   loadings <- match_choice(loadings, c("constant", "firm"), "loadings")
   es_check(is.null(weights) || (is.character(weights) && length(weights) == 1),
-           "`weights` must be NULL (equal weights) or the name of an event column.",
-           fix = "Use e.g. `weights = \"market_cap\"`.")
+    "`weights` must be NULL (equal weights) or the name of an event column.",
+    fix = "Use e.g. `weights = \"market_cap\"`."
+  )
   if (!is.null(weights)) check_columns(x$events, c(weights = weights), "the event table")
 
   cal <- x$calendar
   ev <- x$events[!is.na(x$events$trading_date) & x$events$firm %in% x$returns$firm, ,
-                 drop = FALSE]
-  es_check(nrow(ev) > 0, "No events with a known firm and trading date.", type = "no_events",
-           fix = "Check the `events` table against `returns`.")
+    drop = FALSE
+  ]
+  es_check(nrow(ev) > 0, "No events with a known firm and trading date.",
+    type = "no_events",
+    fix = "Check the `events` table against `returns`."
+  )
   wt <- if (is.null(weights)) rep(1, nrow(ev)) else ev[[weights]]
   es_check(is.numeric(wt) && all(wt[!is.na(wt)] > 0),
-           sprintf("Column `%s` (`weights`) must be positive numbers.", weights %||% ""),
-           type = "column_type", fix = "Use market capitalisation in levels, not logs.")
+    sprintf("Column `%s` (`weights`) must be positive numbers.", weights %||% ""),
+    type = "column_type", fix = "Use market capitalisation in levels, not logs."
+  )
   r <- x$returns[!is.na(x$returns$ret), , drop = FALSE]
   r_day <- match(r$date, cal)
   by_firm <- split(seq_len(nrow(r)), r$firm)
@@ -190,7 +206,8 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   })
   rows <- unlist(sel, use.names = FALSE)
   es_check(length(rows) > 0, "No event-firm returns fall inside the holding window.",
-           type = "no_events", fix = "Check `window` against the return history.")
+    type = "no_events", fix = "Check `window` against the return history."
+  )
   p <- r[rows, , drop = FALSE]
   p$w <- rep(wt, lengths(sel))
   p$ev <- rep(seq_len(nrow(ev)), lengths(sel))
@@ -207,7 +224,8 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
     n_no_loadings <- sum(!ev$event_id %in% prm$event_id)
     p <- p[!is.na(p$ar), , drop = FALSE]
     es_check(nrow(p) > 0, "No event with an estimation window has returns in the holding window.",
-             type = "no_events", fix = "Use `loadings = \"constant\"`, or check the estimation window.")
+      type = "no_events", fix = "Use `loadings = \"constant\"`, or check the estimation window."
+    )
   }
   key <- as.numeric(p$date)
   # value weights: each event keeps its weight over the holding period (Fama 1998)
@@ -215,8 +233,10 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   n_firms <- tapply(p$ret, key, length)
   dates <- as.Date(as.numeric(names(n_firms)), origin = "1970-01-01")
   roles <- model$requires
-  port <- data.frame(date = dates, n_firms = as.integer(n_firms), ret = wmean(p$ret),
-                     stringsAsFactors = FALSE)
+  port <- data.frame(
+    date = dates, n_firms = as.integer(n_firms), ret = wmean(p$ret),
+    stringsAsFactors = FALSE
+  )
   if (loadings == "firm") port$ar <- wmean(p$ar)
   m <- match(dates, x$market$date)
   for (rl in roles) port[[rl]] <- x$market[[rl]][m]
@@ -225,8 +245,9 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   reg <- port[use, , drop = FALSE]
   k <- if (loadings == "firm") 1L else length(lin$regressors) + 1L
   es_check(nrow(reg) > k + 1,
-           sprintf("Only %d portfolio days are available, too few for %d coefficients.", nrow(reg), k),
-           type = "no_events", fix = "Use more events, a longer holding window, or a lower `min_firms`.")
+    sprintf("Only %d portfolio days are available, too few for %d coefficients.", nrow(reg), k),
+    type = "no_events", fix = "Use more events, a longer holding window, or a lower `min_firms`."
+  )
   if (loadings == "firm") {
     # the factors are already netted out firm by firm, so alpha is the mean
     y <- reg$ar
@@ -239,15 +260,17 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   # A portfolio of n firms has residual variance roughly sigma^2 / n.
   f <- ls_fit(X, y, w = if (regression == "wls") reg$n_firms, se = se, lag = lag)
   coef <- coef_table(f)
-  out <- list(coef = coef, vcov = f$vcov, residuals = f$residuals, fitted = y - f$residuals,
-              used = which(use), portfolio = tibble::as_tibble(port), model = model,
-              window = window, sigma = f$sigma,
-              r_squared = if (loadings == "firm") NA_real_ else f$r_squared,
-              n_days = nrow(reg), n_events = nrow(ev) - n_no_loadings,
-              excess = isTRUE(lin$excess), min_firms = min_firms,
-              weights = weights %||% "equal", regression = regression,
-              loadings = loadings, n_no_loadings = n_no_loadings, se = se,
-              lag = if (se == "HAC") lag %||% floor(4 * (nrow(reg) / 100)^(2 / 9)))
+  out <- list(
+    coef = coef, vcov = f$vcov, residuals = f$residuals, fitted = y - f$residuals,
+    used = which(use), portfolio = tibble::as_tibble(port), model = model,
+    window = window, sigma = f$sigma,
+    r_squared = if (loadings == "firm") NA_real_ else f$r_squared,
+    n_days = nrow(reg), n_events = nrow(ev) - n_no_loadings,
+    excess = isTRUE(lin$excess), min_firms = min_firms,
+    weights = weights %||% "equal", regression = regression,
+    loadings = loadings, n_no_loadings = n_no_loadings, se = se,
+    lag = if (se == "HAC") lag %||% floor(4 * (nrow(reg) / 100)^(2 / 9))
+  )
   class(out) <- "es_calendar_time"
   out
 }
@@ -256,20 +279,34 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
 print.es_calendar_time <- function(x, ...) {
   a <- x$coef[x$coef$term == "alpha", ]
   firm <- identical(x$loadings, "firm")
-  cat(sprintf("<es_calendar_time> %s, holding window %s, %s-weighted%s, %s, %s standard errors%s\n",
-              x$model$label, window_label(x$window),
-              if (identical(x$weights %||% "equal", "equal")) "equal" else sprintf("value (`%s`)", x$weights),
-              if (firm) ", firm loadings" else "", toupper(x$regression %||% "ols"),
-              x$se %||% "classical", if (!is.null(x$lag)) sprintf(" (%d lags)", x$lag) else ""))
-  cat(sprintf("  %d events, %d portfolio days, mean %.1f firms per day, %s\n",
-              x$n_events %||% NA_integer_, x$n_days, mean(x$portfolio$n_firms),
-              if (firm) sprintf("%d event%s without an estimation window left out",
-                                x$n_no_loadings, plural(x$n_no_loadings))
-              else sprintf("R-squared %.3f", x$r_squared)))
-  cat(sprintf("  Daily alpha = %.5f (t = %.2f, p = %s)%s\n", a$estimate, a$statistic,
-              format.pval(a$p_value, digits = 3, eps = 1e-4),
-              if (isTRUE(x$excess)) ", excess returns" else
-                ", raw returns (no `rf` role supplied)"))
+  cat(sprintf(
+    "<es_calendar_time> %s, holding window %s, %s-weighted%s, %s, %s standard errors%s\n",
+    x$model$label, window_label(x$window),
+    if (identical(x$weights %||% "equal", "equal")) "equal" else sprintf("value (`%s`)", x$weights),
+    if (firm) ", firm loadings" else "", toupper(x$regression %||% "ols"),
+    x$se %||% "classical", if (!is.null(x$lag)) sprintf(" (%d lags)", x$lag) else ""
+  ))
+  cat(sprintf(
+    "  %d events, %d portfolio days, mean %.1f firms per day, %s\n",
+    x$n_events %||% NA_integer_, x$n_days, mean(x$portfolio$n_firms),
+    if (firm) {
+      sprintf(
+        "%d event%s without an estimation window left out",
+        x$n_no_loadings, plural(x$n_no_loadings)
+      )
+    } else {
+      sprintf("R-squared %.3f", x$r_squared)
+    }
+  ))
+  cat(sprintf(
+    "  Daily alpha = %.5f (t = %.2f, p = %s)%s\n", a$estimate, a$statistic,
+    format.pval(a$p_value, digits = 3, eps = 1e-4),
+    if (isTRUE(x$excess)) {
+      ", excess returns"
+    } else {
+      ", raw returns (no `rf` role supplied)"
+    }
+  ))
   invisible(x)
 }
 
@@ -283,14 +320,16 @@ tidy.es_calendar_time <- function(x, conf.int = FALSE, conf.level = 0.95, ...) {
 #' @exportS3Method generics::glance
 glance.es_calendar_time <- function(x, ...) {
   a <- x$coef[x$coef$term == "alpha", ]
-  tibble::tibble(r.squared = x$r_squared, sigma = x$sigma, df.residual = x$coef$df[1],
-                 nobs = x$n_days, model = x$model$name, window = window_label(x$window),
-                 weights = x$weights %||% "equal", regression = x$regression %||% "ols",
-                 loadings = x$loadings %||% "constant", se = x$se %||% "classical",
-                 n_events = x$n_events, n_days = x$n_days,
-                 mean_firms = mean(x$portfolio$n_firms), excess = x$excess,
-                 alpha = a$estimate, alpha_statistic = a$statistic,
-                 alpha_p_value = a$p_value)
+  tibble::tibble(
+    r.squared = x$r_squared, sigma = x$sigma, df.residual = x$coef$df[1],
+    nobs = x$n_days, model = x$model$name, window = window_label(x$window),
+    weights = x$weights %||% "equal", regression = x$regression %||% "ols",
+    loadings = x$loadings %||% "constant", se = x$se %||% "classical",
+    n_events = x$n_events, n_days = x$n_days,
+    mean_firms = mean(x$portfolio$n_firms), excess = x$excess,
+    alpha = a$estimate, alpha_statistic = a$statistic,
+    alpha_p_value = a$p_value
+  )
 }
 
 #' @rdname es_autoplot
@@ -299,7 +338,7 @@ autoplot.es_calendar_time <- function(object, ...) {
   lin <- object$model$linear
   p <- object$portfolio
   p <- p[p$n_firms >= (object$min_firms %||% 1L) &
-           stats::complete.cases(p[c("ret", object$model$requires)]), , drop = FALSE]
+    stats::complete.cases(p[c("ret", object$model$requires)]), , drop = FALSE]
   # Abnormal portfolio return = alpha + residual; its running sum drifts at slope alpha
   p$cum <- cumsum(if (identical(object$loadings, "firm")) {
     p$ar
@@ -314,11 +353,15 @@ autoplot.es_calendar_time <- function(object, ...) {
     ggplot2::geom_hline(yintercept = 0, colour = "grey50") +
     ggplot2::geom_line(ggplot2::aes(y = .data$drift), linetype = "dashed", colour = "#C44E52") +
     ggplot2::geom_line(ggplot2::aes(y = .data$cum), colour = "#4C72B0") +
-    ggplot2::labs(x = NULL, y = "Cumulative abnormal portfolio return",
-                  title = "Calendar-time portfolio",
-                  subtitle = sprintf("%s, %s-weighted; daily alpha %.5f (t = %.2f)",
-                                     object$model$label,
-                                     if (identical(object$weights, "equal")) "equal" else "value",
-                                     a$estimate, a$statistic),
-                  caption = "Dashed: alpha x portfolio days")
+    ggplot2::labs(
+      x = NULL, y = "Cumulative abnormal portfolio return",
+      title = "Calendar-time portfolio",
+      subtitle = sprintf(
+        "%s, %s-weighted; daily alpha %.5f (t = %.2f)",
+        object$model$label,
+        if (identical(object$weights, "equal")) "equal" else "value",
+        a$estimate, a$statistic
+      ),
+      caption = "Dashed: alpha x portfolio days"
+    )
 }

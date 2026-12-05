@@ -67,8 +67,10 @@ es_simulate_panel <- function(n_firms = 500L, share_treated = 0.1, effect = 0.03
   effect_window <- check_window(effect_window, "effect_window")
   selection <- match_choice(selection, c("loading", "random"), "selection")
   n_treated <- round(n_firms * share_treated)
-  es_check(n_treated >= n_cohorts && n_treated < n_firms,
-           "`share_treated` must leave at least one treated firm per cohort and some controls.")
+  es_check(
+    n_treated >= n_cohorts && n_treated < n_firms,
+    "`share_treated` must leave at least one treated firm per cohort and some controls."
+  )
   with_seed(seed, {
     n_days <- pre_days + 20L * (n_cohorts - 1L) + post_days + 1L
     cal <- trading_days(as.Date(start), n_days)
@@ -98,16 +100,22 @@ es_simulate_panel <- function(n_firms = 500L, share_treated = 0.1, effect = 0.03
       R[inw, i] <- R[inw, i] + effect / sum(inw)
     }
     R <- pmax(R, -0.99)
-    returns <- tibble::tibble(firm = rep(firms, each = n_days), date = rep(cal, n_firms),
-                              ret = as.vector(R), mkt = rep(mkt, n_firms),
-                              rf = rep(rf, n_firms), smb = rep(smb, n_firms),
-                              hml = rep(hml, n_firms))
+    returns <- tibble::tibble(
+      firm = rep(firms, each = n_days), date = rep(cal, n_firms),
+      ret = as.vector(R), mkt = rep(mkt, n_firms),
+      rf = rep(rf, n_firms), smb = rep(smb, n_firms),
+      hml = rep(hml, n_firms)
+    )
     events <- tibble::tibble(firm = firms[treated], event_date = cal[ev_days[cohort[treated]]])
-    params <- tibble::tibble(firm = firms, treated = seq_len(n_firms) %in% treated, beta = beta,
-                             smb = s_l, hml = h_l, sigma = sig)
+    params <- tibble::tibble(
+      firm = firms, treated = seq_len(n_firms) %in% treated, beta = beta,
+      smb = s_l, hml = h_l, sigma = sig
+    )
     if (n_latent) params[paste0("gamma", seq_len(n_latent))] <- as.data.frame(gam)
-    list(returns = returns, events = events[order(events$event_date, events$firm), ],
-         params = params, effect = effect, effect_window = effect_window)
+    list(
+      returns = returns, events = events[order(events$event_date, events$firm), ],
+      params = params, effect = effect, effect_window = effect_window
+    )
   })
 }
 
@@ -162,7 +170,9 @@ es_causal_sim <- function(n_sims = 50L,
   inference <- match_choice(inference, c("t", "placebo"), "inference")
   if (is.character(models)) models <- stats::setNames(as.list(models), models)
   es_check(length(names(models)) == length(models) && all(nzchar(names(models))),
-           "`models` must be named.", fix = "Use e.g. `models = list(sc = es_model_synth())`.")
+    "`models` must be named.",
+    fix = "Use e.g. `models = list(sc = es_model_synth())`."
+  )
   sim_args <- list(...)
   sim_args$pre_days <- sim_args$pre_days %||% (-estimation_window[1] + 5L)
   sim_args$post_days <- sim_args$post_days %||% (event_window[2] + 5L)
@@ -173,10 +183,12 @@ es_causal_sim <- function(n_sims = 50L,
       ew <- sim$effect_window
       days <- seq(ew[1], ew[2])
       truth <- sim$effect * mean(days >= window[1] & days <= window[2])
-      d <- es_data(sim$returns, sim$events, market = "mkt", rf = "rf",
-                   factors = c(smb = "smb", hml = "hml"),
-                   estimation_window = estimation_window, event_window = event_window,
-                   quiet = TRUE)
+      d <- es_data(sim$returns, sim$events,
+        market = "mkt", rf = "rf",
+        factors = c(smb = "smb", hml = "hml"),
+        estimation_window = estimation_window, event_window = event_window,
+        quiet = TRUE
+      )
       do.call(rbind, Map(function(nm, m) {
         res <- tryCatch(if (inference == "t") {
           tt <- es_test(es_fit(d, model = m, quiet = TRUE), test = test, window = window)
@@ -186,35 +198,49 @@ es_causal_sim <- function(n_sims = 50L,
           e <- es_att(d, m, window = window, n_placebo = n_placebo, conf = level)$estimate
           c(e$catt, e$se, crit)
         }, error = function(e) NULL)
-        if (is.null(res)) return(NULL)
-        data.frame(model = nm, sim = s, truth = truth, estimate = res[1], se = res[2],
-                   covered = abs(res[1] - truth) <= res[3] * res[2], stringsAsFactors = FALSE)
+        if (is.null(res)) {
+          return(NULL)
+        }
+        data.frame(
+          model = nm, sim = s, truth = truth, estimate = res[1], se = res[2],
+          covered = abs(res[1] - truth) <= res[3] * res[2], stringsAsFactors = FALSE
+        )
       }, names(models), models))
     }))
     grp <- split(raw, factor(raw$model, levels = names(models)))
     summ <- do.call(rbind, lapply(grp[vapply(grp, nrow, 1L) > 0], function(g) {
       err <- g$estimate - g$truth
-      data.frame(model = g$model[1], n_sims = nrow(g), truth = mean(g$truth),
-                 mean_estimate = mean(g$estimate), bias = mean(err), rmse = sqrt(mean(err^2)),
-                 mae = mean(abs(err)), coverage = mean(g$covered, na.rm = TRUE),
-                 mean_se = mean(g$se, na.rm = TRUE), stringsAsFactors = FALSE)
+      data.frame(
+        model = g$model[1], n_sims = nrow(g), truth = mean(g$truth),
+        mean_estimate = mean(g$estimate), bias = mean(err), rmse = sqrt(mean(err^2)),
+        mae = mean(abs(err)), coverage = mean(g$covered, na.rm = TRUE),
+        mean_se = mean(g$se, na.rm = TRUE), stringsAsFactors = FALSE
+      )
     }))
     rownames(summ) <- NULL
-    structure(list(summary = tibble::as_tibble(summ), raw = tibble::as_tibble(raw),
-                   settings = list(n_sims = n_sims, window = window, inference = inference,
-                                   test = test, n_placebo = n_placebo, level = level,
-                                   sim_args = sim_args)),
-              class = "es_causal_sim")
+    structure(
+      list(
+        summary = tibble::as_tibble(summ), raw = tibble::as_tibble(raw),
+        settings = list(
+          n_sims = n_sims, window = window, inference = inference,
+          test = test, n_placebo = n_placebo, level = level,
+          sim_args = sim_args
+        )
+      ),
+      class = "es_causal_sim"
+    )
   })
 }
 
 #' @export
 print.es_causal_sim <- function(x, ...) {
   s <- x$settings
-  cat(sprintf("<es_causal_sim> %d simulations, CAR%s, %s interval (%.0f%%)\n",
-              s$n_sims, window_label(s$window),
-              if (s$inference == "t") paste(s$test, "test") else sprintf("placebo (%d draws)", s$n_placebo),
-              100 * s$level))
+  cat(sprintf(
+    "<es_causal_sim> %d simulations, CAR%s, %s interval (%.0f%%)\n",
+    s$n_sims, window_label(s$window),
+    if (s$inference == "t") paste(s$test, "test") else sprintf("placebo (%d draws)", s$n_placebo),
+    100 * s$level
+  ))
   print(as.data.frame(x$summary), digits = 3, row.names = FALSE)
   invisible(x)
 }

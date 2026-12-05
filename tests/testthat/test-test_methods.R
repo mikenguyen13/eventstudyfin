@@ -11,9 +11,11 @@ hand_car_inputs <- function(d, window) {
     car <- sum(h$ar[inw])
     # MacKinlay (1997) eq. 13: var(CAR) = sigma^2 (L + 1' X0 (X'X)^-1 X0' 1)
     v <- h$sigma^2 * (L + sum(X0 %*% h$XtX_inv %*% t(X0)))
-    list(id = id, car = car, scar = car / sqrt(v), df = h$n - 2, resid = residuals(h$model),
-         est_time = h$est$event_time, est_date = h$est$date, sigma = h$sigma,
-         ar_event = unname(h$ar), event_time = h$evt$event_time)
+    list(
+      id = id, car = car, scar = car / sqrt(v), df = h$n - 2, resid = residuals(h$model),
+      est_time = h$est$event_time, est_date = h$est$date, sigma = h$sigma,
+      ar_event = unname(h$ar), event_time = h$evt$event_time
+    )
   })
   out
 }
@@ -55,7 +57,8 @@ test_that("Patell (1976) and BMP (1991)", {
     tt <- es_test(f, c("patell", "bmp"), window = w)
     expect_equal(tt$statistic[1], sum(scar) / sqrt(sum(df / (df - 2))), tolerance = 1e-10)
     expect_equal(tt$statistic[2], mean(scar) / (sd(scar) / sqrt(length(scar))),
-                 tolerance = 1e-10)
+      tolerance = 1e-10
+    )
     expect_equal(tt$df[2], length(scar) - 1)
   }
 })
@@ -131,7 +134,7 @@ test_that("Kolari-Pynnonen (2011) generalized rank test", {
   }))
   ub <- tapply(U$u, U$t, mean)
   Tn <- length(ub)
-  S <- sqrt(mean(ub^2))          # balanced panel: N_t / N = 1
+  S <- sqrt(mean(ub^2)) # balanced panel: N_t / N = 1
   Z <- ub[["999"]] / S
   tg <- Z * sqrt((Tn - 2) / (Tn - 1 - Z^2))
   tt <- es_test(f, "grank", window = c(0, 1))
@@ -154,7 +157,8 @@ test_that("custom test methods and test registry", {
   expect_true("median_z" %in% es_list_tests()$name)
   expect_equal(es_test(f, "median_z")$statistic, tt$statistic[1])
   expect_error(es_register_test(es_test_method("t", function(ctx) NULL)),
-               class = "eventstudyfin_error_registry")
+    class = "eventstudyfin_error_registry"
+  )
   bad <- es_test_method("bad", function(ctx) list(statistic = 1, distribution = "cauchy"))
   expect_error(es_test(f, list(bad)), class = "eventstudyfin_error_test")
   bad2 <- es_test_method("bad2", function(ctx) list(statistic = 1, distribution = "t"))
@@ -163,43 +167,58 @@ test_that("custom test methods and test registry", {
 
 test_that("tests are well sized under the null (light Monte Carlo)", {
   skip_on_cran()
-  bw <- es_brown_warner(n_sims = 60, n_events = 30, abnormal = 0,
-                        test = c("t", "patell", "bmp", "corrado", "gen_sign", "grank"),
-                        estimation_window = c(-130, -11), event_window = c(-5, 5),
-                        seed = 11)
+  bw <- es_brown_warner(
+    n_sims = 60, n_events = 30, abnormal = 0,
+    test = c("t", "patell", "bmp", "corrado", "gen_sign", "grank"),
+    estimation_window = c(-130, -11), event_window = c(-5, 5),
+    seed = 11
+  )
   rr <- bw$summary$rejection_rate
   # 60 replications: nominal 5% has a Monte Carlo sd of about 2.8%
   expect_true(all(rr <= 0.15))
-  bw1 <- es_brown_warner(n_sims = 30, n_events = 30, abnormal = 0.02,
-                         test = c("t", "bmp"), estimation_window = c(-130, -11),
-                         event_window = c(-5, 5), seed = 12)
+  bw1 <- es_brown_warner(
+    n_sims = 30, n_events = 30, abnormal = 0.02,
+    test = c("t", "bmp"), estimation_window = c(-130, -11),
+    event_window = c(-5, 5), seed = 12
+  )
   expect_true(all(bw1$summary$rejection_rate > 0.8))
 })
 
 test_that("KP correlation uses calendar dates for partially clustered samples", {
   # dispersed event dates: estimation windows overlap only partly
-  s <- es_simulate(n_events = 8, cross_correlation = 0.4, seed = 8,
-                   pre_days = 140, post_days = 20)
-  d <- es_data(s$returns, s$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 5), min_estimation = 60, quiet = TRUE)
+  s <- es_simulate(
+    n_events = 8, cross_correlation = 0.4, seed = 8,
+    pre_days = 140, post_days = 20
+  )
+  d <- es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 5), min_estimation = 60, quiet = TRUE
+  )
   f <- es_fit(d)
   est <- f$ar[f$ar$window == "estimation" & !is.na(f$ar$ar), ]
   ids <- f$params$event_id
   tot <- 0
   shared <- c()
-  for (a in ids) for (b in ids) if (a != b) {
-    z <- merge(est[est$event_id == a, c("date", "ar")],
-               est[est$event_id == b, c("date", "ar")], by = "date")
-    shared <- c(shared, nrow(z))
-    if (nrow(z) >= 30) tot <- tot + cor(z$ar.x, z$ar.y)
+  for (a in ids) {
+    for (b in ids) {
+      if (a != b) {
+        z <- merge(est[est$event_id == a, c("date", "ar")],
+          est[est$event_id == b, c("date", "ar")],
+          by = "date"
+        )
+        shared <- c(shared, nrow(z))
+        if (nrow(z) >= 30) tot <- tot + cor(z$ar.x, z$ar.y)
+      }
+    }
   }
-  expect_true(any(shared > 0 & shared < 120))   # genuinely partial overlap
+  expect_true(any(shared > 0 & shared < 120)) # genuinely partial overlap
   n <- length(ids)
   expect_equal(residual_correlation(f), tot / (n * (n - 1)), tolerance = 1e-10)
   # relative-day alignment would differ
   expect_gt(residual_correlation(f), 0.05)
   expect_warning(residual_correlation(f, min_overlap = 500),
-                 class = "eventstudyfin_warning_min_overlap")
+    class = "eventstudyfin_warning_min_overlap"
+  )
 })
 
 test_that("KP statistic is NA with a warning when the adjustment is undefined", {
@@ -208,15 +227,20 @@ test_that("KP statistic is NA with a warning when the adjustment is undefined", 
   tt <- -150:9
   mkt <- rnorm(n_t, 0, 0.01)
   e <- rnorm(n_t, 0, 0.01)
-  et <- data.frame(firm = rep(c("A", "B"), each = n_t), event_time = rep(tt, 2),
-                   ret = c(mkt + e, mkt - e), mkt = rep(mkt, 2))
-  d <- es_data(et, event_time = "event_time", market = "mkt",
-               estimation_window = c(-150, -11), event_window = c(-5, 9),
-               min_estimation = 60, quiet = TRUE)
+  et <- data.frame(
+    firm = rep(c("A", "B"), each = n_t), event_time = rep(tt, 2),
+    ret = c(mkt + e, mkt - e), mkt = rep(mkt, 2)
+  )
+  d <- es_data(et,
+    event_time = "event_time", market = "mkt",
+    estimation_window = c(-150, -11), event_window = c(-5, 9),
+    min_estimation = 60, quiet = TRUE
+  )
   f <- es_fit(d)
   expect_lt(residual_correlation(f), -0.99)
   expect_warning(res <- es_test(f, "kp", window = c(0, 0)),
-                 class = "eventstudyfin_warning_kp_undefined")
+    class = "eventstudyfin_warning_kp_undefined"
+  )
   expect_true(is.na(res$statistic))
 })
 
@@ -224,10 +248,12 @@ test_that("Corrado and grank weight days by N_t on unbalanced data", {
   s <- small_sim(n = 12, abnormal = 0.01)
   r <- s$returns
   set.seed(3)
-  r$ret[sample(nrow(r), 300)] <- NA   # holes, mostly in estimation windows
-  d <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, max_missing_event = 16,
-               quiet = TRUE)
+  r$ret[sample(nrow(r), 300)] <- NA # holes, mostly in estimation windows
+  d <- es_data(r, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, max_missing_event = 16,
+    quiet = TRUE
+  )
   f <- es_fit(d)
   ok0 <- es_car(f, c(0, 0))
   ids0 <- ok0$event_id[!is.na(ok0$scar)]
@@ -239,14 +265,17 @@ test_that("Corrado and grank weight days by N_t on unbalanced data", {
   expect_true(any(nt < N))
   S <- sqrt(mean((nt / N) * ub^2))
   expect_equal(es_test(f, "corrado", window = c(0, 0))$statistic, ub[["0"]] / S,
-               tolerance = 1e-12)
+    tolerance = 1e-12
+  )
 
   car <- es_car(f, c(0, 1))
   car <- car[!is.na(car$scar), ]
   g0 <- car$scar / sd(car$scar)
   est <- f$ar[f$ar$window == "estimation" & !is.na(f$ar$ar) & f$ar$event_id %in% car$event_id, ]
-  all <- rbind(data.frame(id = est$event_id, t = est$event_time, g = est$sar),
-               data.frame(id = car$event_id, t = 999L, g = g0))
+  all <- rbind(
+    data.frame(id = est$event_id, t = est$event_time, g = est$sar),
+    data.frame(id = car$event_id, t = 999L, g = g0)
+  )
   all$u <- ave(all$g, all$id, FUN = function(a) rank(a) / (length(a) + 1) - 0.5)
   ub2 <- tapply(all$u, all$t, mean)
   nt2 <- tapply(all$u, all$t, length)
@@ -255,7 +284,9 @@ test_that("Corrado and grank weight days by N_t on unbalanced data", {
   S2 <- sqrt(sum((nt2 / nrow(car)) * ub2^2) / Tn)
   Z <- ub2[["999"]] / S2
   expect_equal(es_test(f, "grank", window = c(0, 1))$statistic,
-               Z * sqrt((Tn - 2) / (Tn - 1 - Z^2)), tolerance = 1e-12)
+    Z * sqrt((Tn - 2) / (Tn - 1 - Z^2)),
+    tolerance = 1e-12
+  )
 })
 
 test_that("date-portfolio test: equals crude for one date, hand computation for several", {
@@ -273,8 +304,10 @@ test_that("date-portfolio test: equals crude for one date, hand computation for 
   g <- format(f$events$trading_date[match(car$event_id, f$events$event_id)])
   est <- f$ar[f$ar$window == "estimation", ]
   per <- sapply(split(seq_len(nrow(car)), g), function(ix) {
-    p <- tapply(est$ar[est$event_id %in% car$event_id[ix]],
-                est$event_time[est$event_id %in% car$event_id[ix]], mean)
+    p <- tapply(
+      est$ar[est$event_id %in% car$event_id[ix]],
+      est$event_time[est$event_id %in% car$event_id[ix]], mean
+    )
     c(mean(car$car[ix]) / (sqrt(3) * sd(p)), length(p) - 1)
   })
   expect_equal(r$statistic, sum(per[1, ]) / sqrt(sum(per[2, ] / (per[2, ] - 2))))
@@ -317,8 +350,10 @@ test_that("Dutta et al. statistic: pooled ASR with two-way clustered SE", {
 
 test_that("standardised tests are invariant to the scale of returns", {
   et_data <- function(et) {
-    es_data(et, event_time = "event_time", event_id = "event_id", market = "mkt",
-            estimation_window = c(-250, -11), event_window = c(-10, 10), quiet = TRUE)
+    es_data(et,
+      event_time = "event_time", event_id = "event_id", market = "mkt",
+      estimation_window = c(-250, -11), event_window = c(-10, 10), quiet = TRUE
+    )
   }
   tests <- c("t", "patell", "bmp", "kp", "corrado", "gen_sign", "grank")
   # EventStudy issue #6 standardised by sqrt(sigma) instead of sigma.
@@ -334,8 +369,10 @@ test_that("standardised tests are invariant to the scale of returns", {
 
 test_that("Kolari-Pynnonen correlation averages off-diagonal pairs only", {
   et_data <- function(et) {
-    es_data(et, event_time = "event_time", event_id = "event_id", market = "mkt",
-            estimation_window = c(-250, -11), event_window = c(-10, 10), quiet = TRUE)
+    es_data(et,
+      event_time = "event_time", event_id = "event_id", market = "mkt",
+      estimation_window = c(-250, -11), event_window = c(-10, 10), quiet = TRUE
+    )
   }
   # eventstudy2 (Stata) counted the i = j diagonal, overstating correlation.
   et <- sim_event_time[sim_event_time$firm %in% c("F001", "F002", "F003"), ]
@@ -349,8 +386,10 @@ test_that("Kolari-Pynnonen correlation averages off-diagonal pairs only", {
 
 test_that("ranks and signs are formed per event, not per firm", {
   et_data <- function(et) {
-    es_data(et, event_time = "event_time", event_id = "event_id", market = "mkt",
-            estimation_window = c(-250, -11), event_window = c(-10, 10), quiet = TRUE)
+    es_data(et,
+      event_time = "event_time", event_id = "event_id", market = "mkt",
+      estimation_window = c(-250, -11), event_window = c(-10, 10), quiet = TRUE
+    )
   }
   # EventStudy 0.66.0 fixed rank and generalized-sign tests grouped by firm.
   et <- sim_event_time
@@ -425,7 +464,7 @@ test_that("permutation test is reproducible and agrees with the t test", {
 
 test_that("new tests are registered", {
   expect_true(all(c("adj_patell", "cz_sign", "wilcoxon", "hall", "permutation") %in%
-                    es_list_tests()$name))
+    es_list_tests()$name))
 })
 
 test_that("grank_z is the Z behind the GRANK-T statistic", {
@@ -473,16 +512,22 @@ test_that("sq has about nominal size and needs enough windows", {
   }, 0)
   expect_lt(abs(mean(p < 0.10) - 0.10), 0.12)
   sim <- small_sim()
-  d <- es_data(sim$returns, sim$events, market = "mkt", estimation_window = c(-40, -11),
-               event_window = c(-5, 10), min_estimation = 25, quiet = TRUE)
+  d <- es_data(sim$returns, sim$events,
+    market = "mkt", estimation_window = c(-40, -11),
+    event_window = c(-5, 10), min_estimation = 25, quiet = TRUE
+  )
   expect_error(es_test(es_fit(d, quiet = TRUE), test = "sq", window = c(-5, 10)), "at least 19")
 })
 
 test_that("kp_overlap equals kp under full clustering and BMP without overlap", {
-  sim <- es_simulate(n_events = 10, clustered = TRUE, cross_correlation = 0.2, pre_days = 140,
-                     post_days = 20, seed = 2)
-  fit <- es_fit(es_data(sim$returns, sim$events, market = "mkt", estimation_window = c(-130, -11),
-                        event_window = c(-5, 5), quiet = TRUE), quiet = TRUE)
+  sim <- es_simulate(
+    n_events = 10, clustered = TRUE, cross_correlation = 0.2, pre_days = 140,
+    post_days = 20, seed = 2
+  )
+  fit <- es_fit(es_data(sim$returns, sim$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 5), quiet = TRUE
+  ), quiet = TRUE)
   r <- es_test(fit, test = c("kp", "kp_overlap"), window = c(-1, 1))
   expect_equal(r$statistic[1], r$statistic[2], tolerance = 1e-10)
   # spread events: keep a subset whose test windows share no calendar day

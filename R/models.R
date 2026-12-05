@@ -57,57 +57,71 @@ NULL
 #' @rdname es_models
 #' @export
 es_model_mean <- function() {
-  es_linear_model("mean", regressors = character(), intercept = TRUE,
-                  label = "Constant mean return",
-                  reference = "MacKinlay (1997); Brown and Warner (1985)")
+  es_linear_model("mean",
+    regressors = character(), intercept = TRUE,
+    label = "Constant mean return",
+    reference = "MacKinlay (1997); Brown and Warner (1985)"
+  )
 }
 
 #' @rdname es_models
 #' @export
 es_model_market_adjusted <- function() {
-  es_linear_model("market_adjusted", regressors = character(), intercept = FALSE,
-                  offset = "market", label = "Market-adjusted return",
-                  reference = "Brown and Warner (1985)")
+  es_linear_model("market_adjusted",
+    regressors = character(), intercept = FALSE,
+    offset = "market", label = "Market-adjusted return",
+    reference = "Brown and Warner (1985)"
+  )
 }
 
 #' @rdname es_models
 #' @export
 es_model_market <- function() {
-  es_linear_model("market", regressors = "market", intercept = TRUE,
-                  label = "Market model",
-                  reference = "MacKinlay (1997); Fama, Fisher, Jensen and Roll (1969)")
+  es_linear_model("market",
+    regressors = "market", intercept = TRUE,
+    label = "Market model",
+    reference = "MacKinlay (1997); Fama, Fisher, Jensen and Roll (1969)"
+  )
 }
 
 #' @rdname es_models
 #' @export
 es_model_capm <- function() {
-  es_linear_model("capm", regressors = "mktrf", intercept = FALSE, excess = TRUE,
-                  label = "CAPM (zero intercept, excess returns)",
-                  reference = "Sharpe (1964); MacKinlay (1997)")
+  es_linear_model("capm",
+    regressors = "mktrf", intercept = FALSE, excess = TRUE,
+    label = "CAPM (zero intercept, excess returns)",
+    reference = "Sharpe (1964); MacKinlay (1997)"
+  )
 }
 
 #' @rdname es_models
 #' @export
 es_model_ff3 <- function() {
-  es_linear_model("ff3", regressors = c("mktrf", "smb", "hml"), excess = TRUE,
-                  label = "Fama-French three-factor",
-                  reference = "Fama and French (1993)")
+  es_linear_model("ff3",
+    regressors = c("mktrf", "smb", "hml"), excess = TRUE,
+    label = "Fama-French three-factor",
+    reference = "Fama and French (1993)"
+  )
 }
 
 #' @rdname es_models
 #' @export
 es_model_carhart <- function() {
-  es_linear_model("carhart", regressors = c("mktrf", "smb", "hml", "umd"),
-                  excess = TRUE, label = "Carhart four-factor",
-                  reference = "Carhart (1997)")
+  es_linear_model("carhart",
+    regressors = c("mktrf", "smb", "hml", "umd"),
+    excess = TRUE, label = "Carhart four-factor",
+    reference = "Carhart (1997)"
+  )
 }
 
 #' @rdname es_models
 #' @export
 es_model_ff5 <- function() {
-  es_linear_model("ff5", regressors = c("mktrf", "smb", "hml", "rmw", "cma"),
-                  excess = TRUE, label = "Fama-French five-factor",
-                  reference = "Fama and French (2015)")
+  es_linear_model("ff5",
+    regressors = c("mktrf", "smb", "hml", "rmw", "cma"),
+    excess = TRUE, label = "Fama-French five-factor",
+    reference = "Fama and French (2015)"
+  )
 }
 
 #' Build an OLS factor model
@@ -148,10 +162,12 @@ es_linear_model <- function(name, regressors = character(), intercept = TRUE,
   check_string(name, "name")
   check_string(offset, "offset", null_ok = TRUE)
   es_check(is.character(regressors), "`regressors` must be a character vector of role names.",
-           type = "model", fix = "Use e.g. `regressors = c(\"market\")`.")
+    type = "model", fix = "Use e.g. `regressors = c(\"market\")`."
+  )
   es_check(intercept || length(regressors) || !is.null(offset),
-           "A model without intercept, regressors or offset predicts zero returns.",
-           type = "model", fix = "Add an intercept, regressors, or an offset role.")
+    "A model without intercept, regressors or offset predicts zero returns.",
+    type = "model", fix = "Add an intercept, regressors, or an offset role."
+  )
   requires <- unique(c(regressors, if (excess) "rf", offset))
   coef_names <- c(if (intercept) "alpha", if (length(regressors)) paste0("beta_", regressors))
 
@@ -173,21 +189,27 @@ es_linear_model <- function(name, regressors = character(), intercept = TRUE,
     if (k == 0) {
       # Nothing estimated (market-adjusted): the abnormal returns are y itself,
       # and sigma is their demeaned SD with n - 1 df (Brown and Warner 1980, 1985).
-      return(list(coef = numeric(0), sigma = stats::sd(y), df = n - 1, residuals = y,
-                  XtX_inv = matrix(numeric(0), 0, 0)))
+      return(list(
+        coef = numeric(0), sigma = stats::sd(y), df = n - 1, residuals = y,
+        XtX_inv = matrix(numeric(0), 0, 0)
+      ))
     }
     es_check(n > k, "Not enough estimation observations for the number of coefficients.",
-             type = "model")
+      type = "model"
+    )
     q <- qr(X)
     es_check(q$rank == k, "Regressors are collinear in the estimation window.",
-             type = "collinear", fix = "Check for constant or duplicated factor columns.")
+      type = "collinear", fix = "Check for constant or duplicated factor columns."
+    )
     b <- qr.coef(q, y)
     e <- as.vector(y - X %*% b)
     # (X'X)^-1 from the QR factor, kept for the prediction-error variance
     XtX_inv <- chol2inv(qr.R(q))[order(q$pivot), order(q$pivot), drop = FALSE]
     dimnames(XtX_inv) <- list(coef_names, coef_names)
-    list(coef = stats::setNames(b, coef_names), sigma = sqrt(sum(e^2) / (n - k)),
-         df = n - k, residuals = e, XtX_inv = XtX_inv)
+    list(
+      coef = stats::setNames(b, coef_names), sigma = sqrt(sum(e^2) / (n - k)),
+      df = n - k, residuals = e, XtX_inv = XtX_inv
+    )
   }
   predict <- function(fitted, newdata) {
     X <- design(newdata)
@@ -198,10 +220,14 @@ es_linear_model <- function(name, regressors = character(), intercept = TRUE,
     X <- design(newdata)
     diag(nrow(X)) + if (ncol(X)) X %*% fitted$XtX_inv %*% t(X) else 0
   }
-  m <- es_model(name, fit = fit, predict = predict, requires = requires,
-                forecast_cov = forecast_cov, label = label, reference = reference)
-  m$linear <- list(regressors = regressors, intercept = intercept,
-                   excess = excess, offset = offset)
+  m <- es_model(name,
+    fit = fit, predict = predict, requires = requires,
+    forecast_cov = forecast_cov, label = label, reference = reference
+  )
+  m$linear <- list(
+    regressors = regressors, intercept = intercept,
+    excess = excess, offset = offset
+  )
   m
 }
 
@@ -237,8 +263,10 @@ es_linear_model <- function(name, regressors = character(), intercept = TRUE,
 #'   fit = function(data) {
 #'     m <- stats::median(data$ret)
 #'     e <- data$ret - m
-#'     list(coef = c(median = m), sigma = stats::sd(e), df = nrow(data) - 1,
-#'          residuals = e)
+#'     list(
+#'       coef = c(median = m), sigma = stats::sd(e), df = nrow(data) - 1,
+#'       residuals = e
+#'     )
 #'   },
 #'   predict = function(fitted, newdata) {
 #'     rep(fitted$coef[["median"]], nrow(newdata))
@@ -250,25 +278,36 @@ es_model <- function(name, fit, predict, requires = character(),
                      forecast_cov = NULL, label = name, reference = "") {
   check_string(name, "name")
   es_check(is.function(fit) && is.function(predict), "`fit` and `predict` must be functions.",
-           type = "model", fix = "See ?es_model for the required signatures.")
+    type = "model", fix = "See ?es_model for the required signatures."
+  )
   es_check(is.null(forecast_cov) || is.function(forecast_cov),
-           "`forecast_cov` must be a function or NULL.", type = "model")
-  structure(list(name = name, label = label, fit = fit, predict = predict,
-                 requires = as.character(requires), forecast_cov = forecast_cov,
-                 reference = reference),
-            class = "es_model")
+    "`forecast_cov` must be a function or NULL.",
+    type = "model"
+  )
+  structure(
+    list(
+      name = name, label = label, fit = fit, predict = predict,
+      requires = as.character(requires), forecast_cov = forecast_cov,
+      reference = reference
+    ),
+    class = "es_model"
+  )
 }
 
 #' @export
 print.es_model <- function(x, ...) {
   cat(sprintf("<es_model> %s: %s\n", x$name, x$label))
-  cat(sprintf("  Requires roles: %s\n",
-              if (length(x$requires)) paste(x$requires, collapse = ", ") else "(none)"))
+  cat(sprintf(
+    "  Requires roles: %s\n",
+    if (length(x$requires)) paste(x$requires, collapse = ", ") else "(none)"
+  ))
   if (!is.null(x$linear)) {
-    cat(sprintf("  OLS%s%s, regressors: %s\n",
-                if (x$linear$intercept) " with intercept" else " without intercept",
-                if (x$linear$excess) ", excess returns" else "",
-                if (length(x$linear$regressors)) paste(x$linear$regressors, collapse = ", ") else "(none)"))
+    cat(sprintf(
+      "  OLS%s%s, regressors: %s\n",
+      if (x$linear$intercept) " with intercept" else " without intercept",
+      if (x$linear$excess) ", excess returns" else "",
+      if (length(x$linear$regressors)) paste(x$linear$regressors, collapse = ", ") else "(none)"
+    ))
   }
   if (nzchar(x$reference)) cat(sprintf("  Reference: %s\n", x$reference))
   invisible(x)
@@ -285,15 +324,17 @@ print.es_model <- function(x, ...) {
 .es_registry$sources <- list()
 
 builtin_models <- function() {
-  list(mean = es_model_mean, market_adjusted = es_model_market_adjusted,
-       market = es_model_market, capm = es_model_capm, ff3 = es_model_ff3,
-       carhart = es_model_carhart, ff5 = es_model_ff5, control = es_model_control,
-       did = es_model_did, synth = es_model_synth, sdid = es_model_sdid,
-       gsynth = es_model_gsynth, scholes_williams = es_model_scholes_williams,
-       dimson = es_model_dimson, trade_to_trade = es_model_trade_to_trade,
-       garch = es_model_garch, gjr_garch = function() es_model_garch("gjr"),
-       egarch = function() es_model_garch("egarch"), rolling = es_model_rolling,
-       dcc = es_model_dcc, world = es_model_world)
+  list(
+    mean = es_model_mean, market_adjusted = es_model_market_adjusted,
+    market = es_model_market, capm = es_model_capm, ff3 = es_model_ff3,
+    carhart = es_model_carhart, ff5 = es_model_ff5, control = es_model_control,
+    did = es_model_did, synth = es_model_synth, sdid = es_model_sdid,
+    gsynth = es_model_gsynth, scholes_williams = es_model_scholes_williams,
+    dimson = es_model_dimson, trade_to_trade = es_model_trade_to_trade,
+    garch = es_model_garch, gjr_garch = function() es_model_garch("gjr"),
+    egarch = function() es_model_garch("egarch"), rolling = es_model_rolling,
+    dcc = es_model_dcc, world = es_model_world
+  )
 }
 
 #' Register a model or test under a name
@@ -316,7 +357,8 @@ builtin_models <- function() {
 #' es_unregister("mkt_only_beta", what = "model")
 es_register_model <- function(model, overwrite = FALSE) {
   registry_add("models", model, "es_model", builtin_models(), overwrite,
-               fix = "Create one with es_model() or es_linear_model().")
+    fix = "Create one with es_model() or es_linear_model()."
+  )
 }
 
 #' @rdname es_register_model

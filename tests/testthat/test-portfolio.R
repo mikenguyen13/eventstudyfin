@@ -5,14 +5,18 @@ clustered_data <- function(missing = FALSE) {
   mkt <- stats::rnorm(length(days), 0, 0.01)
   firms <- sprintf("F%02d", 1:12)
   returns <- do.call(rbind, lapply(seq_along(firms), function(j) {
-    data.frame(firm = firms[j], date = days, mkt = mkt,
-               ret = 0.0002 + (0.5 + j / 10) * mkt + stats::rnorm(length(days), 0, 0.015))
+    data.frame(
+      firm = firms[j], date = days, mkt = mkt,
+      ret = 0.0002 + (0.5 + j / 10) * mkt + stats::rnorm(length(days), 0, 0.015)
+    )
   }))
   if (missing) returns$ret[returns$firm == "F01" & returns$date == days[251]] <- NA
   # F01-F06 share one date, F07-F12 another
   events <- data.frame(firm = firms, event_date = rep(days[c(250, 270)], each = 6), cap = 1:12)
-  es_data(returns, events, market = "mkt", estimation_window = c(-200, -11), event_window = c(-5, 5),
-          max_missing_event = 1, quiet = TRUE)
+  es_data(returns, events,
+    market = "mkt", estimation_window = c(-200, -11), event_window = c(-5, 5),
+    max_missing_event = 1, quiet = TRUE
+  )
 }
 
 test_that("same-date portfolios average returns, and their ARs are the members' mean", {
@@ -64,8 +68,10 @@ test_that("weights are fixed per member and missing members drop out of the day"
   w <- 1:6 / sum(1:6)
   expect_equal(p$members$weight[p$members$portfolio == p$events$event_id[1]], w)
   g <- d$panel[d$panel$firm %in% sprintf("F%02d", 1:6) & d$panel$event_time == 0, ]
-  expect_equal(p$panel$ret[p$panel$event_id == p$events$event_id[1] & p$panel$event_time == 0],
-               sum(w * g$ret))
+  expect_equal(
+    p$panel$ret[p$panel$event_id == p$events$event_id[1] & p$panel$event_time == 0],
+    sum(w * g$ret)
+  )
   # F01 has no return on day 1: the others are reweighted, return and market alike
   g <- d$panel[d$panel$firm %in% sprintf("F%02d", 2:6) & d$panel$event_time == 1, ]
   row <- p$panel$event_id == p$events$event_id[1] & p$panel$event_time == 1

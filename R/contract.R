@@ -78,38 +78,49 @@ es_contract_version <- function() "1.0.0"
 #' @export
 #' @examples
 #' es_validate(sim_events, "events")
-#' es_validate(data.frame(date = sim_factors$date, market = sim_factors$mkt),
-#'             "market_data")
+#' es_validate(
+#'   data.frame(date = sim_factors$date, market = sim_factors$mkt),
+#'   "market_data"
+#' )
 #' try(es_validate(data.frame(firm = "A", ret = 1.5), "returns"))
 es_validate <- function(x, table = c("returns", "events", "market_data")) {
   table <- match_choice(table, c("returns", "events", "market_data"), "table")
   check_data_frame(x, table)
   need <- switch(table,
-                 returns = c(firm = "firm", date = "date", ret = "ret"),
-                 events = c(firm = "firm", event_date = "event_date"),
-                 market_data = c(date = "date"))
+    returns = c(firm = "firm", date = "date", ret = "ret"),
+    events = c(firm = "firm", event_date = "event_date"),
+    market_data = c(date = "date")
+  )
   check_columns(x, need, table)
   es_check(!"firm" %in% need || !anyNA(x$firm), sprintf("`%s$firm` has missing ids.", table),
-           type = "missing_value", fix = "Every row needs a security id.")
+    type = "missing_value", fix = "Every row needs a security id."
+  )
   date_col <- if (table == "events") "event_date" else "date"
   d <- as_date_strict(x[[date_col]], date_col, date_col)
   es_check(!anyNA(d), sprintf("`%s$%s` has missing dates.", table, date_col),
-           type = "missing_value", fix = "Remove rows without a date.")
+    type = "missing_value", fix = "Remove rows without a date."
+  )
   if (table == "returns") {
     check_numeric_col(x$ret, "ret", "ret")
     check_return_scale(x$ret, "ret", "ret")
     es_check(!anyDuplicated(match(x$firm, unique(x$firm)) * 1e6 + as.numeric(d)),
-             "`returns` has duplicated firm-date rows.", type = "duplicate",
-             fix = "Keep one return per firm and date.")
+      "`returns` has duplicated firm-date rows.",
+      type = "duplicate",
+      fix = "Keep one return per firm and date."
+    )
   }
   if (table == "events" && "event_id" %in% names(x)) {
     es_check(!anyNA(x$event_id) && !anyDuplicated(x$event_id),
-             "`events$event_id` must be unique and non-missing.", type = "duplicate",
-             fix = "Make the event id unique, e.g. paste firm and date.")
+      "`events$event_id` must be unique and non-missing.",
+      type = "duplicate",
+      fix = "Make the event id unique, e.g. paste firm and date."
+    )
   }
   if (table == "market_data") {
-    es_check(!anyDuplicated(d), "`market_data` has duplicated dates.", type = "duplicate",
-             fix = "Keep one row per trading date.")
+    es_check(!anyDuplicated(d), "`market_data` has duplicated dates.",
+      type = "duplicate",
+      fix = "Keep one row per trading date."
+    )
     for (r in contract_roles(x)) {
       check_numeric_col(x[[r]], r, r)
       check_return_scale(x[[r]], r, r)
@@ -161,33 +172,48 @@ contract_roles <- function(x, returns = FALSE) {
 #' @examples
 #' # A minimal adapter around in-memory tables
 #' src <- es_source("demo", fetch = function(events = NULL, ...) {
-#'   list(returns = sim_returns[c("firm", "date", "ret")],
-#'        events = if (is.null(events)) sim_events else events,
-#'        market_data = data.frame(date = sim_factors$date,
-#'                                 market = sim_factors$mkt))
+#'   list(
+#'     returns = sim_returns[c("firm", "date", "ret")],
+#'     events = if (is.null(events)) sim_events else events,
+#'     market_data = data.frame(
+#'       date = sim_factors$date,
+#'       market = sim_factors$mkt
+#'     )
+#'   )
 #' })
 #' d <- es_data(source = src)
 #' d
 es_source <- function(name, fetch, label = name, description = "",
                       version = "0.0.0", contract = es_contract_version()) {
   check_string(name, "name")
-  es_check(is.function(fetch), "`fetch` must be a function(events = NULL, ...).", type = "source",
-           fix = "See ?es_source for the required return value.")
+  es_check(is.function(fetch), "`fetch` must be a function(events = NULL, ...).",
+    type = "source",
+    fix = "See ?es_source for the required return value."
+  )
   # Semantic versioning: only a different major version breaks the contract.
   major <- function(v) sub("[.].*$", "", v)
   es_check(major(contract) == major(es_contract_version()),
-           sprintf("Source `%s` targets contract %s, but this eventstudyfin implements contract %s.",
-                   name, contract, es_contract_version()),
-           type = "source", fix = "Update the adapter or eventstudyfin so their major contract versions match.")
-  structure(list(name = name, label = label, fetch = fetch, description = description,
-                 version = version, contract = contract),
-            class = "es_source")
+    sprintf(
+      "Source `%s` targets contract %s, but this eventstudyfin implements contract %s.",
+      name, contract, es_contract_version()
+    ),
+    type = "source", fix = "Update the adapter or eventstudyfin so their major contract versions match."
+  )
+  structure(
+    list(
+      name = name, label = label, fetch = fetch, description = description,
+      version = version, contract = contract
+    ),
+    class = "es_source"
+  )
 }
 
 #' @export
 print.es_source <- function(x, ...) {
-  cat(sprintf("<es_source> %s: %s (version %s, contract %s)\n", x$name, x$label,
-              x$version, x$contract))
+  cat(sprintf(
+    "<es_source> %s: %s (version %s, contract %s)\n", x$name, x$label,
+    x$version, x$contract
+  ))
   if (nzchar(x$description)) cat(sprintf("  %s\n", x$description))
   invisible(x)
 }
@@ -247,9 +273,11 @@ resolve_source <- function(source) registry_get("sources", source, "es_source", 
 #' @export
 #' @examples
 #' src <- es_source("demo", fetch = function(events = NULL, ...) {
-#'   list(returns = sim_returns[c("firm", "date", "ret")],
-#'        events = if (is.null(events)) sim_events else events,
-#'        market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt))
+#'   list(
+#'     returns = sim_returns[c("firm", "date", "ret")],
+#'     events = if (is.null(events)) sim_events else events,
+#'     market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt)
+#'   )
 #' })
 #' es_check_source(src)
 es_check_source <- function(source, events = NULL, source_args = list(), strict = FALSE) {
@@ -262,35 +290,53 @@ es_check_source <- function(source, events = NULL, source_args = list(), strict 
       rows[[length(rows) + 1]] <<- c(name, "skip", "skipped after an earlier failure")
       return(invisible(NULL))
     }
-    msg <- tryCatch({
-      res <- force(expr)
-      if (isTRUE(res)) "" else if (is.character(res)) res else "check returned FALSE"
-    }, error = function(e) conditionMessage(e))
+    msg <- tryCatch(
+      {
+        res <- force(expr)
+        if (isTRUE(res)) "" else if (is.character(res)) res else "check returned FALSE"
+      },
+      error = function(e) conditionMessage(e)
+    )
     rows[[length(rows) + 1]] <<- c(name, if (nzchar(msg)) "fail" else "pass", msg)
     if (gate && nzchar(msg)) failed <<- TRUE
   }
   src <- NULL
   res <- NULL
-  chk("is an es_source with a compatible contract", {
-    src <- if (is.character(source)) resolve_source(source) else source
-    if (!inherits(src, "es_source")) stop("not an es_source object") else TRUE
-  }, gate = TRUE)
-  chk("fetch() runs", {
-    res <- do.call(src$fetch, c(list(events = events), source_args))
-    TRUE
-  }, gate = TRUE)
+  chk("is an es_source with a compatible contract",
+    {
+      src <- if (is.character(source)) resolve_source(source) else source
+      if (!inherits(src, "es_source")) stop("not an es_source object") else TRUE
+    },
+    gate = TRUE
+  )
+  chk("fetch() runs",
+    {
+      res <- do.call(src$fetch, c(list(events = events), source_args))
+      TRUE
+    },
+    gate = TRUE
+  )
   chk("returns a list with `returns` and `events`",
-      is.list(res) && !is.data.frame(res) && !is.null(res$returns) && !is.null(res$events), gate = TRUE)
+    is.list(res) && !is.data.frame(res) && !is.null(res$returns) && !is.null(res$events),
+    gate = TRUE
+  )
   for (tb in c("returns", "events", "market_data")) {
-    chk(sprintf("`%s` meets the contract", tb),
-        is.null(res[[tb]]) && tb == "market_data" || { es_validate(res[[tb]], tb); TRUE })
+    chk(
+      sprintf("`%s` meets the contract", tb),
+      is.null(res[[tb]]) && tb == "market_data" || {
+        es_validate(res[[tb]], tb)
+        TRUE
+      }
+    )
   }
   chk("ids are character and dates are Date", {
-    bad <- c(if (!is.character(res$returns$firm)) "returns$firm",
-             if (!is.character(res$events$firm)) "events$firm",
-             if (!inherits(res$returns$date, "Date")) "returns$date",
-             if (!inherits(res$events$event_date, "Date")) "events$event_date",
-             if (!is.null(res$market_data) && !inherits(res$market_data$date, "Date")) "market_data$date")
+    bad <- c(
+      if (!is.character(res$returns$firm)) "returns$firm",
+      if (!is.character(res$events$firm)) "events$firm",
+      if (!inherits(res$returns$date, "Date")) "returns$date",
+      if (!inherits(res$events$event_date, "Date")) "events$event_date",
+      if (!is.null(res$market_data) && !inherits(res$market_data$date, "Date")) "market_data$date"
+    )
     if (length(bad)) sprintf("wrong type: %s", paste(bad, collapse = ", ")) else TRUE
   })
   chk("every event firm has returns", {
@@ -304,13 +350,19 @@ es_check_source <- function(source, events = NULL, source_args = list(), strict 
   })
   chk("`market_data` has `market` covering the return dates", {
     md <- res$market_data
-    if (is.null(md)) TRUE else if (!"market" %in% names(md)) "no `market` column" else {
+    if (is.null(md)) {
+      TRUE
+    } else if (!"market" %in% names(md)) {
+      "no `market` column"
+    } else {
       gap <- setdiff(unique(res$returns$date), md$date[!is.na(md$market)])
       if (length(gap)) sprintf("%d return date%s without a market return", length(gap), plural(length(gap))) else TRUE
     }
   })
   chk("honours the `events` it is given", {
-    if (is.null(events)) TRUE else {
+    if (is.null(events)) {
+      TRUE
+    } else {
       extra <- setdiff(res$events$firm, events$firm)
       if (length(extra)) sprintf("returned events for firms not asked for: %s", fmt_vec(utils::head(extra, 5))) else TRUE
     }
@@ -319,15 +371,21 @@ es_check_source <- function(source, events = NULL, source_args = list(), strict 
     es_data(source = src, events = events, source_args = source_args, quiet = TRUE)
     TRUE
   })
-  out <- tibble::as_tibble(stats::setNames(as.data.frame(do.call(rbind, rows), stringsAsFactors = FALSE),
-                                           c("check", "status", "message")))
+  out <- tibble::as_tibble(stats::setNames(
+    as.data.frame(do.call(rbind, rows), stringsAsFactors = FALSE),
+    c("check", "status", "message")
+  ))
   class(out) <- c("es_source_check", class(out))
   if (strict) {
     bad <- out$check[out$status == "fail"]
-    es_check(!length(bad), sprintf("Source fails %d contract check%s: %s.", length(bad), plural(length(bad)),
-                                   paste(sprintf("%s (%s)", bad, out$message[out$status == "fail"]),
-                                         collapse = "; ")),
-             type = "source", fix = "See ?es_contract and ?es_source.")
+    es_check(!length(bad), sprintf(
+      "Source fails %d contract check%s: %s.", length(bad), plural(length(bad)),
+      paste(sprintf("%s (%s)", bad, out$message[out$status == "fail"]),
+        collapse = "; "
+      )
+    ),
+    type = "source", fix = "See ?es_contract and ?es_source."
+    )
     return(invisible(out))
   }
   out
@@ -339,8 +397,10 @@ print.es_source_check <- function(x, ...) {
   cat(sprintf("<es_source_check> %d passed, %d failed, %d skipped\n", n[["pass"]], n[["fail"]], n[["skip"]]))
   mark <- c(pass = "ok  ", fail = "FAIL", skip = "skip")
   for (i in seq_len(nrow(x))) {
-    cat(sprintf("  [%s] %s%s\n", mark[[x$status[i]]], x$check[i],
-                if (nzchar(x$message[i]) && x$status[i] != "skip") paste0(": ", x$message[i]) else ""))
+    cat(sprintf(
+      "  [%s] %s%s\n", mark[[x$status[i]]], x$check[i],
+      if (nzchar(x$message[i]) && x$status[i] != "skip") paste0(": ", x$message[i]) else ""
+    ))
   }
   invisible(x)
 }
@@ -350,14 +410,17 @@ print.es_source_check <- function(x, ...) {
 fetch_source <- function(source, events, source_args) {
   src <- resolve_source(source)
   res <- tryCatch(do.call(src$fetch, c(list(events = events), source_args)),
-                  eventstudyfin_error = function(e) stop(e),
-                  error = function(e) {
-                    es_abort(sprintf("Data source `%s` failed: %s", src$name, conditionMessage(e)),
-                             type = "source", fix = "Check the arguments passed via `source_args`.")
-                  })
+    eventstudyfin_error = function(e) stop(e),
+    error = function(e) {
+      es_abort(sprintf("Data source `%s` failed: %s", src$name, conditionMessage(e)),
+        type = "source", fix = "Check the arguments passed via `source_args`."
+      )
+    }
+  )
   es_check(is.list(res) && !is.data.frame(res) && !is.null(res$returns) && !is.null(res$events),
-           sprintf("Data source `%s` must return a list with `returns` and `events`.", src$name),
-           type = "source", fix = "See ?es_source for the required return value.")
+    sprintf("Data source `%s` must return a list with `returns` and `events`.", src$name),
+    type = "source", fix = "See ?es_source for the required return value."
+  )
   es_validate(res$returns, "returns")
   es_validate(res$events, "events")
   if (!is.null(res$market_data)) es_validate(res$market_data, "market_data")

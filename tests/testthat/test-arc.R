@@ -10,8 +10,10 @@ arc_fixture <- function() {
   names(prices)[1] <- "firm"
   mkt <- do.call(rbind, lapply(c("M1", "M2"), walk))
   names(mkt)[1] <- "market_id"
-  events <- data.frame(firm = c("A", "B", "C"), event_date = days[c(200, 220, 250)],
-                       market_id = c("M1", "M1", "M2"))
+  events <- data.frame(
+    firm = c("A", "B", "C"), event_date = days[c(200, 220, 250)],
+    market_id = c("M1", "M1", "M2")
+  )
   list(prices = prices, mkt = mkt, events = events, days = days)
 }
 
@@ -21,7 +23,8 @@ test_that("write then read round-trips events, windows and returns", {
   fx <- arc_fixture()
   dir <- withr::local_tempdir()
   paths <- es_write_arc(dir, fx$events, fx$prices, fx$mkt,
-                        event_window = c(-5, 5), estimation_window = c(-130, -11))
+    event_window = c(-5, 5), estimation_window = c(-130, -11)
+  )
   expect_equal(basename(paths), c("01_RequestFile.csv", "02_FirmData.csv", "03_MarketData.csv"))
   req <- readLines(paths[["request"]])
   expect_equal(req[1], paste0("1;A;M1;", format(fx$days[200], "%d.%m.%Y"), ";all;-5;5;-11;120"))
@@ -35,9 +38,13 @@ test_that("write then read round-trips events, windows and returns", {
   expect_equal(ev$event_date, fx$events$event_date)
   expect_equal(ev$market_id, c("M1", "M1", "M2"))
   expect_equal(ev$group, rep("all", 3))
-  expect_equal(unique(ev[c("event_start", "event_end", "estimation_start", "estimation_end")]),
-               tibble::tibble(event_start = -5L, event_end = 5L, estimation_start = -130L,
-                              estimation_end = -11L))
+  expect_equal(
+    unique(ev[c("event_start", "event_end", "estimation_start", "estimation_end")]),
+    tibble::tibble(
+      event_start = -5L, event_end = 5L, estimation_start = -130L,
+      estimation_end = -11L
+    )
+  )
   expect_equal(arc$event_window, c(-5L, 5L))
   expect_equal(arc$estimation_window, c(-130L, -11L))
 
@@ -65,8 +72,10 @@ test_that("a single index is the market role and runs the pipeline", {
   fx <- arc_fixture()
   dir <- withr::local_tempdir()
   ev <- fx$events[1:2, ]
-  es_write_arc(dir, ev, fx$prices, fx$mkt, event_window = c(-3, 3),
-               estimation_window = c(-120, -4), date_format = "iso")
+  es_write_arc(dir, ev, fx$prices, fx$mkt,
+    event_window = c(-3, 3),
+    estimation_window = c(-120, -4), date_format = "iso"
+  )
   expect_match(readLines(file.path(dir, "01_RequestFile.csv"))[1], ";2020-")
   arc <- es_read_arc(dir)
   expect_equal(arc$market, "M1")
@@ -101,13 +110,19 @@ test_that("hand-written files: header, BOM, decimal comma and both date formats"
   px <- c(10, 11, 12.1, 12.1, 13, 12, 12.5, 13, 14, 14.5)
   mk <- c(100, 101, 100, 102, 103, 101, 104, 105, 104, 106)
   bom <- rawToChar(as.raw(c(0xef, 0xbb, 0xbf)))
-  writeBin(charToRaw(paste0(bom, "Event ID;Firm;Market;Event Date;Group;Start;End;Est End;Est Length\r\n",
-                            "7;X;IDX;2021-03-07;up;-1;1;-2;3;\r\n")),
-           file.path(dir, "01_RequestFile.csv"))
+  writeBin(
+    charToRaw(paste0(
+      bom, "Event ID;Firm;Market;Event Date;Group;Start;End;Est End;Est Length\r\n",
+      "7;X;IDX;2021-03-07;up;-1;1;-2;3;\r\n"
+    )),
+    file.path(dir, "01_RequestFile.csv")
+  )
   # rows out of order, ISO and DD.MM.YYYY dates mixed, decimal comma
   iso <- format(as.Date(d, "%d.%m.%Y"))
-  firm <- c(sprintf("X;%s;%s", rev(d[-1]), sub(".", ",", rev(px[-1]), fixed = TRUE)),
-            sprintf("X;%s;%s", iso[1], px[1]))
+  firm <- c(
+    sprintf("X;%s;%s", rev(d[-1]), sub(".", ",", rev(px[-1]), fixed = TRUE)),
+    sprintf("X;%s;%s", iso[1], px[1])
+  )
   writeLines(firm, file.path(dir, "02_FirmData.csv"))
   writeLines(sprintf("IDX;%s;%s", d, mk), file.path(dir, "03_MarketData.csv"))
 
@@ -116,8 +131,10 @@ test_that("hand-written files: header, BOM, decimal comma and both date formats"
   expect_equal(arc$events$group, "up")
   expect_equal(arc$events$event_date, as.Date("2021-03-07"))
   expect_equal(arc$returns$date, as.Date(iso))
-  expect_equal(arc$returns$ret, c(NA, 0.1, 0.1, 0, 13 / 12.1 - 1, 12 / 13 - 1, 12.5 / 12 - 1,
-                                  13 / 12.5 - 1, 14 / 13 - 1, 14.5 / 14 - 1))
+  expect_equal(arc$returns$ret, c(
+    NA, 0.1, 0.1, 0, 13 / 12.1 - 1, 12 / 13 - 1, 12.5 / 12 - 1,
+    13 / 12.5 - 1, 14 / 13 - 1, 14.5 / 14 - 1
+  ))
   expect_equal(arc$returns$market, simple_ret(mk))
   expect_equal(arc$estimation_window, c(-4L, -2L))
   expect_equal(arc$event_window, c(-1L, 1L))
@@ -131,9 +148,11 @@ test_that("hand-written files: header, BOM, decimal comma and both date formats"
 
 test_that("data frames are read by position, with Date columns", {
   fx <- arc_fixture()
-  req <- data.frame(id = 1:2, f = c("A", "B"), m = "M1",
-                    d = c("15.07.2020", "2020-07-15"), g = "x",
-                    s = -2, e = 2, ee = -3, l = 100)
+  req <- data.frame(
+    id = 1:2, f = c("A", "B"), m = "M1",
+    d = c("15.07.2020", "2020-07-15"), g = "x",
+    s = -2, e = 2, ee = -3, l = 100
+  )
   arc <- es_read_arc(req, fx$prices, fx$mkt)
   expect_equal(arc$events$event_date, as.Date(c("2020-07-15", "2020-07-15")))
   expect_equal(arc$events$estimation_start, c(-102L, -102L))
@@ -165,8 +184,10 @@ test_that("windows that differ across events stay per event", {
 test_that("factor columns of the market file become roles", {
   fx <- arc_fixture()
   dir <- withr::local_tempdir()
-  es_write_arc(dir, fx$events[1:2, ], fx$prices, fx$mkt, event_window = c(-3, 3),
-               estimation_window = c(-120, -4))
+  es_write_arc(dir, fx$events[1:2, ], fx$prices, fx$mkt,
+    event_window = c(-3, 3),
+    estimation_window = c(-120, -4)
+  )
   f <- file.path(dir, "03_MarketData.csv")
   writeLines(paste0(readLines(f), ";0.0001;0.002;-0.001"), f)
   arc <- es_read_arc(dir)
@@ -179,34 +200,41 @@ test_that("factor columns of the market file become roles", {
 
 test_that("unknown ids, bad dates and duplicates are clear errors", {
   fx <- arc_fixture()
-  req <- data.frame(id = 1:2, f = c("A", "Z"), m = "M1", d = "15.07.2020", g = "x",
-                    s = -2, e = 2, ee = -3, l = 100)
+  req <- data.frame(
+    id = 1:2, f = c("A", "Z"), m = "M1", d = "15.07.2020", g = "x",
+    s = -2, e = 2, ee = -3, l = 100
+  )
   expect_error(es_read_arc(req, fx$prices, fx$mkt), "Firm id `Z`", class = "eventstudyfin_error_unknown_id")
   req$f <- "A"
   req$m <- c("M1", "M9")
   expect_error(es_read_arc(req, fx$prices, fx$mkt), "Market id `M9`",
-               class = "eventstudyfin_error_unknown_id")
+    class = "eventstudyfin_error_unknown_id"
+  )
   req$m <- "M1"
   req$d <- c("15.07.2020", "31.02.2020")
   expect_error(es_read_arc(req, fx$prices, fx$mkt), "31.02.2020",
-               class = "eventstudyfin_error_column_type")
+    class = "eventstudyfin_error_column_type"
+  )
   req$d <- c("15.07.2020", "07/15/2020")
   expect_error(es_read_arc(req, fx$prices, fx$mkt), "DD.MM.YYYY or YYYY-MM-DD")
   req$d <- "15.07.2020"
   req$id <- c(5, 5)
   expect_error(es_read_arc(req, fx$prices, fx$mkt), "Duplicated event ids.*`5`",
-               class = "eventstudyfin_error_duplicate")
+    class = "eventstudyfin_error_duplicate"
+  )
   req$id <- 1:2
   req$ee <- c(-3, -1)
   expect_error(es_read_arc(req, fx$prices, fx$mkt), "does not end before the event window.*`2`",
-               class = "eventstudyfin_error_window")
+    class = "eventstudyfin_error_window"
+  )
   req$ee <- -3
   req$s <- c("-2", "x")
   expect_error(es_read_arc(req, fx$prices, fx$mkt), "whole number", class = "eventstudyfin_error_column_type")
   req$s <- -2
   expect_error(es_read_arc(req[1:8], fx$prices, fx$mkt), "has 8 columns", class = "eventstudyfin_error_input")
   expect_error(es_read_arc(req, rbind(fx$prices, fx$prices[1, ]), fx$mkt), "duplicated id-date",
-               class = "eventstudyfin_error_duplicate")
+    class = "eventstudyfin_error_duplicate"
+  )
   bad <- fx$prices
   bad$price[5] <- -1
   expect_error(es_read_arc(req, bad, fx$mkt), "zero or below")
@@ -235,14 +263,25 @@ test_that("es_write_arc checks ids, windows and existing files", {
   expect_error(es_write_arc(dir, ev, fx$prices, fx$mkt), "Firm id `Z`", class = "eventstudyfin_error_unknown_id")
   ev$firm[1] <- "A"
   expect_error(es_write_arc(dir, ev[-3], fx$prices, fx$mkt), "holds 2 indices",
-               class = "eventstudyfin_error_missing_column")
-  expect_warning(es_write_arc(dir, ev, fx$prices, fx$mkt, event_window = c(-60, 5),
-                              estimation_window = c(-200, -61)),
-                 "EST will skip 3 events", class = "eventstudyfin_warning")
+    class = "eventstudyfin_error_missing_column"
+  )
+  expect_warning(
+    es_write_arc(dir, ev, fx$prices, fx$mkt,
+      event_window = c(-60, 5),
+      estimation_window = c(-200, -61)
+    ),
+    "EST will skip 3 events",
+    class = "eventstudyfin_warning"
+  )
   expect_error(es_write_arc(dir, ev, fx$prices, fx$mkt), "already exist")
-  expect_error(es_write_arc(dir, ev, fx$prices, fx$mkt, overwrite = TRUE,
-                            event_window = c(-5, 5), estimation_window = c(-100, -5)),
-               "does not end before", class = "eventstudyfin_error_window")
+  expect_error(
+    es_write_arc(dir, ev, fx$prices, fx$mkt,
+      overwrite = TRUE,
+      event_window = c(-5, 5), estimation_window = c(-100, -5)
+    ),
+    "does not end before",
+    class = "eventstudyfin_error_window"
+  )
   es_write_arc(dir, ev, fx$prices, fx$mkt, overwrite = TRUE)
   arc <- es_read_arc(dir)
   expect_equal(arc$events$event_id, c("10", "20", "30"))
@@ -256,7 +295,8 @@ test_that("es_write_arc checks ids, windows and existing files", {
   expect_equal(length(readLines(file.path(dir, "02_FirmData.csv"))), nrow(px) - 1)
   # one index without an id column is named after the events, else "market"
   es_write_arc(dir, ev[1:2, c("firm", "event_date")], px, fx$mkt[fx$mkt$market_id == "M1", -1],
-               overwrite = TRUE)
+    overwrite = TRUE
+  )
   expect_equal(es_read_arc(dir)$market, "market")
 })
 

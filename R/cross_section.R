@@ -110,17 +110,20 @@
 #' es_cross_section(fit, car ~ size, weights = "wls", se = "HC3")
 #' es_cross_section(fit, car ~ size, portfolio = TRUE)
 es_cross_section <- function(x, formula, window = NULL, measure = c("car", "bhar"),
-                              weights = c("ols", "wls"),
-                              se = c("HC3", "HC0", "HC1", "HC2", "classical", "cluster"),
-                              cluster = "date", portfolio = FALSE, data = NULL) {
+                             weights = c("ols", "wls"),
+                             se = c("HC3", "HC0", "HC1", "HC2", "classical", "cluster"),
+                             cluster = "date", portfolio = FALSE, data = NULL) {
   measure <- match_choice(measure, c("car", "bhar"), "measure")
   weights <- match_choice(weights, c("ols", "wls"), "weights")
   se <- match_choice(se, c("HC3", "HC0", "HC1", "HC2", "classical", "cluster"), "se")
-  es_check(inherits(formula, "formula") && length(formula) == 3,
-           "`formula` must be a two-sided formula such as `car ~ size`.")
+  es_check(
+    inherits(formula, "formula") && length(formula) == 3,
+    "`formula` must be a two-sided formula such as `car ~ size`."
+  )
   es_check(!portfolio || (inherits(x, "es_fit") && measure == "car"),
-           "`portfolio = TRUE` needs an es_fit and CARs.",
-           fix = "Pass the es_fit object and `measure = \"car\"`.")
+    "`portfolio = TRUE` needs an es_fit and CARs.",
+    fix = "Pass the es_fit object and `measure = \"car\"`."
+  )
   tab <- event_table(x, window, measure)
   if (!is.null(data)) {
     check_columns(data, c(event_id = "event_id"), "data")
@@ -130,7 +133,8 @@ es_cross_section <- function(x, formula, window = NULL, measure = c("car", "bhar
   if (se == "cluster") {
     tab$date <- tab$trading_date %||% tab$date
     check_columns(tab, stats::setNames(cluster, cluster), "the event table",
-                  args = rep("cluster", length(cluster)))
+      args = rep("cluster", length(cluster))
+    )
     es_check(length(cluster) %in% 1:2, "`cluster` takes one or two variables.")
   }
   vars <- unique(c(all.vars(formula), if (se == "cluster") cluster))
@@ -142,7 +146,8 @@ es_cross_section <- function(x, formula, window = NULL, measure = c("car", "bhar
   X <- stats::model.matrix(formula, mf)
   y <- stats::model.response(mf)
   es_check(nrow(X) > ncol(X) + 1, sprintf("Only %d events for %d coefficients.", nrow(X), ncol(X)),
-           type = "no_events", fix = "Use fewer regressors or more events.")
+    type = "no_events", fix = "Use fewer regressors or more events."
+  )
   f <- ls_fit(X, y, w[keep], se = se, cluster = if (se == "cluster") tab[cluster])
   coef <- coef_table(f)
   if (portfolio) {
@@ -151,18 +156,24 @@ es_cross_section <- function(x, formula, window = NULL, measure = c("car", "bhar
     f$vcov[] <- ps$vcov
   }
   n <- f$n
-  structure(list(coef = coef, vcov = f$vcov, residuals = f$residuals, fitted = y - f$residuals,
-                 vif = vif(X), n = n, r_squared = f$r_squared,
-                 adj_r_squared = 1 - (1 - f$r_squared) * (n - 1) / (n - f$k),
-                 sigma = f$sigma, data = tibble::as_tibble(tab), formula = formula,
-                 measure = measure, window = window_of(x, window, measure),
-                 weights = weights, se = if (portfolio) "portfolio" else se,
-                 cluster = if (se == "cluster") cluster),
-            class = "es_cross_section")
+  structure(
+    list(
+      coef = coef, vcov = f$vcov, residuals = f$residuals, fitted = y - f$residuals,
+      vif = vif(X), n = n, r_squared = f$r_squared,
+      adj_r_squared = 1 - (1 - f$r_squared) * (n - 1) / (n - f$k),
+      sigma = f$sigma, data = tibble::as_tibble(tab), formula = formula,
+      measure = measure, window = window_of(x, window, measure),
+      weights = weights, se = if (portfolio) "portfolio" else se,
+      cluster = if (se == "cluster") cluster
+    ),
+    class = "es_cross_section"
+  )
 }
 
 window_of <- function(x, window, measure) {
-  if (!inherits(x, "es_fit")) return(window)
+  if (!inherits(x, "es_fit")) {
+    return(window)
+  }
   check_sub_window(window %||% default_window(x$spec, measure), x$spec)
 }
 
@@ -170,7 +181,8 @@ window_of <- function(x, window, measure) {
 event_table <- function(x, window, measure) {
   if (!inherits(x, "es_fit")) {
     es_check(is.data.frame(x), "`x` must be an es_fit or a data frame of event-level results.",
-             fix = "Pass es_fit(...) or es_car(...) output.")
+      fix = "Pass es_fit(...) or es_car(...) output."
+    )
     return(as.data.frame(x))
   }
   w <- window_of(x, window, measure)
@@ -183,7 +195,8 @@ event_table <- function(x, window, measure) {
 event_variance <- function(tab, x, measure) {
   if (measure == "car") {
     es_check("var_car" %in% names(tab), "`weights = \"wls\"` needs the `var_car` column.",
-             fix = "Pass the es_fit, or es_car() output.")
+      fix = "Pass the es_fit, or es_car() output."
+    )
     return(tab$var_car)
   }
   es_check(inherits(x, "es_fit"), "WLS for BHARs needs the es_fit.", fix = "Pass the es_fit object.")
@@ -194,7 +207,9 @@ event_variance <- function(tab, x, measure) {
 # each regressed on the others (with an intercept).
 vif <- function(X) {
   X <- X[, colnames(X) != "(Intercept)", drop = FALSE]
-  if (ncol(X) < 2) return(stats::setNames(rep(1, ncol(X)), colnames(X)))
+  if (ncol(X) < 2) {
+    return(stats::setNames(rep(1, ncol(X)), colnames(X)))
+  }
   stats::setNames(vapply(seq_len(ncol(X)), function(j) {
     e <- stats::lm.fit(cbind(1, X[, -j, drop = FALSE]), X[, j])$residuals
     sum((X[, j] - mean(X[, j]))^2) / sum(e^2)
@@ -204,14 +219,15 @@ vif <- function(X) {
 # Sefcik and Thompson (1986): each coefficient is a portfolio of CARs; its
 # variance comes from the time series of the portfolio's estimation-window ARs.
 portfolio_se <- function(fit, tab, X, w, coef, window) {
-  W <- t(solve(crossprod(X * sqrt(w %||% 1)), t(X * (w %||% 1))))   # N x k weights
+  W <- t(solve(crossprod(X * sqrt(w %||% 1)), t(X * (w %||% 1)))) # N x k weights
   est <- fit$ar[fit$ar$window == "estimation", , drop = FALSE]
   R <- tapply(est$ar, list(est$event_id, est$event_time), sum)[tab$event_id, , drop = FALSE]
   R <- R[, colSums(is.na(R)) == 0, drop = FALSE]
   es_check(ncol(R) > 2, "Too few estimation days shared by all events for the portfolio method.",
-           type = "no_events", fix = "Use `portfolio = FALSE`.")
-  P <- crossprod(W, R)                                  # k x T portfolio ARs
-  V <- (diff(window) + 1) * stats::cov(t(P))           # window length x daily covariance
+    type = "no_events", fix = "Use `portfolio = FALSE`."
+  )
+  P <- crossprod(W, R) # k x T portfolio ARs
+  V <- (diff(window) + 1) * stats::cov(t(P)) # window length x daily covariance
   coef$std_error <- unname(sqrt(diag(V)))
   coef$statistic <- coef$estimate / coef$std_error
   coef$df <- ncol(R) - 1
@@ -223,13 +239,17 @@ portfolio_se <- function(fit, tab, X, w, coef, window) {
 #' @export
 print.es_cross_section <- function(x, ...) {
   lab <- if (x$measure == "bhar") "BHAR" else "CAR"
-  cat(sprintf("<es_cross_section> %s%s on %d events: %s, %s standard errors%s\n", lab,
-              if (is.null(x$window)) "" else window_label(x$window), x$n, toupper(x$weights),
-              x$se, if (!is.null(x$cluster)) sprintf(" (by %s)", paste(x$cluster, collapse = " and ")) else ""))
+  cat(sprintf(
+    "<es_cross_section> %s%s on %d events: %s, %s standard errors%s\n", lab,
+    if (is.null(x$window)) "" else window_label(x$window), x$n, toupper(x$weights),
+    x$se, if (!is.null(x$cluster)) sprintf(" (by %s)", paste(x$cluster, collapse = " and ")) else ""
+  ))
   cf <- as.data.frame(x$coef)
-  print(data.frame(term = cf$term, estimate = sprintf("%.5f", cf$estimate),
-                   std_error = sprintf("%.5f", cf$std_error), t = sprintf("%.2f", cf$statistic),
-                   p_value = format_p(cf$p_value), sig = cf$stars), row.names = FALSE, right = FALSE)
+  print(data.frame(
+    term = cf$term, estimate = sprintf("%.5f", cf$estimate),
+    std_error = sprintf("%.5f", cf$std_error), t = sprintf("%.2f", cf$statistic),
+    p_value = format_p(cf$p_value), sig = cf$stars
+  ), row.names = FALSE, right = FALSE)
   cat(sprintf("  R-squared %.3f, adjusted %.3f", x$r_squared, x$adj_r_squared))
   if (length(x$vif)) cat(sprintf("; largest VIF %.1f (%s)", max(x$vif), names(which.max(x$vif))))
   cat("\n")
@@ -245,11 +265,13 @@ tidy.es_cross_section <- function(x, conf.int = FALSE, conf.level = 0.95, ...) {
 #' @rdname es_tidiers
 #' @exportS3Method generics::glance
 glance.es_cross_section <- function(x, ...) {
-  tibble::tibble(r.squared = x$r_squared, adj.r.squared = x$adj_r_squared, sigma = x$sigma,
-                 df.residual = x$coef$df[1], nobs = x$n, measure = x$measure,
-                 window = if (is.null(x$window)) NA_character_ else window_label(x$window),
-                 weights = x$weights, se = x$se,
-                 max_vif = if (length(x$vif)) max(x$vif) else NA_real_)
+  tibble::tibble(
+    r.squared = x$r_squared, adj.r.squared = x$adj_r_squared, sigma = x$sigma,
+    df.residual = x$coef$df[1], nobs = x$n, measure = x$measure,
+    window = if (is.null(x$window)) NA_character_ else window_label(x$window),
+    weights = x$weights, se = x$se,
+    max_vif = if (length(x$vif)) max(x$vif) else NA_real_
+  )
 }
 
 #' @rdname es_autoplot
@@ -266,10 +288,17 @@ autoplot.es_cross_section <- function(object, level = 0.95, intercept = FALSE, .
   ggplot2::ggplot(cf, ggplot2::aes(x = .data$estimate, y = .data$term)) +
     ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
     ggplot2::geom_pointrange(ggplot2::aes(xmin = .data$low, xmax = .data$high),
-                             colour = "#4C72B0", size = 0.4) +
-    ggplot2::labs(x = "Coefficient", y = NULL,
-                  title = sprintf("Cross-sectional regression of %s%s", lab,
-                                  if (is.null(object$window)) "" else window_label(object$window)),
-                  subtitle = sprintf("N = %d; %s, %s standard errors; %g%% confidence intervals",
-                                     object$n, toupper(object$weights), object$se, 100 * level))
+      colour = "#4C72B0", size = 0.4
+    ) +
+    ggplot2::labs(
+      x = "Coefficient", y = NULL,
+      title = sprintf(
+        "Cross-sectional regression of %s%s", lab,
+        if (is.null(object$window)) "" else window_label(object$window)
+      ),
+      subtitle = sprintf(
+        "N = %d; %s, %s standard errors; %g%% confidence intervals",
+        object$n, toupper(object$weights), object$se, 100 * level
+      )
+    )
 }

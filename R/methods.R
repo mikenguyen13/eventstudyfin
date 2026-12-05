@@ -58,18 +58,23 @@ tidy.es_fit <- function(x, what = c("aar", "car", "ar", "params", "events"),
                         window = c(-1L, 1L), conf.int = FALSE, conf.level = 0.95, ...) {
   what <- match_choice(what, c("aar", "car", "ar", "params", "events"), "what")
   switch(what,
-         aar = {
-           a <- es_aar(x)
-           as_broom(tibble::tibble(term = sprintf("AAR[%d]", a$event_time), event_time = a$event_time,
-                                   estimate = a$aar, std.error = a$se, statistic = a$t,
-                                   df = pmax(a$n - 1, 1), p.value = a$p_value, n = a$n,
-                                   caar = a$caar, caar_se = a$caar_se),
-                    conf.int, conf.level)
-         },
-         car = es_car(x, window = window),
-         ar = es_ar(x),
-         params = x$params,
-         events = x$events)
+    aar = {
+      a <- es_aar(x)
+      as_broom(
+        tibble::tibble(
+          term = sprintf("AAR[%d]", a$event_time), event_time = a$event_time,
+          estimate = a$aar, std.error = a$se, statistic = a$t,
+          df = pmax(a$n - 1, 1), p.value = a$p_value, n = a$n,
+          caar = a$caar, caar_se = a$caar_se
+        ),
+        conf.int, conf.level
+      )
+    },
+    car = es_car(x, window = window),
+    ar = es_ar(x),
+    params = x$params,
+    events = x$events
+  )
 }
 
 #' @rdname es_tidiers
@@ -133,8 +138,10 @@ summary.es_fit <- function(object, window = c(-1L, 1L), ...) {
     params = param_summary(object$params),
     aar = es_aar(object),
     tests = es_test(object, window = window),
-    dropped = object$events[object$events$status == "dropped",
-                            c("event_id", "firm", "reason")]
+    dropped = object$events[
+      object$events$status == "dropped",
+      c("event_id", "firm", "reason")
+    ]
   )
   class(out) <- "summary.es_fit"
   out
@@ -148,8 +155,10 @@ summary.event_study <- function(object, ...) {
     params = param_summary(object$fit$params),
     aar = object$aar,
     tests = object$tests,
-    dropped = object$fit$events[object$fit$events$status == "dropped",
-                                c("event_id", "firm", "reason")]
+    dropped = object$fit$events[
+      object$fit$events$status == "dropped",
+      c("event_id", "firm", "reason")
+    ]
   )
   class(out) <- c("summary.event_study", "summary.es_fit")
   out
@@ -160,8 +169,10 @@ param_summary <- function(params) {
   rows <- lapply(num, function(n) {
     v <- params[[n]]
     q <- stats::quantile(v, c(0, 0.25, 0.5, 0.75, 1), na.rm = TRUE, names = FALSE)
-    data.frame(parameter = n, mean = mean(v, na.rm = TRUE), min = q[1], q25 = q[2],
-               median = q[3], q75 = q[4], max = q[5])
+    data.frame(
+      parameter = n, mean = mean(v, na.rm = TRUE), min = q[1], q25 = q[2],
+      median = q[3], q75 = q[4], max = q[5]
+    )
   })
   tibble::as_tibble(do.call(rbind, rows))
 }
@@ -169,10 +180,14 @@ param_summary <- function(params) {
 #' @export
 print.summary.es_fit <- function(x, ...) {
   g <- x$glance
-  cat(sprintf("Event study summary: model `%s`, %d events (%d firms), %d dropped\n",
-              g$model, g$n_events, g$n_firms, g$n_dropped))
-  cat(sprintf("Estimation window %s, event window %s\n\n", g$estimation_window,
-              g$event_window))
+  cat(sprintf(
+    "Event study summary: model `%s`, %d events (%d firms), %d dropped\n",
+    g$model, g$n_events, g$n_firms, g$n_dropped
+  ))
+  cat(sprintf(
+    "Estimation window %s, event window %s\n\n", g$estimation_window,
+    g$event_window
+  ))
   cat("Model parameters across events:\n")
   p <- as.data.frame(x$params)
   p[-1] <- lapply(p[-1], function(v) signif(v, 4))

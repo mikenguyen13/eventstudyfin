@@ -6,10 +6,15 @@ demo_source <- function(name = "demo", market_data = TRUE) {
       r <- r[r$firm %in% firms, ]
       ev <- ev[ev$firm %in% firms, ]
     }
-    md <- data.frame(date = sim_factors$date, market = sim_factors$mkt, rf = sim_factors$rf,
-                     smb = sim_factors$smb, hml = sim_factors$hml)
-    if (market_data) list(returns = r, events = ev, market_data = md) else
+    md <- data.frame(
+      date = sim_factors$date, market = sim_factors$mkt, rf = sim_factors$rf,
+      smb = sim_factors$smb, hml = sim_factors$hml
+    )
+    if (market_data) {
+      list(returns = r, events = ev, market_data = md)
+    } else {
       list(returns = merge(r, md, by = "date"), events = ev)
+    }
   }, label = "Demo adapter", version = "1.2.3")
 }
 
@@ -24,7 +29,8 @@ test_that("es_validate accepts contract tables and rejects bad ones", {
   expect_silent(es_validate(sim_returns, "returns"))
   expect_silent(es_validate(sim_events, "events"))
   expect_error(es_validate(sim_returns[c("firm", "ret")], "returns"),
-               class = "eventstudyfin_error_missing_column")
+    class = "eventstudyfin_error_missing_column"
+  )
   bad <- sim_returns[1:5, c("firm", "date", "ret")]
   bad$ret <- bad$ret * 100 + 5
   expect_error(es_validate(bad, "returns"), class = "eventstudyfin_error_return_scale")
@@ -38,8 +44,10 @@ test_that("es_validate accepts contract tables and rejects bad ones", {
 test_that("a source adapter feeds es_data with canonical roles", {
   src <- demo_source()
   d <- es_data(source = src, quiet = TRUE)
-  direct <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf",
-                    factors = c(smb = "smb", hml = "hml"), quiet = TRUE)
+  direct <- es_data(sim_returns, sim_events,
+    market = "mkt", rf = "rf",
+    factors = c(smb = "smb", hml = "hml"), quiet = TRUE
+  )
   expect_equal(d$panel, direct$panel)
   expect_equal(d$spec$source$name, "demo")
   expect_equal(d$spec$source$version, "1.2.3")
@@ -68,11 +76,13 @@ test_that("source registry and source errors", {
   expect_match(conditionMessage(err), "connection refused")
   shape <- es_source("shape", fetch = function(events = NULL, ...) sim_returns)
   expect_error(es_data(source = shape), class = "eventstudyfin_error_source")
-  bad_tbl <- es_source("badtbl", fetch = function(events = NULL, ...)
-    list(returns = sim_returns[c("firm", "ret")], events = sim_events))
+  bad_tbl <- es_source("badtbl", fetch = function(events = NULL, ...) {
+    list(returns = sim_returns[c("firm", "ret")], events = sim_events)
+  })
   expect_error(es_data(source = bad_tbl), class = "eventstudyfin_error_missing_column")
   expect_error(es_source("old", fetch = function(...) NULL, contract = "0.9.0"),
-               class = "eventstudyfin_error_source")
+    class = "eventstudyfin_error_source"
+  )
   expect_output(print(demo_source()), "Demo adapter")
 })
 
@@ -103,9 +113,11 @@ test_that("class predicates, validators and subclassing", {
 
 test_that("es_check_source passes a good adapter and pinpoints failures", {
   good <- es_source("good", fetch = function(events = NULL, ...) {
-    list(returns = sim_returns[c("firm", "date", "ret")],
-         events = if (is.null(events)) sim_events else events,
-         market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt))
+    list(
+      returns = sim_returns[c("firm", "date", "ret")],
+      events = if (is.null(events)) sim_events else events,
+      market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt)
+    )
   })
   ok <- es_check_source(good)
   expect_s3_class(ok, "es_source_check")
@@ -120,8 +132,10 @@ test_that("es_check_source passes a good adapter and pinpoints failures", {
     list(returns = r, events = ev)
   })
   res <- es_check_source(bad)
-  expect_equal(res$check[res$status == "fail"],
-               c("ids are character and dates are Date", "every event firm has returns"))
+  expect_equal(
+    res$check[res$status == "fail"],
+    c("ids are character and dates are Date", "every event firm has returns")
+  )
 
   down <- es_source("down", fetch = function(events = NULL, ...) stop("no connection"))
   res <- es_check_source(down)

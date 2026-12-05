@@ -63,14 +63,17 @@
 es_portfolio <- function(x, by = "event_date", weights = NULL) {
   es_check(inherits(x, "es_data"), "`x` must be an es_data object.", fix = "Create it with es_data().")
   es_check(!isTRUE(x$spec$trade_to_trade), "Trade-to-trade returns cannot be pooled into portfolios.",
-           fix = "Build es_data() without `trade_to_trade`.")
+    fix = "Build es_data() without `trade_to_trade`."
+  )
   ev <- x$events[x$events$status == "ok", , drop = FALSE]
   if (!is.null(by)) {
     es_check(is.character(by) && length(by) > 0, "`by` must name columns of `x$events`, or be NULL.",
-             fix = "Use e.g. `by = \"event_date\"`.")
+      fix = "Use e.g. `by = \"event_date\"`."
+    )
     check_columns(ev, stats::setNames(by, by), "x$events")
     es_check(!anyNA(ev[by]), "Some events have no value in the `by` columns.",
-             type = "missing_value", fix = "Fill them, or drop those events first.")
+      type = "missing_value", fix = "Fill them, or drop those events first."
+    )
   }
   grp <- if (is.null(by)) {
     rep("all", nrow(ev))
@@ -84,21 +87,25 @@ es_portfolio <- function(x, by = "event_date", weights = NULL) {
     check_columns(ev, c(weights = weights), "x$events")
     v <- ev[[weights]]
     es_check(is.numeric(v) && all(is.finite(v) & v >= 0),
-             sprintf("`%s` must hold finite, non-negative weights for every event.", weights),
-             fix = "Drop or fill events without a weight first.")
+      sprintf("`%s` must hold finite, non-negative weights for every event.", weights),
+      fix = "Drop or fill events without a weight first."
+    )
     v
   }
   total <- tapply(w, grp, sum)
   es_check(all(total > 0), sprintf("Portfolio %s has zero total weight.", fmt_vec(names(total)[total <= 0])),
-           fix = "Give each portfolio at least one member with a positive weight.")
+    fix = "Give each portfolio at least one member with a positive weight."
+  )
 
   p <- x$panel[x$panel$event_id %in% ev$event_id, , drop = FALSE]
   i <- match(p$event_id, ev$event_id)
   cell <- paste(grp[i], p$event_time, sep = "\r")
   k <- match(cell, unique(cell))
   first <- match(seq_len(max(k)), k)
-  out <- data.frame(event_id = grp[i][first], firm = grp[i][first], event_time = p$event_time[first],
-                    stringsAsFactors = FALSE)
+  out <- data.frame(
+    event_id = grp[i][first], firm = grp[i][first], event_time = p$event_time[first],
+    stringsAsFactors = FALSE
+  )
   if ("date" %in% names(p)) {
     # a day keeps its date only when every member has the same one
     n_dates <- as.vector(tapply(as.numeric(p$date), k, function(z) length(unique(z))))
@@ -116,25 +123,34 @@ es_portfolio <- function(x, by = "event_date", weights = NULL) {
   out <- out[order(out$event_id, out$event_time), intersect(names(p), names(out)), drop = FALSE]
 
   ids <- sort(unique(grp))
-  pev <- data.frame(event_id = ids, firm = ids, event_date = group_common(ev$event_date, grp, ids),
-                    trading_date = group_common(ev$trading_date, grp, ids), status = "ok",
-                    reason = NA_character_, stringsAsFactors = FALSE)
+  pev <- data.frame(
+    event_id = ids, firm = ids, event_date = group_common(ev$event_date, grp, ids),
+    trading_date = group_common(ev$trading_date, grp, ids), status = "ok",
+    reason = NA_character_, stringsAsFactors = FALSE
+  )
   for (b in setdiff(by, names(pev))) pev[[b]] <- ev[[b]][match(ids, grp)]
   pev$n_members <- as.integer(table(factor(grp, ids)))
   pev$overlap <- "none"
   pev <- apply_count_rules(pev, out, x$spec)
   es_check(any(pev$status == "ok"),
-           sprintf("No usable portfolios: all %d were dropped (%s).", nrow(pev), summarise_reasons(pev)),
-           type = "no_events", fix = "Relax `min_estimation` or `max_missing_event` in es_data().")
+    sprintf("No usable portfolios: all %d were dropped (%s).", nrow(pev), summarise_reasons(pev)),
+    type = "no_events", fix = "Relax `min_estimation` or `max_missing_event` in es_data()."
+  )
   spec <- x$spec
   spec$layout <- "event_time"
   spec$portfolio <- list(by = by, weights = weights)
-  members <- data.frame(portfolio = grp, event_id = ev$event_id, firm = ev$firm,
-                        weight = w / as.vector(total[grp]), stringsAsFactors = FALSE)
-  structure(list(panel = tibble::as_tibble(out[out$event_id %in% pev$event_id[pev$status == "ok"], ]),
-                 events = tibble::as_tibble(pev), spec = spec, calendar = NULL, returns = NULL,
-                 market = NULL, members = tibble::as_tibble(members[order(members$portfolio), ])),
-            class = "es_data")
+  members <- data.frame(
+    portfolio = grp, event_id = ev$event_id, firm = ev$firm,
+    weight = w / as.vector(total[grp]), stringsAsFactors = FALSE
+  )
+  structure(
+    list(
+      panel = tibble::as_tibble(out[out$event_id %in% pev$event_id[pev$status == "ok"], ]),
+      events = tibble::as_tibble(pev), spec = spec, calendar = NULL, returns = NULL,
+      market = NULL, members = tibble::as_tibble(members[order(members$portfolio), ])
+    ),
+    class = "es_data"
+  )
 }
 
 # Per group, the value all members share, or NA when they differ.

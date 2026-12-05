@@ -14,8 +14,10 @@
 ref_path <- test_path("fixtures", "erer_reference.rds")
 
 fit_erer_sample <- function(ref) {
-  es_fit(es_data(ref$returns, ref$events, market = "mkt", estimation_window = ref$estimation_window,
-                 event_window = ref$event_window, quiet = TRUE))
+  es_fit(es_data(ref$returns, ref$events,
+    market = "mkt", estimation_window = ref$estimation_window,
+    event_window = ref$event_window, quiet = TRUE
+  ))
 }
 
 test_that("market-model parameters and abnormal returns match erer", {

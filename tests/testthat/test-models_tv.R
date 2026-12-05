@@ -26,8 +26,10 @@ sim_dcc <- function(n, a, b, rho_bar, seed, g1 = c(1e-5, 0.08, 0.9), g2 = c(4e-6
     z <- drop(t(chol(R)) %*% rnorm(2))
     u[t, ] <- z * sqrt(h[t, ])
   }
-  list(u = u, h = h, rho = rho,
-       data = data.frame(event_time = seq_len(n), ret = 3e-4 + u[, 1], market = 2e-4 + u[, 2]))
+  list(
+    u = u, h = h, rho = rho,
+    data = data.frame(event_time = seq_len(n), ret = 3e-4 + u[, 1], market = 2e-4 + u[, 2])
+  )
 }
 
 test_that("rolling model is OLS on the last `width` estimation days", {
@@ -62,9 +64,12 @@ test_that("rolling beta path matches lm() on every window and feeds the summarie
   expect_equal(bp$event_time[1], min(est$event_time) + 59)
   expect_equal(utils::tail(bp$beta, 1), f$params$beta_market[1])
   expect_equal(unlist(f$params[1, c("beta_mean", "beta_sd", "beta_min", "beta_max")]),
-               c(mean(ref), sd(ref), min(ref), max(ref)), ignore_attr = TRUE)
+    c(mean(ref), sd(ref), min(ref), max(ref)),
+    ignore_attr = TRUE
+  )
   expect_error(es_beta_path(es_fit(d, quiet = TRUE)), "no beta path",
-               class = "eventstudyfin_error_model")
+    class = "eventstudyfin_error_model"
+  )
 })
 
 test_that("Chow statistic equals the F test of a full interaction with lm()", {
@@ -90,8 +95,10 @@ test_that("rolling windows count days, need min_obs complete ones, and drop the 
     days <- p$date[p$event_id == id & p$event_time %in% seq(-70, length.out = k)]
     r <- sim$returns
     r$ret[r$firm == p$firm[1] & r$date %in% days] <- NA
-    es_data(r, sim$events, market = "mkt", estimation_window = c(-130, -11),
-            event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+    es_data(r, sim$events,
+      market = "mkt", estimation_window = c(-130, -11),
+      event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+    )
   }
   d20 <- with_missing(20)
   f <- es_fit(d20, model = es_model_rolling(width = 60, min_obs = 30), quiet = TRUE)
@@ -104,7 +111,8 @@ test_that("rolling windows count days, need min_obs complete ones, and drop the 
   expect_equal(f35$events$status[f35$events$event_id == id], "dropped")
   expect_match(f35$events$reason[f35$events$event_id == id], "25 complete days")
   expect_error(es_model_rolling(min_obs = 30)$fit(est[est$event_time > -40, ]),
-               class = "eventstudyfin_error_model")
+    class = "eventstudyfin_error_model"
+  )
 
   expect_error(es_model_rolling(width = 20, min_obs = 30), "exceeds", class = "eventstudyfin_error")
   expect_error(es_model_rolling(width = 2), class = "eventstudyfin_error")
@@ -112,7 +120,7 @@ test_that("rolling windows count days, need min_obs complete ones, and drop the 
 
 test_that("post-event estimation windows use the days nearest the event", {
   est <- event_rows(d, d$events$event_id[1])$est
-  est$event_time <- est$event_time + 141L  # days 11..130
+  est$event_time <- est$event_time + 141L # days 11..130
   f <- es_model_rolling(width = 60)$fit(est)
   expect_equal(f$coef, coef(lm(ret ~ market, est[est$event_time <= 70, ])), ignore_attr = TRUE)
   g <- es_model_dcc()$fit(est)
@@ -177,14 +185,17 @@ test_that("DCC with constant variances and correlation is the OLS market model",
   local_mocked_bindings(
     fit_garch = function(e, variance) {
       v <- mean(e^2)
-      list(garch_par = c(v, 0, 0), variance = "garch", h_last = v, e_last = e[length(e)],
-           persistence = 0,
-           params = list(omega = v, arch = 0, gamma = 0, garch = 0, persistence = 0))
+      list(
+        garch_par = c(v, 0, 0), variance = "garch", h_last = v, e_last = e[length(e)],
+        persistence = 0,
+        params = list(omega = v, arch = 0, gamma = 0, garch = 0, persistence = 0)
+      )
     },
     dcc_nll = function(rho, z) NaN
   )
   f <- suppressWarnings(es_fit(d, model = es_model_dcc(), quiet = TRUE),
-                        classes = "eventstudyfin_warning_dcc_fallback")
+    classes = "eventstudyfin_warning_dcc_fallback"
+  )
   mm <- es_fit(d, quiet = TRUE)
   expect_equal(f$params$beta_market, mm$params$beta_market)
   expect_equal(f$params$alpha, mm$params$alpha)
@@ -203,8 +214,10 @@ test_that("DCC event-window forecasts follow the GARCH and Engle-Sheppard formul
     for (t in seq_along(x)) h[t + 1] <- w + a * x[t]^2 + b * h[t]
     h
   }
-  h <- cbind(garch_h(u[, 1], p$firm_omega, p$firm_arch, p$firm_garch),
-             garch_h(u[, 2], p$market_omega, p$market_arch, p$market_garch))
+  h <- cbind(
+    garch_h(u[, 1], p$firm_omega, p$firm_arch, p$firm_garch),
+    garch_h(u[, 2], p$market_omega, p$market_arch, p$market_garch)
+  )
   z <- u / sqrt(h[1:n, ])
   Qb <- Q <- cov2cor(crossprod(z))
   rho_t <- numeric(n)
@@ -270,12 +283,15 @@ test_that("DCC GARCH legs agree with rugarch's sGARCH(1,1)", {
   f <- es_model_dcc()$fit(s$data)
   spec <- rugarch::ugarchspec(
     variance.model = list(model = "sGARCH", garchOrder = c(1, 1), variance.targeting = TRUE),
-    mean.model = list(armaOrder = c(0, 0), include.mean = FALSE))
+    mean.model = list(armaOrder = c(0, 0), include.mean = FALSE)
+  )
   for (leg in c("firm", "market")) {
     x <- s$data[[if (leg == "firm") "ret" else "market"]]
     ref <- rugarch::coef(rugarch::ugarchfit(spec, x - mean(x), solver = "hybrid"))
     expect_equal(unlist(f$params[paste0(leg, c("_omega", "_arch", "_garch"))]),
-                 ref[c("omega", "alpha1", "beta1")], tolerance = 0.02, ignore_attr = TRUE)
+      ref[c("omega", "alpha1", "beta1")],
+      tolerance = 0.02, ignore_attr = TRUE
+    )
   }
 })
 
