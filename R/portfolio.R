@@ -72,9 +72,14 @@ es_portfolio <- function(x, by = "event_date", weights = NULL) {
     es_check(!anyNA(ev[by]), "Some events have no value in the `by` columns.",
              type = "missing_value", fix = "Fill them, or drop those events first.")
   }
-  grp <- if (is.null(by)) rep("all", nrow(ev)) else
+  grp <- if (is.null(by)) {
+    rep("all", nrow(ev))
+  } else {
     do.call(paste, c(lapply(ev[by], as.character), sep = " | "))
-  w <- if (is.null(weights)) rep(1, nrow(ev)) else {
+  }
+  w <- if (is.null(weights)) {
+    rep(1, nrow(ev))
+  } else {
     check_string(weights, "weights")
     check_columns(ev, c(weights = weights), "x$events")
     v <- ev[[weights]]

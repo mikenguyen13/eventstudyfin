@@ -16,8 +16,10 @@ test_that("es_french_factors converts percent, dates and merges datasets", {
   expect_equal(ff$mktrf, c(0.012, -0.004))
   expect_equal(ff$umd, c(0.005, -0.002))
   expect_equal(ff$market, ff$mktrf + ff$rf)
-  monthly <- function(name) list(subsets = tibble::tibble(name = "m", data = list(
-    data.frame(date = c(202401, 202402), `Mkt-RF` = 1, RF = 0.1, check.names = FALSE))))
+  monthly <- function(name) {
+    list(subsets = tibble::tibble(name = "m", data = list(
+      data.frame(date = c(202401, 202402), `Mkt-RF` = 1, RF = 0.1, check.names = FALSE))))
+  }
   expect_equal(es_french_factors("ff3_monthly", download = monthly)$date,
                as.Date(c("2024-01-31", "2024-02-29")))
   expect_error(es_french_factors("ff7"), class = "eventstudyfin_error_input")

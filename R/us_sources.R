@@ -55,7 +55,7 @@ es_french_factors <- function(dataset = "ff3_daily", download = NULL, cache = NU
     names(x) <- trimws(names(x))
     keep <- intersect(names(roles), names(x))
     out <- data.frame(date = french_date(x$date))
-    out[roles[keep]] <- lapply(x[keep], function(v) as.numeric(v) / 100)   # percent -> decimal
+    out[roles[keep]] <- lapply(x[keep], function(v) as.numeric(v) / 100) # files quote percent
     out[!is.na(out$date), , drop = FALSE]
   })
   # several datasets repeat mktrf and rf: keep the first copy

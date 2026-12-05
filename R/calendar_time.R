@@ -301,7 +301,9 @@ autoplot.es_calendar_time <- function(object, ...) {
   p <- p[p$n_firms >= (object$min_firms %||% 1L) &
            stats::complete.cases(p[c("ret", object$model$requires)]), , drop = FALSE]
   # Abnormal portfolio return = alpha + residual; its running sum drifts at slope alpha
-  p$cum <- cumsum(if (identical(object$loadings, "firm")) p$ar else {
+  p$cum <- cumsum(if (identical(object$loadings, "firm")) {
+    p$ar
+  } else {
     b <- object$coef$estimate[match(paste0("beta_", lin$regressors), object$coef$term)]
     p$ret - (if (lin$excess) p$rf else 0) - (if (!is.null(lin$offset)) p[[lin$offset]] else 0) -
       drop(as.matrix(p[lin$regressors]) %*% b)

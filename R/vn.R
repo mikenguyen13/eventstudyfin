@@ -68,7 +68,9 @@ es_source_vn <- function(backend, event_codes = NULL, market = "VNINDEX", factor
       es_check(nrow(m) > 0, sprintf("Market symbol `%s` is not in the price table.", market),
                type = "source", fix = "Use another `market` symbol or pass a data frame.")
       data.frame(date = m$date, market = m$ret)
-    } else market
+    } else {
+      market
+    }
     # indices share the price table with stocks; keep them out of the stock returns
     rets <- rets[!rets$firm %in% c(vn_index_symbols(), market) & rets$firm %in% events$firm, , drop = FALSE]
     if (!is.null(factors)) md <- if (is.null(md)) factors else merge(md, factors, by = "date", all.x = TRUE)

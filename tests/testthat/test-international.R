@@ -1,7 +1,8 @@
 test_that("es_convert_currency compounds the currency return over each interval", {
   fx <- data.frame(date = as.Date("2024-01-03") + 0:4, currency = "JPY",
                    rate = c(0.0070, 0.00707, 0.0070, 0.0070, 0.0077))
-  r <- data.frame(firm = c("A", "A", "A", "B"), date = as.Date(c("2024-01-04", "2024-01-05", "2024-01-07", "2024-01-04")),
+  r <- data.frame(firm = c("A", "A", "A", "B"),
+                  date = as.Date(c("2024-01-04", "2024-01-05", "2024-01-07", "2024-01-04")),
                   ret = c(0.01, 0, -0.02, 0.05), currency = c("JPY", "JPY", "JPY", "USD"))
   out <- es_convert_currency(r, fx, firm = "firm")
   # A's third return spans 5 to 7 January, so the rate moves from 0.0070 to 0.0077

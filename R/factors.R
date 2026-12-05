@@ -132,7 +132,9 @@ es_build_factors <- function(returns, characteristics, rf = NULL,
     out[[k_factor[[k]]]] <- if (k == "inv") lo - hi else hi - lo
     if (k != "mom") smb[[k]] <- rowMeans(p[c("S_L", "S_M", "S_H")]) - rowMeans(p[c("B_L", "B_M", "B_H")])
   }
-  out$smb <- if (length(smb)) rowMeans(do.call(cbind, smb)) else {
+  out$smb <- if (length(smb)) {
+    rowMeans(do.call(cbind, smb))
+  } else {
     p <- portfolio_returns(r, sort_groups(ch, NULL, size_breakpoint, breakpoints, sort), out$date)
     p$S - p$B
   }

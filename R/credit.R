@@ -69,7 +69,8 @@ es_spread_changes <- function(data, level = "spread", firm = "firm", date = "dat
   for (cl in level) {
     v <- data[[cl]]
     check_numeric_col(v, cl, "level")
-    es_check(change == "absolute" || all(is.na(v) | v > 0), sprintf("Relative changes need positive levels in `%s`.", cl),
+    es_check(change == "absolute" || all(is.na(v) | v > 0),
+             sprintf("Relative changes need positive levels in `%s`.", cl),
              fix = "Use `change = \"absolute\"`, or drop non-positive quotes.")
     # previous quote of the same series, skipping days without one
     o <- order(series, d)
