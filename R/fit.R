@@ -150,6 +150,10 @@ validate_fitted <- function(fitted, est, model) {
   es_check(!length(miss),
            sprintf("The `fit` function of model `%s` did not return %s.", model$name, fmt_vec(miss)),
            type = "model", fix = "See ?es_model for the required return value.")
+  long <- names(Filter(function(p) length(p) != 1, fitted$params))
+  es_check(!length(long),
+           sprintf("Model `%s` returned `params` that are not single values: %s.", model$name, fmt_vec(long)),
+           type = "model", fix = "Keep one number per name in `params`; store vectors elsewhere in the fitted list.")
   es_check(length(fitted$residuals) == nrow(est),
            sprintf("Model `%s` returned %d residuals for %d estimation rows.", model$name,
                    length(fitted$residuals), nrow(est)),

@@ -272,7 +272,7 @@ es_event_time <- function(returns, events, window, firm = "firm", time = "time",
   r <- as.data.frame(returns)
   r <- r[order(r[[firm]], r[[time]]), , drop = FALSE]
   by_firm <- split(seq_len(nrow(r)), as.character(r[[firm]]))
-  ids <- if (is.null(event_id)) paste(events[[firm]], format(events[[event_time]]), sep = "_") else
+  ids <- if (is.null(event_id)) paste(events[[firm]], format(events[[event_time]], "%Y-%m-%d %H:%M:%S"), sep = "_") else
     as.character(events[[event_id]])
   es_check(!anyDuplicated(ids), "Event ids are not unique.", type = "duplicate",
            fix = "Supply a unique `event_id` column.")

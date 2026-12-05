@@ -81,6 +81,9 @@ es_att <- function(x, model = "synth", window = NULL, level = c("cohort", "event
            fix = "Create it with es_data(returns, events, ...).")
   es_check(identical(x$spec$layout, "calendar"), "es_att() needs the calendar layout of es_data().",
            fix = "Pass firm-date `returns` and an `events` table to es_data().")
+  # cohorts pool events on one event-time grid
+  es_check(!isTRUE(x$spec$per_event), "es_att() needs one window pair for all events.", type = "window",
+           fix = "Build es_data() with `estimation_window` and `event_window` as c(start, end).")
   level <- match_choice(level, c("cohort", "event"), "level")
   inference <- match_choice(inference, c("placebo", "cluster", "none"), "inference")
   n_placebo <- check_count(n_placebo, "n_placebo", min = 2)

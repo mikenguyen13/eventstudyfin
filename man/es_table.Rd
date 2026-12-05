@@ -71,8 +71,11 @@ es_table(list(OLS = es_cross_section(fit, car ~ size),
 }
 \seealso{
 Other reporting: 
+\code{\link{es_advise}()},
 \code{\link{es_attrition}()},
 \code{\link{es_compare}()},
+\code{\link{es_export}()},
+\code{\link{es_report}()},
 \code{\link{es_windows}()}
 }
 \concept{reporting}

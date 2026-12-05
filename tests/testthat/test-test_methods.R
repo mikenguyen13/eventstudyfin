@@ -279,6 +279,9 @@ test_that("date-portfolio test: equals crude for one date, hand computation for 
   })
   expect_equal(r$statistic, sum(per[1, ]) / sqrt(sum(per[2, ] / (per[2, ] - 2))))
   expect_equal(r$distribution, "normal")
+  # the event-time layout has no dates to group by
+  ft <- es_fit(es_data(sim_event_time, event_time = "event_time", market = "mkt", quiet = TRUE), quiet = TRUE)
+  expect_error(es_test(ft, test = "date_portfolio", window = c(-1, 1)), class = "eventstudyfin_error_test")
 })
 
 test_that("Corrado rank averages over the firms present each day (estudy2 inflates by N/N_t)", {
@@ -423,4 +426,73 @@ test_that("permutation test is reproducible and agrees with the t test", {
 test_that("new tests are registered", {
   expect_true(all(c("adj_patell", "cz_sign", "wilcoxon", "hall", "permutation") %in%
                     es_list_tests()$name))
+})
+
+test_that("grank_z is the Z behind the GRANK-T statistic", {
+  fit <- es_fit(small_data(), quiet = TRUE)
+  r <- es_test(fit, test = c("grank", "grank_z"), window = c(-1, 1))
+  z <- r$statistic[r$test == "grank_z"]
+  Tn <- r$df[r$test == "grank"] + 2
+  expect_equal(z * sqrt((Tn - 2) / (Tn - 1 - z^2)), r$statistic[r$test == "grank"], tolerance = 1e-10)
+  expect_equal(r$distribution[r$test == "grank_z"], "normal")
+})
+
+test_that("pw is the precision-weighted CAAR over its cross-sectional SE", {
+  fit <- es_fit(small_data(), quiet = TRUE)
+  car <- es_car(fit, window = c(-1, 1))
+  w <- (1 / car$var_car) / sum(1 / car$var_car)
+  est <- sum(w * car$car)
+  se <- sqrt(nrow(car) / (nrow(car) - 1) * sum(w^2 * (car$car - est)^2))
+  r <- es_test(fit, test = "pw", window = c(-1, 1))
+  expect_equal(r$estimate, est, tolerance = 1e-12)
+  expect_equal(r$statistic, est / se, tolerance = 1e-10)
+})
+
+test_that("sq ranks the mean CAR among estimation-window portfolio CARs", {
+  fit <- es_fit(small_data(), quiet = TRUE)
+  r <- es_test(fit, test = "sq", window = c(-1, 1))
+  car <- es_car(fit, window = c(-1, 1))
+  est <- es_ar(fit, estimation = TRUE)
+  est <- est[est$window == "estimation" & !is.na(est$ar), ]
+  days <- seq(min(est$event_time), max(est$event_time))
+  ref <- vapply(days[1:(length(days) - 2)], function(s) {
+    cars <- vapply(split(est, est$event_id), function(e) {
+      x <- e$ar[match(s:(s + 2), e$event_time)]
+      if (anyNA(x)) NA_real_ else sum(x)
+    }, 0)
+    mean(cars, na.rm = TRUE)
+  }, 0)
+  p <- (1 + sum(ref >= mean(car$car))) / (1 + length(ref))
+  expect_equal(r$statistic, qnorm(1 - p), tolerance = 1e-10)
+})
+
+test_that("sq has about nominal size and needs enough windows", {
+  skip_on_cran()
+  p <- vapply(1:30, function(s) {
+    es_test(es_fit(small_data(n = 5, seed = s), quiet = TRUE), test = "sq", window = c(0, 0))$p_value
+  }, 0)
+  expect_lt(abs(mean(p < 0.10) - 0.10), 0.12)
+  sim <- small_sim()
+  d <- es_data(sim$returns, sim$events, market = "mkt", estimation_window = c(-40, -11),
+               event_window = c(-5, 10), min_estimation = 25, quiet = TRUE)
+  expect_error(es_test(es_fit(d, quiet = TRUE), test = "sq", window = c(-5, 10)), "at least 19")
+})
+
+test_that("kp_overlap equals kp under full clustering and BMP without overlap", {
+  sim <- es_simulate(n_events = 10, clustered = TRUE, cross_correlation = 0.2, pre_days = 140,
+                     post_days = 20, seed = 2)
+  fit <- es_fit(es_data(sim$returns, sim$events, market = "mkt", estimation_window = c(-130, -11),
+                        event_window = c(-5, 5), quiet = TRUE), quiet = TRUE)
+  r <- es_test(fit, test = c("kp", "kp_overlap"), window = c(-1, 1))
+  expect_equal(r$statistic[1], r$statistic[2], tolerance = 1e-10)
+  # spread events: keep a subset whose test windows share no calendar day
+  fit2 <- es_fit(small_data(n = 20), quiet = TRUE)
+  ids <- fit2$params$event_id
+  O <- attr(eventstudyfin:::window_overlap(fit2, ids, c(-1, 1)), "shared")
+  keep <- integer()
+  for (i in seq_along(ids)) if (all(O[i, keep] == 0)) keep <- c(keep, i)
+  fit2 <- eventstudyfin:::subset_fit(fit2, ids[keep])
+  r2 <- es_test(fit2, test = c("kp_overlap", "bmp"), window = c(-1, 1))
+  expect_gt(length(keep), 5)
+  expect_equal(r2$statistic[1], r2$statistic[2], tolerance = 1e-10)
 })

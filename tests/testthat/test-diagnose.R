@@ -76,8 +76,10 @@ test_that("same-date correlated events are flagged and only robust tests recomme
   expect_false(f[["kp_calibration"]])
   expect_gt(dg$checks$size[dg$checks$check == "correlation"], 0.3)
   # the tests that keep their size under clustering in es_brown_warner()
+  # kp_overlap and grank_z equal kp and grank on one date; sq's null windows
+  # share calendar dates too, so they carry the same correlation
   expect_setequal(dg$recommended, c("crude", "kp", "adj_patell", "corrado", "cz_sign", "grank", "dutta",
-                                    "date_portfolio"))
+                                    "date_portfolio", "kp_overlap", "grank_z", "sq"))
 })
 
 test_that("KP over-correction is flagged when events are spread over time", {
@@ -127,4 +129,11 @@ test_that("es_diagnose validates its input", {
   expect_error(es_diagnose(list()), class = "eventstudyfin_error")
   expect_error(es_diagnose(fit, alpha = 1), class = "eventstudyfin_error_input")
   expect_error(es_diagnose(fit, window = c(-50, 50)), class = "eventstudyfin_error_window")
+})
+
+test_that("es_diagnose knows the new tests", {
+  fit <- es_fit(small_data(), quiet = TRUE)
+  dg <- es_diagnose(fit)
+  expect_true(all(c("kp_overlap", "pw", "sq", "grank_z") %in% es_list_tests()$name))
+  expect_true(all(dg$recommended %in% es_list_tests()$name))
 })

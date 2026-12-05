@@ -40,22 +40,31 @@ Imports:
     utils
 Suggests:
     aws.s3,
+    bacondecomp,
     broom,
     datacore,
     DBI,
+    did,
+    didimputation,
+    DIDmultiplegtDYN,
+    fixest,
     frenchdata,
     knitr,
     gt,
     lmtest,
     modelsummary,
     nnls,
+    openxlsx,
     quantmod,
     readxl,
     rmarkdown,
+    rugarch,
+    Synth,
     sandwich,
     RSQLite,
     testthat (>= 3.0.0),
     withr,
+    writexl,
     zoo
 Remotes:
     datacore=DataCore-VietNam/datacore-r

@@ -14,14 +14,15 @@ es_bootstrap(
   level = 0.95,
   subsample = 0.25,
   benchmark = c("model", "market"),
+  weights = c("auto", "rademacher", "webb", "mammen"),
   seed = NULL
 )
 }
 \arguments{
 \item{fit}{An \code{es_fit}.}
 
-\item{window}{A window \code{c(start, end)} or a list of windows. Default as
-in \code{\link[=es_test]{es_test()}}.}
+\item{window}{A window \code{c(start, end)}, a list of windows, \code{"daily"} or
+\code{"cumulative"}, as in \code{\link[=es_test]{es_test()}}.}
 
 \item{measure}{\code{"car"} (default) or \code{"bhar"}.}
 
@@ -37,6 +38,14 @@ in \code{\link[=es_test]{es_test()}}.}
 N. Default 0.25, as in Lyon, Barber and Tsai (1999).}
 
 \item{benchmark}{For BHARs: \code{"model"} or \code{"market"}, see \code{\link[=es_bhar]{es_bhar()}}.}
+
+\item{weights}{For \code{method = "wild"}: \code{"auto"} (default: Rademacher
+\eqn{\pm 1}, or Webb's six-point weights \eqn{\pm\sqrt{1/2}, \pm 1,
+  \pm\sqrt{3/2}} when there are fewer than 12 clusters, since two-point
+weights allow only \eqn{2^G} distinct draws), \code{"rademacher"}, \code{"webb"}
+or \code{"mammen"} (Mammen 1993: \eqn{-(\sqrt5-1)/2} with probability
+\eqn{(\sqrt5+1)/(2\sqrt5)}, else \eqn{(\sqrt5+1)/2}; mean 0, variance 1
+and third moment 1, so draws keep the skewness of the measures).}
 
 \item{seed}{Optional seed; the global RNG state is restored afterwards.}
 }
@@ -70,8 +79,7 @@ Johnson's (1978) statistic; the p-value uses its (asymmetric) tails.
 No interval is reported for this method.
 \item \code{method = "wild"}: wild bootstrap-t with the null imposed. Each draw
 multiplies the measures by random weights \eqn{v_g}, one per cluster
-(Rademacher \eqn{\pm 1}, or Webb's six-point weights when there are
-fewer than 12 clusters), and recomputes \eqn{t^* = \bar x^*/se^*}.
+(see \code{weights}), and recomputes \eqn{t^* = \bar x^*/se^*}.
 Nothing is resampled, so every event keeps its own variance: robust to
 event-induced and heterogeneous variance, and with \code{cluster = "date"}
 the wild cluster bootstrap that stays accurate with few event dates
@@ -110,11 +118,15 @@ Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
 tests of long-run abnormal stock returns. \emph{Journal of Finance}, 54(1),
 165-201.
 
+Mammen, E. (1993). Bootstrap and wild bootstrap for high dimensional
+linear models. \emph{Annals of Statistics}, 21(1), 255-285.
+
 Webb, M. D. (2023). Reworking wild bootstrap-based inference for
 clustered errors. \emph{Canadian Journal of Economics}, 56(3), 839-858.
 }
 \seealso{
 Other robustness: 
+\code{\link{es_mde}()},
 \code{\link{es_placebo}()},
 \code{\link{es_power}()},
 \code{\link{es_pseudo_portfolio}()},

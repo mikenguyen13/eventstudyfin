@@ -44,7 +44,9 @@ event_study <- function(returns, events = NULL, ..., model = "market",
   if (is.null(window)) window <- default_window(f$spec, measure)
   tt <- es_test(f, test = test, window = window, alternative = alternative,
                 measure = measure, benchmark = benchmark)
-  w1 <- check_sub_window(if (is.list(window)) window[[1]] else window, f$spec)
+  w1 <- resolve_windows(window, f$spec)[[1]]
+  # with "daily"/"cumulative", report the CAR over the whole event window
+  if (is.character(window)) w1 <- f$spec$event_window
   out <- list(data = d, fit = f, tests = tt, aar = es_aar(f),
               car = es_car(f, window = w1), window = w1, measure = measure,
               bhar = if (measure == "bhar") es_bhar(f, window = w1, benchmark = benchmark))

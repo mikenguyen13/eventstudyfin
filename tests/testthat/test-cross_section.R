@@ -92,3 +92,13 @@ test_that("autoplot draws coefficients with confidence intervals", {
   expect_true(all(p$data$low < p$data$estimate & p$data$estimate < p$data$high))
   expect_length(levels(autoplot(cs, intercept = TRUE)$data$term), 3)
 })
+
+test_that("es_cross_section reports variance inflation factors", {
+  fit <- es_fit(small_data(n = 30), quiet = TRUE)
+  cs <- es_cross_section(fit, car ~ size + true_beta, window = c(-1, 1))
+  d <- cs$data
+  ref <- 1 / (1 - summary(lm(size ~ true_beta, d))$r.squared)
+  expect_equal(unname(cs$vif[["size"]]), ref, tolerance = 1e-10)
+  expect_equal(generics::glance(cs)$max_vif, max(cs$vif))
+  expect_output(print(cs), "largest VIF")
+})

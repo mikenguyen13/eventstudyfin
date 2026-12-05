@@ -28,6 +28,7 @@ es_default_tests()
 \seealso{
 Other tests: 
 \code{\link{es_diagnose}()},
+\code{\link{es_joint}},
 \code{\link{es_list_tests}()},
 \code{\link{es_tests}},
 \code{\link{residual_correlation}()}

@@ -74,4 +74,12 @@ Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
 tests of long-run abnormal stock returns. \emph{Journal of Finance}, 54(1),
 165-201.
 }
+\seealso{
+Other causal: 
+\code{\link{es_bacon}()},
+\code{\link{es_panel}()},
+\code{\link{es_synth}()},
+\code{\link{es_synth_in_time}()},
+\code{\link{es_synth_loo}()}
+}
 \concept{causal}

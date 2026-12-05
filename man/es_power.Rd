@@ -51,6 +51,7 @@ of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
 \seealso{
 Other robustness: 
 \code{\link{es_bootstrap}()},
+\code{\link{es_mde}()},
 \code{\link{es_placebo}()},
 \code{\link{es_pseudo_portfolio}()},
 \code{\link{es_sensitivity}()}

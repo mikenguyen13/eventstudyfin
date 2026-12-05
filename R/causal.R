@@ -205,7 +205,7 @@ es_model_synth <- function(intercept = FALSE, sum_to_one = FALSE, penalty = 0,
     A <- if (intercept) sweep(Yc, 2, colMeans(Yc)) else Yc
     b <- if (intercept) y - mean(y) else y
     rd <- if (negative) ridge_weights(A, b, penalty, n)
-    w <- if (negative) rd$w else if (sum_to_one) simplex_ls(A, b, penalty * n) else
+    w <- if (negative) rd$w else if (sum_to_one) simplex_ridge(A, b, penalty * n) else
       nnls_fista(A, b, penalty * n)
     a <- if (intercept) mean(y) - sum(colMeans(Yc) * w) else 0
     keep <- which(abs(w) > 1e-8)
@@ -525,4 +525,15 @@ simplex_ls <- function(A, b, pen = 0, min_decrease = 1e-5 * stats::sd(b),
   w <- run(rep(1 / ncol(A), ncol(A)), 100L, stop = TRUE)
   w[w <= max(w) / 4] <- 0
   run(w / sum(w), max_iter, stop = TRUE)
+}
+
+# Exact least squares over the simplex with a ridge penalty, entered as
+# augmented rows; synthdid's Frank-Wolfe (simplex_ls) stops early.
+simplex_ridge <- function(A, b, pen = 0) {
+  k <- ncol(A)
+  if (pen > 0) {
+    A <- rbind(A, sqrt(pen) * diag(k))
+    b <- c(b, numeric(k))
+  }
+  simplex_wolfe(A, b)
 }

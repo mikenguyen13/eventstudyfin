@@ -292,7 +292,8 @@ builtin_models <- function() {
        gsynth = es_model_gsynth, scholes_williams = es_model_scholes_williams,
        dimson = es_model_dimson, trade_to_trade = es_model_trade_to_trade,
        garch = es_model_garch, gjr_garch = function() es_model_garch("gjr"),
-       egarch = function() es_model_garch("egarch"))
+       egarch = function() es_model_garch("egarch"), rolling = es_model_rolling,
+       dcc = es_model_dcc)
 }
 
 #' Register a model or test under a name

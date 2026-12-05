@@ -62,7 +62,9 @@
 #'
 #' @return An object of class `es_cross_section` with `coef` (tibble:
 #'   `term`, `estimate`, `std_error`, `statistic`, `df`, `p_value`,
-#'   `stars`), `vcov`, `n`, `r_squared`, `adj_r_squared`, `data` (the
+#'   `stars`), `vcov`, `vif` (variance inflation factor
+#'   \eqn{1/(1-R_j^2)} of each regressor; above 10 is the usual
+#'   multicollinearity flag), `n`, `r_squared`, `adj_r_squared`, `data` (the
 #'   estimation sample), `formula` and the settings. `tidy()`, `glance()`,
 #'   `print()`; combine several in [es_table()] for a regression table.
 #'   `autoplot()` draws the coefficients with confidence intervals.
@@ -150,7 +152,7 @@ es_cross_section <- function(x, formula, window = NULL, measure = c("car", "bhar
   }
   n <- f$n
   structure(list(coef = coef, vcov = f$vcov, residuals = f$residuals, fitted = y - f$residuals,
-                 n = n, r_squared = f$r_squared,
+                 vif = vif(X), n = n, r_squared = f$r_squared,
                  adj_r_squared = 1 - (1 - f$r_squared) * (n - 1) / (n - f$k),
                  sigma = f$sigma, data = tibble::as_tibble(tab), formula = formula,
                  measure = measure, window = window_of(x, window, measure),
@@ -188,6 +190,17 @@ event_variance <- function(tab, x, measure) {
   x$params$sigma[match(tab$event_id, x$params$event_id)]^2 * tab$n_days
 }
 
+# Variance inflation factors 1 / (1 - R_j^2) of the non-intercept columns,
+# each regressed on the others (with an intercept).
+vif <- function(X) {
+  X <- X[, colnames(X) != "(Intercept)", drop = FALSE]
+  if (ncol(X) < 2) return(stats::setNames(rep(1, ncol(X)), colnames(X)))
+  stats::setNames(vapply(seq_len(ncol(X)), function(j) {
+    e <- stats::lm.fit(cbind(1, X[, -j, drop = FALSE]), X[, j])$residuals
+    sum((X[, j] - mean(X[, j]))^2) / sum(e^2)
+  }, 0), colnames(X))
+}
+
 # Sefcik and Thompson (1986): each coefficient is a portfolio of CARs; its
 # variance comes from the time series of the portfolio's estimation-window ARs.
 portfolio_se <- function(fit, tab, X, w, coef, window) {
@@ -217,7 +230,9 @@ print.es_cross_section <- function(x, ...) {
   print(data.frame(term = cf$term, estimate = sprintf("%.5f", cf$estimate),
                    std_error = sprintf("%.5f", cf$std_error), t = sprintf("%.2f", cf$statistic),
                    p_value = format_p(cf$p_value), sig = cf$stars), row.names = FALSE, right = FALSE)
-  cat(sprintf("  R-squared %.3f, adjusted %.3f\n", x$r_squared, x$adj_r_squared))
+  cat(sprintf("  R-squared %.3f, adjusted %.3f", x$r_squared, x$adj_r_squared))
+  if (length(x$vif)) cat(sprintf("; largest VIF %.1f (%s)", max(x$vif), names(which.max(x$vif))))
+  cat("\n")
   invisible(x)
 }
 
@@ -233,7 +248,8 @@ glance.es_cross_section <- function(x, ...) {
   tibble::tibble(r.squared = x$r_squared, adj.r.squared = x$adj_r_squared, sigma = x$sigma,
                  df.residual = x$coef$df[1], nobs = x$n, measure = x$measure,
                  window = if (is.null(x$window)) NA_character_ else window_label(x$window),
-                 weights = x$weights, se = x$se)
+                 weights = x$weights, se = x$se,
+                 max_vif = if (length(x$vif)) max(x$vif) else NA_real_)
 }
 
 #' @rdname es_autoplot

@@ -110,7 +110,8 @@
 #' @param event_date Column name of the event date in `events`.
 #' @param event_id Optional column name of a unique event identifier (in
 #'   `events` for the calendar layout, in `returns` for the event-time
-#'   layout). Defaults to `"<firm>_<event_date>"` (calendar) or the firm id
+#'   layout). Defaults to an `event_id` column of `events` if there is one,
+#'   else `"<firm>_<event_date>"` (calendar), or to the firm id
 #'   (event time).
 #' @param event_time Column name of relative trading day (0 = event day) for
 #'   the event-time layout; `NULL` for the calendar layout.
@@ -119,6 +120,18 @@
 #'   The estimation window normally precedes the event window; a post-event
 #'   estimation window (e.g. `c(11, 250)`) is allowed for samples where the
 #'   pre-event period is unrepresentative, such as IPOs.
+#'
+#'   **Per-event windows** (calendar layout): give the names of a start and
+#'   an end column of `events` instead, e.g.
+#'   `event_window = c("ew_start", "ew_end")`, for either window or both.
+#'   Each event is then fitted on its own estimation window and its abnormal
+#'   returns cover its own event window, as in eventstudytools.com request
+#'   files ([es_read_arc()]). The columns are kept in `$events` as
+#'   `estimation_start`, `estimation_end`, `event_start` and `event_end`;
+#'   `$spec` holds the span of all windows. A test window keeps, for each
+#'   event, the days inside that event's own window (`n_days` in [es_car()]),
+#'   so `window = d$spec$event_window` tests every event over its full
+#'   window. [es_att()] needs one window pair.
 #' @param min_estimation Minimum number of non-missing estimation-window
 #'   returns required to keep an event.
 #' @param max_missing_event Maximum number of missing returns allowed in the
@@ -275,6 +288,25 @@ es_data <- function(returns = NULL, events = NULL,
   nontrading_event <- match_choice(nontrading_event, c("next", "previous", "drop"),
                                    "nontrading_event")
   overlap <- match_choice(overlap, c("flag", "drop", "error"), "overlap")
+  per_event <- is.character(estimation_window) || is.character(event_window)
+  if (per_event) {
+    es_check(is.null(event_time) && is.data.frame(events),
+             "Per-event windows (column names in `estimation_window`/`event_window`) need the calendar layout.",
+             type = "window", fix = "Pass `events` with the window columns, or give both windows as c(start, end).")
+    events <- as.data.frame(events)
+    esw <- window_columns(events, estimation_window, "estimation_window")
+    evw <- window_columns(events, event_window, "event_window")
+    clash <- which(!(esw[, 2] < evw[, 1] | esw[, 1] > evw[, 2]))
+    es_check(!length(clash),
+             sprintf("The estimation and event windows overlap for %d event%s (rows %s).", length(clash),
+                     plural(length(clash)), fmt_vec(utils::head(clash, 5))),
+             type = "window", fix = "Make each event's estimation window end before its event window starts.")
+    # Normalised columns travel with the events, so refits and rebuilds see them.
+    events[per_event_cols] <-
+      list(esw[, 1], esw[, 2], evw[, 1], evw[, 2])
+    estimation_window <- c(min(esw[, 1]), max(esw[, 2]))
+    event_window <- c(min(evw[, 1]), max(evw[, 2]))
+  }
   estimation_window <- check_window(estimation_window, "estimation_window")
   event_window <- check_window(event_window, "event_window")
   min_estimation <- check_count(min_estimation, "min_estimation", min = 1)
@@ -285,7 +317,7 @@ es_data <- function(returns = NULL, events = NULL,
            "`after_close` must be a time string \"HH:MM\" (24-hour), e.g. \"16:00\".",
            fix = "Use the exchange closing time in the event time zone.")
   # Overlapping windows would let the event itself shape its own benchmark.
-  es_check(estimation_window[2] < event_window[1] || estimation_window[1] > event_window[2],
+  es_check(per_event || estimation_window[2] < event_window[1] || estimation_window[1] > event_window[2],
            sprintf("The estimation window %s overlaps the event window %s.",
                    window_label(estimation_window), window_label(event_window)),
            type = "window",
@@ -318,7 +350,7 @@ es_data <- function(returns = NULL, events = NULL,
     min_estimation = min_estimation, max_missing_event = max_missing_event,
     nontrading_event = nontrading_event, overlap = overlap, after_close = after_close,
     return_type = return_type, excess = excess, winsorize = winsorize, trim = trim,
-    max_zero_returns = max_zero_returns,
+    max_zero_returns = max_zero_returns, per_event = per_event,
     trade_to_trade = isTRUE(trade_to_trade), market_by = market_by,
     columns = list(firm = firm, date = date, ret = ret, event_date = event_date,
                    event_id = event_id, event_time = event_time, price = price,
@@ -421,10 +453,29 @@ resolve_roles <- function(market, rf, factors) {
 }
 
 # Relative days covered by the panel and the window each belongs to.
-panel_offsets <- function(spec) {
-  est <- seq(spec$estimation_window[1], spec$estimation_window[2])
-  evt <- seq(spec$event_window[1], spec$event_window[2])
+panel_offsets <- function(spec) window_offsets(spec$estimation_window, spec$event_window)
+
+window_offsets <- function(est, evt) {
+  est <- seq(est[1], est[2])
+  evt <- seq(evt[1], evt[2])
   list(t = c(est, evt), window = rep(c("estimation", "event"), c(length(est), length(evt))))
+}
+
+# A window for every event: one c(start, end) pair, or the start and end
+# columns of `events` named by `w`. Returns an n x 2 integer matrix.
+window_columns <- function(events, w, arg) {
+  if (!is.character(w)) return(matrix(check_window(w, arg), nrow(events), 2, byrow = TRUE))
+  es_check(length(w) == 2,
+           sprintf("`%s` must be c(start, end): two integers, or two column names of `events`.", arg),
+           type = "window", fix = sprintf("Use e.g. `%s = c(\"start\", \"end\")`.", arg))
+  check_columns(events, w, "events", rep(arg, 2))
+  m <- cbind(events[[w[1]]], events[[w[2]]])
+  es_check(is.numeric(m) && !anyNA(m) && all(m == round(m)) && all(m[, 1] <= m[, 2]),
+           sprintf("Columns %s of `events` must hold whole numbers of trading days with start <= end.",
+                   fmt_vec(w)),
+           type = "window", fix = "Give each event's window relative to its event day, e.g. -250 and -11.")
+  storage.mode(m) <- "integer"
+  m
 }
 
 # ---------------------------------------------------------------------------
@@ -509,6 +560,7 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   }
   es_check(!anyNA(ed), sprintf("Column `%s` (`event_date`) in `events` has missing dates.", event_date),
            type = "missing_value", fix = "Remove events without a date.")
+  if (is.null(event_id) && "event_id" %in% names(events)) event_id <- "event_id"
   if (is.null(event_id)) {
     eid <- paste(events[[firm]], format(ed), sep = "_")
     es_check(!anyDuplicated(eid),
@@ -544,19 +596,23 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
 
   # Panel: look up each event's relative days by an integer firm-day key
   ok <- which(ev$status == "ok")
-  off <- panel_offsets(spec)
+  offs <- if (isTRUE(spec$per_event)) {
+    lapply(ok, function(i) window_offsets(c(ev$estimation_start[i], ev$estimation_end[i]),
+                                          c(ev$event_start[i], ev$event_end[i])))
+  } else rep(list(panel_offsets(spec)), length(ok))
+  at <- rep(ok, vapply(offs, function(o) length(o$t), 1L))
+  rel <- unlist(lapply(offs, `[[`, "t"), use.names = FALSE)
   r_day <- match(r$date, cal)
   r <- r[!is.na(r_day), , drop = FALSE]
   r_day <- r_day[!is.na(r_day)]
   firms <- unique(r$firm)
   key <- function(f, d) (match(f, firms) - 1) * (length(cal) + 1) + d
-  p_day <- rep(idx[ok], each = length(off$t)) + off$t
+  p_day <- idx[at] + rel
   p_day[p_day < 1L | p_day > length(cal)] <- NA
-  p_firm <- rep(ev$firm[ok], each = length(off$t))
+  p_firm <- ev$firm[at]
   pm <- match(key(p_firm, p_day), key(r$firm, r_day))
-  panel <- data.frame(event_id = rep(ev$event_id[ok], each = length(off$t)), firm = p_firm,
-                      event_time = rep(off$t, length(ok)), date = cal[p_day],
-                      window = rep(off$window, length(ok)), ret = r$ret[pm],
+  panel <- data.frame(event_id = ev$event_id[at], firm = p_firm, event_time = rel, date = cal[p_day],
+                      window = unlist(lapply(offs, `[[`, "window"), use.names = FALSE), ret = r$ret[pm],
                       stringsAsFactors = FALSE)
   if (!is.null(r$volume)) panel$volume <- r$volume[pm]
   dpos <- match(panel$date, dtab$date)
@@ -573,6 +629,8 @@ set_drop <- function(ev, cond, why) {
   ev$reason[cond] <- if (length(why) > 1) why[cond] else why
   ev
 }
+
+per_event_cols <- c("estimation_start", "estimation_end", "event_start", "event_end")
 
 reserved_event_cols <- c("event_id", "firm", "event_date", "trading_date", "event_day",
                          "status", "reason", "overlap", "n_estimation", "n_event_missing",
@@ -755,16 +813,21 @@ flag_overlaps <- function(ev, spec) {
   ev$overlap <- "none"
   ev$overlap_drop <- FALSE
   ok <- which(ev$status == "ok" & !is.na(ev$event_day))
-  ew <- spec$event_window
-  esw <- spec$estimation_window
+  n <- nrow(ev)
+  pe <- isTRUE(spec$per_event)
+  ew <- if (pe) cbind(ev$event_start, ev$event_end) else matrix(spec$event_window, n, 2, byrow = TRUE)
+  esw <- if (pe) cbind(ev$estimation_start, ev$estimation_end) else
+    matrix(spec$estimation_window, n, 2, byrow = TRUE)
   for (ix in split(ok, ev$firm[ok])) {
     if (length(ix) < 2) next
     ix <- ix[order(ev$event_day[ix])]
     d <- ev$event_day[ix]
+    a <- d + ew[ix, 1]
+    b <- d + ew[ix, 2]
     for (j in seq_along(ix)) {
       o <- seq_along(ix)[-j]
-      ov <- o[abs(d[o] - d[j]) <= diff(ew)]
-      cont <- o[d[o] + ew[2] >= d[j] + esw[1] & d[o] + ew[1] <= d[j] + esw[2]]
+      ov <- o[a[o] <= b[j] & b[o] >= a[j]]
+      cont <- o[b[o] >= d[j] + esw[ix[j], 1] & a[o] <= d[j] + esw[ix[j], 2]]
       ev$overlap[ix[j]] <- c("none", "overlapping_event_window", "contaminated_estimation",
                              "both")[1 + (length(ov) > 0) + 2 * (length(cont) > 0)]
       ev$overlap_drop[ix[j]] <- length(cont) > 0 || any(ov < j)
@@ -821,9 +884,10 @@ print.es_data <- function(x, ...) {
   cat(sprintf("  Layout:            %s\n", sp$layout))
   cat(sprintf("  Events:            %d usable of %d (%d firms)\n", sum(ok), nrow(ev),
               length(unique(ev$firm[ok]))))
-  cat(sprintf("  Estimation window: %s, min %d obs\n", window_label(sp$estimation_window),
+  pe <- if (isTRUE(sp$per_event)) " (span of per-event windows)" else ""
+  cat(sprintf("  Estimation window: %s%s, min %d obs\n", window_label(sp$estimation_window), pe,
               sp$min_estimation))
-  cat(sprintf("  Event window:      %s\n", window_label(sp$event_window)))
+  cat(sprintf("  Event window:      %s%s\n", window_label(sp$event_window), pe))
   cat(sprintf("  Returns:           %s\n", returns_label(sp)))
   cat(sprintf("  Roles available:   %s\n",
               if (length(roles)) paste(roles, collapse = ", ") else "(none: only constant-mean model)"))

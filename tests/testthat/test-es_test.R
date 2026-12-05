@@ -52,3 +52,15 @@ test_that("es_test handles windows lists, BHAR measure and bad inputs", {
   expect_error(es_test(f, window = c(-20, 1)), class = "eventstudyfin_error_window")
   expect_error(es_test(f, alternative = "both"), class = "eventstudyfin_error_input")
 })
+
+test_that("window = 'daily' and 'cumulative' expand the event window", {
+  fit <- es_fit(small_data(), quiet = TRUE)
+  daily <- es_test(fit, test = "t", window = "daily")
+  expect_equal(nrow(daily), 16)
+  expect_equal(daily$statistic[daily$window_start == 0],
+               es_test(fit, test = "t", window = c(0, 0))$statistic)
+  cum <- es_test(fit, test = "bmp", window = "cumulative")
+  expect_equal(cum$window_start, rep(-5L, 16))
+  expect_equal(cum$statistic[16], es_test(fit, test = "bmp", window = c(-5, 10))$statistic)
+  expect_error(es_test(fit, window = "weekly"), "not a valid option")
+})

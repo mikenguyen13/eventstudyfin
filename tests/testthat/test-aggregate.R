@@ -178,3 +178,13 @@ test_that("uniform bands have close to nominal joint coverage", {
   }, TRUE)
   expect_gt(mean(hits), 0.8)
 })
+
+test_that("per-event p-values follow t(df)", {
+  fit <- es_fit(small_data(), quiet = TRUE)
+  car <- es_car(fit, window = c(-1, 1))
+  expect_equal(car$p_value, 2 * pt(-abs(car$scar), car$df))
+  ar <- es_ar(fit, estimation = TRUE)
+  expect_true(all(is.na(ar$p_value[ar$window == "estimation"])))
+  evt <- ar[ar$window == "event", ]
+  expect_equal(evt$p_value, 2 * pt(-abs(evt$sar), fit$params$df[match(evt$event_id, fit$params$event_id)]))
+})

@@ -90,6 +90,8 @@ reference:
     contents:
       - es_models
       - es_models_extra
+      - es_models_tv
+      - es_beta_path
       - es_linear_model
       - es_model
       - es_list_models
@@ -101,6 +103,18 @@ reference:
       - es_control_models
       - es_att
       - es_match_controls
+  - title: "Panel designs: difference-in-differences and synthetic control"
+    desc: >
+      Event-study designs on unit-by-period panels: dynamic TWFE,
+      Sun-Abraham, Callaway-Sant'Anna, de Chaisemartin-D'Haultfoeuille,
+      Borusyak-Jaravel-Spiess imputation, the Goodman-Bacon decomposition,
+      and Abadie-Diamond-Hainmueller synthetic control with placebo inference.
+    contents:
+      - es_panel
+      - es_bacon
+      - es_synth
+      - es_synth_in_time
+      - es_synth_loo
   - title: Test statistics
     desc: >
       Parametric and nonparametric tests, a check of their assumptions on
@@ -111,6 +125,8 @@ reference:
       - es_test_method
       - es_list_tests
       - es_diagnose
+      - es_joint
+      - es_model_check
       - residual_correlation
   - title: Analyses
     desc: >
@@ -122,6 +138,8 @@ reference:
       - es_volume
       - es_volatility
       - es_value
+      - es_intraday_returns
+      - es_intraday_test
   - title: Robustness and inference
     desc: >
       Bootstrap and placebo inference, estimation-window sensitivity, power
@@ -131,6 +149,7 @@ reference:
       - es_placebo
       - es_sensitivity
       - es_power
+      - es_mde
       - es_pseudo_portfolio
   - title: Comparison and publication tables
     desc: Models, tests and windows side by side, and tables ready for a journal.
@@ -139,6 +158,9 @@ reference:
       - es_windows
       - es_table
       - es_attrition
+      - es_export
+      - es_report
+      - es_advise
   - title: Reporting
     desc: Summaries, broom tidiers, model accessors, data frames and ggplot2 figures.
     contents:
@@ -162,6 +184,16 @@ reference:
       - vn_example_files
       - es_french_factors
       - es_build_factors
+      - es_read_arc
+      - es_write_arc
+  - title: Text and news
+    desc: >
+      Event dates found in text, dictionary counts with wildcards and
+      proximity terms, and earnings or macro surprises.
+    contents:
+      - es_find_dates
+      - es_content_analysis
+      - es_surprise
   - title: Simulation
     desc: Simulated event studies and Monte Carlo size, power and bias studies.
     contents:

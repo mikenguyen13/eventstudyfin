@@ -151,11 +151,13 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
 
 - [x] Any-frequency alignment to event time (`es_event_time()`), so intraday
       bars run through the event-time layout.
-- [ ] Intraday event windows (minute/second data) with timestamps and
-      time zones, overnight gaps, and market-hours calendars.
+- [x] Intraday event windows (minute/second data) with timestamps and
+      time zones, overnight gaps, and market-hours calendars
+      (`es_intraday_returns()`, `es_intraday_test()` with data-driven windows).
 - [x] GARCH(1,1), GJR-GARCH and EGARCH variance models; `es_volatility()` on
       a GARCH fit gives conditional abnormal volatility.
-- [ ] Intraday volatility and volume measures.
+- [x] Intraday volatility and volume measures (`es_intraday_test()` on
+      squared returns or turnover against same-clock-time control days).
 
 ## v1.0: stable API
 

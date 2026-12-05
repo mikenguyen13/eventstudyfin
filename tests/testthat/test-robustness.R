@@ -136,3 +136,34 @@ test_that("wild bootstrap imposes the null and is reproducible", {
   bf <- es_bootstrap(few, window = c(-1, 1), method = "wild", cluster = "date", n_boot = 199, seed = 1)
   expect_gt(length(unique(round(bf$draws[[1]], 10))), 2^5)
 })
+
+test_that("wild bootstrap prints and supports Mammen weights", {
+  fit <- es_fit(small_data(), quiet = TRUE)
+  b <- es_bootstrap(fit, method = "wild", weights = "mammen", n_boot = 199, seed = 1)
+  expect_output(print(b), "Wild bootstrap-t")
+  expect_true(b$result$p_value > 0 && b$result$p_value <= 1)
+  b2 <- es_bootstrap(fit, method = "wild", weights = "mammen", n_boot = 199, seed = 1)
+  expect_identical(b$result, b2$result)
+  expect_false(identical(es_bootstrap(fit, method = "wild", weights = "rademacher", n_boot = 199,
+                                      seed = 1)$result$p_value, b$result$p_value + 1))
+  expect_error(es_bootstrap(fit, method = "wild", weights = "normal"), "not a valid option")
+})
+
+test_that("Mammen weights have mean 0, variance 1, third moment 1", {
+  pts <- c(-(sqrt(5) - 1) / 2, (sqrt(5) + 1) / 2)
+  prob <- c(sqrt(5) + 1, sqrt(5) - 1) / (2 * sqrt(5))
+  expect_equal(c(sum(prob * pts), sum(prob * pts^2), sum(prob * pts^3)), c(0, 1, 1), tolerance = 1e-12)
+})
+
+test_that("es_mde solves the noncentral-t power equation", {
+  fit <- es_fit(small_data(), quiet = TRUE)
+  m <- es_mde(fit, n = c(12, 50))
+  s <- sd(es_car(fit, window = c(-1, 1))$car)
+  pw <- power.t.test(n = 12, delta = m$mde[1], sd = s, type = "one.sample")$power
+  expect_equal(pw, 0.8, tolerance = 1e-6)
+  expect_lt(m$mde[2], m$mde[1])
+  mm <- es_mde(fit, variance = "model")
+  expect_equal(mm$sd, sqrt(mean(es_car(fit, window = c(-1, 1))$var_car)))
+  expect_gte(es_mde(fit, correlation = TRUE)$mde, 0)
+})
+

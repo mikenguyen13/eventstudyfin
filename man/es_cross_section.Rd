@@ -45,7 +45,9 @@ you put in \code{events} are carried along) and from \code{data}.}
 \value{
 An object of class \code{es_cross_section} with \code{coef} (tibble:
 \code{term}, \code{estimate}, \code{std_error}, \code{statistic}, \code{df}, \code{p_value},
-\code{stars}), \code{vcov}, \code{n}, \code{r_squared}, \code{adj_r_squared}, \code{data} (the
+\code{stars}), \code{vcov}, \code{vif} (variance inflation factor
+\eqn{1/(1-R_j^2)} of each regressor; above 10 is the usual
+multicollinearity flag), \code{n}, \code{r_squared}, \code{adj_r_squared}, \code{data} (the
 estimation sample), \code{formula} and the settings. \code{tidy()}, \code{glance()},
 \code{print()}; combine several in \code{\link[=es_table]{es_table()}} for a regression table.
 \code{autoplot()} draws the coefficients with confidence intervals.
@@ -136,6 +138,9 @@ estimator and a direct test for heteroskedasticity. \emph{Econometrica},
 }
 \seealso{
 Other analyses: 
+\code{\link{es_intraday_returns}()},
+\code{\link{es_intraday_test}()},
+\code{\link{es_model_check}()},
 \code{\link{es_split}()},
 \code{\link{es_value}()},
 \code{\link{es_volatility}()},

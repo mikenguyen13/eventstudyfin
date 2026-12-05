@@ -18,10 +18,14 @@
 #' | `"patell"` | \eqn{\sum_i SCAR_i / \sqrt{\sum_i df_i/(df_i-2)}} | \eqn{N(0,1)} | heteroskedasticity across firms |
 #' | `"bmp"` | \eqn{\overline{SCAR}/(s_{SCAR}/\sqrt N)} | \eqn{t_{N-1}} | + event-induced variance |
 #' | `"kp"` | BMP \eqn{\times\sqrt{(1-\bar r)/(1+(N-1)\bar r)}} | \eqn{t_{N-1}} | + cross-correlation |
+#' | `"kp_overlap"` | as `"kp"`, \eqn{\bar r} over the days event windows share | \eqn{t_{N-1}} | + partially overlapping windows |
+#' | `"pw"` | precision-weighted CAAR over its cross-sectional standard error | \eqn{t_{N-1}} | heteroskedasticity across firms, event-induced variance |
 #' | `"corrado"` | \eqn{\sum_{t\in w}\bar U_t/(\sqrt L\, S_U)} | \eqn{N(0,1)} | non-normality |
 #' | `"sign"` | \eqn{(w - N/2)/\sqrt{N/4}} | \eqn{N(0,1)} | non-normality |
 #' | `"gen_sign"` | \eqn{(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}} | \eqn{N(0,1)} | non-normality, skewness |
 #' | `"grank"` | \eqn{Z\sqrt{(T-2)/(T-1-Z^2)}} | \eqn{t_{T-2}} | non-normality, event-induced variance, multi-day CARs |
+#' | `"grank_z"` | \eqn{Z} of `"grank"` | \eqn{N(0,1)} | as `"grank"` |
+#' | `"sq"` | rank of \eqn{\overline{CAR}} among estimation-window portfolio CARs of the same length | empirical (as normal z) | non-normality, few events, a single event |
 #' | `"cluster"` | \eqn{\overline{CAR}/se_{CR}}, \eqn{se_{CR}} clustered by event date | \eqn{t_{G-1}} | cross-correlation of same-date events |
 #' | `"skew_adj_t"` | \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))} | \eqn{N(0,1)} | skewness (BHAR) |
 #' | `"adj_patell"` | Patell \eqn{/\sqrt{1+(N-1)\bar r}} | \eqn{N(0,1)} | heteroskedasticity + cross-correlation |
@@ -54,6 +58,22 @@
 #'   dates (event-time layout) residuals are aligned by relative day, which
 #'   treats events as fully clustered. If \eqn{1 + (N-1)\bar r \le 0} the
 #'   adjustment is undefined, and the statistic is `NA` with a warning.
+#' * **kp_overlap**: Kolari, Pape and Pynnonen (2018). Two CARs are
+#'   correlated only through the days their windows share, so each pair's
+#'   residual correlation is scaled by its overlap,
+#'   \eqn{\bar r = \overline{r_{ij}\,\tau_{ij}/\sqrt{L_iL_j}}} with
+#'   \eqn{\tau_{ij}} the calendar days the two test windows have in common
+#'   (the quantity [es_diagnose()] reports). With all windows on the same
+#'   dates it equals `"kp"`; with no overlap it is BMP. `"kp"` instead uses
+#'   the correlation of all pairs, which over-corrects when events are
+#'   spread over time.
+#' * **pw**: precision-weighted CAAR
+#'   \eqn{\sum_i w_i CAR_i} with \eqn{w_i \propto 1/\hat\sigma^2(CAR_i)},
+#'   the efficient estimator when CAR variances differ across firms (the
+#'   weighting implicit in the Patell test), divided by its cross-sectional
+#'   standard error \eqn{\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j
+#'   CAR_j)^2}}, which stays valid under event-induced variance. Its
+#'   `estimate` is the precision-weighted CAAR.
 #' * **corrado**: Corrado (1989) rank test using the Corrado and Zivney
 #'   (1992) uniform ranks \eqn{U_{it} = rank_{it}/(T_i+1) - 1/2} over the
 #'   estimation and event windows, \eqn{\bar U_t} the cross-sectional mean
@@ -66,7 +86,20 @@
 #' * **grank**: Kolari and Pynnonen (2011) generalized rank test. The CAR is
 #'   treated as one day: \eqn{SCAR_i^* = SCAR_i/s_{SCAR}} is ranked together
 #'   with the estimation-window standardised residuals; \eqn{Z = \bar U_0/S_{\bar U}},
-#'   \eqn{S_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2}.
+#'   \eqn{S_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2}. `"grank_z"`
+#'   reports \eqn{Z} itself against \eqn{N(0,1)} (their GRANK-Z; the
+#'   t transformation is GRANK-T).
+#' * **sq**: Gelbach, Helland and Klick (2013) sample-quantile test, built
+#'   for one event or a few, where no central limit theorem applies. The
+#'   null distribution is empirical: every \eqn{L}-day window of the
+#'   estimation period gives one CAR per event, averaged across events at
+#'   the same relative position (the estimation-period counterpart of
+#'   \eqn{\overline{CAR}}). The upper-tail p-value
+#'   \eqn{p = (1 + \#\{\overline{CAR}_s \ge \overline{CAR}\})/(1 + S)} over
+#'   the \eqn{S} windows is reported as \eqn{z = \Phi^{-1}(1-p)}, so every
+#'   alternative works; with \eqn{S} windows the smallest attainable
+#'   two-sided p-value is \eqn{2/(S+1)}. Valid when abnormal returns are
+#'   stationary, so the estimation window must be long relative to \eqn{L}.
 #' * **cluster**: cross-sectional t with CR1 standard errors clustered by
 #'   the event's trading date (\eqn{G} dates), so events on the same date,
 #'   which share market and omitted-factor shocks, are not treated as
@@ -74,8 +107,8 @@
 #'   clustering on event timing. `NA` (with a warning) for one date.
 #' * **skew_adj_t**: Johnson (1978) skewness-adjusted t as used for BHAR by
 #'   Lyon, Barber and Tsai (1999); \eqn{S = \bar x / s_x},
-#'   \eqn{\hat\gamma} the sample skewness. (Their bootstrapped version is on
-#'   the roadmap.)
+#'   \eqn{\hat\gamma} the sample skewness. Their bootstrapped version is
+#'   [es_bootstrap()] with `method = "skew_adj"`.
 #' * **adj_patell**: Kolari and Pynnonen (2010) adjustment of the Patell
 #'   statistic for the average cross-correlation \eqn{\bar r} (as for `"kp"`).
 #' * **cz_sign**: Corrado and Zivney (1992) sign test: the sign of each
@@ -155,6 +188,10 @@
 #'
 #' Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd.
 #'
+#' Gelbach, J. B., Helland, E., & Klick, J. (2013). Valid inference in
+#' single-firm, single-event studies. *American Law and Economics Review*,
+#' 15(2), 495-541.
+#'
 #' Hall, P. (1992). On the removal of skewness by transformation. *Journal
 #' of the Royal Statistical Society: Series B*, 54(1), 221-228.
 #'
@@ -164,6 +201,10 @@
 #' Johnson, N. J. (1978). Modified t tests and confidence intervals for
 #' asymmetrical populations. *Journal of the American Statistical
 #' Association*, 73(363), 536-544.
+#'
+#' Kolari, J. W., Pape, B., & Pynnonen, S. (2018). Event study testing with
+#' cross-sectional correlation due to partially overlapping event windows.
+#' SSRN working paper 3167271. \doi{10.2139/ssrn.3167271}
 #'
 #' Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
 #' cross-sectional correlation of abnormal returns. *Review of Financial
@@ -307,11 +348,21 @@ es_test_bmp <- function() {
 bmp_stat <- function(s) mean(s) / (stats::sd(s) / sqrt(length(s)))
 
 #' @rdname es_tests
+#' @param overlap For `es_test_kp()`: weight each pair's correlation by the
+#'   overlap of the two test windows (`"kp_overlap"`, Kolari, Pape and
+#'   Pynnonen 2018)? Default `FALSE` (`"kp"`).
 #' @export
-es_test_kp <- function() {
-  es_test_method("kp", function(ctx) {
+es_test_kp <- function(overlap = FALSE) {
+  es_check(isTRUE(overlap) || isFALSE(overlap), "`overlap` must be TRUE or FALSE.", type = "test")
+  es_test_method(if (overlap) "kp_overlap" else "kp", function(ctx) {
     n <- nrow(ctx$table)
-    r <- residual_correlation(ctx$fit, ctx$table$event_id)
+    ids <- ctx$table$event_id
+    r <- if (overlap) {
+      R <- residual_cor_matrix(ctx$fit, ids, min(30L, diff(ctx$fit$spec$estimation_window) + 1L))
+      sum(R * window_overlap(ctx$fit, ids, ctx$window)) / (n * (n - 1))
+    } else {
+      residual_correlation(ctx$fit, ids)
+    }
     # the adjustment needs 1 + (N - 1) r > 0 (positive-definite correlation)
     ok <- is.finite(r) && 1 + (n - 1) * r > 0
     if (!ok) {
@@ -321,7 +372,67 @@ es_test_kp <- function() {
     adj <- if (ok) sqrt((1 - r) / (1 + (n - 1) * r)) else NA_real_
     list(statistic = bmp_stat(ctx$table$scar) * adj, distribution = "t", df = n - 1,
          extra = list(mean_correlation = r))
-  }, label = "Kolari-Pynnonen adjusted BMP", reference = "Kolari and Pynnonen (2010)")
+  }, label = if (overlap) "Kolari-Pape-Pynnonen overlap-adjusted BMP" else "Kolari-Pynnonen adjusted BMP",
+  reference = if (overlap) "Kolari, Pape and Pynnonen (2018)" else "Kolari and Pynnonen (2010)")
+}
+
+# Calendar days two events' test windows share, tau_ij / sqrt(L_i L_j): the
+# correlation of their CARs per unit of residual correlation. Without dates
+# (event-time layout) every pair counts as fully overlapping.
+window_overlap <- function(fit, ids, w) {
+  evt <- event_rows(fit, w)
+  evt <- evt[evt$event_id %in% ids & !is.na(evt$ret), , drop = FALSE]
+  dated <- any(!is.na(evt$date))
+  key <- if (dated) as.numeric(evt$date) else evt$event_time
+  u <- unique(key[!is.na(key)])
+  M <- matrix(0, length(u), length(ids))
+  M[cbind(match(key, u), match(evt$event_id, ids))[!is.na(key), , drop = FALSE]] <- 1
+  shared <- crossprod(M)
+  structure(shared / sqrt(pmax(outer(colSums(M), colSums(M)), 1)), dated = dated, shared = shared)
+}
+
+#' @rdname es_tests
+#' @export
+es_test_pw <- function() {
+  es_test_method("pw", function(ctx) {
+    tb <- ctx$table
+    n <- nrow(tb)
+    w <- (1 / tb$var_car) / sum(1 / tb$var_car)
+    est <- sum(w * tb$car)
+    se <- sqrt(n / (n - 1) * sum(w^2 * (tb$car - est)^2))
+    list(statistic = est / se, distribution = "t", df = n - 1, estimate = est)
+  }, label = "Precision-weighted CAAR", reference = "Patell (1976)")
+}
+
+#' @rdname es_tests
+#' @export
+es_test_sq <- function() {
+  es_test_method("sq", function(ctx) {
+    est <- est_rows(ctx)
+    L <- diff(ctx$window) + 1L
+    # L-day CARs at every relative start of each estimation window, averaged
+    # across events at the same start: the null distribution of the mean CAR.
+    days <- seq(min(est$event_time), max(est$event_time))
+    A <- matrix(0, length(days), nrow(ctx$table))
+    A[cbind(match(est$event_time, days), match(est$event_id, ctx$table$event_id))] <- est$ar
+    obs <- matrix(FALSE, length(days), nrow(ctx$table))
+    obs[cbind(match(est$event_time, days), match(est$event_id, ctx$table$event_id))] <- TRUE
+    S <- length(days) - L + 1L
+    es_check(S >= 19, sprintf("The sample-quantile test needs at least 19 %d-day windows in the estimation period; there are %d.",
+                              L, max(S, 0L)),
+             type = "test", fix = "Lengthen the estimation window or shorten the test window.")
+    roll <- function(m) {
+      cs <- rbind(0, apply(m, 2, cumsum))
+      cs[L + seq_len(S), , drop = FALSE] - cs[seq_len(S), , drop = FALSE]
+    }
+    car <- roll(A)
+    car[roll(obs) < L] <- NA   # only complete windows
+    ref <- rowMeans(car, na.rm = TRUE)
+    ref <- ref[is.finite(ref)]
+    p_up <- (1 + sum(ref >= mean(ctx$values))) / (1 + length(ref))
+    list(statistic = stats::qnorm(1 - p_up), distribution = "normal",
+         extra = list(n_windows = length(ref)))
+  }, label = "Sample-quantile", reference = "Gelbach, Helland and Klick (2013)")
 }
 
 #' Average pairwise correlation of estimation-window residuals
@@ -362,7 +473,7 @@ residual_correlation <- function(fit, event_ids = fit$params$event_id, min_overl
 
 # Pairwise correlations of estimation-window residuals with a zero diagonal;
 # shared by residual_correlation() and es_diagnose().
-residual_cor_matrix <- function(fit, event_ids, min_overlap) {
+residual_cor_matrix <- function(fit, event_ids, min_overlap, fun = stats::cor) {
   n <- length(event_ids)
   est <- fit$ar[fit$ar$window == "estimation" & fit$ar$event_id %in% event_ids &
                   !is.na(fit$ar$ar), , drop = FALSE]
@@ -374,7 +485,7 @@ residual_cor_matrix <- function(fit, event_ids, min_overlap) {
   rows <- sort(unique(key))
   W <- matrix(NA_real_, length(rows), n)
   W[cbind(match(key, rows), match(est$event_id, event_ids))] <- est$ar
-  R <- suppressWarnings(stats::cor(W, use = "pairwise.complete.obs"))
+  R <- suppressWarnings(fun(W, use = "pairwise.complete.obs"))
   R[crossprod(!is.na(W)) < min_overlap | is.na(R)] <- 0
   diag(R) <- 0
   R
@@ -419,15 +530,18 @@ es_test_gen_sign <- function() {
 }
 
 #' @rdname es_tests
+#' @param type For `es_test_grank()`: `"t"` (GRANK-T, default, `"grank"`) or
+#'   `"z"` (GRANK-Z, `"grank_z"`).
 #' @export
-es_test_grank <- function() {
-  es_test_method("grank", function(ctx) {
+es_test_grank <- function(type = c("t", "z")) {
+  type <- match_choice(type, c("t", "z"), "type")
+  es_test_method(if (type == "z") "grank_z" else "grank", function(ctx) {
     tb <- ctx$table
     n <- nrow(tb)
     est <- est_rows(ctx)
     # The CAR enters as one extra "day" (re-standardised SCAR) ranked with the
     # estimation-window standardised residuals; day0 is a placeholder label.
-    day0 <- max(ctx$fit$spec$event_window) + 1L
+    day0 <- max(est$event_time, ctx$fit$spec$event_window) + 1L
     g <- data.frame(id = c(est$event_id, tb$event_id),
                     t = c(est$event_time, rep(day0, n)),
                     x = c(est$sar, tb$scar / stats::sd(tb$scar)))
@@ -436,9 +550,11 @@ es_test_grank <- function() {
     Nt <- tapply(U, g$t, length)
     Tn <- length(Ubar)
     Z <- Ubar[[as.character(day0)]] / sqrt(sum((Nt / n) * Ubar^2) / Tn)
+    if (type == "z") return(list(statistic = Z, distribution = "normal"))
     list(statistic = Z * sqrt((Tn - 2) / (Tn - 1 - Z^2)), distribution = "t",
          df = Tn - 2, extra = list(z = Z))
-  }, label = "Kolari-Pynnonen generalized rank", reference = "Kolari and Pynnonen (2011)")
+  }, label = if (type == "z") "Kolari-Pynnonen generalized rank (Z)" else "Kolari-Pynnonen generalized rank",
+  reference = "Kolari and Pynnonen (2011)")
 }
 
 #' @rdname es_tests
@@ -592,7 +708,10 @@ es_test_dutta <- function() {
 es_test_date_portfolio <- function() {
   es_test_method("date_portfolio", function(ctx) {
     ev <- ctx$fit$events
-    g <- format(ev$trading_date[match(ctx$table$event_id, ev$event_id)])
+    g <- ev$trading_date[match(ctx$table$event_id, ev$event_id)]
+    es_check(!is.null(g) && !anyNA(g), "The date_portfolio test needs the trading date of every event.",
+             type = "test", fix = "Use the calendar layout of es_data(), or another test such as \"crude\".")
+    g <- format(g)
     est <- ctx$ar[ctx$ar$window == "estimation", , drop = FALSE]
     L <- diff(ctx$window) + 1
     # One portfolio per event date: its estimation-window average residual
@@ -621,7 +740,9 @@ builtin_tests <- function() {
        corrado = es_test_corrado, cz_sign = es_test_cz_sign, sign = es_test_sign,
        gen_sign = es_test_gen_sign, grank = es_test_grank, wilcoxon = es_test_wilcoxon,
        skew_adj_t = es_test_skew_adj_t, hall = es_test_hall, permutation = es_test_permutation,
-       dutta = es_test_dutta, date_portfolio = es_test_date_portfolio)
+       dutta = es_test_dutta, date_portfolio = es_test_date_portfolio,
+       kp_overlap = function() es_test_kp(overlap = TRUE), pw = es_test_pw, sq = es_test_sq,
+       grank_z = function() es_test_grank("z"))
 }
 
 #' Default test batteries

@@ -116,3 +116,18 @@ test_that("new models are registered", {
   expect_true(all(c("scholes_williams", "dimson", "trade_to_trade", "garch", "gjr_garch",
                     "egarch") %in% es_list_models()$name))
 })
+
+test_that("GARCH models use the long-run variance for an estimation window after the event", {
+  sim <- es_simulate(n_events = 6, seed = 3, pre_days = 30, post_days = 150)
+  d <- es_data(sim$returns, sim$events, market = "mkt", estimation_window = c(11, 130),
+               event_window = c(-5, 5), quiet = TRUE)
+  for (m in c("garch", "gjr_garch", "egarch")) {
+    f <- es_fit(d, model = m, quiet = TRUE)
+    evt <- f$ar[f$ar$window == "event", ]
+    expect_true(all(is.finite(evt$sar) & evt$var_ar > 0), info = m)
+    # variance targeting pins the long-run variance at the residual mean
+    # square, so C_tt is near 1 plus a small mean correction
+    ratio <- evt$var_ar / f$params$sigma[match(evt$event_id, f$params$event_id)]^2
+    expect_true(all(ratio > 0.95 & ratio < 1.2), info = m)
+  }
+})

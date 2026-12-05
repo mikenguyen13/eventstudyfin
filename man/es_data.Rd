@@ -68,7 +68,8 @@ from a separate file.}
 
 \item{event_id}{Optional column name of a unique event identifier (in
 \code{events} for the calendar layout, in \code{returns} for the event-time
-layout). Defaults to \code{"<firm>_<event_date>"} (calendar) or the firm id
+layout). Defaults to an \code{event_id} column of \code{events} if there is one,
+else \code{"<firm>_<event_date>"} (calendar), or to the firm id
 (event time).}
 
 \item{event_time}{Column name of relative trading day (0 = event day) for
@@ -78,7 +79,19 @@ the event-time layout; \code{NULL} for the calendar layout.}
 trading days relative to the event. The two windows must not overlap.
 The estimation window normally precedes the event window; a post-event
 estimation window (e.g. \code{c(11, 250)}) is allowed for samples where the
-pre-event period is unrepresentative, such as IPOs.}
+pre-event period is unrepresentative, such as IPOs.
+
+\strong{Per-event windows} (calendar layout): give the names of a start and
+an end column of \code{events} instead, e.g.
+\code{event_window = c("ew_start", "ew_end")}, for either window or both.
+Each event is then fitted on its own estimation window and its abnormal
+returns cover its own event window, as in eventstudytools.com request
+files (\code{\link[=es_read_arc]{es_read_arc()}}). The columns are kept in \verb{$events} as
+\code{estimation_start}, \code{estimation_end}, \code{event_start} and \code{event_end};
+\verb{$spec} holds the span of all windows. A test window keeps, for each
+event, the days inside that event's own window (\code{n_days} in \code{\link[=es_car]{es_car()}}),
+so \code{window = d$spec$event_window} tests every event over its full
+window. \code{\link[=es_att]{es_att()}} needs one window pair.}
 
 \item{min_estimation}{Minimum number of non-missing estimation-window
 returns required to keep an event.}
@@ -323,7 +336,9 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 Other pipeline: 
 \code{\link{es_event_time}()},
 \code{\link{es_fit}()},
+\code{\link{es_read_arc}()},
 \code{\link{es_test}()},
+\code{\link{es_write_arc}()},
 \code{\link{event_study}()}
 }
 \concept{pipeline}

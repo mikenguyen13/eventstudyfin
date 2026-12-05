@@ -79,6 +79,9 @@ quarterly earnings announcements declined in the past three decades?
 \seealso{
 Other analyses: 
 \code{\link{es_cross_section}()},
+\code{\link{es_intraday_returns}()},
+\code{\link{es_intraday_test}()},
+\code{\link{es_model_check}()},
 \code{\link{es_split}()},
 \code{\link{es_value}()},
 \code{\link{es_volatility}()}

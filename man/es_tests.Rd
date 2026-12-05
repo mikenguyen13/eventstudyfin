@@ -7,6 +7,8 @@
 \alias{es_test_patell}
 \alias{es_test_bmp}
 \alias{es_test_kp}
+\alias{es_test_pw}
+\alias{es_test_sq}
 \alias{es_test_corrado}
 \alias{es_test_sign}
 \alias{es_test_gen_sign}
@@ -29,7 +31,11 @@ es_test_patell()
 
 es_test_bmp()
 
-es_test_kp()
+es_test_kp(overlap = FALSE)
+
+es_test_pw()
+
+es_test_sq()
 
 es_test_corrado()
 
@@ -37,7 +43,7 @@ es_test_sign()
 
 es_test_gen_sign()
 
-es_test_grank()
+es_test_grank(type = c("t", "z"))
 
 es_test_skew_adj_t()
 
@@ -56,6 +62,13 @@ es_test_permutation(B = 9999L, seed = 1L)
 es_test_dutta()
 }
 \arguments{
+\item{overlap}{For \code{es_test_kp()}: weight each pair's correlation by the
+overlap of the two test windows (\code{"kp_overlap"}, Kolari, Pape and
+Pynnonen 2018)? Default \code{FALSE} (\code{"kp"}).}
+
+\item{type}{For \code{es_test_grank()}: \code{"t"} (GRANK-T, default, \code{"grank"}) or
+\code{"z"} (GRANK-Z, \code{"grank_z"}).}
+
 \item{B}{Number of sign-flip draws for \code{es_test_permutation()}.}
 
 \item{seed}{Seed for the draws (restored afterwards), so results are
@@ -82,10 +95,14 @@ event's estimation regression, \eqn{T} the estimation-window length.\tabular{lll
    \code{"patell"} \tab \eqn{\sum_i SCAR_i / \sqrt{\sum_i df_i/(df_i-2)}} \tab \eqn{N(0,1)} \tab heteroskedasticity across firms \cr
    \code{"bmp"} \tab \eqn{\overline{SCAR}/(s_{SCAR}/\sqrt N)} \tab \eqn{t_{N-1}} \tab + event-induced variance \cr
    \code{"kp"} \tab BMP \eqn{\times\sqrt{(1-\bar r)/(1+(N-1)\bar r)}} \tab \eqn{t_{N-1}} \tab + cross-correlation \cr
+   \code{"kp_overlap"} \tab as \code{"kp"}, \eqn{\bar r} over the days event windows share \tab \eqn{t_{N-1}} \tab + partially overlapping windows \cr
+   \code{"pw"} \tab precision-weighted CAAR over its cross-sectional standard error \tab \eqn{t_{N-1}} \tab heteroskedasticity across firms, event-induced variance \cr
    \code{"corrado"} \tab \eqn{\sum_{t\in w}\bar U_t/(\sqrt L\, S_U)} \tab \eqn{N(0,1)} \tab non-normality \cr
    \code{"sign"} \tab \eqn{(w - N/2)/\sqrt{N/4}} \tab \eqn{N(0,1)} \tab non-normality \cr
    \code{"gen_sign"} \tab \eqn{(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}} \tab \eqn{N(0,1)} \tab non-normality, skewness \cr
    \code{"grank"} \tab \eqn{Z\sqrt{(T-2)/(T-1-Z^2)}} \tab \eqn{t_{T-2}} \tab non-normality, event-induced variance, multi-day CARs \cr
+   \code{"grank_z"} \tab \eqn{Z} of \code{"grank"} \tab \eqn{N(0,1)} \tab as \code{"grank"} \cr
+   \code{"sq"} \tab rank of \eqn{\overline{CAR}} among estimation-window portfolio CARs of the same length \tab empirical (as normal z) \tab non-normality, few events, a single event \cr
    \code{"cluster"} \tab \eqn{\overline{CAR}/se_{CR}}, \eqn{se_{CR}} clustered by event date \tab \eqn{t_{G-1}} \tab cross-correlation of same-date events \cr
    \code{"skew_adj_t"} \tab \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))} \tab \eqn{N(0,1)} \tab skewness (BHAR) \cr
    \code{"adj_patell"} \tab Patell \eqn{/\sqrt{1+(N-1)\bar r}} \tab \eqn{N(0,1)} \tab heteroskedasticity + cross-correlation \cr
@@ -120,6 +137,22 @@ correlation of the days they actually share. Pairs sharing fewer than
 dates (event-time layout) residuals are aligned by relative day, which
 treats events as fully clustered. If \eqn{1 + (N-1)\bar r \le 0} the
 adjustment is undefined, and the statistic is \code{NA} with a warning.
+\item \strong{kp_overlap}: Kolari, Pape and Pynnonen (2018). Two CARs are
+correlated only through the days their windows share, so each pair's
+residual correlation is scaled by its overlap,
+\eqn{\bar r = \overline{r_{ij}\,\tau_{ij}/\sqrt{L_iL_j}}} with
+\eqn{\tau_{ij}} the calendar days the two test windows have in common
+(the quantity \code{\link[=es_diagnose]{es_diagnose()}} reports). With all windows on the same
+dates it equals \code{"kp"}; with no overlap it is BMP. \code{"kp"} instead uses
+the correlation of all pairs, which over-corrects when events are
+spread over time.
+\item \strong{pw}: precision-weighted CAAR
+\eqn{\sum_i w_i CAR_i} with \eqn{w_i \propto 1/\hat\sigma^2(CAR_i)},
+the efficient estimator when CAR variances differ across firms (the
+weighting implicit in the Patell test), divided by its cross-sectional
+standard error \eqn{\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j
+  CAR_j)^2}}, which stays valid under event-induced variance. Its
+\code{estimate} is the precision-weighted CAAR.
 \item \strong{corrado}: Corrado (1989) rank test using the Corrado and Zivney
 (1992) uniform ranks \eqn{U_{it} = rank_{it}/(T_i+1) - 1/2} over the
 estimation and event windows, \eqn{\bar U_t} the cross-sectional mean
@@ -132,7 +165,20 @@ average fraction of positive estimation-window abnormal returns.
 \item \strong{grank}: Kolari and Pynnonen (2011) generalized rank test. The CAR is
 treated as one day: \eqn{SCAR_i^* = SCAR_i/s_{SCAR}} is ranked together
 with the estimation-window standardised residuals; \eqn{Z = \bar U_0/S_{\bar U}},
-\eqn{S_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2}.
+\eqn{S_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2}. \code{"grank_z"}
+reports \eqn{Z} itself against \eqn{N(0,1)} (their GRANK-Z; the
+t transformation is GRANK-T).
+\item \strong{sq}: Gelbach, Helland and Klick (2013) sample-quantile test, built
+for one event or a few, where no central limit theorem applies. The
+null distribution is empirical: every \eqn{L}-day window of the
+estimation period gives one CAR per event, averaged across events at
+the same relative position (the estimation-period counterpart of
+\eqn{\overline{CAR}}). The upper-tail p-value
+\eqn{p = (1 + \#\{\overline{CAR}_s \ge \overline{CAR}\})/(1 + S)} over
+the \eqn{S} windows is reported as \eqn{z = \Phi^{-1}(1-p)}, so every
+alternative works; with \eqn{S} windows the smallest attainable
+two-sided p-value is \eqn{2/(S+1)}. Valid when abnormal returns are
+stationary, so the estimation window must be long relative to \eqn{L}.
 \item \strong{cluster}: cross-sectional t with CR1 standard errors clustered by
 the event's trading date (\eqn{G} dates), so events on the same date,
 which share market and omitted-factor shocks, are not treated as
@@ -140,8 +186,8 @@ independent; Goldsmith-Pinkham and Lyu (2025, Remark 2) recommend
 clustering on event timing. \code{NA} (with a warning) for one date.
 \item \strong{skew_adj_t}: Johnson (1978) skewness-adjusted t as used for BHAR by
 Lyon, Barber and Tsai (1999); \eqn{S = \bar x / s_x},
-\eqn{\hat\gamma} the sample skewness. (Their bootstrapped version is on
-the roadmap.)
+\eqn{\hat\gamma} the sample skewness. Their bootstrapped version is
+\code{\link[=es_bootstrap]{es_bootstrap()}} with \code{method = "skew_adj"}.
 \item \strong{adj_patell}: Kolari and Pynnonen (2010) adjustment of the Patell
 statistic for the average cross-correlation \eqn{\bar r} (as for \code{"kp"}).
 \item \strong{cz_sign}: Corrado and Zivney (1992) sign test: the sign of each
@@ -224,6 +270,10 @@ powerful test of abnormal stock returns in long-horizon event studies.
 
 Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
 
+Gelbach, J. B., Helland, E., & Klick, J. (2013). Valid inference in
+single-firm, single-event studies. \emph{American Law and Economics Review},
+15(2), 495-541.
+
 Hall, P. (1992). On the removal of skewness by transformation. \emph{Journal
 of the Royal Statistical Society: Series B}, 54(1), 221-228.
 
@@ -233,6 +283,10 @@ Business}, 47(3), 410-428.
 Johnson, N. J. (1978). Modified t tests and confidence intervals for
 asymmetrical populations. \emph{Journal of the American Statistical
 Association}, 73(363), 536-544.
+
+Kolari, J. W., Pape, B., & Pynnonen, S. (2018). Event study testing with
+cross-sectional correlation due to partially overlapping event windows.
+SSRN working paper 3167271. \doi{10.2139/ssrn.3167271}
 
 Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. \emph{Review of Financial
@@ -260,6 +314,7 @@ Wilcoxon, F. (1945). Individual comparisons by ranking methods.
 Other tests: 
 \code{\link{es_default_tests}()},
 \code{\link{es_diagnose}()},
+\code{\link{es_joint}},
 \code{\link{es_list_tests}()},
 \code{\link{residual_correlation}()}
 }

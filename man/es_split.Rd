@@ -38,7 +38,8 @@ An object of class \code{es_split}: a list with \code{results} (tibble:
 \code{group} then the \code{\link[=es_test]{es_test()}} columns), \code{difference} (tibble, one row per
 window: \code{comparison}, \code{difference}, Welch \code{t_statistic}, \code{t_df},
 \code{t_p_value}, Wilcoxon \code{w_statistic}, \code{w_p_value}, Kruskal-Wallis
-\code{kw_p_value}), \code{groups} (event id and group) and \code{fits} (one \code{es_fit}
+\code{kw_p_value}, Welch ANOVA \code{anova_p_value}), \code{groups} (event id and
+group) and \code{fits} (one \code{es_fit}
 per group). \code{es_table()} makes a
 table of the group results; \code{autoplot()} draws the CAAR path of each
 group.
@@ -49,7 +50,8 @@ bad news), runs \code{\link[=es_test]{es_test()}} within each group, and tests w
 groups differ. A difference between two groups is tested with Welch's
 two-sample t test on the measure (unequal variances) and the Wilcoxon
 rank-sum (Mann-Whitney) test, which is robust to outliers; across all
-groups, with the Kruskal-Wallis test.
+groups, with the Kruskal-Wallis test and Welch's (1951) one-way ANOVA
+(equal means, unequal variances).
 }
 \examples{
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
@@ -69,10 +71,16 @@ Mathematical Statistics}, 18(1), 50-60.
 Welch, B. L. (1947). The generalization of "Student's" problem when
 several different population variances are involved. \emph{Biometrika},
 34(1-2), 28-35.
+
+Welch, B. L. (1951). On the comparison of several mean values: An
+alternative approach. \emph{Biometrika}, 38(3-4), 330-336.
 }
 \seealso{
 Other analyses: 
 \code{\link{es_cross_section}()},
+\code{\link{es_intraday_returns}()},
+\code{\link{es_intraday_test}()},
+\code{\link{es_model_check}()},
 \code{\link{es_value}()},
 \code{\link{es_volatility}()},
 \code{\link{es_volume}()}

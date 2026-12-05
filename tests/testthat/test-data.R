@@ -277,3 +277,81 @@ test_that("es_data accepts bare column names as well as strings", {
   expect_identical(event_study(r, sim_events, market = vwretd, quiet = TRUE)$tests,
                    event_study(r, sim_events, market = "vwretd", quiet = TRUE)$tests)
 })
+
+test_that("an event_id column of events is used by default", {
+  sim <- small_sim(n = 4)
+  ev <- sim$events
+  ev$event_id <- paste0("e", seq_len(nrow(ev)))
+  d <- es_data(sim$returns, ev, market = "mkt", quiet = TRUE)
+  expect_equal(d$events$event_id, ev$event_id)
+})
+
+test_that("per-event windows: each event is fitted on its own windows", {
+  sim <- small_sim(n = 6)
+  ev <- sim$events
+  ev$es <- c(-200L, -150L, -250L, -120L, -200L, -180L)
+  ev$ee <- c(-11L, -21L, -6L, -11L, -31L, -11L)
+  ev$vs <- c(-5L, -10L, -1L, -3L, -20L, -2L)
+  ev$ve <- c(5L, 10L, 1L, 3L, 20L, 2L)
+  d <- es_data(sim$returns, ev, market = "mkt", estimation_window = c("es", "ee"),
+               event_window = c("vs", "ve"), min_estimation = 60, quiet = TRUE)
+  expect_true(d$spec$per_event)
+  expect_equal(d$spec$estimation_window, c(-250L, -6L))
+  expect_equal(d$spec$event_window, c(-20L, 20L))
+  p <- as.data.frame(d$panel)
+  rng <- function(w) t(sapply(split(p$event_time[p$window == w], p$event_id[p$window == w]), range))
+  expect_equal(unname(rng("estimation")[d$events$event_id, ]), unname(cbind(ev$es, ev$ee)))
+  expect_equal(unname(rng("event")[d$events$event_id, ]), unname(cbind(ev$vs, ev$ve)))
+  f <- es_fit(d, quiet = TRUE)
+  car <- es_car(f, d$spec$event_window)
+  for (i in seq_len(nrow(ev))) {
+    fi <- es_fit(es_data(sim$returns, ev[i, ], market = "mkt", estimation_window = c(ev$es[i], ev$ee[i]),
+                         event_window = c(ev$vs[i], ev$ve[i]), min_estimation = 60, quiet = TRUE), quiet = TRUE)
+    expect_equal(f$params$beta_market[i], fi$params$beta_market)
+    # the span of all event windows gives each event its own full window
+    expect_equal(car$car[i], es_car(fi, c(ev$vs[i], ev$ve[i]))$car)
+    expect_equal(car$n_days[i], ev$ve[i] - ev$vs[i] + 1L)
+  }
+  # a test window keeps the days inside each event's own window
+  expect_equal(es_car(f, c(-5, 5))$n_days, pmin(ev$ve, 5L) - pmax(ev$vs, -5L) + 1L)
+  # a fixed window can be mixed with per-event columns
+  dm <- es_data(sim$returns, ev, market = "mkt", estimation_window = c("es", "ee"), event_window = c(-1, 1),
+                min_estimation = 60, quiet = TRUE)
+  expect_equal(range(dm$panel$event_time[dm$panel$window == "event"]), c(-1L, 1L))
+  expect_s3_class(es_test(f, window = list(c(-1, 1), c(-5, 5))), "tbl_df")
+  expect_error(es_att(d), class = "eventstudyfin_error_window")
+})
+
+test_that("per-event windows are validated", {
+  sim <- small_sim(n = 3)
+  ev <- sim$events
+  ev$es <- -200L
+  ev$ee <- c(-11L, -11L, 0L)
+  ev$vs <- -5L
+  ev$ve <- 5L
+  expect_error(es_data(sim$returns, ev, market = "mkt", estimation_window = c("es", "ee"),
+                       event_window = c("vs", "ve"), quiet = TRUE),
+               "overlap for 1 event", class = "eventstudyfin_error_window")
+  ev$ee <- -11L
+  ev$vs[2] <- 6L
+  expect_error(es_data(sim$returns, ev, market = "mkt", estimation_window = c("es", "ee"),
+                       event_window = c("vs", "ve"), quiet = TRUE), "start <= end")
+  expect_error(es_data(sim$returns, ev, market = "mkt", estimation_window = c("es", "nope"), quiet = TRUE),
+               class = "eventstudyfin_error_missing_column")
+  expect_error(es_data(sim_event_time, event_time = "event_time", estimation_window = c("es", "ee")),
+               class = "eventstudyfin_error_window")
+})
+
+test_that("overlap flags use each event's own windows", {
+  sim <- small_sim(n = 2)
+  r <- sim$returns
+  ev <- data.frame(firm = sim$events$firm[1], event_date = sim$events$event_date[1] + c(0, 14),
+                   es = -150L, ee = -21L, vs = c(-1L, -1L), ve = c(1L, 1L))
+  ok <- es_data(r, ev, market = "mkt", estimation_window = c("es", "ee"), event_window = c("vs", "ve"),
+                min_estimation = 60, quiet = TRUE)
+  expect_equal(ok$events$overlap, c("none", "none"))
+  ev$ve[1] <- 20L
+  hit <- es_data(r, ev, market = "mkt", estimation_window = c("es", "ee"), event_window = c("vs", "ve"),
+                 min_estimation = 60, quiet = TRUE)
+  expect_true(all(hit$events$overlap %in% c("overlapping_event_window", "both")))
+})

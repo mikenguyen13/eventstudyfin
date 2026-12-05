@@ -175,7 +175,11 @@ es_model_garch <- function(variance = c("garch", "gjr", "egarch")) {
              c(base, g)
            },
            forecast_cov = function(fitted, newdata) {
-             h <- garch_forecast(fitted, newdata$event_time - fitted$last_time)
+             k <- newdata$event_time - fitted$last_time
+             # an estimation window after the event has no forecast origin
+             # before it: use the long-run (unconditional) variance
+             k[k < 1] <- Inf
+             h <- garch_forecast(fitted, k)
              X0 <- cbind(1, newdata$market)
              # conditional variance in units of sigma^2, plus the OLS mean correction
              diag(h / fitted$sigma^2, nrow(X0)) + X0 %*% fitted$XtX_inv %*% t(X0)

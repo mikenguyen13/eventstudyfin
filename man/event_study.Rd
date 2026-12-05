@@ -36,7 +36,9 @@ list mixing both. Default: \code{\link[=es_default_tests]{es_default_tests()}} f
 \item{window}{A window \code{c(start, end)} inside the event window, or a list
 of windows. Default (\code{NULL}): \code{c(-1, 1)} for CARs, the conventional
 three-day announcement window; for BHARs the post-event part of the
-event window, as in \code{\link[=es_bhar]{es_bhar()}}.}
+event window, as in \code{\link[=es_bhar]{es_bhar()}}. \code{"daily"} tests every day of the
+event window on its own (the AAR tests), \code{"cumulative"} every window
+from the start of the event window to each day (the CAAR path).}
 
 \item{alternative}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}.}
 
@@ -81,6 +83,8 @@ Other pipeline:
 \code{\link{es_data}()},
 \code{\link{es_event_time}()},
 \code{\link{es_fit}()},
-\code{\link{es_test}()}
+\code{\link{es_read_arc}()},
+\code{\link{es_test}()},
+\code{\link{es_write_arc}()}
 }
 \concept{pipeline}

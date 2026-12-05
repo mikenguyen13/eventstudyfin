@@ -48,6 +48,13 @@ A single day's \eqn{U} is a squared, right-skewed quantity, so its t test
 over-rejects in small samples (about 9\% at the 5\% level with 40 events
 and no effect in simulations). Averaging over a window first makes it
 close to normal; prefer the window summary.
+
+\strong{Against a GARCH benchmark.} Fit with \code{model = "garch"} (or
+\code{"gjr_garch"}, \code{"egarch"}, \code{"dcc"}) and the SARs are scaled by the
+forecast conditional variance \eqn{h_{t|T}} rather than a constant
+\eqn{\hat\sigma_i^2}, so \eqn{U_{it}} measures volatility above what
+volatility clustering already predicts (Savickas 2003). This is the
+abnormal volatility measure that eventstudytools.com calls AVyC.
 }
 \examples{
 sim <- es_simulate(n_events = 40, event_variance = 3,
@@ -67,10 +74,16 @@ Financial Economics}, 30(2), 253-272.
 Landsman, W. R., & Maydew, E. L. (2002). Has the information content of
 quarterly earnings announcements declined in the past three decades?
 \emph{Journal of Accounting Research}, 40(3), 797-808.
+
+Savickas, R. (2003). Event-induced volatility and tests for abnormal
+performance. \emph{Journal of Financial Research}, 26(2), 165-178.
 }
 \seealso{
 Other analyses: 
 \code{\link{es_cross_section}()},
+\code{\link{es_intraday_returns}()},
+\code{\link{es_intraday_test}()},
+\code{\link{es_model_check}()},
 \code{\link{es_split}()},
 \code{\link{es_value}()},
 \code{\link{es_volume}()}

@@ -67,12 +67,16 @@ Accessors that turn an \code{\link[=es_fit]{es_fit()}} object into tidy tibbles.
 }
 \details{
 \itemize{
-\item \code{es_ar()}: abnormal returns, one row per event and relative day.
+\item \code{es_ar()}: abnormal returns, one row per event and relative day, with
+the single-event test \eqn{p}-value of each event-window AR
+(\code{p_value}, two-sided, \eqn{SAR_{it} \sim t_{df_i}}).
 \item \code{es_aar()}: average abnormal return (AAR) per relative day and the
 cumulative average abnormal return (CAAR) from the start of \code{window},
 with cross-sectional standard errors and confidence bands.
 \item \code{es_car()}: cumulative abnormal return per event over \code{window}, with
-its prediction-error variance and standardised CAR (SCAR).
+its prediction-error variance, standardised CAR (SCAR) and the
+single-event test \eqn{p}-value (\code{p_value}, two-sided,
+\eqn{SCAR_i \sim t_{df_i}}; Campbell, Lo and MacKinlay 1997, ch. 4).
 \item \code{es_bhar()}: buy-and-hold abnormal return per event over \code{window}.
 }
 
@@ -132,6 +136,9 @@ returns: The empirical power and specification of test statistics.
 
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
+
+Campbell, J. Y., Lo, A. W., & MacKinlay, A. C. (1997). \emph{The Econometrics
+of Financial Markets}. Princeton University Press.
 
 Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
 event studies. arXiv:2511.15123.

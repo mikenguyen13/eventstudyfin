@@ -264,3 +264,22 @@ test_that("gsynth pseudo-treated variance: hand computation for one control", {
   expect_equal(es_car(fp)$car, es_car(fa)$car)
   expect_false(isTRUE(all.equal(es_car(fp)$var_car, es_car(fa)$var_car)))
 })
+
+test_that("sum-to-one synth weights solve simplex least squares exactly (KKT)", {
+  set.seed(3)
+  A <- matrix(rnorm(60 * 8), 60)
+  b <- as.vector(A %*% c(0.5, 0.3, 0.2, rep(0, 5)) + rnorm(60, 0, 0.1))
+  obj <- function(w, pen) sum((b - A %*% w)^2) + pen * sum(w^2)
+  for (pen in c(0, 5)) {
+    w <- simplex_ridge(A, b, pen)
+    expect_equal(sum(w), 1)
+    expect_true(all(w >= 0))
+    expect_lte(obj(w, pen), obj(simplex_ls(A, b, pen), pen) + 1e-10)
+    # optimal on the simplex: equal gradient on the support, no smaller off it
+    g <- as.vector(-2 * crossprod(A, b - A %*% w) + 2 * pen * w)
+    s <- w > 1e-10
+    tol <- 1e-8 * max(abs(g))
+    expect_lt(diff(range(g[s])), tol)
+    expect_true(all(g[!s] >= max(g[s]) - tol))
+  }
+})
