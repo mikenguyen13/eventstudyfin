@@ -277,3 +277,40 @@ test_that("es_data accepts bare column names as well as strings", {
   expect_identical(event_study(r, sim_events, market = vwretd, quiet = TRUE)$tests,
                    event_study(r, sim_events, market = "vwretd", quiet = TRUE)$tests)
 })
+
+test_that("market_by gives each event the trading calendar of its own index", {
+  set.seed(9)
+  days <- seq(as.Date("2021-01-04"), by = "day", length.out = 480)
+  days <- days[as.POSIXlt(days)$wday %in% 1:5]
+  holidays <- days[c(295, 302)]
+  md <- data.frame(date = days, mkt = stats::rnorm(length(days), 0, 0.01),
+                   nikkei = stats::rnorm(length(days), 0, 0.01))
+  md$nikkei[days %in% holidays] <- NA
+  jp_days <- days[!days %in% holidays]
+  r <- rbind(data.frame(firm = "US1", date = days, ret = stats::rnorm(length(days), 0, 0.02)),
+             data.frame(firm = c("JP1", "JP2"), date = rep(jp_days, each = 2),
+                        ret = stats::rnorm(2 * length(jp_days), 0, 0.02)))
+  ev <- data.frame(firm = c("US1", "JP1", "JP2"), event_date = c(days[300], days[300], holidays[2]),
+                   home = c("market", "jp", "jp"))
+  build <- function(...) {
+    es_data(r, ev, market_data = md, market = "mkt", factors = c(jp = "nikkei"), market_by = "home",
+            estimation_window = c(-200, -11), event_window = c(-10, 10), quiet = TRUE, ...)
+  }
+  d <- build()
+  p <- split(d$panel, d$panel$firm)
+  expect_false(any(p$JP1$date %in% holidays))
+  expect_true(all(holidays %in% p$US1$date))
+  expect_equal(p$JP1$date[p$JP1$event_time == -10], jp_days[match(days[300], jp_days) - 10])
+  expect_equal(sum(is.na(p$JP1$ret)), 0)
+  # an event on a Tokyo holiday rolls to the next Tokyo session
+  expect_equal(d$events$trading_date[d$events$firm == "JP2"], days[303])
+  # exchange calendars supplied by hand give the same clock
+  expect_equal(build(calendar = list(market = days, jp = jp_days))$panel, d$panel)
+  # one shared calendar keeps the holidays as missing Tokyo returns
+  shared <- build(calendar = days, max_missing_event = 2)
+  expect_true(any(holidays %in% shared$panel$date[shared$panel$firm == "JP1"]))
+  expect_error(build(calendar = list(market = days)), "no trading dates for `jp`",
+               class = "eventstudyfin_error_calendar")
+  expect_error(es_data(r, ev, market_data = md, market = "mkt", calendar = list(market = days), quiet = TRUE),
+               "needs `market_by`", class = "eventstudyfin_error_calendar")
+})

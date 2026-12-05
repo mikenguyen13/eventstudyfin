@@ -1527,6 +1527,62 @@ es_test(es_fit(vn_d5, model = "ff5"), test = c("t", "bmp"), window = c(0, 3))
 
 Sixty synthetic firms show the mechanics; real studies use hundreds.
 
+## A.3 Multi-country samples {#multi-country}
+
+A sample of firms listed on several exchanges needs four decisions (Park
+2004; Campbell, Cowan and Salotti 2010):
+
+* **Local indices.** `market_by` names, per event, the role that is its
+  home index (`"market"` for the main one); `model = "market"` is then the
+  local market model.
+* **Local calendars.** With `market_by`, each event counts the trading days
+  of its own index, so a Tokyo holiday is neither an event day nor a missing
+  return for a Tokyo firm. Pass `calendar` as a list named by the index
+  values to use official exchange calendars instead.
+* **Currency.** Local returns against local indices keep exchange-rate noise
+  out of abnormal returns. For results in one currency, convert firm and
+  index returns first with `es_convert_currency()`.
+* **Closing times.** Tokyo closes before New York on the same date, so the
+  world index's day-t return reaches Tokyo prices on day t+1.
+  `es_lag_returns()` adds the previous session's return, and the world
+  market model (`model = "world"`, or `es_model_world()` with extra roles)
+  uses it next to the local index.
+
+```{r}
+set.seed(21)
+days <- seq(as.Date("2022-01-03"), by = "day", length.out = 600)
+days <- days[as.POSIXlt(days)$wday %in% 1:5]
+n_days <- length(days)
+md <- data.frame(date = days, world = rnorm(n_days, 0, 0.01))
+md$us <- 0.9 * md$world + rnorm(n_days, 0, 0.005)
+# Tokyo closes before New York: yesterday's world news shows up today
+md$jp <- 0.6 * c(0, head(md$world, -1)) + rnorm(n_days, 0, 0.008)
+md$jp[sort(sample(n_days, 12))] <- NA                     # Tokyo holidays
+md <- es_lag_returns(md, "world")
+
+mc_events <- data.frame(firm = c(sprintf("US%02d", 1:20), sprintf("JP%02d", 1:20)),
+                        event_date = sample(days[250:400], 40),
+                        home = rep(c("market", "jp"), each = 20))
+mc_returns <- do.call(rbind, lapply(seq_len(nrow(mc_events)), function(i) {
+  m <- if (mc_events$home[i] == "jp") md$jp else md$us
+  ret <- m + rnorm(n_days, 0, 0.015) + 0.02 * (days == mc_events$event_date[i])
+  data.frame(firm = mc_events$firm[i], date = days, ret = ret)[!is.na(m), ]
+}))
+
+d_mc <- es_data(mc_returns, mc_events, market_data = md, market = "us",
+                factors = c(jp = "jp", world = "world", world_lag1 = "world_lag1"),
+                market_by = "home", estimation_window = c(-200, -11), quiet = TRUE)
+fit_local <- es_fit(d_mc, model = "market")
+fit_world <- es_fit(d_mc, model = es_model_world(extra = "world_lag1"))
+res <- rbind(es_test(fit_local, test = "t", window = c(0, 0)),
+             es_test(fit_world, test = "t", window = c(0, 0)))
+cbind(model = c("local market", "world market"), res[c("n", "estimate", "statistic")])
+```
+
+Both models recover the 2% reaction here, because each firm loads only on
+its home index. The world model earns its place when firms also price
+global or currency news that their local index misses.
+
 # Appendix B. How the package is validated {#validation}
 
 Three independent layers run in the test suite (`tests/testthat/`):
@@ -1708,6 +1764,9 @@ Cameron, A. C., Gelbach, J. B., and Miller, D. L. (2011). Robust inference
 with multiway clustering. *Journal of Business & Economic Statistics*,
 29(2), 238-249.
 
+Campbell, C. J., Cowan, A. R., and Salotti, V. (2010). Multi-country
+event-study methods. *Journal of Banking and Finance*, 34(12), 3078-3090.
+
 Campbell, C. J., and Wasley, C. E. (1996). Measuring abnormal daily trading
 volume for samples of NYSE/ASE and NASDAQ securities using parametric and
 nonparametric test statistics. *Review of Quantitative Finance and
@@ -1805,6 +1864,9 @@ the gains from acquisitions. *Journal of Financial Economics*, 73(2),
 Moeller, S. B., Schlingemann, F. P., and Stulz, R. M. (2005). Wealth
 destruction on a massive scale? A study of acquiring-firm returns in the
 recent merger wave. *Journal of Finance*, 60(2), 757-782.
+
+Park, N. K. (2004). A guide to using event study methods in multi-country
+settings. *Strategic Management Journal*, 25(7), 655-668.
 
 Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
 price behavior. *Journal of Accounting Research*, 14(2), 246-276.

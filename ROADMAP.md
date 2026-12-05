@@ -144,9 +144,10 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
 ## v0.4: multi-country and multi-asset
 
 - [x] Per-event market index (`es_data(market_by = )`).
-- [ ] Multi-country studies: per-exchange trading calendars, local versus
-      world market models, currency conversion, non-synchronous trading
-      adjustments.
+- [x] Multi-country studies: per-exchange trading calendars (`market_by`
+      or a list `calendar`), local versus world market models
+      (`model = "world"`), currency conversion (`es_convert_currency()`),
+      non-synchronous closes (`es_lag_returns()`).
 - [ ] Bond and CDS event studies (abnormal yield/spread changes).
 - [x] Multiple-event and multiple-firm-per-event (portfolio) designs
       (`es_portfolio()`: by event date, any event column, firm, or pooled).

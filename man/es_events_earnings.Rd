@@ -98,7 +98,9 @@ earnings announcements. \emph{Journal of Finance}, 64(2), 709-749.
 Other data sources: 
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
+\code{\link{es_convert_currency}()},
 \code{\link{es_french_factors}()},
+\code{\link{es_lag_returns}()},
 \code{\link{es_market_return}()},
 \code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},

@@ -55,7 +55,9 @@ French, K. R. Data Library.
 Other data sources: 
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
+\code{\link{es_convert_currency}()},
 \code{\link{es_events_earnings}},
+\code{\link{es_lag_returns}()},
 \code{\link{es_market_return}()},
 \code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},
