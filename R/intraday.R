@@ -39,13 +39,19 @@
 #' @family analyses
 #' @export
 #' @examples
-#' p <- data.frame(firm = "A",
-#'                 time = as.POSIXct(c("2024-03-01 15:58", "2024-03-01 15:59",
-#'                                     "2024-03-04 09:30", "2024-03-04 09:31"),
-#'                                   tz = "America/New_York"),
-#'                 price = c(100, 101, 99, 99.5))
-#' es_intraday_returns(p)                    # first bar of each day is NA
-#' es_intraday_returns(p, overnight = TRUE)  # keeps the close-to-open return
+#' p <- data.frame(
+#'   firm = "A",
+#'   time = as.POSIXct(
+#'     c(
+#'       "2024-03-01 15:58", "2024-03-01 15:59",
+#'       "2024-03-04 09:30", "2024-03-04 09:31"
+#'     ),
+#'     tz = "America/New_York"
+#'   ),
+#'   price = c(100, 101, 99, 99.5)
+#' )
+#' es_intraday_returns(p) # first bar of each day is NA
+#' es_intraday_returns(p, overnight = TRUE) # keeps the close-to-open return
 es_intraday_returns <- function(prices, firm = "firm", time = "time", price = "price",
                                 type = c("log", "simple"), overnight = FALSE) {
   check_data_frame(prices, "prices")
@@ -54,11 +60,13 @@ es_intraday_returns <- function(prices, firm = "firm", time = "time", price = "p
   intraday_check_time(prices[[time]], time, "time")
   check_numeric_col(prices[[price]], price, "price")
   es_check(all(prices[[price]] > 0, na.rm = TRUE),
-           sprintf("Column `%s` (`price`) must be positive.", price),
-           type = "column_type", fix = "Remove or correct zero and negative prices.")
+    sprintf("Column `%s` (`price`) must be positive.", price),
+    type = "column_type", fix = "Remove or correct zero and negative prices."
+  )
   type <- match_choice(type, c("log", "simple"), "type")
   es_check(isTRUE(overnight) || isFALSE(overnight), "`overnight` must be TRUE or FALSE.",
-           fix = "Use `overnight = FALSE` (default) or `overnight = TRUE`.")
+    fix = "Use `overnight = FALSE` (default) or `overnight = TRUE`."
+  )
   out <- as.data.frame(prices)
   out <- out[order(out[[firm]], out[[time]]), , drop = FALSE]
   f <- as.character(out[[firm]])
@@ -66,7 +74,8 @@ es_intraday_returns <- function(prices, firm = "firm", time = "time", price = "p
   same <- c(FALSE, f[-1] == f[-n])
   dup <- same & c(FALSE, diff(as.numeric(out[[time]])) == 0)
   es_check(!any(dup), sprintf("Firm `%s` has two bars stamped %s.", f[dup][1], format(out[[time]][dup][1])),
-           type = "duplicate", fix = "Keep one bar per firm and time stamp.")
+    type = "duplicate", fix = "Keep one bar per firm and time stamp."
+  )
   if (!overnight) {
     d <- intraday_clock_parts(out[[time]])$day
     same <- same & c(FALSE, d[-1] == d[-n])
@@ -227,9 +236,11 @@ es_intraday_returns <- function(prices, firm = "firm", time = "time", price = "p
 #' @examples
 #' set.seed(1)
 #' g <- expand.grid(minute = 0:59, day = as.Date("2024-03-01") + 0:39)
-#' bars <- data.frame(firm = "A",
-#'                    time = as.POSIXct(paste(g$day, "10:00"), tz = "UTC") + 60 * g$minute,
-#'                    ret = rnorm(nrow(g), 0, 0.001))
+#' bars <- data.frame(
+#'   firm = "A",
+#'   time = as.POSIXct(paste(g$day, "10:00"), tz = "UTC") + 60 * g$minute,
+#'   ret = rnorm(nrow(g), 0, 0.001)
+#' )
 #' ev <- data.frame(firm = "A", event_time = as.POSIXct("2024-03-20 10:15", tz = "UTC"))
 #' # the price jumps 1% at the event and gives it back 8 bars later
 #' at <- match(ev$event_time + 60 * c(0, 8), bars$time)
@@ -253,14 +264,20 @@ es_intraday_test <- function(data, events, firm = "firm", time = "time", value =
   intraday_check_time(events[[event_time]], event_time, "event_time")
   check_numeric_col(data[[value]], value, "value")
   if (!is.null(market)) check_numeric_col(data[[market]], market, "market")
-  model <- match_choice(model %||% if (is.null(market)) "none" else "market",
-                        c("none", "market_adjusted", "market"), "model")
+  model <- match_choice(
+    model %||% if (is.null(market)) "none" else "market",
+    c("none", "market_adjusted", "market"), "model"
+  )
   es_check(model == "none" || !is.null(market),
-           sprintf("`model = \"%s\"` needs a market return column.", model), type = "missing_role",
-           fix = "Set `market =` to the column of market (index) returns in `data`.")
+    sprintf("`model = \"%s\"` needs a market return column.", model),
+    type = "missing_role",
+    fix = "Set `market =` to the column of market (index) returns in `data`."
+  )
   init_window <- check_count(init_window, "init_window", min = 1)
   es_check(is.numeric(p) && length(p) == 1 && !is.na(p) && p > 0 && p < 1,
-           "`p` must be a single number between 0 and 1.", fix = "Use e.g. `p = 0.05`.")
+    "`p` must be a single number between 0 and 1.",
+    fix = "Use e.g. `p = 0.05`."
+  )
   alternative <- match_choice(alternative, c("two.sided", "less", "greater"), "alternative")
   tail <- if (alternative == "two.sided") p / 2 else p
 
@@ -269,10 +286,13 @@ es_intraday_test <- function(data, events, firm = "firm", time = "time", value =
   ck <- intraday_clock_parts(data[[time]])
   dup <- duplicated((match(fid, unique(fid)) * 1e5 + ck$day) * 1440 + ck$minute)
   es_check(!any(dup),
-           sprintf("%d bar%s share a clock minute with another bar of the same firm, e.g. firm `%s` at %s.",
-                   sum(dup), plural(sum(dup)), fid[dup][1],
-                   format(data[[time]][dup][1], "%Y-%m-%d %H:%M")),
-           type = "duplicate", fix = "Aggregate to one bar per minute (e.g. the last price of each minute).")
+    sprintf(
+      "%d bar%s share a clock minute with another bar of the same firm, e.g. firm `%s` at %s.",
+      sum(dup), plural(sum(dup)), fid[dup][1],
+      format(data[[time]][dup][1], "%Y-%m-%d %H:%M")
+    ),
+    type = "duplicate", fix = "Aggregate to one bar per minute (e.g. the last price of each minute)."
+  )
   ret <- as.numeric(data[[value]])
   mkt <- if (is.null(market)) rep(NA_real_, length(ret)) else as.numeric(data[[market]])
 
@@ -281,14 +301,20 @@ es_intraday_test <- function(data, events, firm = "firm", time = "time", value =
   et <- as.POSIXct(events[[event_time]])
   attr(et, "tzone") <- tz
   ek <- intraday_clock_parts(et)
-  ev <- data.frame(event_id = if (is.null(event_id)) {
-                     paste(events[[firm]], format(events[[event_time]], "%Y-%m-%d %H:%M:%S"), sep = "_")
-                   } else as.character(events[[event_id]]),
-                   firm = as.character(events[[firm]]), day = ek$day,
-                   slot = ek$minute + (as.numeric(et) %% 60 > 0), stringsAsFactors = FALSE)
+  ev <- data.frame(
+    event_id = if (is.null(event_id)) {
+      paste(events[[firm]], format(events[[event_time]], "%Y-%m-%d %H:%M:%S"), sep = "_")
+    } else {
+      as.character(events[[event_id]])
+    },
+    firm = as.character(events[[firm]]), day = ek$day,
+    slot = ek$minute + (as.numeric(et) %% 60 > 0), stringsAsFactors = FALSE
+  )
   ev$event_time <- events[[event_time]]
-  es_check(!anyDuplicated(ev$event_id), "Event ids are not unique.", type = "duplicate",
-           fix = "Supply a unique `event_id` column.")
+  es_check(!anyDuplicated(ev$event_id), "Event ids are not unique.",
+    type = "duplicate",
+    fix = "Supply a unique `event_id` column."
+  )
   ev <- ev[order(ev$firm, as.numeric(ev$event_time)), , drop = FALSE]
   cd <- intraday_control_days(control_days, firm)
 
@@ -296,30 +322,42 @@ es_intraday_test <- function(data, events, firm = "firm", time = "time", value =
   res <- lapply(unique(ev$firm), function(f) {
     ix <- rows[[f]] %||% integer()
     allowed <- if (is.null(cd)) NULL else cd$day[is.na(cd$firm) | cd$firm == f]
-    intraday_firm(f, ck$day[ix], ck$minute[ix], ret[ix], mkt[ix], ev[ev$firm == f, , drop = FALSE],
-                  allowed, model, init_window, tail, alternative, tz)
+    intraday_firm(
+      f, ck$day[ix], ck$minute[ix], ret[ix], mkt[ix], ev[ev$firm == f, , drop = FALSE],
+      allowed, model, init_window, tail, alternative, tz
+    )
   })
   out <- do.call(rbind, lapply(res, `[[`, "events"))
   ok <- out$status == "ok"
   if (any(!ok)) {
     tab <- table(out$status[!ok])
-    msg <- sprintf("%d of %d event%s not tested (%s).", sum(!ok), nrow(out), plural(nrow(out)),
-                   paste(sprintf("%s: %d", names(tab), as.integer(tab)), collapse = ", "))
-    es_check(any(ok), msg, type = "no_events",
-             fix = "Check that events fall in trading hours of days in `data`, that each firm has control days, and that `init_window` bars fit before the close.")
+    msg <- sprintf(
+      "%d of %d event%s not tested (%s).", sum(!ok), nrow(out), plural(nrow(out)),
+      paste(sprintf("%s: %d", names(tab), as.integer(tab)), collapse = ", ")
+    )
+    es_check(any(ok), msg,
+      type = "no_events",
+      fix = "Check that events fall in trading hours of days in `data`, that each firm has control days, and that `init_window` bars fit before the close."
+    )
     es_warn(msg, type = "not_tested")
   }
   few <- ok & floor(tail * (out$n_control + 1) + 1e-9) < 1
   if (any(few)) {
-    es_warn(sprintf("%d event%s ha%s fewer than %d control days, too few to reject at p = %g.",
-                    sum(few), plural(sum(few)), if (sum(few) == 1) "s" else "ve",
-                    ceiling(1 / tail - 1e-9) - 1, p), type = "few_controls")
+    es_warn(sprintf(
+      "%d event%s ha%s fewer than %d control days, too few to reject at p = %g.",
+      sum(few), plural(sum(few)), if (sum(few) == 1) "s" else "ve",
+      ceiling(1 / tail - 1e-9) - 1, p
+    ), type = "few_controls")
   }
   bind <- function(x) tibble::as_tibble(do.call(rbind, lapply(res, `[[`, x)))
-  structure(list(events = tibble::as_tibble(out), path = bind("path"),
-                 models = if (model == "market") bind("model"), control_days = bind("controls"),
-                 p = p, alternative = alternative, init_window = init_window, model = model),
-            class = "es_intraday_test")
+  structure(
+    list(
+      events = tibble::as_tibble(out), path = bind("path"),
+      models = if (model == "market") bind("model"), control_days = bind("controls"),
+      p = p, alternative = alternative, init_window = init_window, model = model
+    ),
+    class = "es_intraday_test"
+  )
 }
 
 # One firm `f`: its bars (day number, clock minute, return, market return),
@@ -332,11 +370,14 @@ intraday_firm <- function(f, day, slot, ret, mkt, e, allowed, model, m, tail, al
     est <- day %in% ctrl & is.finite(ret) & is.finite(mkt)
     cf <- if (sum(est) >= 3) stats::lm.fit(cbind(1, mkt[est]), ret[est])$coefficients else c(NA, NA)
     es_check(all(is.finite(cf)),
-             sprintf("The market model for firm `%s` cannot be estimated from its control-day bars.", f),
-             type = "model", fix = "Supply more control days, or use `model = \"market_adjusted\"`.")
+      sprintf("The market model for firm `%s` cannot be estimated from its control-day bars.", f),
+      type = "model", fix = "Supply more control days, or use `model = \"market_adjusted\"`."
+    )
     ret <- ret - cf[[1]] - cf[[2]] * mkt
-    fit <- data.frame(firm = f, alpha = cf[[1]], beta = cf[[2]], n_bars = sum(est),
-                      stringsAsFactors = FALSE)
+    fit <- data.frame(
+      firm = f, alpha = cf[[1]], beta = cf[[2]], n_bars = sum(est),
+      stringsAsFactors = FALSE
+    )
   } else if (model == "market_adjusted") {
     ret <- ret - mkt
   }
@@ -361,7 +402,9 @@ intraday_firm <- function(f, day, slot, ret, mkt, e, allowed, model, m, tail, al
   status <- ifelse(is.na(r), "no_data", ifelse(s0 > last[r], "after_close", "ok"))
   # a window ends before the firm's next event on the same day
   s_end <- vapply(seq_len(ne), function(i) {
-    if (status[i] != "ok") return(NA_integer_)
+    if (status[i] != "ok") {
+      return(NA_integer_)
+    }
     as.integer(min(last[r[i]], s0[status == "ok" & r == r[i] & s0 > s0[i]] - 1L))
   }, 0L)
   status[status == "ok" & s_end - s0 + 1L < m] <- "short_window"
@@ -389,9 +432,17 @@ intraday_firm <- function(f, day, slot, ret, mkt, e, allowed, model, m, tail, al
     j <- floor(tail * (n + 1) + 1e-9)
     pl <- (1 + lo) / (n + 1)
     ph <- (1 + hi) / (n + 1)
-    pv <- switch(alternative, two.sided = pmin(1, 2 * pmin(pl, ph)), less = pl, greater = ph)
+    pv <- switch(alternative,
+      two.sided = pmin(1, 2 * pmin(pl, ph)),
+      less = pl,
+      greater = ph
+    )
     # counts, not floating p-values, decide: lo < j is exactly pl <= tail
-    sig <- switch(alternative, two.sided = lo < j | hi < j, less = lo < j, greater = hi < j)
+    sig <- switch(alternative,
+      two.sided = lo < j | hi < j,
+      less = lo < j,
+      greater = hi < j
+    )
     thr <- function(k, decreasing) if (j[k] >= 1) sort(C[, k], decreasing = decreasing)[j[k]] else NA_real_
     lower <- if (alternative == "greater") rep(NA_real_, L) else vapply(seq_len(L), thr, 0, FALSE)
     upper <- if (alternative == "less") rep(NA_real_, L) else vapply(seq_len(L), thr, 0, TRUE)
@@ -412,39 +463,49 @@ intraday_firm <- function(f, day, slot, ret, mkt, e, allowed, model, m, tail, al
     mins[i] <- if (d > 0) grid[cols[d]] - grid[cols[1]] + width else 0
     first_slot[i] <- grid[cols[1]]
     last_slot[i] <- grid[cols[k]]
-    paths[[i]] <- list(bar = seq_len(L) - 1L, slot = grid[cols], car = car, lower = lower,
-                       upper = upper, p_value = pv, n_control = n, significant = sig,
-                       in_window = seq_len(L) <= d)
+    paths[[i]] <- list(
+      bar = seq_len(L) - 1L, slot = grid[cols], car = car, lower = lower,
+      upper = upper, p_value = pv, n_control = n, significant = sig,
+      in_window = seq_len(L) <= d
+    )
   }
   ok <- status == "ok"
-  events <- data.frame(event_id = e$event_id, firm = rep(f, ne), event_time = e$event_time,
-                       status = status, significant = sig1, car = car1, duration = dur,
-                       duration_minutes = mins, p_value = pv1, lower = lo1, upper = up1,
-                       n_control = nc, n_bars = nb, start = intraday_clock(e$day, first_slot, tz),
-                       end = intraday_clock(e$day, last_slot, tz), stop = stop,
-                       stringsAsFactors = FALSE)
+  events <- data.frame(
+    event_id = e$event_id, firm = rep(f, ne), event_time = e$event_time,
+    status = status, significant = sig1, car = car1, duration = dur,
+    duration_minutes = mins, p_value = pv1, lower = lo1, upper = up1,
+    n_control = nc, n_bars = nb, start = intraday_clock(e$day, first_slot, tz),
+    end = intraday_clock(e$day, last_slot, tz), stop = stop,
+    stringsAsFactors = FALSE
+  )
   path <- NULL
   if (any(ok)) {
     pa <- paths[ok]
     fld <- function(x) unlist(lapply(pa, `[[`, x), use.names = FALSE)
     len <- lengths(lapply(pa, `[[`, "bar"))
-    path <- data.frame(event_id = rep(e$event_id[ok], len), firm = f, bar = fld("bar"),
-                       time = intraday_clock(rep(e$day[ok], len), fld("slot"), tz), car = fld("car"),
-                       lower = fld("lower"), upper = fld("upper"), p_value = fld("p_value"),
-                       n_control = fld("n_control"), significant = fld("significant"),
-                       in_window = fld("in_window"), stringsAsFactors = FALSE)
+    path <- data.frame(
+      event_id = rep(e$event_id[ok], len), firm = f, bar = fld("bar"),
+      time = intraday_clock(rep(e$day[ok], len), fld("slot"), tz), car = fld("car"),
+      lower = fld("lower"), upper = fld("upper"), p_value = fld("p_value"),
+      n_control = fld("n_control"), significant = fld("significant"),
+      in_window = fld("in_window"), stringsAsFactors = FALSE
+    )
   }
-  list(events = events, path = path, model = fit,
-       controls = data.frame(firm = rep(f, length(ctrl)), date = .Date(ctrl), stringsAsFactors = FALSE))
+  list(
+    events = events, path = path, model = fit,
+    controls = data.frame(firm = rep(f, length(ctrl)), date = .Date(ctrl), stringsAsFactors = FALSE)
+  )
 }
 
 intraday_check_time <- function(x, col, arg) {
   es_check(inherits(x, "POSIXt"),
-           sprintf("Column `%s` (`%s`) must be a date-time (POSIXct), not %s.", col, arg, class(x)[1]),
-           type = "column_type",
-           fix = "Convert with as.POSIXct(x, tz = \"America/New_York\") (the exchange's time zone).")
+    sprintf("Column `%s` (`%s`) must be a date-time (POSIXct), not %s.", col, arg, class(x)[1]),
+    type = "column_type",
+    fix = "Convert with as.POSIXct(x, tz = \"America/New_York\") (the exchange's time zone)."
+  )
   es_check(!anyNA(x), sprintf("Column `%s` (`%s`) has missing time stamps.", col, arg),
-           type = "column_type", fix = "Drop rows without a time stamp.")
+    type = "column_type", fix = "Drop rows without a time stamp."
+  )
 }
 
 # Day number (days since 1970-01-01) and minute of the day in the time zone
@@ -458,20 +519,26 @@ intraday_clock_parts <- function(x) {
 # Date-time of a clock minute on a day number; NA minutes give NA.
 intraday_clock <- function(day, minute, tz) {
   as.POSIXct(sprintf("%s %02d:%02d", format(.Date(day)), minute %/% 60L, minute %% 60L),
-             format = "%Y-%m-%d %H:%M", tz = tz)
+    format = "%Y-%m-%d %H:%M", tz = tz
+  )
 }
 
 # NULL, or a data frame (firm, day number) where firm NA means every firm.
 intraday_control_days <- function(x, firm) {
-  if (is.null(x)) return(NULL)
+  if (is.null(x)) {
+    return(NULL)
+  }
   if (is.data.frame(x)) {
     check_columns(x, c(firm = firm, date = "date"), "control_days")
-    return(data.frame(firm = as.character(x[[firm]]),
-                      day = as.numeric(as_date_strict(x$date, "date", "control_days"))))
+    return(data.frame(
+      firm = as.character(x[[firm]]),
+      day = as.numeric(as_date_strict(x$date, "date", "control_days"))
+    ))
   }
   es_check(inherits(x, c("Date", "POSIXt", "character")),
-           "`control_days` must be NULL, a vector of dates, or a data frame with firm and `date` columns.",
-           fix = "Use e.g. `control_days = as.Date(\"2024-01-02\") + 0:59`.")
+    "`control_days` must be NULL, a vector of dates, or a data frame with firm and `date` columns.",
+    fix = "Use e.g. `control_days = as.Date(\"2024-01-02\") + 0:59`."
+  )
   data.frame(firm = NA_character_, day = as.numeric(as_date_strict(x, "control_days", "control_days")))
 }
 
@@ -479,17 +546,23 @@ intraday_control_days <- function(x, firm) {
 print.es_intraday_test <- function(x, ...) {
   e <- x$events
   ok <- e$status == "ok"
-  cat(sprintf("<es_intraday_test> Rinaudo-Saha percentile test, %s, p = %g, initial window %d bar%s, %s\n",
-              x$alternative, x$p, x$init_window, plural(x$init_window), intraday_model_label(x$model)))
-  cat(sprintf("  %d event%s, %d tested, %d significant; median %g control days\n",
-              nrow(e), plural(nrow(e)), sum(ok), sum(e$significant, na.rm = TRUE),
-              stats::median(e$n_control[ok])))
-  show <- data.frame(firm = e$firm, event_time = format(e$event_time, "%Y-%m-%d %H:%M"),
-                     car = ifelse(ok, sprintf("%.4f", e$car), ""),
-                     bars = ifelse(ok, e$duration, NA), minutes = ifelse(ok, e$duration_minutes, NA),
-                     p = ifelse(ok, format_p(e$p_value), ""),
-                     sig = ifelse(ok & e$significant, "*", ""),
-                     stop = ifelse(ok, ifelse(is.na(e$stop), "", e$stop), e$status))
+  cat(sprintf(
+    "<es_intraday_test> Rinaudo-Saha percentile test, %s, p = %g, initial window %d bar%s, %s\n",
+    x$alternative, x$p, x$init_window, plural(x$init_window), intraday_model_label(x$model)
+  ))
+  cat(sprintf(
+    "  %d event%s, %d tested, %d significant; median %g control days\n",
+    nrow(e), plural(nrow(e)), sum(ok), sum(e$significant, na.rm = TRUE),
+    stats::median(e$n_control[ok])
+  ))
+  show <- data.frame(
+    firm = e$firm, event_time = format(e$event_time, "%Y-%m-%d %H:%M"),
+    car = ifelse(ok, sprintf("%.4f", e$car), ""),
+    bars = ifelse(ok, e$duration, NA), minutes = ifelse(ok, e$duration_minutes, NA),
+    p = ifelse(ok, format_p(e$p_value), ""),
+    sig = ifelse(ok & e$significant, "*", ""),
+    stop = ifelse(ok, ifelse(is.na(e$stop), "", e$stop), e$status)
+  )
   names(show)[4:5] <- c("duration", "minutes")
   print(utils::head(show, 10), row.names = FALSE, right = FALSE)
   if (nrow(e) > 10) cat(sprintf("  ... %d more; see tidy()\n", nrow(e) - 10))
@@ -497,8 +570,11 @@ print.es_intraday_test <- function(x, ...) {
 }
 
 intraday_model_label <- function(model) {
-  switch(model, none = "returns as given", market_adjusted = "market-adjusted",
-         market = "market model (control days)")
+  switch(model,
+    none = "returns as given",
+    market_adjusted = "market-adjusted",
+    market = "market model (control days)"
+  )
 }
 
 #' @rdname es_tidiers
@@ -514,12 +590,14 @@ tidy.es_intraday_test <- function(x, ...) {
 glance.es_intraday_test <- function(x, ...) {
   e <- x$events[x$events$status == "ok", , drop = FALSE]
   s <- e$significant
-  tibble::tibble(n_events = nrow(x$events), n_tested = nrow(e), n_significant = sum(s),
-                 share_significant = mean(s),
-                 median_duration = if (any(s)) stats::median(as.numeric(e$duration[s])) else NA_real_,
-                 median_duration_minutes = if (any(s)) stats::median(e$duration_minutes[s]) else NA_real_,
-                 mean_car = mean(e$car), median_control = stats::median(e$n_control),
-                 p = x$p, alternative = x$alternative, init_window = x$init_window, model = x$model)
+  tibble::tibble(
+    n_events = nrow(x$events), n_tested = nrow(e), n_significant = sum(s),
+    share_significant = mean(s),
+    median_duration = if (any(s)) stats::median(as.numeric(e$duration[s])) else NA_real_,
+    median_duration_minutes = if (any(s)) stats::median(e$duration_minutes[s]) else NA_real_,
+    mean_car = mean(e$car), median_control = stats::median(e$n_control),
+    p = x$p, alternative = x$alternative, init_window = x$init_window, model = x$model
+  )
 }
 
 #' @rdname es_autoplot
@@ -534,18 +612,29 @@ autoplot.es_intraday_test <- function(object, bars = NULL, ...) {
     ggplot2::geom_hline(yintercept = 0, colour = "grey50")
   if (object$alternative == "two.sided") {
     g <- g + ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
-                                  fill = "grey85", na.rm = TRUE)
+      fill = "grey85", na.rm = TRUE
+    )
   }
-  g + ggplot2::geom_line(ggplot2::aes(y = .data$lower), linetype = "dashed", colour = "grey40",
-                         na.rm = TRUE) +
-    ggplot2::geom_line(ggplot2::aes(y = .data$upper), linetype = "dashed", colour = "grey40",
-                       na.rm = TRUE) +
+  g + ggplot2::geom_line(ggplot2::aes(y = .data$lower),
+    linetype = "dashed", colour = "grey40",
+    na.rm = TRUE
+  ) +
+    ggplot2::geom_line(ggplot2::aes(y = .data$upper),
+      linetype = "dashed", colour = "grey40",
+      na.rm = TRUE
+    ) +
     ggplot2::geom_line(ggplot2::aes(y = .data$car), colour = "#4C72B0") +
-    ggplot2::geom_point(data = pa[pa$in_window, , drop = FALSE], ggplot2::aes(y = .data$car),
-                        colour = "#C44E52", size = 1.2) +
+    ggplot2::geom_point(
+      data = pa[pa$in_window, , drop = FALSE], ggplot2::aes(y = .data$car),
+      colour = "#C44E52", size = 1.2
+    ) +
     ggplot2::facet_wrap(~event, scales = "free") +
-    ggplot2::labs(x = "Bars since event", y = "Cumulative abnormal return",
-                  title = "Intraday percentile test (Rinaudo and Saha 2014)",
-                  subtitle = sprintf("Dashed: control-day percentiles (%s, p = %g); red: data-driven event window",
-                                     object$alternative, object$p))
+    ggplot2::labs(
+      x = "Bars since event", y = "Cumulative abnormal return",
+      title = "Intraday percentile test (Rinaudo and Saha 2014)",
+      subtitle = sprintf(
+        "Dashed: control-day percentiles (%s, p = %g); red: data-driven event window",
+        object$alternative, object$p
+      )
+    )
 }

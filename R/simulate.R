@@ -70,14 +70,20 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
   post_days <- check_count(post_days, "post_days", min = 0)
   abnormal_window <- check_window(abnormal_window, "abnormal_window")
   dist <- match_choice(dist, c("normal", "t"), "dist")
-  es_check(is.numeric(abnormal) && length(abnormal) %in% c(1, n_events) && !anyNA(abnormal),
-           "`abnormal` must be one number or one per event.")
+  es_check(
+    is.numeric(abnormal) && length(abnormal) %in% c(1, n_events) && !anyNA(abnormal),
+    "`abnormal` must be one number or one per event."
+  )
   abnormal <- rep_len(abnormal, n_events)
-  es_check(is.numeric(cross_correlation) && cross_correlation >= 0 && cross_correlation < 1,
-           "`cross_correlation` must be in [0, 1).")
+  es_check(
+    is.numeric(cross_correlation) && cross_correlation >= 0 && cross_correlation < 1,
+    "`cross_correlation` must be in [0, 1)."
+  )
   es_check(is.numeric(event_variance) && event_variance > 0, "`event_variance` must be positive.")
-  es_check(dist == "normal" || (is.numeric(t_df) && t_df > 2),
-           "`t_df` must exceed 2 so the variance exists.")
+  es_check(
+    dist == "normal" || (is.numeric(t_df) && t_df > 2),
+    "`t_df` must exceed 2 so the variance exists."
+  )
   with_seed(seed, {
     spread <- if (clustered) 0L else max(250L, n_events * 5L)
     n_days <- pre_days + spread + post_days + 1L
@@ -85,10 +91,14 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
     rf <- rep(0.0001, n_days)
     mkt <- stats::rnorm(n_days, 0.0004, 0.01)
     fac <- matrix(stats::rnorm(n_days * 5, 0, 0.005), n_days, 5,
-                  dimnames = list(NULL, c("smb", "hml", "rmw", "cma", "umd")))
+      dimnames = list(NULL, c("smb", "hml", "rmw", "cma", "umd"))
+    )
     common <- stats::rnorm(n_days)
-    ev_day <- if (clustered) rep(pre_days + 1L, n_events) else
+    ev_day <- if (clustered) {
+      rep(pre_days + 1L, n_events)
+    } else {
       pre_days + sample.int(spread + 1L, n_events, replace = TRUE)
+    }
     firms <- sprintf("F%03d", seq_len(n_events))
     alpha <- stats::rnorm(n_events, 0, 0.0003)
     beta <- stats::runif(n_events, 0.5, 1.5)
@@ -96,8 +106,11 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
     h_l <- stats::rnorm(n_events, 0, 0.3)
     sig <- stats::runif(n_events, 0.01, 0.03)
     rows <- lapply(seq_len(n_events), function(i) {
-      u <- if (dist == "normal") stats::rnorm(n_days) else
+      u <- if (dist == "normal") {
+        stats::rnorm(n_days)
+      } else {
         stats::rt(n_days, t_df) * sqrt((t_df - 2) / t_df)
+      }
       e <- sig[i] * (sqrt(cross_correlation) * common + sqrt(1 - cross_correlation) * u)
       rel <- seq_len(n_days) - ev_day[i]
       inw <- rel >= abnormal_window[1] & rel <= abnormal_window[2]
@@ -108,8 +121,10 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
       # limited liability: a stock cannot lose more than 100%
       r <- pmax(r, -0.99)
       keep <- rel >= -pre_days & rel <= post_days
-      data.frame(firm = firms[i], date = cal[keep], ret = r[keep],
-                 stringsAsFactors = FALSE)
+      data.frame(
+        firm = firms[i], date = cal[keep], ret = r[keep],
+        stringsAsFactors = FALSE
+      )
     })
     ret <- do.call(rbind, rows)
     m <- match(ret$date, cal)
@@ -118,12 +133,18 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
     for (f in colnames(fac)) ret[[f]] <- fac[m, f]
     # Drawn after the returns, so volume = TRUE leaves the returns unchanged.
     if (volume) ret$turnover <- sim_turnover(ret, firms, cal[ev_day], abnormal_window, abnormal_volume)
-    events <- tibble::tibble(firm = firms, event_date = cal[ev_day],
-                             size = round(stats::rnorm(n_events, 7, 1.5), 2),
-                             true_beta = round(beta, 3))
-    list(returns = tibble::as_tibble(ret), events = events,
-         params = tibble::tibble(firm = firms, alpha = alpha, beta = beta,
-                                 smb = s_l, hml = h_l, sigma = sig))
+    events <- tibble::tibble(
+      firm = firms, event_date = cal[ev_day],
+      size = round(stats::rnorm(n_events, 7, 1.5), 2),
+      true_beta = round(beta, 3)
+    )
+    list(
+      returns = tibble::as_tibble(ret), events = events,
+      params = tibble::tibble(
+        firm = firms, alpha = alpha, beta = beta,
+        smb = s_l, hml = h_l, sigma = sig
+      )
+    )
   })
 }
 
@@ -134,16 +155,21 @@ trading_days <- function(start, n) {
 }
 
 with_seed <- function(seed, code) {
-  if (is.null(seed)) return(code)
+  if (is.null(seed)) {
+    return(code)
+  }
   old_exists <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   if (old_exists) old <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
-  on.exit({
-    if (old_exists) {
-      assign(".Random.seed", old, envir = globalenv())
-    } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
-      rm(".Random.seed", envir = globalenv())
-    }
-  }, add = TRUE)
+  on.exit(
+    {
+      if (old_exists) {
+        assign(".Random.seed", old, envir = globalenv())
+      } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+        rm(".Random.seed", envir = globalenv())
+      }
+    },
+    add = TRUE
+  )
   set.seed(seed)
   code
 }
@@ -186,8 +212,10 @@ with_seed <- function(seed, code) {
 #' @export
 #' @examples
 #' \donttest{
-#' bw <- es_brown_warner(n_sims = 20, abnormal = c(0, 0.01),
-#'                       test = c("t", "bmp", "corrado"), seed = 42)
+#' bw <- es_brown_warner(
+#'   n_sims = 20, abnormal = c(0, 0.01),
+#'   test = c("t", "bmp", "corrado"), seed = 42
+#' )
 #' bw
 #' }
 es_brown_warner <- function(n_sims = 250L, n_events = 50L, abnormal = c(0, 0.005, 0.01),
@@ -207,18 +235,26 @@ es_brown_warner <- function(n_sims = 250L, n_events = 50L, abnormal = c(0, 0.005
     for (a in abnormal) {
       for (s in seq_len(n_sims)) {
         sim <- do.call(es_simulate, c(list(n_events = n_events, abnormal = a), sim_args))
-        d <- es_data(sim$returns, sim$events, market = "mkt", rf = "rf",
-                     factors = c(smb = "smb", hml = "hml", rmw = "rmw", cma = "cma",
-                                 umd = "umd"),
-                     estimation_window = estimation_window, event_window = event_window,
-                     quiet = TRUE)
+        d <- es_data(sim$returns, sim$events,
+          market = "mkt", rf = "rf",
+          factors = c(
+            smb = "smb", hml = "hml", rmw = "rmw", cma = "cma",
+            umd = "umd"
+          ),
+          estimation_window = estimation_window, event_window = event_window,
+          quiet = TRUE
+        )
         f <- es_fit(d, model = model, quiet = TRUE)
-        tt <- es_test(f, test = test, window = window, alternative = alternative,
-                      measure = measure)
-        raw[[length(raw) + 1]] <- data.frame(abnormal = a, sim = s, test = tt$test,
-                                             statistic = tt$statistic,
-                                             p_value = tt$p_value,
-                                             stringsAsFactors = FALSE)
+        tt <- es_test(f,
+          test = test, window = window, alternative = alternative,
+          measure = measure
+        )
+        raw[[length(raw) + 1]] <- data.frame(
+          abnormal = a, sim = s, test = tt$test,
+          statistic = tt$statistic,
+          p_value = tt$p_value,
+          stringsAsFactors = FALSE
+        )
       }
     }
     raw <- do.call(rbind, raw)
@@ -227,17 +263,23 @@ es_brown_warner <- function(n_sims = 250L, n_events = 50L, abnormal = c(0, 0.005
     summ <- do.call(rbind, lapply(grp, function(g) {
       p <- mean(g$p_value < alpha, na.rm = TRUE)
       n <- sum(!is.na(g$p_value))
-      data.frame(abnormal = g$abnormal[1], test = g$test[1], n_sims = n,
-                 rejection_rate = p, mc_se = sqrt(p * (1 - p) / n),
-                 mean_statistic = mean(g$statistic, na.rm = TRUE),
-                 sd_statistic = stats::sd(g$statistic, na.rm = TRUE),
-                 stringsAsFactors = FALSE)
+      data.frame(
+        abnormal = g$abnormal[1], test = g$test[1], n_sims = n,
+        rejection_rate = p, mc_se = sqrt(p * (1 - p) / n),
+        mean_statistic = mean(g$statistic, na.rm = TRUE),
+        sd_statistic = stats::sd(g$statistic, na.rm = TRUE),
+        stringsAsFactors = FALSE
+      )
     }))
     rownames(summ) <- NULL
-    out <- list(summary = tibble::as_tibble(summ), raw = tibble::as_tibble(raw),
-                settings = list(n_sims = n_sims, n_events = n_events, model = model,
-                                measure = measure, window = window, alpha = alpha,
-                                alternative = alternative, sim_args = sim_args))
+    out <- list(
+      summary = tibble::as_tibble(summ), raw = tibble::as_tibble(raw),
+      settings = list(
+        n_sims = n_sims, n_events = n_events, model = model,
+        measure = measure, window = window, alpha = alpha,
+        alternative = alternative, sim_args = sim_args
+      )
+    )
     class(out) <- "es_brown_warner"
     out
   })
@@ -246,12 +288,18 @@ es_brown_warner <- function(n_sims = 250L, n_events = 50L, abnormal = c(0, 0.005
 #' @export
 print.es_brown_warner <- function(x, ...) {
   s <- x$settings
-  cat(sprintf("<%s> %d %s x %d events, model `%s`, window %s, alpha = %g\n", class(x)[1],
-              s$n_sims, if (inherits(x, "es_placebo")) "placebo samples (same firms, random dates)" else
-                "replications", s$n_events, if (is.character(s$model)) s$model else s$model$name,
-              window_label(s$window), s$alpha))
+  cat(sprintf(
+    "<%s> %d %s x %d events, model `%s`, window %s, alpha = %g\n", class(x)[1],
+    s$n_sims, if (inherits(x, "es_placebo")) {
+      "placebo samples (same firms, random dates)"
+    } else {
+      "replications"
+    }, s$n_events, if (is.character(s$model)) s$model else s$model$name,
+    window_label(s$window), s$alpha
+  ))
   w <- stats::reshape(as.data.frame(x$summary[c("abnormal", "test", "rejection_rate")]),
-                      idvar = "test", timevar = "abnormal", direction = "wide")
+    idvar = "test", timevar = "abnormal", direction = "wide"
+  )
   names(w) <- sub("rejection_rate.", "AR=", names(w), fixed = TRUE)
   w[-1] <- lapply(w[-1], function(v) sprintf("%.3f", v))
   cat("Rejection rates (size at AR=0, power otherwise):\n")
@@ -267,16 +315,24 @@ tidy.es_brown_warner <- function(x, ...) as_broom(x$summary)
 #' @exportS3Method ggplot2::autoplot
 autoplot.es_brown_warner <- function(object, ...) {
   s <- object$summary
-  ggplot2::ggplot(s, ggplot2::aes(x = .data$abnormal, y = .data$rejection_rate,
-                                  colour = .data$test)) +
-    ggplot2::geom_hline(yintercept = object$settings$alpha, linetype = "dashed",
-                        colour = "grey40") +
+  ggplot2::ggplot(s, ggplot2::aes(
+    x = .data$abnormal, y = .data$rejection_rate,
+    colour = .data$test
+  )) +
+    ggplot2::geom_hline(
+      yintercept = object$settings$alpha, linetype = "dashed",
+      colour = "grey40"
+    ) +
     ggplot2::geom_line() +
     ggplot2::geom_point() +
-    ggplot2::labs(x = "Injected abnormal return", y = "Rejection rate",
-                  colour = "Test", title = "Size and power (Brown-Warner simulation)",
-                  subtitle = sprintf("%d replications of %d events; dashed line = nominal size",
-                                     object$settings$n_sims, object$settings$n_events))
+    ggplot2::labs(
+      x = "Injected abnormal return", y = "Rejection rate",
+      colour = "Test", title = "Size and power (Brown-Warner simulation)",
+      subtitle = sprintf(
+        "%d replications of %d events; dashed line = nominal size",
+        object$settings$n_sims, object$settings$n_events
+      )
+    )
 }
 
 # Daily turnover with a firm level, a common market component and noise,

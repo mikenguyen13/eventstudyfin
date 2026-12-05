@@ -53,10 +53,12 @@
 #' @family returns
 #' @export
 #' @examples
-#' p <- data.frame(firm = "A", date = as.Date("2024-01-01") + 0:4,
-#'                 price = c(100, 102, 51, 52, 52),
-#'                 dividend = c(0, 0, 0, 1, 0),
-#'                 adjust = c(2, 2, 1, 1, 1))   # 2-for-1 split on day 3
+#' p <- data.frame(
+#'   firm = "A", date = as.Date("2024-01-01") + 0:4,
+#'   price = c(100, 102, 51, 52, 52),
+#'   dividend = c(0, 0, 0, 1, 0),
+#'   adjust = c(2, 2, 1, 1, 1)
+#' ) # 2-for-1 split on day 3
 #' es_returns_from_prices(p, dividend = "dividend", adjust = "adjust")
 es_returns_from_prices <- function(data, firm = "firm", date = "date", price = "price",
                                    dividend = NULL, adjust = NULL, calendar = NULL,
@@ -69,7 +71,8 @@ es_returns_from_prices <- function(data, firm = "firm", date = "date", price = "
   cal <- sort(unique(if (is.null(calendar)) d else as_date_strict(calendar, "calendar", "calendar")))
   a <- if (is.null(adjust)) 1 else data[[adjust]]
   es_check(all(a > 0, na.rm = TRUE), sprintf("Column `%s` (`adjust`) must be positive.", adjust),
-           type = "column_type", fix = "Use the cumulative adjustment factor, e.g. CRSP `cfacpr`.")
+    type = "column_type", fix = "Use the cumulative adjustment factor, e.g. CRSP `cfacpr`."
+  )
   p <- abs(data[[price]]) / a
   dv <- if (is.null(dividend)) 0 else ifelse(is.na(data[[dividend]]), 0, data[[dividend]]) / a
   # Previous trading day of the same firm, looked up by an integer firm-day key
@@ -84,11 +87,13 @@ es_returns_from_prices <- function(data, firm = "firm", date = "date", price = "
 # One-line description of the return definition, for print methods.
 returns_label <- function(spec) {
   tails <- function(p, what) sprintf(", %s at %g%%/%g%%", what, 100 * p[1], 100 * (1 - p[2]))
-  paste0(spec$return_type %||% "simple",
-         if (isTRUE(spec$excess)) ", excess of rf" else "",
-         if (!is.null(spec$columns$price)) ", built from prices" else "",
-         if (!is.null(spec$winsorize)) tails(spec$winsorize, "winsorized") else "",
-         if (!is.null(spec$trim)) tails(spec$trim, "trimmed") else "")
+  paste0(
+    spec$return_type %||% "simple",
+    if (isTRUE(spec$excess)) ", excess of rf" else "",
+    if (!is.null(spec$columns$price)) ", built from prices" else "",
+    if (!is.null(spec$winsorize)) tails(spec$winsorize, "winsorized") else "",
+    if (!is.null(spec$trim)) tails(spec$trim, "trimmed") else ""
+  )
 }
 
 # Compound returns on the analysis scale: log returns add, simple returns multiply.

@@ -15,7 +15,8 @@ test_that("es_model_check matches lm, Box.test and Newey-West", {
   expect_equal(row$beta, unname(coef(h$model)[2]), tolerance = 1e-10)
   expect_equal(row$durbin_watson, sum(diff(e)^2) / sum(e^2), tolerance = 1e-10)
   expect_equal(row$ljung_box_p, Box.test(e, lag = min(10, length(e) %/% 5), type = "Ljung-Box")$p.value,
-               tolerance = 1e-10)
+    tolerance = 1e-10
+  )
   expect_equal(row$shapiro_p, shapiro.test(e)$p.value, tolerance = 1e-10)
   skip_if_not_installed("sandwich")
   L <- floor(4 * (length(e) / 100)^(2 / 9))
@@ -52,10 +53,14 @@ test_that("es_pretrend has about nominal size", {
 })
 
 test_that("es_joint_test matches a hand-built covariance under full clustering", {
-  sim <- es_simulate(n_events = 8, clustered = TRUE, cross_correlation = 0.3, pre_days = 140,
-                     post_days = 20, seed = 3)
-  d <- es_data(sim$returns, sim$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 5), quiet = TRUE)
+  sim <- es_simulate(
+    n_events = 8, clustered = TRUE, cross_correlation = 0.3, pre_days = 140,
+    post_days = 20, seed = 3
+  )
+  d <- es_data(sim$returns, sim$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 5), quiet = TRUE
+  )
   fit <- es_fit(d, quiet = TRUE)
   jt <- es_joint_test(fit, window = c(-1, 1))
   car <- es_car(fit, window = c(-1, 1))

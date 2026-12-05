@@ -99,7 +99,8 @@ returns required to keep an event.}
 \item{max_missing_event}{Maximum number of missing returns allowed in the
 event window.}
 
-\item{calendar}{Optional vector of trading dates (calendar layout only).}
+\item{calendar}{Optional vector of trading dates (calendar layout only), or
+with \code{market_by} a list of them named by its values, one per exchange.}
 
 \item{nontrading_event}{What to do when an event date is not a trading
 day: \code{"next"} trading day, \code{"previous"} trading day, or \code{"drop"} the
@@ -147,8 +148,10 @@ number of non-trading days. See \link{es_models_extra}.}
 \item{market_by}{Optional column of \code{events} naming, per event, the role
 to use as its market return, e.g. the home index in a multi-country
 sample: \verb{factors = c(uk = "ftse", jp = "nikkei"), market_by = "index"},
-with \code{index} taking values \code{"market"}, \code{"uk"} or \code{"jp"}. The trading
-calendar is shared, so supply \code{calendar} when exchanges differ.}
+with \code{index} taking values \code{"market"}, \code{"uk"} or \code{"jp"}. Each event's
+time then counts the trading days of its own index (the dates it has a
+return), so a local holiday is not an event day; pass \code{calendar} as a
+list named by these values to use exchange calendars instead.}
 
 \item{winsorize, trim}{Optional tail proportion(s) for firm returns: one
 number for both tails (e.g. \code{0.01}: 1st and 99th percentiles) or
@@ -268,7 +271,8 @@ otherwise from \code{returns}); if no market column is given it is every date
 that appears in \code{returns}. Supply \code{calendar} to override, e.g. an
 exchange calendar. Firm returns missing on a calendar date are treated as
 missing (thin trading), not skipped, so a stock that did not trade does not
-shift its own event clock.
+shift its own event clock. In multi-country samples with \code{market_by}, each
+event uses the calendar of its own index.
 }
 
 \section{Defaults and their sources}{

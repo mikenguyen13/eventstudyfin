@@ -1,7 +1,9 @@
 test_that("es_compare stacks es_test() for every model on the same events", {
   d <- small_data(n = 20)
-  cmp <- es_compare(d, models = c("market", "mean"), test = c("t", "bmp"),
-                    windows = list(c(-1, 1), c(0, 0)))
+  cmp <- es_compare(d,
+    models = c("market", "mean"), test = c("t", "bmp"),
+    windows = list(c(-1, 1), c(0, 0))
+  )
   expect_s3_class(cmp, "es_compare")
   r <- tidy(cmp)
   expect_equal(nrow(r), 2 * 2 * 2)
@@ -9,8 +11,10 @@ test_that("es_compare stacks es_test() for every model on the same events", {
   got <- r[r$model == "mean", ]
   expect_equal(got$statistic, ref$statistic)
   expect_equal(got$estimate, ref$estimate)
-  expect_equal(got$median, rep(c(median(es_car(es_fit(d, "mean"), c(-1, 1))$car),
-                                 median(es_car(es_fit(d, "mean"), c(0, 0))$car)), each = 2))
+  expect_equal(got$median, rep(c(
+    median(es_car(es_fit(d, "mean"), c(-1, 1))$car),
+    median(es_car(es_fit(d, "mean"), c(0, 0))$car)
+  ), each = 2))
   expect_output(print(cmp), "2 models x 2 tests x 2 windows")
   expect_s3_class(autoplot(cmp), "ggplot")
 })
@@ -27,8 +31,10 @@ test_that("common_events restricts every model to the shared sample", {
   expect_equal(tidy(cmp)$n, c(14L, 14L))
   expect_equal(tidy(cmp)$statistic[1], tidy(cmp)$statistic[2])
   expect_equal(cmp$events$reason[cmp$events$firm == "F003"], "not fitted by every compared model")
-  own <- es_compare(d, models = list("market", picky), test = "t", windows = list(c(0, 0)),
-                    common_events = FALSE)
+  own <- es_compare(d,
+    models = list("market", picky), test = "t", windows = list(c(0, 0)),
+    common_events = FALSE
+  )
   expect_equal(tidy(own)$n, c(15L, 14L))
   # a named list of fits is accepted
   fl <- list(a = es_fit(d, "market", quiet = TRUE), b = es_fit(d, "mean", quiet = TRUE))
@@ -51,8 +57,10 @@ test_that("es_table formats a publication table (known answer)", {
   expect_named(tab, c("Window", "N", "CAAR (%)", "Median (%)", "% positive", "t", "Corrado z"))
   expect_equal(tab$`CAAR (%)`[1], sprintf("%.3f", 100 * tt$estimate[1]))
   expect_equal(tab$t[2], paste0(sprintf("%.2f", tt$statistic[3]), tt$stars[3]))
-  expect_equal(tab$`% positive`[1],
-               sprintf("%.1f", 100 * mean(es_car(f, c(-1, 1))$car > 0)))
+  expect_equal(
+    tab$`% positive`[1],
+    sprintf("%.1f", 100 * mean(es_car(f, c(-1, 1))$car > 0))
+  )
   p <- es_table(tt, stat = "p_value", test = "t")
   expect_equal(p$t, format_p(tt$p_value[tt$test == "t"]))
   expect_match(es_table(tt, stat = "both")$t[1], "\\(")

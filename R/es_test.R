@@ -67,10 +67,13 @@ es_test <- function(fit, test = NULL, window = NULL,
   tests <- lapply(as.list(test), resolve_test)
   for (tm in tests) {
     es_check(measure %in% tm$measures,
-             sprintf("Test `%s` does not apply to measure `%s` (it supports: %s).",
-                     tm$name, measure, paste(tm$measures, collapse = ", ")),
-             type = "test",
-             fix = sprintf("For %s use tests such as %s.", measure, fmt_vec(es_default_tests(measure))))
+      sprintf(
+        "Test `%s` does not apply to measure `%s` (it supports: %s).",
+        tm$name, measure, paste(tm$measures, collapse = ", ")
+      ),
+      type = "test",
+      fix = sprintf("For %s use tests such as %s.", measure, fmt_vec(es_default_tests(measure)))
+    )
   }
   windows <- resolve_windows(window %||% default_window(fit$spec, measure), fit$spec)
 
@@ -81,19 +84,23 @@ es_test <- function(fit, test = NULL, window = NULL,
     tb <- clip_measure(tb, measure, winsorize, trim)
     values <- if (measure == "car") tb$car else tb$bhar
     usable <- !is.na(values) & (if (measure == "car") !is.na(tb$scar) else TRUE)
-    ctx <- list(values = values[usable], table = tb[usable, , drop = FALSE], ar = fit$ar,
-                window = w, measure = measure, fit = fit)
+    ctx <- list(
+      values = values[usable], table = tb[usable, , drop = FALSE], ar = fit$ar,
+      window = w, measure = measure, fit = fit
+    )
     do.call(rbind, lapply(tests, function(tm) {
       res <- run_test(tm, ctx)
-      data.frame(test = tm$name, label = tm$label, measure = measure,
-                 window = window_label(w), window_start = w[1], window_end = w[2],
-                 n = as.integer(res$n %||% sum(usable)),
-                 estimate = res$estimate %||% mean(ctx$values),
-                 statistic = res$statistic, df = res$df %||% NA_real_,
-                 distribution = res$distribution,
-                 p_value = p_value(res$statistic, res$distribution, res$df %||% NA_real_, alternative),
-                 alternative = alternative, median = stats::median(ctx$values),
-                 pct_positive = mean(ctx$values > 0), stringsAsFactors = FALSE)
+      data.frame(
+        test = tm$name, label = tm$label, measure = measure,
+        window = window_label(w), window_start = w[1], window_end = w[2],
+        n = as.integer(res$n %||% sum(usable)),
+        estimate = res$estimate %||% mean(ctx$values),
+        statistic = res$statistic, df = res$df %||% NA_real_,
+        distribution = res$distribution,
+        p_value = p_value(res$statistic, res$distribution, res$df %||% NA_real_, alternative),
+        alternative = alternative, median = stats::median(ctx$values),
+        pct_positive = mean(ctx$values > 0), stringsAsFactors = FALSE
+      )
     }))
   }))
   # each test is one family across its windows
@@ -119,7 +126,9 @@ resolve_windows <- function(window, spec) {
 
 # Winsorize or trim the cross-section of CARs/BHARs; SCAR follows the CAR.
 clip_measure <- function(tb, measure, winsorize, trim) {
-  if (is.null(winsorize %||% trim)) return(tb)
+  if (is.null(winsorize %||% trim)) {
+    return(tb)
+  }
   col <- if (measure == "car") "car" else "bhar"
   tb[[col]] <- clip_tails(tb[[col]], winsorize, trim)
   if (measure == "car") tb$scar <- tb$car / tb$sd_car
@@ -130,14 +139,17 @@ clip_measure <- function(tb, measure, winsorize, trim) {
 run_test <- function(tm, ctx) {
   res <- tm$fn(ctx)
   es_check(is.list(res) && !is.null(res$statistic) && !is.null(res$distribution),
-           sprintf("Test `%s` must return a list with `statistic` and `distribution`.", tm$name),
-           type = "test", fix = "See ?es_test_method.")
+    sprintf("Test `%s` must return a list with `statistic` and `distribution`.", tm$name),
+    type = "test", fix = "See ?es_test_method."
+  )
   es_check(res$distribution %in% c("normal", "t"),
-           sprintf("Test `%s` returned unknown distribution `%s`.", tm$name, res$distribution),
-           type = "test", fix = "Use \"normal\" or \"t\" (with `df`).")
+    sprintf("Test `%s` returned unknown distribution `%s`.", tm$name, res$distribution),
+    type = "test", fix = "Use \"normal\" or \"t\" (with `df`)."
+  )
   es_check(res$distribution == "normal" || !is.null(res$df),
-           sprintf("Test `%s` uses a t distribution but returned no `df`.", tm$name),
-           type = "test", fix = "Return `df` along with the statistic.")
+    sprintf("Test `%s` uses a t distribution but returned no `df`.", tm$name),
+    type = "test", fix = "Return `df` along with the statistic."
+  )
   res$statistic <- as.numeric(res$statistic)[1]
   res
 }
@@ -146,7 +158,9 @@ run_test <- function(tm, ctx) {
 # (clipped to the event window); the post-event window for BHARs.
 default_window <- function(spec, measure) {
   ew <- spec$event_window
-  if (measure == "bhar") return(c(max(0L, ew[1]), ew[2]))
+  if (measure == "bhar") {
+    return(c(max(0L, ew[1]), ew[2]))
+  }
   w <- c(max(-1L, ew[1]), min(1L, ew[2]))
   if (w[1] > w[2]) ew else w
 }

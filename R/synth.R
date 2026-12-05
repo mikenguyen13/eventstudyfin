@@ -195,19 +195,24 @@ es_synth <- function(data, unit, time, outcome, treated, treat_time, predictors 
   check_string(time, "time")
   check_string(outcome, "outcome")
   es_check(is.null(predictors) || (is.character(predictors) && !anyNA(predictors)),
-           "`predictors` must be NULL or a character vector of column names.",
-           fix = "Use e.g. `predictors = c(\"income\", \"population\")`.")
+    "`predictors` must be NULL or a character vector of column names.",
+    fix = "Use e.g. `predictors = c(\"income\", \"population\")`."
+  )
   sp <- synth_special(special, outcome)
   sp_cols <- unique(vapply(sp, `[[`, "", "column"))
-  check_columns(data, c(unit = unit, time = time, outcome = outcome,
-                        stats::setNames(as.character(predictors), rep("predictors", length(predictors))),
-                        stats::setNames(sp_cols, rep("special", length(sp_cols)))), "data")
+  check_columns(data, c(
+    unit = unit, time = time, outcome = outcome,
+    stats::setNames(as.character(predictors), rep("predictors", length(predictors))),
+    stats::setNames(sp_cols, rep("special", length(sp_cols)))
+  ), "data")
   v_method <- match_choice(v, c("optimize", "equal", "regression"), "v")
   inference <- match_choice(inference, c("placebo", "none"), "inference")
-  es_check(is.null(pre_filter) || (is.numeric(pre_filter) && length(pre_filter) == 1 &&
-                                     isTRUE(pre_filter > 0)),
-           "`pre_filter` must be NULL or a positive number.",
-           fix = "Use e.g. `pre_filter = 5`, or NULL to keep every placebo.")
+  es_check(
+    is.null(pre_filter) || (is.numeric(pre_filter) && length(pre_filter) == 1 &&
+      isTRUE(pre_filter > 0)),
+    "`pre_filter` must be NULL or a positive number.",
+    fix = "Use e.g. `pre_filter = 5`, or NULL to keep every placebo."
+  )
   cols <- unique(c(unit, time, outcome, predictors, sp_cols))
   d <- as.data.frame(data)[cols]
   for (col in unique(c(outcome, predictors, sp_cols))) {
@@ -215,24 +220,31 @@ es_synth <- function(data, unit, time, outcome, treated, treat_time, predictors 
   }
   tt <- d[[time]]
   es_check(is.numeric(tt) || inherits(tt, c("Date", "POSIXt")),
-           sprintf("Column `%s` (`time`) must be numeric or a Date, not %s.", time, class(tt)[1]),
-           type = "column_type", fix = "Use years or period numbers, or convert with as.Date().")
+    sprintf("Column `%s` (`time`) must be numeric or a Date, not %s.", time, class(tt)[1]),
+    type = "column_type", fix = "Use years or period numbers, or convert with as.Date()."
+  )
   ids <- as.character(d[[unit]])
   es_check(!anyDuplicated(data.frame(ids, tt)),
-           sprintf("`data` has more than one row for some `%s` and `%s`.", unit, time),
-           type = "duplicate", fix = "Keep one row per unit and period.")
+    sprintf("`data` has more than one row for some `%s` and `%s`.", unit, time),
+    type = "duplicate", fix = "Keep one row per unit and period."
+  )
   treated <- as.character(treated)
   es_check(length(treated) == 1 && treated %in% ids,
-           sprintf("The treated unit `%s` is not in column `%s`.", treated[1], unit),
-           fix = sprintf("Pass one id from `data$%s`.", unit))
+    sprintf("The treated unit `%s` is not in column `%s`.", treated[1], unit),
+    fix = sprintf("Pass one id from `data$%s`.", unit)
+  )
   donors <- if (is.null(donors)) setdiff(unique(ids), treated) else unique(as.character(donors))
   es_check(!treated %in% donors, "The treated unit cannot also be a donor.",
-           fix = "Remove it from `donors`.")
+    fix = "Remove it from `donors`."
+  )
   miss <- setdiff(donors, ids)
-  es_check(!length(miss), sprintf("Donor%s %s not in column `%s`.", plural(length(miss)),
-                                  fmt_vec(miss), unit), fix = "Check the ids in `donors`.")
+  es_check(!length(miss), sprintf(
+    "Donor%s %s not in column `%s`.", plural(length(miss)),
+    fmt_vec(miss), unit
+  ), fix = "Check the ids in `donors`.")
   es_check(length(treat_time) == 1 && !is.na(treat_time), "`treat_time` must be a single period.",
-           fix = "Pass the first treated period, e.g. `treat_time = 1989`.")
+    fix = "Pass the first treated period, e.g. `treat_time = 1989`."
+  )
   # The treated unit's periods define the panel; donors must cover them.
   times <- sort(unique(tt[ids == treated]))
   keep <- ids %in% c(treated, donors) & tt %in% times
@@ -241,16 +253,21 @@ es_synth <- function(data, unit, time, outcome, treated, treat_time, predictors 
   tt <- tt[keep]
   pre <- times < treat_time
   es_check(any(pre) && !all(pre),
-           sprintf("`treat_time` must leave periods both before and from it; the data cover %s to %s.",
-                   format(times[1]), format(times[length(times)])),
-           fix = "Pass the first treated period.")
+    sprintf(
+      "`treat_time` must leave periods both before and from it; the data cover %s to %s.",
+      format(times[1]), format(times[length(times)])
+    ),
+    fix = "Pass the first treated period."
+  )
   es_check(is.null(pre_period) || (length(pre_period) > 0 && all(pre_period %in% times[pre])),
-           "`pre_period` must be periods in the data before `treat_time`.",
-           fix = "Leave `pre_period = NULL` to use every pre-treatment period.")
+    "`pre_period` must be periods in the data before `treat_time`.",
+    fix = "Leave `pre_period = NULL` to use every pre-treatment period."
+  )
   for (s in sp) {
     es_check(all(s$periods %in% times[pre]),
-             sprintf("Special predictor `%s` uses periods that are not pre-treatment periods of the data.", s$name),
-             fix = "Use periods before `treat_time`.")
+      sprintf("Special predictor `%s` uses periods that are not pre-treatment periods of the data.", s$name),
+      fix = "Use periods before `treat_time`."
+    )
   }
 
   units <- c(treated, donors)
@@ -262,49 +279,66 @@ es_synth <- function(data, unit, time, outcome, treated, treat_time, predictors 
   Y <- wide(outcome)
   pp <- if (is.null(pre_period)) pre else times %in% pre_period
   avg <- function(col, rows) colMeans(wide(col)[rows, , drop = FALSE], na.rm = TRUE)
-  X <- rbind(do.call(rbind, lapply(stats::setNames(predictors, predictors), avg, rows = pp)),
-             do.call(rbind, lapply(stats::setNames(sp, vapply(sp, `[[`, "", "name")),
-                                   function(s) avg(s$column, match(s$periods, times)))))
+  X <- rbind(
+    do.call(rbind, lapply(stats::setNames(predictors, predictors), avg, rows = pp)),
+    do.call(rbind, lapply(
+      stats::setNames(sp, vapply(sp, `[[`, "", "name")),
+      function(s) avg(s$column, match(s$periods, times))
+    ))
+  )
   outcome_only <- is.null(X)
   if (outcome_only) X <- `rownames<-`(Y[pp, , drop = FALSE], sprintf("%s(%s)", outcome, as.character(times[pp])))
   rownames(X) <- make.unique(rownames(X))
   es_check(!anyNA(Y[, 1]) && !anyNA(X[, 1]),
-           sprintf("The treated unit `%s` has missing outcomes or predictors.", treated),
-           type = "missing_value", fix = "Complete its series, or drop the periods or predictors concerned.")
+    sprintf("The treated unit `%s` has missing outcomes or predictors.", treated),
+    type = "missing_value", fix = "Complete its series, or drop the periods or predictors concerned."
+  )
   bad <- colSums(is.na(Y)) + colSums(is.na(X)) > 0
   if (any(bad)) {
-    es_warn(sprintf("Dropped %d donor%s with missing outcomes or predictors: %s.", sum(bad),
-                    plural(sum(bad)), fmt_vec(units[bad])), type = "missing_value")
+    es_warn(sprintf(
+      "Dropped %d donor%s with missing outcomes or predictors: %s.", sum(bad),
+      plural(sum(bad)), fmt_vec(units[bad])
+    ), type = "missing_value")
     Y <- Y[, !bad, drop = FALSE]
     X <- X[, !bad, drop = FALSE]
     units <- units[!bad]
     donors <- units[-1]
   }
   es_check(length(donors) >= 1 + (inference == "placebo"),
-           sprintf("%d usable donor%s: too few for %s.", length(donors), plural(length(donors)),
-                   if (inference == "placebo") "placebo inference" else "a synthetic control"),
-           fix = "Add donors, or use `inference = \"none\"`.")
+    sprintf(
+      "%d usable donor%s: too few for %s.", length(donors), plural(length(donors)),
+      if (inference == "placebo") "placebo inference" else "a synthetic control"
+    ),
+    fix = "Add donors, or use `inference = \"none\"`."
+  )
 
   Z <- Y[pp, , drop = FALSE]
   dn <- seq_along(donors) + 1L
   fits <- with_seed(seed, {
     one <- function(tr, pool) synth_core(X, Z, Y, pre, tr, pool, v_method, outcome_only)
-    c(list(one(1L, dn)),
-      if (inference == "placebo") lapply(dn, function(j) one(j, setdiff(dn, j))))
+    c(
+      list(one(1L, dn)),
+      if (inference == "placebo") lapply(dn, function(j) one(j, setdiff(dn, j)))
+    )
   })
   m <- fits[[1]]
   w <- m$w
   out <- list(
     weights = tibble::tibble(unit = donors, weight = w)[order(-w), ],
     v = tibble::tibble(predictor = rownames(X), v = m$v),
-    balance = tibble::tibble(predictor = rownames(X), v = m$v, treated = unname(X[, 1]),
-                             synthetic = unname(drop(X[, dn, drop = FALSE] %*% w)),
-                             donor_mean = unname(rowMeans(X[, dn, drop = FALSE]))),
-    path = tibble::tibble(time = times, treated = unname(Y[, 1]), synthetic = m$synthetic,
-                          gap = m$gap, post = !pre),
+    balance = tibble::tibble(
+      predictor = rownames(X), v = m$v, treated = unname(X[, 1]),
+      synthetic = unname(drop(X[, dn, drop = FALSE] %*% w)),
+      donor_mean = unname(rowMeans(X[, dn, drop = FALSE]))
+    ),
+    path = tibble::tibble(
+      time = times, treated = unname(Y[, 1]), synthetic = m$synthetic,
+      gap = m$gap, post = !pre
+    ),
     pre_rmspe = m$pre_rmspe, post_rmspe = m$post_rmspe, ratio = m$post_rmspe / m$pre_rmspe,
     att = mean(m$gap[!pre]), p_value = NA_real_, placebo = NULL, placebo_path = NULL,
-    treated = treated, treat_time = treat_time, outcome = outcome)
+    treated = treated, treat_time = treat_time, outcome = outcome
+  )
   if (inference == "placebo") {
     pre_r <- vapply(fits, `[[`, 0, "pre_rmspe")
     post_r <- vapply(fits, `[[`, 0, "post_rmspe")
@@ -320,28 +354,37 @@ es_synth <- function(data, unit, time, outcome, treated, treat_time, predictors 
     } else {
       out$p_value <- rk[1] / sum(kept)
     }
-    out$placebo <- tibble::tibble(unit = units, treated = is_tr, pre_rmspe = pre_r,
-                                  post_rmspe = post_r, ratio = ratio, kept = kept, rank = rk)
-    out$placebo_path <- tibble::tibble(unit = rep(units, each = length(times)),
-                                       time = rep(times, length(units)),
-                                       gap = unlist(lapply(fits, `[[`, "gap"), use.names = FALSE),
-                                       treated = rep(is_tr, each = length(times)),
-                                       kept = rep(kept, each = length(times)))
+    out$placebo <- tibble::tibble(
+      unit = units, treated = is_tr, pre_rmspe = pre_r,
+      post_rmspe = post_r, ratio = ratio, kept = kept, rank = rk
+    )
+    out$placebo_path <- tibble::tibble(
+      unit = rep(units, each = length(times)),
+      time = rep(times, length(units)),
+      gap = unlist(lapply(fits, `[[`, "gap"), use.names = FALSE),
+      treated = rep(is_tr, each = length(times)),
+      kept = rep(kept, each = length(times))
+    )
   }
-  out$settings <- list(data = d, unit = unit, time = time, outcome = outcome, treated = treated,
-                       treat_time = treat_time, predictors = predictors, special = special,
-                       donors = donors, v = v_method, pre_period = pre_period,
-                       inference = inference, pre_filter = pre_filter, seed = seed)
+  out$settings <- list(
+    data = d, unit = unit, time = time, outcome = outcome, treated = treated,
+    treat_time = treat_time, predictors = predictors, special = special,
+    donors = donors, v = v_method, pre_period = pre_period,
+    inference = inference, pre_filter = pre_filter, seed = seed
+  )
   structure(out, class = "es_synth")
 }
 
 # `special` as a list of (column, periods, name): bare periods mean the
 # outcome, list(column, periods) another column.
 synth_special <- function(special, outcome) {
-  if (is.null(special)) return(list())
+  if (is.null(special)) {
+    return(list())
+  }
   es_check((is.list(special) || is.atomic(special)) && length(special) > 0,
-           "`special` must be NULL, a list of periods, or a vector of periods.",
-           fix = "Use e.g. `special = list(1975, 1980:1984, list(\"income\", 1980))`.")
+    "`special` must be NULL, a list of periods, or a vector of periods.",
+    fix = "Use e.g. `special = list(1975, 1980:1984, list(\"income\", 1980))`."
+  )
   sp <- as.list(special)
   nm <- names(sp) %||% rep("", length(sp))
   lapply(seq_along(sp), function(i) {
@@ -349,8 +392,9 @@ synth_special <- function(special, outcome) {
     pair <- is.list(s) && length(s) == 2 && is.character(s[[1]]) && length(s[[1]]) == 1
     p <- if (pair) s[[2]] else s
     es_check((pair || is.atomic(s)) && is.atomic(p) && length(p) > 0 && !anyNA(p),
-             sprintf("Element %d of `special` must be periods or list(column, periods).", i),
-             fix = "Use e.g. `special = list(1975, 1980:1984, list(\"income\", 1980))`.")
+      sprintf("Element %d of `special` must be periods or list(column, periods).", i),
+      fix = "Use e.g. `special = list(1975, 1980:1984, list(\"income\", 1980))`."
+    )
     col <- if (pair) s[[1]] else outcome
     lab <- if (length(p) == 1) as.character(p) else paste(as.character(range(p)), collapse = "-")
     list(column = col, periods = p, name = if (nzchar(nm[i])) nm[i] else sprintf("%s(%s)", col, lab))
@@ -369,16 +413,23 @@ synth_core <- function(X, Z, Y, pre, tr, dn, v_method, outcome_only) {
   k <- nrow(X)
   # Equal weights on the unscaled outcomes minimise the outcome MSPE, so with
   # outcome predictors alone the nested search has a closed form.
-  v <- if (k == 1) 1 else if (v_method == "equal") rep(1 / k, k) else
-    if (outcome_only && v_method == "optimize") s^2 / sum(s^2) else {
-      v0 <- v_regression(Xs, Z[, u, drop = FALSE])
-      if (v_method == "regression") v0 else v_search(X0, Xs[, 1], Z[, dn, drop = FALSE], Z[, tr], v0)
-    }
+  v <- if (k == 1) {
+    1
+  } else if (v_method == "equal") {
+    rep(1 / k, k)
+  } else if (outcome_only && v_method == "optimize") {
+    s^2 / sum(s^2)
+  } else {
+    v0 <- v_regression(Xs, Z[, u, drop = FALSE])
+    if (v_method == "regression") v0 else v_search(X0, Xs[, 1], Z[, dn, drop = FALSE], Z[, tr], v0)
+  }
   w <- simplex_wolfe(sqrt(v) * X0, sqrt(v) * Xs[, 1])
   synthetic <- drop(Y[, dn, drop = FALSE] %*% w)
   gap <- unname(Y[, tr] - synthetic)
-  list(w = w, v = unname(v), synthetic = synthetic, gap = gap,
-       pre_rmspe = sqrt(mean(gap[pre]^2)), post_rmspe = sqrt(mean(gap[!pre]^2)))
+  list(
+    w = w, v = unname(v), synthetic = synthetic, gap = gap,
+    pre_rmspe = sqrt(mean(gap[pre]^2)), post_rmspe = sqrt(mean(gap[!pre]^2))
+  )
 }
 
 # Regression start: one cross-sectional regression per period of the outcome
@@ -424,7 +475,9 @@ v_search <- function(X0, x1, Z0, z1, v0) {
     a <- at(th)
     QS <- Q[, a$S, drop = FALSE]
     Mi <- if (length(a$S) > 1) tryCatch(solve(crossprod(sqrt(a$v) * QS) + 1), error = function(e) NULL)
-    if (is.null(Mi)) return(numeric(k))
+    if (is.null(Mi)) {
+      return(numeric(k))
+    }
     u <- rowSums(Mi)
     dU <- -(Mi %*% t(QS)) * rep(drop(QS %*% u), each = length(u))
     dw <- (dU - u %o% colSums(dU) / sum(u)) / sum(u)
@@ -515,22 +568,35 @@ simplex_wolfe <- function(A, b, tol = 1e-12, max_iter = 10000L) {
 #' @export
 print.es_synth <- function(x, ...) {
   pos <- x$weights[x$weights$weight > 0, ]
-  cat(sprintf("<es_synth> Synthetic control for `%s` on `%s`, treated from %s\n", x$treated,
-              x$outcome, format(x$treat_time)))
-  cat(sprintf("  %d donors (%d with positive weight), %d predictor%s, V: %s\n", nrow(x$weights),
-              nrow(pos), nrow(x$v), plural(nrow(x$v)), x$settings$v))
-  cat(sprintf("  Pre-RMSPE %.4g, post-RMSPE %.4g, ratio %.4g; ATT (mean post gap) %.4g\n",
-              x$pre_rmspe, x$post_rmspe, x$ratio, x$att))
+  cat(sprintf(
+    "<es_synth> Synthetic control for `%s` on `%s`, treated from %s\n", x$treated,
+    x$outcome, format(x$treat_time)
+  ))
+  cat(sprintf(
+    "  %d donors (%d with positive weight), %d predictor%s, V: %s\n", nrow(x$weights),
+    nrow(pos), nrow(x$v), plural(nrow(x$v)), x$settings$v
+  ))
+  cat(sprintf(
+    "  Pre-RMSPE %.4g, post-RMSPE %.4g, ratio %.4g; ATT (mean post gap) %.4g\n",
+    x$pre_rmspe, x$post_rmspe, x$ratio, x$att
+  ))
   if (!is.null(x$placebo)) {
     n <- sum(x$placebo$kept) - 1L
-    cat(sprintf("  Placebo p = %s: rank %d of %d on the RMSPE ratio (%d in-space placebo%s, %s)\n",
-                format_p(x$p_value), x$placebo$rank[1], n + 1L, n, plural(n),
-                if (is.null(x$settings$pre_filter)) "no pre-fit filter" else
-                  sprintf("pre-MSPE <= %g x treated", x$settings$pre_filter)))
+    cat(sprintf(
+      "  Placebo p = %s: rank %d of %d on the RMSPE ratio (%d in-space placebo%s, %s)\n",
+      format_p(x$p_value), x$placebo$rank[1], n + 1L, n, plural(n),
+      if (is.null(x$settings$pre_filter)) {
+        "no pre-fit filter"
+      } else {
+        sprintf("pre-MSPE <= %g x treated", x$settings$pre_filter)
+      }
+    ))
   }
   top <- utils::head(pos, 5)
-  cat(sprintf("  Weights: %s%s\n", paste(sprintf("%s %.3f", top$unit, top$weight), collapse = ", "),
-              if (nrow(pos) > 5) sprintf(" (+%d more)", nrow(pos) - 5) else ""))
+  cat(sprintf(
+    "  Weights: %s%s\n", paste(sprintf("%s %.3f", top$unit, top$weight), collapse = ", "),
+    if (nrow(pos) > 5) sprintf(" (+%d more)", nrow(pos) - 5) else ""
+  ))
   invisible(x)
 }
 
@@ -539,16 +605,20 @@ print.es_synth <- function(x, ...) {
 tidy.es_synth <- function(x, what = c("path", "weights", "placebo", "placebo_path", "balance"), ...) {
   what <- match_choice(what, c("path", "weights", "placebo", "placebo_path", "balance"), "what")
   es_check(!what %in% c("placebo", "placebo_path") || !is.null(x$placebo),
-           "`x` has no placebo results.", fix = "Refit with `inference = \"placebo\"`.")
+    "`x` has no placebo results.",
+    fix = "Refit with `inference = \"placebo\"`."
+  )
   x[[what]]
 }
 
 #' @rdname es_synth
 #' @exportS3Method generics::glance
 glance.es_synth <- function(x, ...) {
-  tibble::tibble(att = x$att, pre_rmspe = x$pre_rmspe, post_rmspe = x$post_rmspe, ratio = x$ratio,
-                 p_value = x$p_value, n_donors = nrow(x$weights),
-                 n_placebos = if (is.null(x$placebo)) 0L else sum(x$placebo$kept) - 1L)
+  tibble::tibble(
+    att = x$att, pre_rmspe = x$pre_rmspe, post_rmspe = x$post_rmspe, ratio = x$ratio,
+    p_value = x$p_value, n_donors = nrow(x$weights),
+    n_placebos = if (is.null(x$placebo)) 0L else sum(x$placebo$kept) - 1L
+  )
 }
 
 #' @rdname es_synth
@@ -556,41 +626,64 @@ glance.es_synth <- function(x, ...) {
 autoplot.es_synth <- function(object, type = c("path", "gap", "placebo", "ratio"), ...) {
   type <- match_choice(type, c("path", "gap", "placebo", "ratio"), "type")
   es_check(type %in% c("path", "gap") || !is.null(object$placebo),
-           sprintf("`type = \"%s\"` needs placebo results.", type),
-           fix = "Refit with `inference = \"placebo\"`.")
+    sprintf("`type = \"%s\"` needs placebo results.", type),
+    fix = "Refit with `inference = \"placebo\"`."
+  )
   p <- object$path
   start <- ggplot2::geom_vline(xintercept = object$treat_time, linetype = "dashed", colour = "grey50")
   zero <- ggplot2::geom_hline(yintercept = 0, colour = "grey60")
   xlab <- object$settings$time
-  sub <- sprintf("ATT %.4g; pre-RMSPE %.4g%s", object$att, object$pre_rmspe,
-                 if (is.na(object$p_value)) "" else sprintf("; placebo p = %s", format_p(object$p_value)))
+  sub <- sprintf(
+    "ATT %.4g; pre-RMSPE %.4g%s", object$att, object$pre_rmspe,
+    if (is.na(object$p_value)) "" else sprintf("; placebo p = %s", format_p(object$p_value))
+  )
   switch(type,
     path = {
       lab <- c(sprintf("Treated (%s)", object$treated), "Synthetic")
-      long <- data.frame(time = rep(p$time, 2), value = c(p$treated, p$synthetic),
-                         series = factor(rep(lab, each = nrow(p)), lab))
-      ggplot2::ggplot(long, ggplot2::aes(.data$time, .data$value, colour = .data$series,
-                                         linetype = .data$series)) +
-        start + ggplot2::geom_line() +
+      long <- data.frame(
+        time = rep(p$time, 2), value = c(p$treated, p$synthetic),
+        series = factor(rep(lab, each = nrow(p)), lab)
+      )
+      ggplot2::ggplot(long, ggplot2::aes(.data$time, .data$value,
+        colour = .data$series,
+        linetype = .data$series
+      )) +
+        start +
+        ggplot2::geom_line() +
         ggplot2::scale_colour_manual(values = c("#4C72B0", "#C44E52")) +
-        ggplot2::labs(x = xlab, y = object$outcome, colour = NULL, linetype = NULL,
-                      title = sprintf("%s and its synthetic control", object$treated), subtitle = sub)
+        ggplot2::labs(
+          x = xlab, y = object$outcome, colour = NULL, linetype = NULL,
+          title = sprintf("%s and its synthetic control", object$treated), subtitle = sub
+        )
     },
-    gap = ggplot2::ggplot(p, ggplot2::aes(.data$time, .data$gap)) + zero + start +
+    gap = ggplot2::ggplot(p, ggplot2::aes(.data$time, .data$gap)) +
+      zero +
+      start +
       ggplot2::geom_line(colour = "#4C72B0") +
-      ggplot2::labs(x = xlab, y = sprintf("Gap in %s (treated - synthetic)", object$outcome),
-                    title = sprintf("Treated minus synthetic %s", object$treated), subtitle = sub),
+      ggplot2::labs(
+        x = xlab, y = sprintf("Gap in %s (treated - synthetic)", object$outcome),
+        title = sprintf("Treated minus synthetic %s", object$treated), subtitle = sub
+      ),
     placebo = {
       pl <- object$placebo_path[object$placebo_path$kept, ]
-      ggplot2::ggplot(pl, ggplot2::aes(.data$time, .data$gap, group = .data$unit)) + zero + start +
+      ggplot2::ggplot(pl, ggplot2::aes(.data$time, .data$gap, group = .data$unit)) +
+        zero +
+        start +
         ggplot2::geom_line(data = pl[!pl$treated, ], colour = "grey75") +
         ggplot2::geom_line(data = pl[pl$treated, ], colour = "#C44E52", linewidth = 0.9) +
-        ggplot2::labs(x = xlab, y = sprintf("Gap in %s", object$outcome),
-                      title = sprintf("%s (red) and in-space placebos", object$treated),
-                      subtitle = sprintf("%d placebos%s; p = %s", sum(object$placebo$kept) - 1L,
-                                         if (is.null(object$settings$pre_filter)) "" else
-                                           sprintf(" with pre-MSPE <= %g x treated", object$settings$pre_filter),
-                                         format_p(object$p_value)))
+        ggplot2::labs(
+          x = xlab, y = sprintf("Gap in %s", object$outcome),
+          title = sprintf("%s (red) and in-space placebos", object$treated),
+          subtitle = sprintf(
+            "%d placebos%s; p = %s", sum(object$placebo$kept) - 1L,
+            if (is.null(object$settings$pre_filter)) {
+              ""
+            } else {
+              sprintf(" with pre-MSPE <= %g x treated", object$settings$pre_filter)
+            },
+            format_p(object$p_value)
+          )
+        )
     },
     ratio = {
       tab <- object$placebo[object$placebo$kept, ]
@@ -598,11 +691,16 @@ autoplot.es_synth <- function(object, type = c("path", "gap", "placebo", "ratio"
       ggplot2::ggplot(tab, ggplot2::aes(.data$ratio, .data$unit, fill = .data$treated)) +
         ggplot2::geom_col() +
         ggplot2::scale_fill_manual(values = c(`FALSE` = "grey70", `TRUE` = "#C44E52"), guide = "none") +
-        ggplot2::labs(x = "Post/pre-treatment RMSPE ratio", y = NULL,
-                      title = "RMSPE ratios of the treated unit (red) and placebos",
-                      subtitle = sprintf("p = %s: rank %d of %d", format_p(object$p_value),
-                                         object$placebo$rank[1], nrow(tab)))
-    })
+        ggplot2::labs(
+          x = "Post/pre-treatment RMSPE ratio", y = NULL,
+          title = "RMSPE ratios of the treated unit (red) and placebos",
+          subtitle = sprintf(
+            "p = %s: rank %d of %d", format_p(object$p_value),
+            object$placebo$rank[1], nrow(tab)
+          )
+        )
+    }
+  )
 }
 
 #' In-time placebo for a synthetic control
@@ -637,23 +735,31 @@ autoplot.es_synth <- function(object, type = c("path", "gap", "placebo", "ratio"
 #' load <- c(A = 1, setNames(seq(0.4, 1.6, length.out = 7), LETTERS[2:8]))
 #' trend <- cumsum(rnorm(15))
 #' panel$y <- 10 + load[panel$unit] * trend[panel$year - 2000] + rnorm(nrow(panel), 0, 0.2)
-#' sc <- es_synth(panel, "unit", "year", "y", treated = "A", treat_time = 2011,
-#'                inference = "none")
+#' sc <- es_synth(panel, "unit", "year", "y",
+#'   treated = "A", treat_time = 2011,
+#'   inference = "none"
+#' )
 #' fake <- es_synth_in_time(sc, fake_time = 2007)
 #' fake$att
 #' autoplot(fake)
 es_synth_in_time <- function(x, fake_time, ...) {
   es_check(inherits(x, "es_synth"), "`x` must be an es_synth object.", fix = "Fit it with es_synth().")
   times <- x$path$time
-  es_check(length(fake_time) == 1 && !is.na(fake_time) && fake_time > times[1] &&
-             fake_time < x$treat_time,
-           sprintf("`fake_time` must lie after %s and before the treatment at %s.", format(times[1]),
-                   format(x$treat_time)),
-           fix = "Pick a pre-treatment period that leaves earlier periods to fit on.")
+  es_check(
+    length(fake_time) == 1 && !is.na(fake_time) && fake_time > times[1] &&
+      fake_time < x$treat_time,
+    sprintf(
+      "`fake_time` must lie after %s and before the treatment at %s.", format(times[1]),
+      format(x$treat_time)
+    ),
+    fix = "Pick a pre-treatment period that leaves earlier periods to fit on."
+  )
   s <- x$settings
   d <- s$data[s$data[[s$time]] < x$treat_time, , drop = FALSE]
-  args <- list(data = d, treat_time = fake_time, inference = "none",
-               pre_period = if (!is.null(s$pre_period)) s$pre_period[s$pre_period < fake_time])
+  args <- list(
+    data = d, treat_time = fake_time, inference = "none",
+    pre_period = if (!is.null(s$pre_period)) s$pre_period[s$pre_period < fake_time]
+  )
   synth_rerun(x, utils::modifyList(args, list(...), keep.null = TRUE))
 }
 
@@ -679,15 +785,18 @@ es_synth_in_time <- function(x, fake_time, ...) {
 #' load <- c(A = 1, setNames(seq(0.4, 1.6, length.out = 7), LETTERS[2:8]))
 #' trend <- cumsum(rnorm(15))
 #' panel$y <- 10 + load[panel$unit] * trend[panel$year - 2000] + rnorm(nrow(panel), 0, 0.2)
-#' sc <- es_synth(panel, "unit", "year", "y", treated = "A", treat_time = 2011,
-#'                inference = "none")
+#' sc <- es_synth(panel, "unit", "year", "y",
+#'   treated = "A", treat_time = 2011,
+#'   inference = "none"
+#' )
 #' loo <- es_synth_loo(sc)
 #' unique(loo$dropped)
 es_synth_loo <- function(x) {
   es_check(inherits(x, "es_synth"), "`x` must be an es_synth object.", fix = "Fit it with es_synth().")
   donors <- x$settings$donors
   es_check(length(donors) >= 2, "Leave-one-out needs at least two donors.",
-           fix = "Fit `x` with more donors.")
+    fix = "Fit `x` with more donors."
+  )
   out <- lapply(x$weights$unit[x$weights$weight > 0], function(j) {
     p <- synth_rerun(x, list(donors = setdiff(donors, j), inference = "none"))$path
     tibble::tibble(dropped = j, time = p$time, treated = p$treated, synthetic = p$synthetic, gap = p$gap)
@@ -700,11 +809,14 @@ es_synth_loo <- function(x) {
 synth_rerun <- function(x, new) {
   ok <- setdiff(names(formals(es_synth)), c("unit", "time", "outcome", "treated"))
   es_check(!length(new) || (!is.null(names(new)) && all(names(new) %in% ok)),
-           sprintf("Cannot replace %s.", fmt_vec(setdiff(names(new), ok))),
-           fix = sprintf("Pass only %s.", fmt_vec(ok, 12)))
+    sprintf("Cannot replace %s.", fmt_vec(setdiff(names(new), ok))),
+    fix = sprintf("Pass only %s.", fmt_vec(ok, 12))
+  )
   a <- x$settings
   a[names(new)] <- new
-  es_synth(a$data, a$unit, a$time, a$outcome, a$treated, a$treat_time, predictors = a$predictors,
-           special = a$special, donors = a$donors, v = a$v, pre_period = a$pre_period,
-           inference = a$inference, pre_filter = a$pre_filter, seed = a$seed)
+  es_synth(a$data, a$unit, a$time, a$outcome, a$treated, a$treat_time,
+    predictors = a$predictors,
+    special = a$special, donors = a$donors, v = a$v, pre_period = a$pre_period,
+    inference = a$inference, pre_filter = a$pre_filter, seed = a$seed
+  )
 }

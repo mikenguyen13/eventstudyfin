@@ -2,11 +2,15 @@
 # event-date clustered test.
 
 panel_data <- function(n_firms = 80, seed = 3, ...) {
-  sim <- es_simulate_panel(n_firms = n_firms, share_treated = 0.1, pre_days = 140,
-                           post_days = 15, seed = seed, ...)
-  d <- es_data(sim$returns, sim$events, market = "mkt", rf = "rf",
-               factors = c(smb = "smb", hml = "hml"), estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  sim <- es_simulate_panel(
+    n_firms = n_firms, share_treated = 0.1, pre_days = 140,
+    post_days = 15, seed = seed, ...
+  )
+  d <- es_data(sim$returns, sim$events,
+    market = "mkt", rf = "rf",
+    factors = c(smb = "smb", hml = "hml"), estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
   list(sim = sim, d = d)
 }
 
@@ -17,8 +21,10 @@ wide_event <- function(sim, d, i = 1) {
   ctrl <- setdiff(unique(sim$returns$firm), sim$events$firm)
   r <- sim$returns[sim$returns$date %in% p$date, ]
   W <- tapply(r$ret, list(r$firm, as.character(r$date)), identity)
-  list(ev = ev, T0 = sum(p$window == "estimation"),
-       Y = rbind(W[ctrl, , drop = FALSE], W[p$firm[1], , drop = FALSE]), N0 = length(ctrl))
+  list(
+    ev = ev, T0 = sum(p$window == "estimation"),
+    Y = rbind(W[ctrl, , drop = FALSE], W[p$firm[1], , drop = FALSE]), N0 = length(ctrl)
+  )
 }
 
 event_ar <- function(f, ev) f$ar$ar[f$ar$event_id == ev & f$ar$window == "event"]
@@ -64,15 +70,19 @@ test_that("gsynth matches the gsynth package for fixed r", {
   skip_if_not_installed("gsynth")
   x <- panel_data()
   w <- wide_event(x$sim, x$d)
-  long <- data.frame(id = rep(rownames(w$Y), ncol(w$Y)),
-                     time = rep(seq_len(ncol(w$Y)), each = nrow(w$Y)), y = as.vector(w$Y))
+  long <- data.frame(
+    id = rep(rownames(w$Y), ncol(w$Y)),
+    time = rep(seq_len(ncol(w$Y)), each = nrow(w$Y)), y = as.vector(w$Y)
+  )
   long$D <- as.integer(long$id == rownames(w$Y)[nrow(w$Y)] & long$time > w$T0)
   # gsynth's dependency tree does not install on every supported R version,
   # so it is looked up at run time rather than declared in Suggests.
   gs <- getExportedValue("gsynth", "gsynth")
   for (r in c(0, 2)) {
-    g <- suppressMessages(gs(y ~ D, data = long, index = c("id", "time"),
-                             force = "unit", CV = FALSE, r = r, se = FALSE))
+    g <- suppressMessages(gs(y ~ D,
+      data = long, index = c("id", "time"),
+      force = "unit", CV = FALSE, r = r, se = FALSE
+    ))
     f <- es_fit(x$d, es_model_gsynth(r = r))
     expect_equal(event_ar(f, w$ev), unname(g$att[-seq_len(w$T0)]), tolerance = 1e-8)
   }
@@ -189,8 +199,10 @@ test_that("placebo inference is reproducible and sized by draws", {
 })
 
 test_that("es_causal_sim summarises bias and coverage", {
-  s <- es_causal_sim(n_sims = 2, models = c("market", "control"), n_firms = 60,
-                     estimation_window = c(-130, -11), seed = 1)
+  s <- es_causal_sim(
+    n_sims = 2, models = c("market", "control"), n_firms = 60,
+    estimation_window = c(-130, -11), seed = 1
+  )
   expect_s3_class(s, "es_causal_sim")
   expect_equal(s$summary$model, c("market", "control"))
   expect_true(all(c("bias", "rmse", "coverage") %in% names(s$summary)))
@@ -218,10 +230,12 @@ test_that("ridge weights match the closed form, effective df and brute-force LOO
   expect_equal(r$w, drop(K %*% crossprod(A, b)))
   expect_equal(r$edf, sum(diag(A %*% K %*% t(A))))
   cv <- ridge_weights(A, b, "cv", 120)
-  loo <- function(lam) mean(vapply(1:120, function(i) {
-    w <- solve(crossprod(A[-i, ]) + lam * diag(15), crossprod(A[-i, ], b[-i]))
-    (b[i] - sum(A[i, ] * w))^2
-  }, 0))
+  loo <- function(lam) {
+    mean(vapply(1:120, function(i) {
+      w <- solve(crossprod(A[-i, ]) + lam * diag(15), crossprod(A[-i, ], b[-i]))
+      (b[i] - sum(A[i, ] * w))^2
+    }, 0))
+  }
   grid <- mean(svd(A)$d^2) * 10^seq(-4, 1, length.out = 26)
   expect_equal(cv$lambda, grid[which.min(vapply(grid, loo, 0))])
 })
@@ -229,8 +243,10 @@ test_that("ridge weights match the closed form, effective df and brute-force LOO
 test_that("synthetic control with negative weights", {
   sim <- es_simulate_panel(n_firms = 60, seed = 1)
   dp <- es_data(sim$returns, sim$events, market = "mkt", quiet = TRUE)
-  f <- es_fit(dp, model = es_model_synth(negative = TRUE, penalty = "cv", intercept = TRUE),
-              quiet = TRUE)
+  f <- es_fit(dp,
+    model = es_model_synth(negative = TRUE, penalty = "cv", intercept = TRUE),
+    quiet = TRUE
+  )
   expect_true(all(c("alpha", "n_donors", "penalty") %in% names(f$params)))
   expect_true(all(f$params$df < f$params$n_estimation - 1))
   expect_error(es_model_synth(negative = TRUE, sum_to_one = TRUE), class = "eventstudyfin_error_model")

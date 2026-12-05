@@ -74,14 +74,20 @@ autoplot.es_fit <- function(object, type = c("caar", "aar", "car_dist", "ar", "c
     m <- mean(car$car)
     return(
       ggplot2::ggplot(car, ggplot2::aes(x = .data$car)) +
-        ggplot2::geom_histogram(bins = 30, fill = "#4C72B0", colour = "white",
-                                alpha = 0.85) +
+        ggplot2::geom_histogram(
+          bins = 30, fill = "#4C72B0", colour = "white",
+          alpha = 0.85
+        ) +
         ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
         ggplot2::geom_vline(xintercept = m, colour = "#C44E52", linewidth = 0.9) +
-        ggplot2::labs(x = sprintf("CAR%s", window_label(car_window)), y = "Events",
-                      title = "Distribution of cumulative abnormal returns",
-                      subtitle = sprintf("%s; N = %d, mean = %.4f, median = %.4f",
-                                         lab_model, nrow(car), m, stats::median(car$car)))
+        ggplot2::labs(
+          x = sprintf("CAR%s", window_label(car_window)), y = "Events",
+          title = "Distribution of cumulative abnormal returns",
+          subtitle = sprintf(
+            "%s; N = %d, mean = %.4f, median = %.4f",
+            lab_model, nrow(car), m, stats::median(car$car)
+          )
+        )
     )
   }
   a <- es_aar(object, window = window, level = level, band = band, ...)
@@ -91,22 +97,32 @@ autoplot.es_fit <- function(object, type = c("caar", "aar", "car_dist", "ar", "c
   if (type == "caar") {
     base +
       ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$caar_low, ymax = .data$caar_high),
-                           fill = "#4C72B0", alpha = 0.2) +
+        fill = "#4C72B0", alpha = 0.2
+      ) +
       ggplot2::geom_line(ggplot2::aes(y = .data$caar), colour = "#4C72B0", linewidth = 0.9) +
       ggplot2::geom_point(ggplot2::aes(y = .data$caar), colour = "#4C72B0", size = 1.3) +
-      ggplot2::labs(x = "Trading days relative to event", y = "CAAR",
-                    title = "Cumulative average abnormal return",
-                    subtitle = sprintf("%s; N = %d; %g%% %s confidence band",
-                                       lab_model, max(a$n), 100 * level, band))
+      ggplot2::labs(
+        x = "Trading days relative to event", y = "CAAR",
+        title = "Cumulative average abnormal return",
+        subtitle = sprintf(
+          "%s; N = %d; %g%% %s confidence band",
+          lab_model, max(a$n), 100 * level, band
+        )
+      )
   } else {
     base +
       ggplot2::geom_col(ggplot2::aes(y = .data$aar), fill = "#4C72B0", alpha = 0.8) +
       ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$conf_low, ymax = .data$conf_high),
-                             width = 0.3, colour = "grey30") +
-      ggplot2::labs(x = "Trading days relative to event", y = "AAR",
-                    title = "Average abnormal return",
-                    subtitle = sprintf("%s; N = %d; %g%% confidence intervals",
-                                       lab_model, max(a$n), 100 * level))
+        width = 0.3, colour = "grey30"
+      ) +
+      ggplot2::labs(
+        x = "Trading days relative to event", y = "AAR",
+        title = "Average abnormal return",
+        subtitle = sprintf(
+          "%s; N = %d; %g%% confidence intervals",
+          lab_model, max(a$n), 100 * level
+        )
+      )
   }
 }
 
@@ -115,8 +131,10 @@ autoplot.es_fit <- function(object, type = c("caar", "aar", "car_dist", "ar", "c
 autoplot.event_study <- function(object, type = c("caar", "aar", "car_dist", "ar", "car", "residuals", "qq", "acf"),
                                  window = NULL, level = 0.95, band = "pointwise",
                                  car_window = object$window, events = NULL, ...) {
-  autoplot.es_fit(object$fit, type = type, window = window, level = level, band = band,
-                  car_window = car_window, events = events, ...)
+  autoplot.es_fit(object$fit,
+    type = type, window = window, level = level, band = band,
+    car_window = car_window, events = events, ...
+  )
 }
 
 # Per-event panels: ARs, CARs and estimation-residual diagnostics.
@@ -125,7 +143,8 @@ plot_events <- function(fit, type, window, level, events) {
   ids <- events %||% utils::head(fit$params$event_id, 6)
   bad <- setdiff(ids, fit$params$event_id)
   es_check(!length(bad), sprintf("Unknown event id%s: %s.", plural(length(bad)), fmt_vec(bad)),
-           fix = "Use ids from fit$params$event_id.")
+    fix = "Use ids from fit$params$event_id."
+  )
   j <- match(ids, fit$params$event_id)
   df <- stats::setNames(fit$params$df[j], ids)
   sigma <- stats::setNames(fit$params$sigma[j], ids)
@@ -149,52 +168,74 @@ plot_events <- function(fit, type, window, level, events) {
     a$low <- a$ar - q * sqrt(a$var_ar)
     a$high <- a$ar + q * sqrt(a$var_ar)
     lab <- if (type == "ar") "AR" else "CAR"
-    return(ggplot2::ggplot(a, ggplot2::aes(x = .data$event_time)) + zero +
-             ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
-             ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$low, ymax = .data$high),
-                                  fill = "#4C72B0", alpha = 0.2) +
-             ggplot2::geom_line(ggplot2::aes(y = .data$ar), colour = "#4C72B0") +
-             ggplot2::geom_point(ggplot2::aes(y = .data$ar), colour = "#4C72B0", size = 1) +
-             facet + ggplot2::labs(x = day, y = lab,
-                                   title = if (type == "ar") "Abnormal returns by event" else
-                                     "Cumulative abnormal returns by event",
-                                   subtitle = sprintf("%s; %g%% prediction-error intervals",
-                                                      fit$model$label, 100 * level)))
+    return(ggplot2::ggplot(a, ggplot2::aes(x = .data$event_time)) +
+      zero +
+      ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
+      ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$low, ymax = .data$high),
+        fill = "#4C72B0", alpha = 0.2
+      ) +
+      ggplot2::geom_line(ggplot2::aes(y = .data$ar), colour = "#4C72B0") +
+      ggplot2::geom_point(ggplot2::aes(y = .data$ar), colour = "#4C72B0", size = 1) +
+      facet +
+      ggplot2::labs(
+        x = day, y = lab,
+        title = if (type == "ar") {
+          "Abnormal returns by event"
+        } else {
+          "Cumulative abnormal returns by event"
+        },
+        subtitle = sprintf(
+          "%s; %g%% prediction-error intervals",
+          fit$model$label, 100 * level
+        )
+      ))
   }
   e <- fit$ar[fit$ar$window == "estimation" & fit$ar$event_id %in% ids & !is.na(fit$ar$ar), ,
-              drop = FALSE]
+    drop = FALSE
+  ]
   e <- e[order(e$event_id, e$event_time), , drop = FALSE]
   if (type == "residuals") {
     e$bound <- 2 * sigma[e$event_id]
-    return(ggplot2::ggplot(e, ggplot2::aes(x = .data$event_time, y = .data$ar)) + zero +
-             ggplot2::geom_line(colour = "grey35", linewidth = 0.3) +
-             ggplot2::geom_line(ggplot2::aes(y = .data$bound), linetype = "dashed", colour = "#C44E52") +
-             ggplot2::geom_line(ggplot2::aes(y = -.data$bound), linetype = "dashed", colour = "#C44E52") +
-             facet + ggplot2::labs(x = day, y = "Residual", title = "Estimation-window residuals",
-                                   subtitle = sprintf("%s; dashed: +/- 2 sigma", fit$model$label)))
+    return(ggplot2::ggplot(e, ggplot2::aes(x = .data$event_time, y = .data$ar)) +
+      zero +
+      ggplot2::geom_line(colour = "grey35", linewidth = 0.3) +
+      ggplot2::geom_line(ggplot2::aes(y = .data$bound), linetype = "dashed", colour = "#C44E52") +
+      ggplot2::geom_line(ggplot2::aes(y = -.data$bound), linetype = "dashed", colour = "#C44E52") +
+      facet +
+      ggplot2::labs(
+        x = day, y = "Residual", title = "Estimation-window residuals",
+        subtitle = sprintf("%s; dashed: +/- 2 sigma", fit$model$label)
+      ))
   }
   if (type == "qq") {
     e$z <- e$ar / sigma[e$event_id]
     return(ggplot2::ggplot(e, ggplot2::aes(sample = .data$z)) +
-             ggplot2::geom_abline(slope = 1, intercept = 0, colour = "grey50") +
-             ggplot2::stat_qq(size = 0.8, colour = "#4C72B0") +
-             ggplot2::facet_wrap(ggplot2::vars(.data$event_id)) +
-             ggplot2::labs(x = "Normal quantile", y = "Standardised residual",
-                           title = "Normal Q-Q plot of estimation-window residuals"))
+      ggplot2::geom_abline(slope = 1, intercept = 0, colour = "grey50") +
+      ggplot2::stat_qq(size = 0.8, colour = "#4C72B0") +
+      ggplot2::facet_wrap(ggplot2::vars(.data$event_id)) +
+      ggplot2::labs(
+        x = "Normal quantile", y = "Standardised residual",
+        title = "Normal Q-Q plot of estimation-window residuals"
+      ))
   }
   ac <- do.call(rbind, lapply(split(e$ar, factor(e$event_id, levels = ids)), function(x) {
     r <- stats::acf(x, lag.max = min(20L, length(x) - 1L), plot = FALSE)$acf[-1]
     data.frame(lag = seq_along(r), acf = r, bound = stats::qnorm(1 - (1 - level) / 2) / sqrt(length(x)))
   }))
-  ac$event_id <- rep(ids, vapply(split(e$ar, factor(e$event_id, levels = ids)),
-                                 function(x) min(20L, length(x) - 1L), 1L))
-  ggplot2::ggplot(ac, ggplot2::aes(x = .data$lag, y = .data$acf)) + zero +
+  ac$event_id <- rep(ids, vapply(
+    split(e$ar, factor(e$event_id, levels = ids)),
+    function(x) min(20L, length(x) - 1L), 1L
+  ))
+  ggplot2::ggplot(ac, ggplot2::aes(x = .data$lag, y = .data$acf)) +
+    zero +
     ggplot2::geom_col(fill = "#4C72B0", width = 0.6) +
     ggplot2::geom_line(ggplot2::aes(y = .data$bound), linetype = "dashed", colour = "#C44E52") +
     ggplot2::geom_line(ggplot2::aes(y = -.data$bound), linetype = "dashed", colour = "#C44E52") +
     ggplot2::facet_wrap(ggplot2::vars(.data$event_id)) +
-    ggplot2::labs(x = "Lag", y = "Autocorrelation", title = "Residual autocorrelation",
-                  subtitle = sprintf("dashed: %g%% band under no autocorrelation", 100 * level))
+    ggplot2::labs(
+      x = "Lag", y = "Autocorrelation", title = "Residual autocorrelation",
+      subtitle = sprintf("dashed: %g%% band under no autocorrelation", 100 * level)
+    )
 }
 
 #' @rdname es_autoplot
@@ -203,8 +244,9 @@ autoplot.es_data <- function(object, type = c("cumulative", "returns"), firms = 
   type <- match_choice(type, c("cumulative", "returns"), "type")
   r <- object$returns
   es_check(!is.null(r) && all(c("firm", "date", "ret") %in% names(r)),
-           "This es_data object has no calendar returns to plot.",
-           fix = "Build it from a calendar-layout `returns` table.")
+    "This es_data object has no calendar returns to plot.",
+    fix = "Build it from a calendar-layout `returns` table."
+  )
   firms <- firms %||% utils::head(unique(r$firm), 6)
   r <- r[r$firm %in% firms & !is.na(r$ret), , drop = FALSE]
   es_check(nrow(r) > 0, "None of `firms` has returns.", fix = "Use firm ids from the returns table.")
@@ -217,12 +259,16 @@ autoplot.es_data <- function(object, type = c("cumulative", "returns"), firms = 
   ggplot2::ggplot(r, ggplot2::aes(x = .data$date, y = .data$ret)) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey50") +
     ggplot2::geom_line(colour = "#4C72B0", linewidth = 0.4) +
-    ggplot2::geom_vline(data = ev, ggplot2::aes(xintercept = .data$trading_date),
-                        linetype = "dotted", colour = "#C44E52") +
+    ggplot2::geom_vline(
+      data = ev, ggplot2::aes(xintercept = .data$trading_date),
+      linetype = "dotted", colour = "#C44E52"
+    ) +
     ggplot2::facet_wrap(ggplot2::vars(.data$firm), scales = "free") +
-    ggplot2::labs(x = NULL, y = if (type == "cumulative") "Cumulative return" else "Return",
-                  title = if (type == "cumulative") "Cumulative returns" else "Daily returns",
-                  subtitle = "Dotted lines: event dates")
+    ggplot2::labs(
+      x = NULL, y = if (type == "cumulative") "Cumulative return" else "Return",
+      title = if (type == "cumulative") "Cumulative returns" else "Daily returns",
+      subtitle = "Dotted lines: event dates"
+    )
 }
 
 #' @rdname es_autoplot

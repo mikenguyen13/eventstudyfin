@@ -1,7 +1,9 @@
 study <- function(n = 12, seed = 1, ...) {
   sim <- small_sim(n = n, seed = seed)
-  event_study(sim$returns, sim$events, market = "mkt", estimation_window = c(-130, -11),
-              event_window = c(-5, 10), min_estimation = 60, quiet = TRUE, ...)
+  event_study(sim$returns, sim$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE, ...
+  )
 }
 
 test_that("es_export writes one csv per table with the package's numbers", {
@@ -19,7 +21,7 @@ test_that("es_export writes one csv per table with the package's numbers", {
   car <- utils::read.csv(p[2])
   expect_equal(car$car, es$car$car, tolerance = 1e-10)
   expect_equal(car$p_value, 2 * stats::pt(-abs(es$car$scar), es$car$df), tolerance = 1e-10)
-  expect_true(all(c("size", "true_beta") %in% names(car)))   # event covariates kept
+  expect_true(all(c("size", "true_beta") %in% names(car))) # event covariates kept
 
   expect_equal(utils::read.csv(p[3])$caar, es$aar$caar, tolerance = 1e-10)
   expect_equal(utils::read.csv(p[4])$statistic, es$tests$statistic, tolerance = 1e-10)
@@ -64,7 +66,8 @@ test_that("es_export says which package Excel output needs", {
   local_mocked_bindings(has_pkg = function(pkg) FALSE)
   dir <- withr::local_tempdir()
   expect_error(es_export(study(), file.path(dir, "res.xlsx")), "writexl or openxlsx",
-               class = "eventstudyfin_error_dependency")
+    class = "eventstudyfin_error_dependency"
+  )
 })
 
 test_that("es_export writes captioned Markdown, LaTeX and HTML documents", {
@@ -75,7 +78,7 @@ test_that("es_export writes captioned Markdown, LaTeX and HTML documents", {
   expect_equal(md[1], "# Event study results")
   expect_true(any(md == "Table: Cumulative abnormal returns over (-1,1) by event"))
   expect_true(any(md == "Table: Tests of the CAAR"))
-  expect_true(any(grepl("BMP t", md, fixed = TRUE)))   # laid out by es_table()
+  expect_true(any(grepl("BMP t", md, fixed = TRUE))) # laid out by es_table()
 
   tex <- readLines(es_export(es, file.path(dir, "res.tex"), tables = c("models", "tests")))
   expect_equal(tex[1], "\\documentclass{article}")
@@ -121,8 +124,10 @@ test_that("an es_fit exports without tests", {
 })
 
 test_that("escapers neutralise LaTeX, XML and Markdown specials", {
-  expect_equal(escape_latex("a_b & 50% {x} #1 $ ~ ^ \\"),
-               "a\\_b \\& 50\\% \\{x\\} \\#1 \\$ \\textasciitilde{} \\textasciicircum{} \\textbackslash{}")
+  expect_equal(
+    escape_latex("a_b & 50% {x} #1 $ ~ ^ \\"),
+    "a\\_b \\& 50\\% \\{x\\} \\#1 \\$ \\textasciitilde{} \\textasciicircum{} \\textbackslash{}"
+  )
   expect_equal(escape_xml("<a href='x'>R&D \"q\""), "&lt;a href=&#39;x&#39;&gt;R&amp;D &quot;q&quot;")
   expect_equal(escape_md("*a_b* [c] `d` #e |f"), "\\*a\\_b\\* \\[c\\] \\`d\\` \\#e \\|f")
 })

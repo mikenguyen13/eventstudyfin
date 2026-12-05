@@ -23,14 +23,14 @@ every option and every analysis a paper needs, read
 ```{r}
 library(eventstudyfin)
 library(ggplot2)
-theme_set(theme_minimal(base_size = 11))   # autoplot() uses your theme
+theme_set(theme_minimal(base_size = 11)) # autoplot() uses your theme
 ```
 
 ## 1. Your data: two tables
 
 ```{r}
-head(sim_returns, 3)   # one row per firm and trading day
-head(sim_events, 3)    # one row per event
+head(sim_returns, 3) # one row per firm and trading day
+head(sim_events, 3) # one row per event
 ```
 
 * `returns`: firm id, date, the firm's **simple return in decimals**
@@ -41,8 +41,10 @@ head(sim_events, 3)    # one row per event
 ## 2. One call
 
 ```{r}
-es <- event_study(sim_returns, sim_events, market = "mkt",
-                  model = "market", window = c(-1, 1))
+es <- event_study(sim_returns, sim_events,
+  market = "mkt",
+  model = "market", window = c(-1, 1)
+)
 es
 ```
 
@@ -61,16 +63,16 @@ autoplot(es)
 change one thing without redoing the rest.
 
 ```{r}
-d   <- es_data(sim_returns, sim_events, market = "mkt")  # build windows, check data
-fit <- es_fit(d, model = "market")                       # estimate normal returns
-es_test(fit, window = list(c(0, 0), c(-1, 1)))           # test abnormal returns
+d <- es_data(sim_returns, sim_events, market = "mkt") # build windows, check data
+fit <- es_fit(d, model = "market") # estimate normal returns
+es_test(fit, window = list(c(0, 0), c(-1, 1))) # test abnormal returns
 ```
 
 ## 4. The numbers you will want
 
 ```{r}
-es_car(fit, c(-1, 1))          # one CAR per event, with event columns attached
-es_aar(fit)                    # average abnormal return by day
+es_car(fit, c(-1, 1)) # one CAR per event, with event columns attached
+es_aar(fit) # average abnormal return by day
 ```
 
 Which firms reacted more? Regress CARs on event characteristics:

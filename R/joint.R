@@ -68,23 +68,32 @@ es_model_check <- function(fit, lag = NULL) {
     n <- length(e)
     lb <- if (n > 10) stats::Box.test(e, lag = min(10L, n %/% 5L), type = "Ljung-Box")
     z <- (e - mean(e)) / sqrt(mean((e - mean(e))^2))
-    out <- data.frame(event_id = fit$params$event_id[j], firm = fit$params$firm[j], n = n,
-                      df = fit$params$df[j], sigma = fit$params$sigma[j],
-                      r_squared = 1 - sum(e^2) / sum((d$ret - mean(d$ret))^2),
-                      acf1 = sum(e[-1] * e[-n]) / sum(e^2),
-                      durbin_watson = sum(diff(e)^2) / sum(e^2),
-                      ljung_box = if (is.null(lb)) NA_real_ else unname(lb$statistic),
-                      ljung_box_p = if (is.null(lb)) NA_real_ else lb$p.value,
-                      shapiro_p = if (n >= 3 && n <= 5000 && stats::var(e) > 0)
-                        stats::shapiro.test(e)$p.value else NA_real_,
-                      jarque_bera_p = stats::pchisq(n / 6 * (mean(z^3)^2 + (mean(z^4) - 3)^2 / 4),
-                                                    2, lower.tail = FALSE),
-                      zero_returns = mean(d$ret == 0), stringsAsFactors = FALSE)
+    out <- data.frame(
+      event_id = fit$params$event_id[j], firm = fit$params$firm[j], n = n,
+      df = fit$params$df[j], sigma = fit$params$sigma[j],
+      r_squared = 1 - sum(e^2) / sum((d$ret - mean(d$ret))^2),
+      acf1 = sum(e[-1] * e[-n]) / sum(e^2),
+      durbin_watson = sum(diff(e)^2) / sum(e^2),
+      ljung_box = if (is.null(lb)) NA_real_ else unname(lb$statistic),
+      ljung_box_p = if (is.null(lb)) NA_real_ else lb$p.value,
+      shapiro_p = if (n >= 3 && n <= 5000 && stats::var(e) > 0) {
+        stats::shapiro.test(e)$p.value
+      } else {
+        NA_real_
+      },
+      jarque_bera_p = stats::pchisq(n / 6 * (mean(z^3)^2 + (mean(z^4) - 3)^2 / 4),
+        2,
+        lower.tail = FALSE
+      ),
+      zero_returns = mean(d$ret == 0), stringsAsFactors = FALSE
+    )
     if (market) {
       f <- ls_fit(cbind(alpha = 1, beta = d$market), d$ret, se = "HAC", lag = lag)
       p <- 2 * stats::pt(-abs(f$coef / sqrt(diag(f$vcov))), f$df)
-      out <- cbind(out, alpha = f$coef[["alpha"]], alpha_p = p[["alpha"]],
-                   beta = f$coef[["beta"]], beta_p = p[["beta"]])
+      out <- cbind(out,
+        alpha = f$coef[["alpha"]], alpha_p = p[["alpha"]],
+        beta = f$coef[["beta"]], beta_p = p[["beta"]]
+      )
     }
     out
   })
@@ -184,7 +193,8 @@ es_pretrend <- function(fit, window = NULL, standardize = FALSE) {
   es_check(isTRUE(standardize) || isFALSE(standardize), "`standardize` must be TRUE or FALSE.")
   ew <- fit$spec$event_window
   es_check(ew[1] < 0, "The event window has no pre-event days.",
-           fix = "Use an event window that starts before day 0, e.g. c(-10, 10).")
+    fix = "Use an event window that starts before day 0, e.g. c(-10, 10)."
+  )
   w <- check_sub_window(window %||% c(ew[1], -1L), fit$spec)
   es_check(w[2] < 0, "`window` must end before the event day.", fix = "Use e.g. c(-5, -1).")
   ar <- event_rows(fit, w)
@@ -196,13 +206,16 @@ es_pretrend <- function(fit, window = NULL, standardize = FALSE) {
   n <- nrow(A)
   k <- length(days)
   es_check(n > k, sprintf("Hotelling's test needs more complete events (%d) than pre-event days (%d).", n, k),
-           type = "no_events", fix = "Shorten `window` or add events.")
+    type = "no_events", fix = "Shorten `window` or add events."
+  )
   m <- colMeans(A)
   t2 <- n * drop(crossprod(m, solve(stats::cov(A), m)))
   f <- (n - k) / (k * (n - 1)) * t2
-  tibble::tibble(test = if (standardize) "hotelling_sar" else "hotelling", n = n, statistic = f,
-                 df1 = k, df2 = n - k, distribution = "F",
-                 p_value = stats::pf(f, k, n - k, lower.tail = FALSE), window = window_label(w))
+  tibble::tibble(
+    test = if (standardize) "hotelling_sar" else "hotelling", n = n, statistic = f,
+    df1 = k, df2 = n - k, distribution = "F",
+    p_value = stats::pf(f, k, n - k, lower.tail = FALSE), window = window_label(w)
+  )
 }
 
 #' @rdname es_joint
@@ -220,8 +233,10 @@ es_joint_test <- function(fit, window = c(-1L, 1L)) {
   V <- S * attr(window_overlap(fit, ids, w), "shared")
   diag(V) <- tb$var_car
   ch <- tryCatch(chol(V), error = function(e) NULL)
-  es_check(!is.null(ch), "The covariance of the CARs is not positive definite.", type = "test",
-           fix = "Use fewer clustered events than estimation days, or a longer estimation window.")
+  es_check(!is.null(ch), "The covariance of the CARs is not positive definite.",
+    type = "test",
+    fix = "Use fewer clustered events than estimation days, or a longer estimation window."
+  )
   all0 <- sum(backsolve(ch, tb$car, transpose = TRUE)^2)
   z <- sum(tb$car) / sqrt(sum(V))
   # GLS weights V^{-1} 1 / (1' V^{-1} 1): the minimum-variance unbiased mean
@@ -229,8 +244,10 @@ es_joint_test <- function(fit, window = c(-1L, 1L)) {
   gls <- sum(u * tb$car) / sum(u)
   zg <- gls * sqrt(sum(u))
   p <- c(stats::pchisq(all0, n, lower.tail = FALSE), 2 * stats::pnorm(-abs(c(z, zg))))
-  tibble::tibble(test = c("all_zero", "mean_zero", "gls_mean"), n = n,
-                 estimate = c(NA, mean(tb$car), gls), statistic = c(all0, z, zg),
-                 df1 = c(length(ids), NA, NA), df2 = NA_real_, distribution = c("chisq", "normal", "normal"),
-                 p_value = p, window = window_label(w))
+  tibble::tibble(
+    test = c("all_zero", "mean_zero", "gls_mean"), n = n,
+    estimate = c(NA, mean(tb$car), gls), statistic = c(all0, z, zg),
+    df1 = c(length(ids), NA, NA), df2 = NA_real_, distribution = c("chisq", "normal", "normal"),
+    p_value = p, window = window_label(w)
+  )
 }

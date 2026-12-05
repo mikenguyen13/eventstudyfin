@@ -87,14 +87,18 @@
 #' # EST files for ten simulated events, with prices built from returns
 #' ev <- sim_events[1:10, ]
 #' r <- sim_returns[sim_returns$firm %in% ev$firm, ]
-#' px <- data.frame(firm = r$firm, date = r$date,
-#'                  price = 100 * ave(1 + r$ret, r$firm, FUN = cumprod))
+#' px <- data.frame(
+#'   firm = r$firm, date = r$date,
+#'   price = 100 * ave(1 + r$ret, r$firm, FUN = cumprod)
+#' )
 #' mk <- unique(sim_returns[c("date", "mkt")])
 #' mk <- mk[order(mk$date), ]
 #' mk <- data.frame(market_id = "SIM", date = mk$date, price = 50 * cumprod(1 + mk$mkt))
 #' dir <- file.path(tempdir(), "est")
-#' es_write_arc(dir, ev, px, mk, event_window = c(-5, 5),
-#'              estimation_window = c(-130, -11), overwrite = TRUE)
+#' es_write_arc(dir, ev, px, mk,
+#'   event_window = c(-5, 5),
+#'   estimation_window = c(-130, -11), overwrite = TRUE
+#' )
 #'
 #' arc <- es_read_arc(dir)
 #' arc$events
@@ -105,16 +109,18 @@ es_read_arc <- function(request, firm_data = NULL, market_data = NULL,
   return_type <- match_choice(return_type, c("simple", "log"), "return_type")
   if (is.character(request) && length(request) == 1 && dir.exists(request)) {
     es_check(is.null(firm_data) && is.null(market_data),
-             "`request` is a directory, so `firm_data` and `market_data` are not used.",
-             fix = "Pass the three file paths, or only the directory.")
+      "`request` is a directory, so `firm_data` and `market_data` are not used.",
+      fix = "Pass the three file paths, or only the directory."
+    )
     f <- file.path(request, arc_files)
     request <- f[1]
     firm_data <- f[2]
     market_data <- f[3]
   }
   es_check(!is.null(firm_data) && !is.null(market_data),
-           "`firm_data` and `market_data` are required.",
-           fix = "Pass the firm and market price files, or a directory holding all three files.")
+    "`firm_data` and `market_data` are required.",
+    fix = "Pass the firm and market price files, or a directory holding all three files."
+  )
   rq <- arc_table(request, "request", 9L, date_col = 4L)
   fd <- arc_table(firm_data, "firm_data", 3L, date_col = 2L)
   md <- arc_table(market_data, "market_data", c(3L, 4L, 6L, 7L, 8L), date_col = 2L)
@@ -126,10 +132,13 @@ es_read_arc <- function(request, firm_data = NULL, market_data = NULL,
   # With several indices each one becomes an es_data() role, so it must not
   # take the name of another role or column.
   clash <- intersect(ids, if (multi) arc_reserved else c("date", roles))
-  es_check(!length(clash), sprintf("Market id%s %s clash%s with es_data() roles or columns.",
-                                   plural(length(clash)), fmt_vec(clash),
-                                   if (length(clash) == 1) "es" else ""),
-           fix = "Rename the index in the request and market files.")
+  es_check(!length(clash), sprintf(
+    "Market id%s %s clash%s with es_data() roles or columns.",
+    plural(length(clash)), fmt_vec(clash),
+    if (length(clash) == 1) "es" else ""
+  ),
+  fix = "Rename the index in the request and market files."
+  )
   firms <- arc_prices(fd, "firm_data", unique(ev$firm))
   mkts <- arc_prices(md, "market_data", ids)
 
@@ -144,22 +153,29 @@ es_read_arc <- function(request, firm_data = NULL, market_data = NULL,
   pairs <- unique(ev[c("firm", "market_id")])
   own <- pairs$market_id[match(firms$id, pairs$firm)]
   own[firms$id %in% pairs$firm[duplicated(pairs$firm)]] <- NA
-  returns <- tibble::tibble(firm = firms$id, date = firms$date, ret = firms$ret,
-                            market = mkts$ret[match(paste(own, as.integer(firms$date)), mkey)])
+  returns <- tibble::tibble(
+    firm = firms$id, date = firms$date, ret = firms$ret,
+    market = mkts$ret[match(paste(own, as.integer(firms$date)), mkey)]
+  )
 
   w <- unique(ev[c("event_start", "event_end", "estimation_start", "estimation_end")])
   common <- nrow(w) == 1
   fac <- c(if (multi) ids, setdiff(roles, "rf"))
-  list(returns = returns, events = ev, market_data = mdat,
-       market = if (!multi) ids,
-       rf = if ("rf" %in% roles) "rf",
-       factors = if (length(fac)) stats::setNames(fac, fac),
-       market_by = if (multi) "market_id",
-       event_id = "event_id", event_date = "event_date",
-       estimation_window = if (common) c(w$estimation_start, w$estimation_end) else
-         c("estimation_start", "estimation_end"),
-       event_window = if (common) c(w$event_start, w$event_end) else c("event_start", "event_end"),
-       return_type = return_type)
+  list(
+    returns = returns, events = ev, market_data = mdat,
+    market = if (!multi) ids,
+    rf = if ("rf" %in% roles) "rf",
+    factors = if (length(fac)) stats::setNames(fac, fac),
+    market_by = if (multi) "market_id",
+    event_id = "event_id", event_date = "event_date",
+    estimation_window = if (common) {
+      c(w$estimation_start, w$estimation_end)
+    } else {
+      c("estimation_start", "estimation_end")
+    },
+    event_window = if (common) c(w$event_start, w$event_end) else c("event_start", "event_end"),
+    return_type = return_type
+  )
 }
 
 #' Write EventStudyTools abnormal return calculator files
@@ -215,14 +231,17 @@ es_read_arc <- function(request, firm_data = NULL, market_data = NULL,
 #' @examples
 #' ev <- sim_events[1:3, ]
 #' r <- sim_returns[sim_returns$firm %in% ev$firm, ]
-#' px <- data.frame(firm = r$firm, date = r$date,
-#'                  price = 100 * ave(1 + r$ret, r$firm, FUN = cumprod))
+#' px <- data.frame(
+#'   firm = r$firm, date = r$date,
+#'   price = 100 * ave(1 + r$ret, r$firm, FUN = cumprod)
+#' )
 #' mk <- unique(sim_returns[c("date", "mkt")])
 #' mk <- mk[order(mk$date), ]
 #' # one index without an id column: named "market"
 #' mk <- data.frame(date = mk$date, price = 50 * cumprod(1 + mk$mkt))
 #' paths <- es_write_arc(file.path(tempdir(), "est_upload"), ev, px, mk,
-#'                       event_window = c(-5, 5), overwrite = TRUE)
+#'   event_window = c(-5, 5), overwrite = TRUE
+#' )
 #' readLines(paths[["request"]])
 #' readLines(paths[["firm_data"]], n = 2)
 es_write_arc <- function(dir, events, prices, market_prices,
@@ -231,10 +250,14 @@ es_write_arc <- function(dir, events, prices, market_prices,
                          event_id = NULL, group = NULL,
                          event_window = NULL, estimation_window = NULL,
                          date_format = c("dmy", "iso"), overwrite = FALSE) {
-  quote_columns(c("firm", "date", "price", "market_id", "event_date", "event_id", "group"),
-                list(events, prices, market_prices))
+  quote_columns(
+    c("firm", "date", "price", "market_id", "event_date", "event_id", "group"),
+    list(events, prices, market_prices)
+  )
   es_check(is.character(dir) && length(dir) == 1 && !is.na(dir) && nzchar(dir),
-           "`dir` must be a single directory path.", fix = "Use e.g. `dir = \"est_upload\"`.")
+    "`dir` must be a single directory path.",
+    fix = "Use e.g. `dir = \"est_upload\"`."
+  )
   check_data_frame(events, "events")
   check_data_frame(prices, "prices")
   check_data_frame(market_prices, "market_prices")
@@ -249,14 +272,18 @@ es_write_arc <- function(dir, events, prices, market_prices,
   id <- arc_column(events, event_id, "event_id", seq_len(n))
   num <- suppressWarnings(as.numeric(as.character(id)))
   es_check(!anyNA(num) && all(num == round(num)) && !anyDuplicated(num),
-           "EST needs unique whole-number event ids.",
-           fix = "Number the events, e.g. `events$event_id <- seq_len(nrow(events))`, or drop the column.")
+    "EST needs unique whole-number event ids.",
+    fix = "Number the events, e.g. `events$event_id <- seq_len(nrow(events))`, or drop the column."
+  )
   grp <- as.character(arc_column(events, group, "group", rep("all", n)))
-  es_check(!anyNA(grp), "The grouping variable has missing values.", type = "missing_value",
-           fix = "Fill them, e.g. with \"other\".")
+  es_check(!anyNA(grp), "The grouping variable has missing values.",
+    type = "missing_value",
+    fix = "Fill them, e.g. with \"other\"."
+  )
   ev_firm <- as.character(events[[firm]])
   es_check(!anyNA(ev_firm), sprintf("Column `%s` (`firm`) in `events` has missing ids.", firm),
-           type = "missing_value", fix = "Remove events with missing firm ids.")
+    type = "missing_value", fix = "Remove events with missing firm ids."
+  )
   ev_date <- arc_dates(events[[event_date]], "events", event_date)
 
   # Index per event and per market price row
@@ -266,49 +293,62 @@ es_write_arc <- function(dir, events, prices, market_prices,
   } else {
     u <- unique(ev_mid %||% "market")
     es_check(length(u) == 1,
-             sprintf("`market_prices` has no `%s` column, but `events` names %d indices.", market_id, length(u)),
-             type = "missing_column", fix = sprintf("Add a `%s` column to `market_prices`.", market_id))
+      sprintf("`market_prices` has no `%s` column, but `events` names %d indices.", market_id, length(u)),
+      type = "missing_column", fix = sprintf("Add a `%s` column to `market_prices`.", market_id)
+    )
     mp_id <- rep(u, nrow(market_prices))
   }
   if (is.null(ev_mid)) {
     u <- unique(mp_id)
     es_check(length(u) == 1,
-             sprintf("`events` has no `%s` column, but `market_prices` holds %d indices.", market_id, length(u)),
-             type = "missing_column", fix = sprintf("Add a `%s` column naming each event's index.", market_id))
+      sprintf("`events` has no `%s` column, but `market_prices` holds %d indices.", market_id, length(u)),
+      type = "missing_column", fix = sprintf("Add a `%s` column naming each event's index.", market_id)
+    )
     ev_mid <- rep(u, n)
   }
-  es_check(!anyNA(ev_mid), "Some events have no market index.", type = "missing_value",
-           fix = sprintf("Fill `events$%s`.", market_id))
+  es_check(!anyNA(ev_mid), "Some events have no market index.",
+    type = "missing_value",
+    fix = sprintf("Fill `events$%s`.", market_id)
+  )
   arc_known(ev_firm, as.character(prices[[firm]]), "Firm", "prices")
   arc_known(ev_mid, mp_id, "Market", "market_prices")
   txt <- c(as.character(id), ev_firm, ev_mid, grp)
   es_check(!any(grepl("[;\r\n\"]", txt)),
-           "Ids and groups must not contain semicolons, quotes or line breaks.",
-           fix = "Remove these characters; EST separates fields with `;`.")
+    "Ids and groups must not contain semicolons, quotes or line breaks.",
+    fix = "Remove these characters; EST separates fields with `;`."
+  )
 
   w <- arc_write_windows(events, event_window, estimation_window, as.character(id))
   fmt <- function(d) {
     u <- unique(d)
     format(u, if (date_format == "dmy") "%d.%m.%Y" else "%Y-%m-%d")[match(d, u)]
   }
-  px <- arc_price_rows(as.character(prices[[firm]]), prices[[date]], prices[[price]],
-                       "prices", price, unique(ev_firm))
-  mp <- arc_price_rows(mp_id, market_prices[[date]], market_prices[[price]],
-                       "market_prices", price, unique(ev_mid))
+  px <- arc_price_rows(
+    as.character(prices[[firm]]), prices[[date]], prices[[price]],
+    "prices", price, unique(ev_firm)
+  )
+  mp <- arc_price_rows(
+    mp_id, market_prices[[date]], market_prices[[price]],
+    "market_prices", price, unique(ev_mid)
+  )
   num_txt <- function(x) trimws(formatC(x, digits = 15, format = "fg"))
   lines <- list(
     request = paste(as.character(id), ev_firm, ev_mid, fmt(ev_date), grp, w$event_start,
-                    w$event_end, w$estimation_end, w$estimation_end - w$estimation_start + 1L,
-                    sep = ";"),
+      w$event_end, w$estimation_end, w$estimation_end - w$estimation_start + 1L,
+      sep = ";"
+    ),
     firm_data = paste(px$id, fmt(px$date), num_txt(px$price), sep = ";"),
     market_data = paste(mp$id, fmt(mp$date), num_txt(mp$price), sep = ";")
   )
 
   paths <- stats::setNames(file.path(dir, arc_files), names(arc_files))
   es_check(isTRUE(overwrite) || !any(file.exists(paths)),
-           sprintf("%s already exist%s.", fmt_vec(basename(paths[file.exists(paths)])),
-                   if (sum(file.exists(paths)) == 1) "s" else ""),
-           fix = "Use `overwrite = TRUE` or another `dir`.")
+    sprintf(
+      "%s already exist%s.", fmt_vec(basename(paths[file.exists(paths)])),
+      if (sum(file.exists(paths)) == 1) "s" else ""
+    ),
+    fix = "Use `overwrite = TRUE` or another `dir`."
+  )
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   # One encoding for all three files, so the ids still match at EST; only
   # ids and groups can hold non-ASCII text.
@@ -323,25 +363,32 @@ es_write_arc <- function(dir, events, prices, market_prices,
 
 # ---------------------------------------------------------------------------
 
-arc_files <- c(request = "01_RequestFile.csv", firm_data = "02_FirmData.csv",
-               market_data = "03_MarketData.csv")
+arc_files <- c(
+  request = "01_RequestFile.csv", firm_data = "02_FirmData.csv",
+  market_data = "03_MarketData.csv"
+)
 
 # Factor columns of the market file, by its number of columns.
-arc_factor_roles <- list(`3` = character(), `4` = "rf", `6` = c("rf", "smb", "hml"),
-                         `7` = c("rf", "smb", "hml", "umd"),
-                         `8` = c("rf", "smb", "hml", "rmw", "cma"))
+arc_factor_roles <- list(
+  `3` = character(), `4` = "rf", `6` = c("rf", "smb", "hml"),
+  `7` = c("rf", "smb", "hml", "umd"),
+  `8` = c("rf", "smb", "hml", "rmw", "cma")
+)
 
 # Names a market id cannot take: es_data() columns and roles.
-arc_reserved <- c("date", "market", "rf", "mktrf", "smb", "hml", "rmw", "cma", "umd", "ret",
-                  "firm", "event_id", "event_time", "window", "volume")
+arc_reserved <- c(
+  "date", "market", "rf", "mktrf", "smb", "hml", "rmw", "cma", "umd", "ret",
+  "firm", "event_id", "event_time", "window", "volume"
+)
 
 # Character matrix of a file or data frame with `ncols` columns.
 arc_table <- function(x, arg, ncols, date_col) {
   if (is.data.frame(x)) {
     check_data_frame(x, arg)
     es_check(ncol(x) %in% ncols,
-             sprintf("`%s` has %d columns, not %s.", arg, ncol(x), paste(ncols, collapse = " or ")),
-             fix = "Supply the EST columns in order; see ?es_read_arc.")
+      sprintf("`%s` has %d columns, not %s.", arg, ncol(x), paste(ncols, collapse = " or ")),
+      fix = "Supply the EST columns in order; see ?es_read_arc."
+    )
     cols <- lapply(x, function(v) {
       if (inherits(v, "POSIXt")) v <- posix_to_date(v)
       if (inherits(v, "Date")) format(v) else as.character(v)
@@ -349,8 +396,9 @@ arc_table <- function(x, arg, ncols, date_col) {
     return(matrix(unlist(cols, use.names = FALSE), nrow = nrow(x)))
   }
   es_check(is.character(x) && length(x) == 1 && !is.na(x) && file.exists(x),
-           sprintf("`%s` must be a data frame or the path of an existing file.", arg),
-           fix = "Check the path, or pass a data frame with the EST columns in order.")
+    sprintf("`%s` must be a data frame or the path of an existing file.", arg),
+    fix = "Check the path, or pass a data frame with the EST columns in order."
+  )
   lines <- arc_lines(x)
   es_check(length(lines) > 0, sprintf("The `%s` file `%s` is empty.", arg, x))
   # strsplit drops trailing empty fields, so a trailing `;` is harmless (as at EST).
@@ -358,11 +406,15 @@ arc_table <- function(x, arg, ncols, date_col) {
   n <- lengths(fields)
   bad <- which(n != n[1] | !n %in% ncols)
   es_check(!length(bad),
-           sprintf("The `%s` file must have %s semicolon-separated columns on every line; line %d has %d.",
-                   arg, paste(ncols, collapse = " or "), bad[1], n[bad[1]]),
-           fix = "Separate fields with `;` (not `,`) and remove empty columns.")
+    sprintf(
+      "The `%s` file must have %s semicolon-separated columns on every line; line %d has %d.",
+      arg, paste(ncols, collapse = " or "), bad[1], n[bad[1]]
+    ),
+    fix = "Separate fields with `;` (not `,`) and remove empty columns."
+  )
   m <- matrix(gsub("^[\"[:space:]]+|[\"[:space:]]+$", "", unlist(fields)),
-              ncol = n[1], byrow = TRUE)
+    ncol = n[1], byrow = TRUE
+  )
   if (nrow(m) > 1 && grepl("[[:alpha:]]", m[1, date_col])) m <- m[-1, , drop = FALSE]
   m
 }
@@ -380,18 +432,24 @@ arc_lines <- function(path) {
 arc_request <- function(rq) {
   id <- rq[, 1]
   es_check(!anyNA(rq[, 1:3]) && all(nzchar(rq[, 1:3])),
-           "The request has empty event, firm or market ids.",
-           type = "missing_value", fix = "Fill the first three columns on every line.")
-  es_check(!anyDuplicated(id), sprintf("Duplicated event ids in the request: %s.",
-                                       fmt_vec(unique(id[duplicated(id)]))),
-           type = "duplicate", fix = "Give every request line its own event id.")
+    "The request has empty event, firm or market ids.",
+    type = "missing_value", fix = "Fill the first three columns on every line."
+  )
+  es_check(!anyDuplicated(id), sprintf(
+    "Duplicated event ids in the request: %s.",
+    fmt_vec(unique(id[duplicated(id)]))
+  ),
+  type = "duplicate", fix = "Give every request line its own event id."
+  )
   what <- c("event window start", "event window end", "estimation window end", "estimation window length")
   win <- lapply(1:4, function(j) arc_whole(rq[, j + 5], id, what[j]))
-  ev <- tibble::tibble(event_id = id, firm = rq[, 2],
-                       event_date = arc_dates(rq[, 4], "request", "event date"),
-                       group = rq[, 5], market_id = rq[, 3],
-                       event_start = win[[1]], event_end = win[[2]],
-                       estimation_start = win[[3]] - win[[4]] + 1L, estimation_end = win[[3]])
+  ev <- tibble::tibble(
+    event_id = id, firm = rq[, 2],
+    event_date = arc_dates(rq[, 4], "request", "event date"),
+    group = rq[, 5], market_id = rq[, 3],
+    event_start = win[[1]], event_end = win[[2]],
+    estimation_start = win[[3]] - win[[4]] + 1L, estimation_end = win[[3]]
+  )
   arc_check_windows(ev, id, win[[4]])
   ev
 }
@@ -399,23 +457,31 @@ arc_request <- function(rq) {
 arc_check_windows <- function(w, id, len = w$estimation_end - w$estimation_start + 1L) {
   bad <- function(cond, what, fix) {
     es_check(!any(cond), sprintf("%s for event%s %s.", what, plural(sum(cond)), fmt_vec(id[cond])),
-             type = "window", fix = fix)
+      type = "window", fix = fix
+    )
   }
   bad(len < 1, "The estimation window length is below 1", "Use a positive length, e.g. 120.")
-  bad(w$event_start > w$event_end, "The event window starts after it ends",
-      "Swap the start and end of the event window.")
-  bad(w$estimation_end >= w$event_start, "The estimation window does not end before the event window",
-      "End the estimation window before the event window starts, e.g. at -11 for an event window from -10.")
+  bad(
+    w$event_start > w$event_end, "The event window starts after it ends",
+    "Swap the start and end of the event window."
+  )
+  bad(
+    w$estimation_end >= w$event_start, "The estimation window does not end before the event window",
+    "End the estimation window before the event window starts, e.g. at -11 for an event window from -10."
+  )
 }
 
 # Whole numbers from text, with the offending events named.
 arc_whole <- function(x, id, what) {
   v <- suppressWarnings(as.numeric(x))
   bad <- is.na(v) | abs(v - round(v)) > 1e-8
-  es_check(!any(bad), sprintf("The %s must be a whole number; event%s %s %s %s.", what,
-                              plural(sum(bad)), fmt_vec(id[bad]),
-                              if (sum(bad) == 1) "has" else "have", fmt_vec(unique(x[bad]), 3)),
-           type = "column_type", fix = "Use whole trading days relative to the event, e.g. -10.")
+  es_check(!any(bad), sprintf(
+    "The %s must be a whole number; event%s %s %s %s.", what,
+    plural(sum(bad)), fmt_vec(id[bad]),
+    if (sum(bad) == 1) "has" else "have", fmt_vec(unique(x[bad]), 3)
+  ),
+  type = "column_type", fix = "Use whole trading days relative to the event, e.g. -10."
+  )
   as.integer(round(v))
 }
 
@@ -423,8 +489,10 @@ arc_whole <- function(x, id, what) {
 arc_dates <- function(x, arg, what) {
   if (inherits(x, "POSIXt")) x <- posix_to_date(x)
   if (inherits(x, "Date")) {
-    es_check(!anyNA(x), sprintf("The %s in `%s` has missing values.", what, arg), type = "missing_value",
-             fix = "Remove rows without a date.")
+    es_check(!anyNA(x), sprintf("The %s in `%s` has missing values.", what, arg),
+      type = "missing_value",
+      fix = "Remove rows without a date."
+    )
     return(x)
   }
   s <- trimws(as.character(x))
@@ -437,10 +505,13 @@ arc_dates <- function(x, arg, what) {
   d <- ymd_date(part("\\3", "\\1"), part("\\2", "\\2"), part("\\1", "\\3"))[match(s, u)]
   bad <- is.na(d)
   es_check(!any(bad),
-           sprintf("The %s in `%s` could not be read as a date, e.g. %s.", what, arg,
-                   fmt_vec(unique(s[bad]), 3)),
-           type = "column_type",
-           fix = "Write dates as DD.MM.YYYY or YYYY-MM-DD; in Excel, store them as text rather than numbers.")
+    sprintf(
+      "The %s in `%s` could not be read as a date, e.g. %s.", what, arg,
+      fmt_vec(unique(s[bad]), 3)
+    ),
+    type = "column_type",
+    fix = "Write dates as DD.MM.YYYY or YYYY-MM-DD; in Excel, store them as text rather than numbers."
+  )
   d
 }
 
@@ -453,14 +524,20 @@ arc_prices <- function(m, arg, keep) {
   d <- arc_dates(m[, 2], arg, "date")
   p <- arc_number(m[, 3], arg, "closing price")
   dup <- duplicated(paste(m[, 1], as.integer(d)))
-  es_check(!any(dup), sprintf("`%s` has %d duplicated id-date rows, e.g. `%s` on %s.", arg, sum(dup),
-                              m[dup, 1][1], format(d[dup][1])),
-           type = "duplicate", fix = "Keep one closing price per id and day.")
+  es_check(!any(dup), sprintf(
+    "`%s` has %d duplicated id-date rows, e.g. `%s` on %s.", arg, sum(dup),
+    m[dup, 1][1], format(d[dup][1])
+  ),
+  type = "duplicate", fix = "Keep one closing price per id and day."
+  )
   es_check(all(p > 0, na.rm = TRUE), sprintf("`%s` has closing prices of zero or below.", arg),
-           type = "column_type", fix = "Correct or remove those rows; returns need positive prices.")
+    type = "column_type", fix = "Correct or remove those rows; returns need positive prices."
+  )
   o <- order(m[, 1], d)
-  out <- data.frame(id = m[o, 1], date = d[o], ret = arc_price_returns(m[o, 1], p[o]),
-                    stringsAsFactors = FALSE)
+  out <- data.frame(
+    id = m[o, 1], date = d[o], ret = arc_price_returns(m[o, 1], p[o]),
+    stringsAsFactors = FALSE
+  )
   for (j in seq_len(ncol(m))[-(1:3)]) {
     out[[paste0("v", j)]] <- arc_number(m[o, j], arg, "factor return")
   }
@@ -480,9 +557,12 @@ arc_number <- function(x, arg, what) {
   x[comma] <- sub(",", ".", x[comma], fixed = TRUE)
   v <- suppressWarnings(as.numeric(x))
   bad <- !is.na(x) & is.na(v)
-  es_check(!any(bad), sprintf("Some %s values in `%s` are not numbers, e.g. %s.", what, arg,
-                              fmt_vec(unique(x[bad]), 3)),
-           type = "column_type", fix = "Use plain numbers with a decimal point and no thousands separators.")
+  es_check(!any(bad), sprintf(
+    "Some %s values in `%s` are not numbers, e.g. %s.", what, arg,
+    fmt_vec(unique(x[bad]), 3)
+  ),
+  type = "column_type", fix = "Use plain numbers with a decimal point and no thousands separators."
+  )
   v
 }
 
@@ -492,18 +572,22 @@ arc_factor <- function(mkts, j, role, dates) {
   ok <- !is.na(v)
   spread <- tapply(v[ok], as.integer(mkts$date[ok]), function(z) diff(range(z)))
   es_check(all(spread <= 1e-12),
-           sprintf("The `%s` column of `market_data` differs across indices on the same date.", role),
-           type = "duplicate", fix = "Use one value per date for every index, or one index per request.")
+    sprintf("The `%s` column of `market_data` differs across indices on the same date.", role),
+    type = "duplicate", fix = "Use one value per date for every index, or one index per request."
+  )
   v[ok][match(as.integer(dates), as.integer(mkts$date[ok]))]
 }
 
 arc_known <- function(need, have, what, arg) {
   miss <- setdiff(unique(need), have)
-  es_check(!length(miss), sprintf("%s id%s %s of the events %s not in `%s`.", what,
-                                  plural(length(miss)), fmt_vec(miss),
-                                  if (length(miss) == 1) "is" else "are", arg),
-           type = "unknown_id",
-           fix = "Ids must match exactly (case and spaces) across the three files.")
+  es_check(!length(miss), sprintf(
+    "%s id%s %s of the events %s not in `%s`.", what,
+    plural(length(miss)), fmt_vec(miss),
+    if (length(miss) == 1) "is" else "are", arg
+  ),
+  type = "unknown_id",
+  fix = "Ids must match exactly (case and spaces) across the three files."
+  )
 }
 
 # A column of `events`, the default column name if present, or a default.
@@ -517,26 +601,36 @@ arc_column <- function(events, col, default_col, default) {
 
 arc_write_windows <- function(events, event_window, estimation_window, id) {
   pick <- function(win, arg, cols, default) {
-    if (!is.null(win)) return(as.list(check_window(win, arg)))
+    if (!is.null(win)) {
+      return(as.list(check_window(win, arg)))
+    }
     if (all(cols %in% names(events))) {
       return(lapply(cols, function(cl) arc_whole(as.character(events[[cl]]), id, sub("_", " ", cl))))
     }
     as.list(default)
   }
   ew <- pick(event_window, "event_window", c("event_start", "event_end"), c(-10L, 10L))
-  esw <- pick(estimation_window, "estimation_window", c("estimation_start", "estimation_end"),
-              c(-250L, -11L))
+  esw <- pick(
+    estimation_window, "estimation_window", c("estimation_start", "estimation_end"),
+    c(-250L, -11L)
+  )
   n <- length(id)
-  w <- data.frame(event_start = rep_len(ew[[1]], n), event_end = rep_len(ew[[2]], n),
-                  estimation_start = rep_len(esw[[1]], n), estimation_end = rep_len(esw[[2]], n))
+  w <- data.frame(
+    event_start = rep_len(ew[[1]], n), event_end = rep_len(ew[[2]], n),
+    estimation_start = rep_len(esw[[1]], n), estimation_end = rep_len(esw[[2]], n)
+  )
   arc_check_windows(w, id)
   out <- w$event_start < -50 | w$event_start > 0 | w$event_end < 0 | w$event_end > 50 |
     w$event_start == w$event_end | w$estimation_end > -1
   if (any(out)) {
-    es_warn(sprintf(paste("EST will skip %d event%s whose windows are outside its limits",
-                          "(event window from -50..0 to 0..50 and longer than one day;",
-                          "estimation window ending by -1), e.g. event %s."),
-                    sum(out), plural(sum(out)), id[out][1]))
+    es_warn(sprintf(
+      paste(
+        "EST will skip %d event%s whose windows are outside its limits",
+        "(event window from -50..0 to 0..50 and longer than one day;",
+        "estimation window ending by -1), e.g. event %s."
+      ),
+      sum(out), plural(sum(out)), id[out][1]
+    ))
   }
   w
 }
@@ -545,13 +639,20 @@ arc_write_windows <- function(events, event_window, estimation_window, id) {
 arc_price_rows <- function(id, date, price, arg, price_col, keep) {
   check_numeric_col(price, price_col, "price")
   ok <- id %in% keep & !is.na(price)
-  out <- data.frame(id = id[ok], date = arc_dates(date[ok], arg, "date"), price = price[ok],
-                    stringsAsFactors = FALSE)
-  es_check(all(out$price > 0), sprintf("`%s` has prices of zero or below.", arg), type = "column_type",
-           fix = "EST computes returns from prices, which must be positive.")
+  out <- data.frame(
+    id = id[ok], date = arc_dates(date[ok], arg, "date"), price = price[ok],
+    stringsAsFactors = FALSE
+  )
+  es_check(all(out$price > 0), sprintf("`%s` has prices of zero or below.", arg),
+    type = "column_type",
+    fix = "EST computes returns from prices, which must be positive."
+  )
   dup <- duplicated(paste(out$id, as.integer(out$date)))
-  es_check(!any(dup), sprintf("`%s` has %d duplicated id-date rows, e.g. `%s` on %s.", arg, sum(dup),
-                              out$id[dup][1], format(out$date[dup][1])),
-           type = "duplicate", fix = "Keep one closing price per id and day.")
+  es_check(!any(dup), sprintf(
+    "`%s` has %d duplicated id-date rows, e.g. `%s` on %s.", arg, sum(dup),
+    out$id[dup][1], format(out$date[dup][1])
+  ),
+  type = "duplicate", fix = "Keep one closing price per id and day."
+  )
   out[order(out$id, out$date), , drop = FALSE]
 }

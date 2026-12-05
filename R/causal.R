@@ -175,16 +175,22 @@ control_mean_model <- function(name, n_match, did, controls, min_controls) {
     e <- gap - a
     # Nothing (control) or one mean (did) estimated: sigma is the demeaned SD
     # with n - 1 df, as for the market-adjusted model (Brown and Warner 1985).
-    list(coef = c(if (did) c(alpha = a), n_controls = length(keep)),
-         sigma = stats::sd(e),
-         df = length(e) - 1, residuals = e, keep = keep, a = a, n = length(e))
+    list(
+      coef = c(if (did) c(alpha = a), n_controls = length(keep)),
+      sigma = stats::sd(e),
+      df = length(e) - 1, residuals = e, keep = keep, a = a, n = length(e)
+    )
   }
   predict <- function(fitted, Yc, ...) as.vector(fitted$a + rowMeans(Yc[, fitted$keep, drop = FALSE]))
   forecast_cov <- function(fitted, L, ...) diag(L) + if (did) matrix(1 / fitted$n, L, L) else 0
   es_control_model(name, fit, predict, forecast_cov, controls, min_controls,
-                   label = if (did) "Difference in differences (control firms)" else
-                     "Difference in means (control firms)",
-                   reference = "Goldsmith-Pinkham and Lyu (2025)")
+    label = if (did) {
+      "Difference in differences (control firms)"
+    } else {
+      "Difference in means (control firms)"
+    },
+    reference = "Goldsmith-Pinkham and Lyu (2025)"
+  )
 }
 
 #' @rdname es_control_models
@@ -192,12 +198,15 @@ control_mean_model <- function(name, n_match, did, controls, min_controls) {
 es_model_synth <- function(intercept = FALSE, sum_to_one = FALSE, penalty = 0,
                            negative = FALSE, controls = NULL, min_controls = 10L) {
   es_check(isTRUE(negative) || isFALSE(negative), "`negative` must be TRUE or FALSE.", type = "model")
-  es_check(identical(penalty, "cv") && negative ||
-             is.numeric(penalty) && length(penalty) == 1 && penalty >= 0,
-           "`penalty` must be a non-negative number, or \"cv\" with `negative = TRUE`.",
-           type = "model")
+  es_check(
+    identical(penalty, "cv") && negative ||
+      is.numeric(penalty) && length(penalty) == 1 && penalty >= 0,
+    "`penalty` must be a non-negative number, or \"cv\" with `negative = TRUE`.",
+    type = "model"
+  )
   es_check(!(negative && sum_to_one), "`negative = TRUE` cannot be combined with `sum_to_one = TRUE`.",
-           type = "model", fix = "Drop one of the two constraints.")
+    type = "model", fix = "Drop one of the two constraints."
+  )
   fit <- function(data, Yc, ...) {
     y <- data$ret
     n <- length(y)
@@ -205,31 +214,52 @@ es_model_synth <- function(intercept = FALSE, sum_to_one = FALSE, penalty = 0,
     A <- if (intercept) sweep(Yc, 2, colMeans(Yc)) else Yc
     b <- if (intercept) y - mean(y) else y
     rd <- if (negative) ridge_weights(A, b, penalty, n)
-    w <- if (negative) rd$w else if (sum_to_one) simplex_ridge(A, b, penalty * n) else
+    w <- if (negative) {
+      rd$w
+    } else if (sum_to_one) {
+      simplex_ridge(A, b, penalty * n)
+    } else {
       nnls_fista(A, b, penalty * n)
+    }
     a <- if (intercept) mean(y) - sum(colMeans(Yc) * w) else 0
     keep <- which(abs(w) > 1e-8)
     e <- as.vector(y - a - Yc[, keep, drop = FALSE] %*% w[keep])
     # Unpenalised NNLS keeps at most n non-zero weights (active set), each a
     # parameter; ridge-shrunk weights are not free, so only the intercept
     # counts, except unrestricted ridge, whose effective df is tr(H).
-    k <- if (negative) intercept + rd$edf else if (penalty > 0) intercept + 0L else
+    k <- if (negative) {
+      intercept + rd$edf
+    } else if (penalty > 0) {
+      intercept + 0L
+    } else {
       length(keep) + intercept
+    }
     es_check(n > k, "Synthetic control uses as many parameters as estimation days.",
-             type = "model", fix = "Use a longer estimation window or `penalty > 0`.")
-    list(coef = c(if (intercept) c(alpha = a), n_donors = length(keep),
-                  if (negative) c(penalty = rd$lambda / n)),
-         sigma = sqrt(sum(e^2) / (n - k)), df = n - k, residuals = e,
-         keep = colnames(Yc)[keep], w = w[keep], a = a)
+      type = "model", fix = "Use a longer estimation window or `penalty > 0`."
+    )
+    list(
+      coef = c(if (intercept) c(alpha = a),
+        n_donors = length(keep),
+        if (negative) c(penalty = rd$lambda / n)
+      ),
+      sigma = sqrt(sum(e^2) / (n - k)), df = n - k, residuals = e,
+      keep = colnames(Yc)[keep], w = w[keep], a = a
+    )
   }
   predict <- function(fitted, Yc, ...) as.vector(fitted$a + Yc[, fitted$keep, drop = FALSE] %*% fitted$w)
   es_control_model("synth", fit, predict, NULL, controls, min_controls,
-                   label = sprintf("Synthetic control (%s%s%s)",
-                                   if (negative) "ridge, unrestricted w" else "w >= 0",
-                                   if (sum_to_one) ", sum to one" else "",
-                                   if (intercept) ", intercept" else ""),
-                   reference = if (negative) "Doudchenko and Imbens (2016); Goldsmith-Pinkham and Lyu (2025)" else
-                     "Goldsmith-Pinkham and Lyu (2025); Abadie, Diamond and Hainmueller (2010)")
+    label = sprintf(
+      "Synthetic control (%s%s%s)",
+      if (negative) "ridge, unrestricted w" else "w >= 0",
+      if (sum_to_one) ", sum to one" else "",
+      if (intercept) ", intercept" else ""
+    ),
+    reference = if (negative) {
+      "Doudchenko and Imbens (2016); Goldsmith-Pinkham and Lyu (2025)"
+    } else {
+      "Goldsmith-Pinkham and Lyu (2025); Abadie, Diamond and Hainmueller (2010)"
+    }
+  )
 }
 
 # Ridge weights (A'A + lambda I)^-1 A'b via the SVD, lambda = penalty * T0
@@ -251,8 +281,9 @@ ridge_weights <- function(A, b, penalty, n) {
   } else {
     lam <- penalty * n
     es_check(lam > 0 || ncol(A) < n,
-             "Unrestricted weights need `penalty > 0` when controls outnumber estimation days.",
-             type = "model", fix = "Use `penalty = \"cv\"` or a positive penalty.")
+      "Unrestricted weights need `penalty > 0` when controls outnumber estimation days.",
+      type = "model", fix = "Use `penalty = \"cv\"` or a positive penalty."
+    )
   }
   sh <- shrink(lam)
   list(w = drop(s$v %*% (sh * ub / ifelse(s$d > 0, s$d, Inf))), lambda = lam, edf = sum(sh))
@@ -281,14 +312,18 @@ es_model_sdid <- function(zeta = NULL, controls = NULL, min_controls = 10L) {
     # Ridge-shrunk simplex weights are not free parameters, so only the
     # intercept costs a degree of freedom.
     k <- 1
-    list(coef = c(alpha = a, n_donors = length(keep), n_time = sum(lambda > 1e-8)),
-         sigma = sqrt(sum(e^2) / (n - k)), df = n - k, residuals = e,
-         keep = colnames(Yc)[keep], w = omega[keep], a = a)
+    list(
+      coef = c(alpha = a, n_donors = length(keep), n_time = sum(lambda > 1e-8)),
+      sigma = sqrt(sum(e^2) / (n - k)), df = n - k, residuals = e,
+      keep = colnames(Yc)[keep], w = omega[keep], a = a
+    )
   }
   predict <- function(fitted, Yc, ...) as.vector(fitted$a + Yc[, fitted$keep, drop = FALSE] %*% fitted$w)
-  es_control_model("sdid", fit, predict, NULL, controls, min_controls, post = TRUE,
-                   label = "Synthetic difference in differences",
-                   reference = "Arkhangelsky et al. (2021); Goldsmith-Pinkham and Lyu (2025)")
+  es_control_model("sdid", fit, predict, NULL, controls, min_controls,
+    post = TRUE,
+    label = "Synthetic difference in differences",
+    reference = "Arkhangelsky et al. (2021); Goldsmith-Pinkham and Lyu (2025)"
+  )
 }
 
 #' @rdname es_control_models
@@ -327,10 +362,12 @@ es_model_gsynth <- function(r = NULL, r_max = 5L, force = c("unit", "two-way"),
     b <- qr.coef(q, yt)
     e <- as.vector(qr.resid(q, yt))
     XtX_inv <- chol2inv(qr.R(q))[order(q$pivot), order(q$pivot), drop = FALSE]
-    list(coef = c(alpha = b[[1]], r = rr), sigma = sqrt(sum(e^2) / (n - ncol(X))),
-         df = n - ncol(X), residuals = e, b = b, XtX_inv = XtX_inv,
-         F_post = cbind(1, Fhat[-pre, seq_len(rr), drop = FALSE]), xi_post = xi[-pre],
-         pseudo = if (variance == "pseudo") pseudo_errors(Y, n, rr, force, n_pseudo))
+    list(
+      coef = c(alpha = b[[1]], r = rr), sigma = sqrt(sum(e^2) / (n - ncol(X))),
+      df = n - ncol(X), residuals = e, b = b, XtX_inv = XtX_inv,
+      F_post = cbind(1, Fhat[-pre, seq_len(rr), drop = FALSE]), xi_post = xi[-pre],
+      pseudo = if (variance == "pseudo") pseudo_errors(Y, n, rr, force, n_pseudo)
+    )
   }
   # Factors exist only on the dates they were estimated on, so prediction
   # indexes the event-window rows (idx) rather than using control returns.
@@ -338,14 +375,20 @@ es_model_gsynth <- function(r = NULL, r_max = 5L, force = c("unit", "two-way"),
     as.vector(fitted$xi_post[idx] + fitted$F_post[idx, , drop = FALSE] %*% fitted$b)
   }
   forecast_cov <- function(fitted, L, idx) {
-    if (!is.null(fitted$pseudo)) return(fitted$pseudo[idx, idx, drop = FALSE])
+    if (!is.null(fitted$pseudo)) {
+      return(fitted$pseudo[idx, idx, drop = FALSE])
+    }
     X0 <- fitted$F_post[idx, , drop = FALSE]
     diag(L) + X0 %*% fitted$XtX_inv %*% t(X0)
   }
-  es_control_model("gsynth", fit, predict, forecast_cov, controls, min_controls, post = TRUE,
-                   label = sprintf("Generalized synthetic control (%s)",
-                                   if (is.null(r)) sprintf("r by CV, r_max = %d", r_max) else sprintf("r = %d", r)),
-                   reference = "Xu (2017); Goldsmith-Pinkham and Lyu (2025)")
+  es_control_model("gsynth", fit, predict, forecast_cov, controls, min_controls,
+    post = TRUE,
+    label = sprintf(
+      "Generalized synthetic control (%s)",
+      if (is.null(r)) sprintf("r by CV, r_max = %d", r_max) else sprintf("r = %d", r)
+    ),
+    reference = "Xu (2017); Goldsmith-Pinkham and Lyu (2025)"
+  )
 }
 
 # Interactive fixed effects on controls only (Xu 2017): remove unit means
@@ -388,16 +431,21 @@ pseudo_errors <- function(Y, n, rr, force, n_pseudo) {
 es_control_model <- function(name, fit, predict, forecast_cov, controls, min_controls,
                              post = FALSE, label = name, reference = "") {
   min_controls <- check_count(min_controls, "min_controls", min = 1)
-  es_check(is.null(controls) || is.character(controls) ||
-             (is.data.frame(controls) && all(c("event_id", "firm") %in% names(controls))),
-           "`controls` must be NULL, a character vector of firm ids, or a data frame with `event_id` and `firm`.",
-           type = "model", fix = "See ?es_control_models.")
+  es_check(
+    is.null(controls) || is.character(controls) ||
+      (is.data.frame(controls) && all(c("event_id", "firm") %in% names(controls))),
+    "`controls` must be NULL, a character vector of firm ids, or a data frame with `event_id` and `firm`.",
+    type = "model", fix = "See ?es_control_models."
+  )
   unprepared <- function(...) {
     es_abort(sprintf("Model `%s` needs control firms; use it through es_fit().", name),
-             type = "model", fix = "Call es_fit(es_data(...), model = ...).")
+      type = "model", fix = "Call es_fit(es_data(...), model = ...)."
+    )
   }
-  m <- es_model(name, fit = unprepared, predict = unprepared, label = label,
-                reference = reference)
+  m <- es_model(name,
+    fit = unprepared, predict = unprepared, label = label,
+    reference = reference
+  )
   m$control <- list(controls = controls, min_controls = min_controls)
   m$prepare <- function(x) {
     pool <- control_pool(x, controls)
@@ -405,21 +453,27 @@ es_control_model <- function(name, fit, predict, forecast_cov, controls, min_con
       eid <- data$event_id[1]
       ctrl <- pool$eligible(eid)
       es_check(length(ctrl) >= min_controls,
-               sprintf("only %d clean control firms (min_controls = %d)", length(ctrl), min_controls),
-               type = "model")
+        sprintf("only %d clean control firms (min_controls = %d)", length(ctrl), min_controls),
+        type = "model"
+      )
       post_dates <- pool$event_dates[[eid]]
       Y <- pool$Y[, ctrl, drop = FALSE]
-      f <- fit(data, Y[match(as.numeric(data$date), pool$dates), , drop = FALSE],
-               Y[match(as.numeric(post_dates), pool$dates), , drop = FALSE])
+      f <- fit(
+        data, Y[match(as.numeric(data$date), pool$dates), , drop = FALSE],
+        Y[match(as.numeric(post_dates), pool$dates), , drop = FALSE]
+      )
       f$post_dates <- post_dates
       f
     }
     m$predict <- function(fitted, newdata) {
       predict(fitted, pool$Y[match(as.numeric(newdata$date), pool$dates), , drop = FALSE],
-              idx = match(newdata$date, fitted$post_dates))
+        idx = match(newdata$date, fitted$post_dates)
+      )
     }
     m$forecast_cov <- function(fitted, newdata) {
-      if (is.null(forecast_cov)) return(diag(nrow(newdata)))
+      if (is.null(forecast_cov)) {
+        return(diag(nrow(newdata)))
+      }
       forecast_cov(fitted, nrow(newdata), idx = match(newdata$date, fitted$post_dates))
     }
     m$prepare <- NULL
@@ -432,9 +486,10 @@ es_control_model <- function(name, fit, predict, forecast_cov, controls, min_con
 # per-event rule for which columns are clean and complete.
 control_pool <- function(x, controls) {
   es_check(identical(x$spec$layout, "calendar") && !is.null(x$returns),
-           "Control-firm models need calendar dates and the full return history.",
-           type = "model",
-           fix = "Use the calendar layout of es_data() and include non-event firms in `returns`.")
+    "Control-firm models need calendar dates and the full return history.",
+    type = "model",
+    fix = "Use the calendar layout of es_data() and include non-event firms in `returns`."
+  )
   r <- x$returns
   if (is.character(controls)) r <- r[r$firm %in% controls, , drop = FALSE]
   p <- x$panel[!is.na(x$panel$date), , drop = FALSE]
@@ -460,8 +515,10 @@ control_pool <- function(x, controls) {
     if (is.data.frame(controls)) ok <- ok & firms %in% controls$firm[controls$event_id == eid]
     which(ok)
   }
-  list(Y = Y, dates = dates, eligible = eligible,
-       event_dates = split(p$date[evt], p$event_id[evt]))
+  list(
+    Y = Y, dates = dates, eligible = eligible,
+    event_dates = split(p$date[evt], p$event_id[evt])
+  )
 }
 
 # min ||b - A w||^2 + pen ||w||^2 subject to w >= 0, by accelerated

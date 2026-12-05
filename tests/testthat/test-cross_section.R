@@ -29,25 +29,34 @@ test_that("OLS, WLS and HC standard errors match lm() and sandwich", {
 test_that("clustered standard errors match sandwich::vcovCL (one- and two-way)", {
   skip_if_not_installed("sandwich")
   s <- small_sim(n = 30, seed = 5)
-  s$events$event_date <- s$events$event_date[rep(1:10, 3)]   # 10 shared dates
+  s$events$event_date <- s$events$event_date[rep(1:10, 3)] # 10 shared dates
   s$events$industry <- rep(c("a", "b", "c", "d", "e"), 6)
-  d <- es_data(s$returns, s$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  d <- es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
   f <- es_fit(d)
   car <- es_car(f, c(-1, 1))
   car$date <- f$events$trading_date[match(car$event_id, f$events$event_id)]
   m <- lm(car ~ size, data = car)
   one <- es_cross_section(f, car ~ size, se = "cluster")
-  expect_equal(one$coef$std_error,
-               unname(sqrt(diag(sandwich::vcovCL(m, cluster = ~date, type = "HC1")))))
+  expect_equal(
+    one$coef$std_error,
+    unname(sqrt(diag(sandwich::vcovCL(m, cluster = ~date, type = "HC1"))))
+  )
   expect_equal(one$coef$df, rep(length(unique(car$date)) - 1, 2))
   two <- es_cross_section(f, car ~ size, se = "cluster", cluster = c("date", "industry"))
-  expect_equal(two$coef$std_error,
-               unname(sqrt(diag(sandwich::vcovCL(m, cluster = ~ date + industry, type = "HC1",
-                                                 multi0 = FALSE)))))
+  expect_equal(
+    two$coef$std_error,
+    unname(sqrt(diag(sandwich::vcovCL(m,
+      cluster = ~ date + industry, type = "HC1",
+      multi0 = FALSE
+    ))))
+  )
   expect_output(print(two), "by date and industry")
   expect_error(es_cross_section(f, car ~ size, se = "cluster", cluster = "nope"),
-               class = "eventstudyfin_error_missing_column")
+    class = "eventstudyfin_error_missing_column"
+  )
 })
 
 test_that("Sefcik-Thompson portfolio inference (known answer)", {
@@ -78,7 +87,7 @@ test_that("BHAR regressions and errors", {
   bh <- es_bhar(f, c(0, 5))
   wt <- 1 / (f$params$sigma^2 * bh$n_days)
   expect_equal(b$coef$estimate, unname(coef(lm(bhar ~ size, data = bh, weights = wt))))
-  expect_error(es_cross_section(f, ~ size), "two-sided")
+  expect_error(es_cross_section(f, ~size), "two-sided")
   expect_error(es_cross_section(f, car ~ missing_var), class = "eventstudyfin_error_missing_column")
   expect_s3_class(glance(b), "tbl_df")
   expect_equal(tidy(b)$std.error, b$coef$std_error)

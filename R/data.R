@@ -67,7 +67,8 @@
 #' that appears in `returns`. Supply `calendar` to override, e.g. an
 #' exchange calendar. Firm returns missing on a calendar date are treated as
 #' missing (thin trading), not skipped, so a stock that did not trade does not
-#' shift its own event clock.
+#' shift its own event clock. In multi-country samples with `market_by`, each
+#' event uses the calendar of its own index.
 #'
 #' @section Defaults and their sources:
 #' * `estimation_window = c(-250, -11)`: 240 trading days ending ten days
@@ -136,7 +137,8 @@
 #'   returns required to keep an event.
 #' @param max_missing_event Maximum number of missing returns allowed in the
 #'   event window.
-#' @param calendar Optional vector of trading dates (calendar layout only).
+#' @param calendar Optional vector of trading dates (calendar layout only), or
+#'   with `market_by` a list of them named by its values, one per exchange.
 #' @param nontrading_event What to do when an event date is not a trading
 #'   day: `"next"` trading day, `"previous"` trading day, or `"drop"` the
 #'   event.
@@ -174,8 +176,10 @@
 #' @param market_by Optional column of `events` naming, per event, the role
 #'   to use as its market return, e.g. the home index in a multi-country
 #'   sample: `factors = c(uk = "ftse", jp = "nikkei"), market_by = "index"`,
-#'   with `index` taking values `"market"`, `"uk"` or `"jp"`. The trading
-#'   calendar is shared, so supply `calendar` when exchanges differ.
+#'   with `index` taking values `"market"`, `"uk"` or `"jp"`. Each event's
+#'   time then counts the trading days of its own index (the dates it has a
+#'   return), so a local holiday is not an event day; pass `calendar` as a
+#'   list named by these values to use exchange calendars instead.
 #' @param winsorize,trim Optional tail proportion(s) for firm returns: one
 #'   number for both tails (e.g. `0.01`: 1st and 99th percentiles) or
 #'   `c(lower, upper)`. Use at most one of them.
@@ -240,8 +244,10 @@
 #' d_ff <- es_data(
 #'   sim_returns[, c("firm", "date", "ret")], sim_events,
 #'   market_data = sim_factors, market = "mkt", rf = "rf",
-#'   factors = c(smb = "smb", hml = "hml", rmw = "rmw", cma = "cma",
-#'               umd = "umd")
+#'   factors = c(
+#'     smb = "smb", hml = "hml", rmw = "rmw", cma = "cma",
+#'     umd = "umd"
+#'   )
 #' )
 #'
 #' # Data already in event time
@@ -264,9 +270,13 @@ es_data <- function(returns = NULL, events = NULL,
                     trade_to_trade = FALSE, market_by = NULL,
                     winsorize = NULL, trim = NULL, max_zero_returns = 1,
                     quiet = FALSE, source = NULL, source_args = list()) {
-  quote_columns(c("firm", "date", "ret", "market", "rf", "factors", "event_date", "event_id",
-                  "event_time", "price", "dividend", "adjust", "volume", "market_by"),
-                list(returns, events, market_data))
+  quote_columns(
+    c(
+      "firm", "date", "ret", "market", "rf", "factors", "event_date", "event_id",
+      "event_time", "price", "dividend", "adjust", "volume", "market_by"
+    ),
+    list(returns, events, market_data)
+  )
   if (!is.null(source)) {
     return(es_data_from_source(
       source, source_args, events, returns, market_data, event_time,
@@ -281,26 +291,33 @@ es_data <- function(returns = NULL, events = NULL,
 
   # 1. Arguments -------------------------------------------------------------
   es_check(!is.null(returns), "`returns` is required (or supply a data `source`).",
-           fix = "Pass a long-format data frame of returns, or `source =` an es_source adapter.")
+    fix = "Pass a long-format data frame of returns, or `source =` an es_source adapter."
+  )
   check_data_frame(returns, "returns")
   for (a in c("firm", "ret")) check_string(get(a), a)
   for (a in c("market", "rf", "event_id", "event_time")) check_string(get(a), a, null_ok = TRUE)
-  nontrading_event <- match_choice(nontrading_event, c("next", "previous", "drop"),
-                                   "nontrading_event")
+  nontrading_event <- match_choice(
+    nontrading_event, c("next", "previous", "drop"),
+    "nontrading_event"
+  )
   overlap <- match_choice(overlap, c("flag", "drop", "error"), "overlap")
   per_event <- is.character(estimation_window) || is.character(event_window)
   if (per_event) {
     es_check(is.null(event_time) && is.data.frame(events),
-             "Per-event windows (column names in `estimation_window`/`event_window`) need the calendar layout.",
-             type = "window", fix = "Pass `events` with the window columns, or give both windows as c(start, end).")
+      "Per-event windows (column names in `estimation_window`/`event_window`) need the calendar layout.",
+      type = "window", fix = "Pass `events` with the window columns, or give both windows as c(start, end)."
+    )
     events <- as.data.frame(events)
     esw <- window_columns(events, estimation_window, "estimation_window")
     evw <- window_columns(events, event_window, "event_window")
     clash <- which(!(esw[, 2] < evw[, 1] | esw[, 1] > evw[, 2]))
     es_check(!length(clash),
-             sprintf("The estimation and event windows overlap for %d event%s (rows %s).", length(clash),
-                     plural(length(clash)), fmt_vec(utils::head(clash, 5))),
-             type = "window", fix = "Make each event's estimation window end before its event window starts.")
+      sprintf(
+        "The estimation and event windows overlap for %d event%s (rows %s).", length(clash),
+        plural(length(clash)), fmt_vec(utils::head(clash, 5))
+      ),
+      type = "window", fix = "Make each event's estimation window end before its event window starts."
+    )
     # Normalised columns travel with the events, so refits and rebuilds see them.
     events[per_event_cols] <-
       list(esw[, 1], esw[, 2], evw[, 1], evw[, 2])
@@ -311,38 +328,52 @@ es_data <- function(returns = NULL, events = NULL,
   event_window <- check_window(event_window, "event_window")
   min_estimation <- check_count(min_estimation, "min_estimation", min = 1)
   max_missing_event <- check_count(max_missing_event, "max_missing_event", min = 0)
-  es_check(is.null(after_close) ||
-             (is.character(after_close) && length(after_close) == 1 &&
-                grepl("^([01][0-9]|2[0-3]):[0-5][0-9]$", after_close)),
-           "`after_close` must be a time string \"HH:MM\" (24-hour), e.g. \"16:00\".",
-           fix = "Use the exchange closing time in the event time zone.")
+  es_check(
+    is.null(after_close) ||
+      (is.character(after_close) && length(after_close) == 1 &&
+        grepl("^([01][0-9]|2[0-3]):[0-5][0-9]$", after_close)),
+    "`after_close` must be a time string \"HH:MM\" (24-hour), e.g. \"16:00\".",
+    fix = "Use the exchange closing time in the event time zone."
+  )
   # Overlapping windows would let the event itself shape its own benchmark.
   es_check(per_event || estimation_window[2] < event_window[1] || estimation_window[1] > event_window[2],
-           sprintf("The estimation window %s overlaps the event window %s.",
-                   window_label(estimation_window), window_label(event_window)),
-           type = "window",
-           fix = sprintf("Make the windows disjoint, e.g. `estimation_window = c(%d, %d)`.",
-                         estimation_window[1], event_window[1] - 1L))
+    sprintf(
+      "The estimation window %s overlaps the event window %s.",
+      window_label(estimation_window), window_label(event_window)
+    ),
+    type = "window",
+    fix = sprintf(
+      "Make the windows disjoint, e.g. `estimation_window = c(%d, %d)`.",
+      estimation_window[1], event_window[1] - 1L
+    )
+  )
   es_check(diff(estimation_window) + 1L >= min_estimation,
-           sprintf("The estimation window %s is shorter than `min_estimation = %d`, so no event could qualify.",
-                   window_label(estimation_window), min_estimation),
-           type = "window", fix = "Lengthen `estimation_window` or lower `min_estimation`.")
+    sprintf(
+      "The estimation window %s is shorter than `min_estimation = %d`, so no event could qualify.",
+      window_label(estimation_window), min_estimation
+    ),
+    type = "window", fix = "Lengthen `estimation_window` or lower `min_estimation`."
+  )
 
   return_type <- match_choice(return_type, c("simple", "log"), "return_type")
   es_check(isTRUE(excess) || isFALSE(excess), "`excess` must be TRUE or FALSE.")
   es_check(!excess || !is.null(rf), "`excess = TRUE` needs the risk-free rate.",
-           type = "missing_role", fix = "Supply `rf = \"<risk-free column>\"`.")
+    type = "missing_role", fix = "Supply `rf = \"<risk-free column>\"`."
+  )
   for (a in c("price", "dividend", "adjust", "volume")) check_string(get(a), a, null_ok = TRUE)
   es_check(is.null(dividend) && is.null(adjust) || !is.null(price),
-           "`dividend` and `adjust` are only used with `price`.",
-           fix = "Supply `price = \"<price column>\"` to build returns from prices.")
+    "`dividend` and `adjust` are only used with `price`.",
+    fix = "Supply `price = \"<price column>\"` to build returns from prices."
+  )
   es_check(is.null(winsorize) || is.null(trim), "Use `winsorize` or `trim`, not both.")
   winsorize <- check_tails(winsorize, "winsorize")
   trim <- check_tails(trim, "trim")
-  es_check(is.numeric(max_zero_returns) && length(max_zero_returns) == 1 &&
-             max_zero_returns >= 0 && max_zero_returns <= 1,
-           "`max_zero_returns` must be a share between 0 and 1.",
-           fix = "Use e.g. `max_zero_returns = 0.5` (1 switches the screen off).")
+  es_check(
+    is.numeric(max_zero_returns) && length(max_zero_returns) == 1 &&
+      max_zero_returns >= 0 && max_zero_returns <= 1,
+    "`max_zero_returns` must be a share between 0 and 1.",
+    fix = "Use e.g. `max_zero_returns = 0.5` (1 switches the screen off)."
+  )
 
   roles <- resolve_roles(market, rf, factors)
   spec <- list(
@@ -352,24 +383,31 @@ es_data <- function(returns = NULL, events = NULL,
     return_type = return_type, excess = excess, winsorize = winsorize, trim = trim,
     max_zero_returns = max_zero_returns, per_event = per_event,
     trade_to_trade = isTRUE(trade_to_trade), market_by = market_by,
-    columns = list(firm = firm, date = date, ret = ret, event_date = event_date,
-                   event_id = event_id, event_time = event_time, price = price,
-                   dividend = dividend, adjust = adjust, volume = volume),
+    columns = list(
+      firm = firm, date = date, ret = ret, event_date = event_date,
+      event_id = event_id, event_time = event_time, price = price,
+      dividend = dividend, adjust = adjust, volume = volume
+    ),
     roles = roles
   )
 
   # 2. Panel: one row per event x relative day in both windows ---------------
   if (is.null(event_time)) {
-    built <- build_calendar_layout(returns, events, firm, date, ret, roles,
-                                   market_data, event_date, event_id, calendar, spec)
+    built <- build_calendar_layout(
+      returns, events, firm, date, ret, roles,
+      market_data, event_date, event_id, calendar, spec
+    )
     spec$layout <- "calendar"
   } else {
     es_check(is.null(events), "`events` must be NULL when `event_time` is supplied.",
-             fix = "Drop `events =`; event covariates can be joined to es_car() output by `event_id`.")
+      fix = "Drop `events =`; event covariates can be joined to es_car() output by `event_id`."
+    )
     es_check(is.null(market_data), "`market_data` is only supported for calendar dates.",
-             fix = "Join market/factor columns onto `returns` by relative day.")
+      fix = "Join market/factor columns onto `returns` by relative day."
+    )
     es_check(is.null(price), "`price` is only supported for calendar dates.",
-             fix = "Build returns first with es_returns_from_prices(), or use the calendar layout.")
+      fix = "Build returns first with es_returns_from_prices(), or use the calendar layout."
+    )
     built <- build_event_time_layout(returns, firm, ret, roles, event_id, event_time, date, spec)
     spec$layout <- "event_time"
   }
@@ -377,16 +415,21 @@ es_data <- function(returns = NULL, events = NULL,
   # Per-event market index and trade-to-trade intervals change the inputs of
   # every model, so they are applied to the panel before any fitting.
   if (!is.null(market_by)) built$panel <- apply_market_by(built$panel, built$events, market_by, spec)
+  # per-market calendars, so rebuilt samples (placebo, sensitivity) count the same days
+  spec$calendars <- built$calendars
   if (spec$trade_to_trade) built$panel <- trade_to_trade_panel(built$panel, spec)
 
   # 3. Event rules: overlap, then minimum-data rules -------------------------
   ev <- flag_overlaps(built$events, spec)
   flagged <- ev$overlap != "none" & ev$status == "ok"
   es_check(overlap != "error" || !any(flagged),
-           sprintf("%d events overlap another event of the same firm: %s.",
-                   sum(flagged), fmt_vec(ev$event_id[flagged])),
-           type = "overlap",
-           fix = "Use `overlap = \"flag\"` to keep and mark them, or `overlap = \"drop\"`.")
+    sprintf(
+      "%d events overlap another event of the same firm: %s.",
+      sum(flagged), fmt_vec(ev$event_id[flagged])
+    ),
+    type = "overlap",
+    fix = "Use `overlap = \"flag\"` to keep and mark them, or `overlap = \"drop\"`."
+  )
   if (overlap == "drop") {
     drop <- flagged & ev$overlap_drop
     ev$status[drop] <- "dropped"
@@ -395,32 +438,40 @@ es_data <- function(returns = NULL, events = NULL,
   ev$overlap_drop <- ev$event_day <- NULL
   ev <- apply_count_rules(ev, built$panel, spec)
   es_check(any(ev$status == "ok"),
-           sprintf("No usable events: all %d were dropped (%s).", nrow(ev), summarise_reasons(ev)),
-           type = "no_events",
-           fix = "Common fixes: longer return histories, a lower `min_estimation`, or matching firm ids and date formats between `returns` and `events`.")
+    sprintf("No usable events: all %d were dropped (%s).", nrow(ev), summarise_reasons(ev)),
+    type = "no_events",
+    fix = "Common fixes: longer return histories, a lower `min_estimation`, or matching firm ids and date formats between `returns` and `events`."
+  )
   report_drops(ev, quiet)
 
   panel <- built$panel[built$panel$event_id %in% ev$event_id[ev$status == "ok"], , drop = FALSE]
-  structure(list(panel = tibble::as_tibble(panel), events = tibble::as_tibble(ev),
-                 spec = spec, calendar = built$calendar,
-                 returns = built$returns, market = built$market),
-            class = "es_data")
+  structure(
+    list(
+      panel = tibble::as_tibble(panel), events = tibble::as_tibble(ev),
+      spec = spec, calendar = built$calendar,
+      returns = built$returns, market = built$market
+    ),
+    class = "es_data"
+  )
 }
 
 # es_data(source = ): fetch canonical tables, then map canonical names to roles.
 es_data_from_source <- function(source, source_args, events, returns, market_data,
                                 event_time, ...) {
   es_check(is.null(returns) && is.null(market_data) && is.null(event_time),
-           "Use either `source` or `returns`/`market_data`/`event_time`, not both.",
-           fix = "Drop `returns =` (the source supplies it), or drop `source =`.")
+    "Use either `source` or `returns`/`market_data`/`event_time`, not both.",
+    fix = "Drop `returns =` (the source supplies it), or drop `source =`."
+  )
   es_check(is.list(source_args), "`source_args` must be a named list.",
-           fix = "Use e.g. `source_args = list(start = \"2020-01-01\")`.")
+    fix = "Use e.g. `source_args = list(start = \"2020-01-01\")`."
+  )
   res <- fetch_source(source, events, source_args)
   md <- res$market_data
   roles <- contract_roles(if (is.null(md)) res$returns else md, returns = is.null(md))
   fac <- setdiff(roles, c("market", "rf"))
   out <- es_data(
-    res$returns, res$events, market_data = md,
+    res$returns, res$events,
+    market_data = md,
     market = if ("market" %in% roles) "market",
     rf = if ("rf" %in% roles) "rf",
     factors = if (length(fac)) stats::setNames(fac, fac),
@@ -437,17 +488,23 @@ builtin_roles <- c("market", "rf", "mktrf", "smb", "hml", "rmw", "cma", "umd")
 
 resolve_roles <- function(market, rf, factors) {
   roles <- c(market = market, rf = rf)
-  if (is.null(factors)) return(roles)
+  if (is.null(factors)) {
+    return(roles)
+  }
   es_check(is.character(factors) && !anyNA(factors),
-           "`factors` must be a character vector of column names.",
-           fix = "Use e.g. `factors = c(smb = \"SMB\", hml = \"HML\")`.")
+    "`factors` must be a character vector of column names.",
+    fix = "Use e.g. `factors = c(smb = \"SMB\", hml = \"HML\")`."
+  )
   nm <- names(factors) %||% factors
   nm[!nzchar(nm)] <- factors[!nzchar(nm)]
-  reserved <- intersect(nm, c("market", "rf", "ret", "firm", "date", "event_id", "volume",
-                              "event_time", "window"))
+  reserved <- intersect(nm, c(
+    "market", "rf", "ret", "firm", "date", "event_id", "volume",
+    "event_time", "window"
+  ))
   es_check(!length(reserved),
-           sprintf("Factor role name%s %s reserved.", plural(length(reserved)), fmt_vec(reserved)),
-           fix = "Pass the market return via `market =` and the risk-free rate via `rf =`; rename other factors.")
+    sprintf("Factor role name%s %s reserved.", plural(length(reserved)), fmt_vec(reserved)),
+    fix = "Pass the market return via `market =` and the risk-free rate via `rf =`; rename other factors."
+  )
   es_check(!anyDuplicated(nm), "`factors` role names must be unique.")
   c(roles, stats::setNames(factors, nm))
 }
@@ -464,16 +521,22 @@ window_offsets <- function(est, evt) {
 # A window for every event: one c(start, end) pair, or the start and end
 # columns of `events` named by `w`. Returns an n x 2 integer matrix.
 window_columns <- function(events, w, arg) {
-  if (!is.character(w)) return(matrix(check_window(w, arg), nrow(events), 2, byrow = TRUE))
+  if (!is.character(w)) {
+    return(matrix(check_window(w, arg), nrow(events), 2, byrow = TRUE))
+  }
   es_check(length(w) == 2,
-           sprintf("`%s` must be c(start, end): two integers, or two column names of `events`.", arg),
-           type = "window", fix = sprintf("Use e.g. `%s = c(\"start\", \"end\")`.", arg))
+    sprintf("`%s` must be c(start, end): two integers, or two column names of `events`.", arg),
+    type = "window", fix = sprintf("Use e.g. `%s = c(\"start\", \"end\")`.", arg)
+  )
   check_columns(events, w, "events", rep(arg, 2))
   m <- cbind(events[[w[1]]], events[[w[2]]])
   es_check(is.numeric(m) && !anyNA(m) && all(m == round(m)) && all(m[, 1] <= m[, 2]),
-           sprintf("Columns %s of `events` must hold whole numbers of trading days with start <= end.",
-                   fmt_vec(w)),
-           type = "window", fix = "Give each event's window relative to its event day, e.g. -250 and -11.")
+    sprintf(
+      "Columns %s of `events` must hold whole numbers of trading days with start <= end.",
+      fmt_vec(w)
+    ),
+    type = "window", fix = "Give each event's window relative to its event day, e.g. -250 and -11."
+  )
   storage.mode(m) <- "integer"
   m
 }
@@ -487,12 +550,15 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   check_string(date, "date")
   check_string(event_date, "event_date")
   es_check(!is.null(events), "`events` is required for calendar-date data.",
-           fix = "Pass a data frame with columns `firm` and `event_date`, or set `event_time =` if `returns` is already in event time.")
+    fix = "Pass a data frame with columns `firm` and `event_date`, or set `event_time =` if `returns` is already in event time."
+  )
   check_data_frame(events, "events")
   price_cols <- unlist(spec$columns[c("price", "dividend", "adjust")])
-  check_columns(returns, c(firm = firm, date = date,
-                           if (is.null(price_cols)) c(ret = ret) else price_cols,
-                           volume = spec$columns$volume), "returns")
+  check_columns(returns, c(
+    firm = firm, date = date,
+    if (is.null(price_cols)) c(ret = ret) else price_cols,
+    volume = spec$columns$volume
+  ), "returns")
   src_name <- if (is.null(market_data)) "returns" else "market_data"
   src <- market_data %||% returns
   if (!is.null(market_data)) {
@@ -503,12 +569,16 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
 
   # Firm returns
   es_check(!anyNA(returns[[firm]]), sprintf("Column `%s` (`firm`) in `returns` has missing ids.", firm),
-           type = "missing_value", fix = "Remove or fill rows with missing firm ids.")
-  r <- data.frame(firm = as.character(returns[[firm]]),
-                  date = as_date_strict(returns[[date]], date, "date"),
-                  stringsAsFactors = FALSE)
+    type = "missing_value", fix = "Remove or fill rows with missing firm ids."
+  )
+  r <- data.frame(
+    firm = as.character(returns[[firm]]),
+    date = as_date_strict(returns[[date]], date, "date"),
+    stringsAsFactors = FALSE
+  )
   es_check(!anyNA(r$date), sprintf("Column `%s` (`date`) in `returns` has missing dates.", date),
-           type = "missing_value", fix = "Remove rows with missing dates.")
+    type = "missing_value", fix = "Remove rows with missing dates."
+  )
   if (is.null(price_cols)) {
     r$ret <- returns[[ret]]
     check_numeric_col(r$ret, ret, "ret")
@@ -518,28 +588,34 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   # numeric firm-date key: far faster than duplicated() on a data frame
   dup <- duplicated(match(r$firm, unique(r$firm)) * 1e6 + as.numeric(r$date))
   es_check(!any(dup),
-           sprintf("`returns` has %d duplicated firm-date rows, e.g. firm `%s` on %s.",
-                   sum(dup), r$firm[dup][1], format(r$date[dup][1])),
-           type = "duplicate",
-           fix = "Keep one return per firm and date (check duplicated share classes or merge artefacts).")
+    sprintf(
+      "`returns` has %d duplicated firm-date rows, e.g. firm `%s` on %s.",
+      sum(dup), r$firm[dup][1], format(r$date[dup][1])
+    ),
+    type = "duplicate",
+    fix = "Keep one return per firm and date (check duplicated share classes or merge artefacts)."
+  )
 
   dtab <- build_date_table(src, src_name, date, roles, spec$return_type)
 
   # Trading calendar: event time counts trading days, so it must come from
   # the market (dates with a market return), not from each firm's own rows;
   # otherwise a stock that did not trade would shift its own event clock.
-  cal <- if (!is.null(calendar)) as_date_strict(calendar, "calendar", "calendar") else
-    if ("market" %in% names(roles)) dtab$date[!is.na(dtab$market)] else
-      if (length(roles)) dtab$date else r$date
+  cals <- event_calendars(calendar, events, dtab, spec$market_by)
+  cal <- if (!is.null(cals)) sort(unique(do.call(c, unname(cals)))) else if (!is.null(calendar)) as_date_strict(calendar, "calendar", "calendar") else if ("market" %in% names(roles)) dtab$date[!is.na(dtab$market)] else if (length(roles)) dtab$date else r$date
   cal <- sort(unique(cal[!is.na(cal)]))
-  es_check(length(cal) >= 2, "The trading calendar has fewer than two dates.", type = "calendar",
-           fix = "Check the `date` column and the market return column for missing values.")
+  es_check(length(cal) >= 2, "The trading calendar has fewer than two dates.",
+    type = "calendar",
+    fix = "Check the `date` column and the market return column for missing values."
+  )
   if (!is.null(price_cols)) {
-    r$ret <- es_returns_from_prices(returns, firm = firm, date = date,
-                                    price = spec$columns$price,
-                                    dividend = spec$columns$dividend,
-                                    adjust = spec$columns$adjust, calendar = cal,
-                                    trade_to_trade = spec$trade_to_trade)$ret
+    r$ret <- es_returns_from_prices(returns,
+      firm = firm, date = date,
+      price = spec$columns$price,
+      dividend = spec$columns$dividend,
+      adjust = spec$columns$adjust, calendar = cal,
+      trade_to_trade = spec$trade_to_trade
+    )$ret
   }
   r$ret <- rescale_firm_returns(r$ret, dtab$rf[match(r$date, dtab$date)], spec)
   if (spec$excess) dtab <- excess_market(dtab)
@@ -547,44 +623,63 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   # Events
   check_columns(events, c(firm = firm, event_date = event_date), "events")
   es_check(!anyNA(events[[firm]]), sprintf("Column `%s` (`firm`) in `events` has missing ids.", firm),
-           type = "missing_value", fix = "Remove events with missing firm ids.")
+    type = "missing_value", fix = "Remove events with missing firm ids."
+  )
   raw <- events[[event_date]]
   ed <- as_date_strict(raw, event_date, "event_date")
   if (!is.null(spec$after_close)) {
     es_check(inherits(raw, "POSIXt"),
-             "`after_close` needs event date-times (POSIXct), but `event_date` holds dates.",
-             type = "column_type",
-             fix = "Store announcement times as POSIXct in the exchange time zone, or drop `after_close`.")
+      "`after_close` needs event date-times (POSIXct), but `event_date` holds dates.",
+      type = "column_type",
+      fix = "Store announcement times as POSIXct in the exchange time zone, or drop `after_close`."
+    )
     late <- !is.na(raw) & posix_hhmm(raw) >= spec$after_close
     ed[late] <- ed[late] + 1L
   }
   es_check(!anyNA(ed), sprintf("Column `%s` (`event_date`) in `events` has missing dates.", event_date),
-           type = "missing_value", fix = "Remove events without a date.")
+    type = "missing_value", fix = "Remove events without a date."
+  )
   if (is.null(event_id) && "event_id" %in% names(events)) event_id <- "event_id"
   if (is.null(event_id)) {
     eid <- paste(events[[firm]], format(ed), sep = "_")
     es_check(!anyDuplicated(eid),
-             sprintf("`events` has duplicated firm-date events, e.g. `%s`.", eid[duplicated(eid)][1]),
-             type = "duplicate",
-             fix = "Remove duplicates, or supply a unique `event_id` column if they are genuinely distinct.")
+      sprintf("`events` has duplicated firm-date events, e.g. `%s`.", eid[duplicated(eid)][1]),
+      type = "duplicate",
+      fix = "Remove duplicates, or supply a unique `event_id` column if they are genuinely distinct."
+    )
   } else {
     check_columns(events, c(event_id = event_id), "events")
     eid <- as.character(events[[event_id]])
     es_check(!anyNA(eid) && !anyDuplicated(eid),
-             sprintf("Column `%s` (`event_id`) must be unique and non-missing.", event_id),
-             type = "duplicate", fix = "Make the event id unique, e.g. paste firm and date.")
+      sprintf("Column `%s` (`event_id`) must be unique and non-missing.", event_id),
+      type = "duplicate", fix = "Make the event id unique, e.g. paste firm and date."
+    )
   }
-  ev <- data.frame(event_id = eid, firm = as.character(events[[firm]]), event_date = ed,
-                   stringsAsFactors = FALSE)
+  ev <- data.frame(
+    event_id = eid, firm = as.character(events[[firm]]), event_date = ed,
+    stringsAsFactors = FALSE
+  )
 
-  # Roll each event onto the calendar (index of its trading day 0)
-  idx <- switch(spec$nontrading_event,
-                `next` = findInterval(as.numeric(ed) - 0.5, as.numeric(cal)) + 1L,
-                previous = findInterval(as.numeric(ed), as.numeric(cal)),
-                drop = match(ed, cal))
-  outside <- (ed < cal[1] | ed > cal[length(cal)]) & is.na(match(ed, cal))
-  idx[outside | idx < 1L | idx > length(cal)] <- NA_integer_
-  ev$trading_date <- cal[idx]
+  # Roll each event onto its calendar (index of its trading day 0)
+  keys <- if (is.null(cals)) rep(NA_character_, nrow(ev)) else as.character(events[[spec$market_by]])
+  cal_of <- function(k) if (is.na(k)) cal else cals[[k]]
+  idx <- rep(NA_integer_, nrow(ev))
+  outside <- logical(nrow(ev))
+  ev$trading_date <- as.Date(NA)
+  for (k in unique(keys)) {
+    i <- which(keys %in% k)
+    cl <- cal_of(k)
+    j <- switch(spec$nontrading_event,
+      `next` = findInterval(as.numeric(ed[i]) - 0.5, as.numeric(cl)) + 1L,
+      previous = findInterval(as.numeric(ed[i]), as.numeric(cl)),
+      drop = match(ed[i], cl)
+    )
+    out <- (ed[i] < cl[1] | ed[i] > cl[length(cl)]) & is.na(match(ed[i], cl))
+    j[out | j < 1L | j > length(cl)] <- NA_integer_
+    idx[i] <- j
+    outside[i] <- out
+    ev$trading_date[i] <- cl[j]
+  }
   ev$status <- "ok"
   ev$reason <- NA_character_
   ev <- set_drop(ev, !ev$firm %in% r$firm, "firm not found in returns")
@@ -594,32 +689,87 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   extra <- setdiff(names(events), c(firm, event_date, event_id, reserved_event_cols))
   if (length(extra)) ev <- cbind(ev, as.data.frame(events[extra], stringsAsFactors = FALSE))
 
-  # Panel: look up each event's relative days by an integer firm-day key
+  # Panel: each event's relative days on its own calendar, then firm returns
+  # looked up by an integer firm-date key
   ok <- which(ev$status == "ok")
   offs <- if (isTRUE(spec$per_event)) {
-    lapply(ok, function(i) window_offsets(c(ev$estimation_start[i], ev$estimation_end[i]),
-                                          c(ev$event_start[i], ev$event_end[i])))
-  } else rep(list(panel_offsets(spec)), length(ok))
+    lapply(ok, function(i) {
+      window_offsets(
+        c(ev$estimation_start[i], ev$estimation_end[i]),
+        c(ev$event_start[i], ev$event_end[i])
+      )
+    })
+  } else {
+    rep(list(panel_offsets(spec)), length(ok))
+  }
   at <- rep(ok, vapply(offs, function(o) length(o$t), 1L))
   rel <- unlist(lapply(offs, `[[`, "t"), use.names = FALSE)
-  r_day <- match(r$date, cal)
-  r <- r[!is.na(r_day), , drop = FALSE]
-  r_day <- r_day[!is.na(r_day)]
+  p_date <- rep(as.Date(NA), length(at))
+  for (k in unique(keys[at])) {
+    i <- which(keys[at] %in% k)
+    cl <- cal_of(k)
+    d <- idx[at][i] + rel[i]
+    d[d < 1L | d > length(cl)] <- NA
+    p_date[i] <- cl[d]
+  }
+  r <- r[!is.na(match(r$date, cal)), , drop = FALSE]
   firms <- unique(r$firm)
-  key <- function(f, d) (match(f, firms) - 1) * (length(cal) + 1) + d
-  p_day <- idx[at] + rel
-  p_day[p_day < 1L | p_day > length(cal)] <- NA
+  key <- function(f, d) match(f, firms) * 1e6 + as.numeric(d)
   p_firm <- ev$firm[at]
-  pm <- match(key(p_firm, p_day), key(r$firm, r_day))
-  panel <- data.frame(event_id = ev$event_id[at], firm = p_firm, event_time = rel, date = cal[p_day],
-                      window = unlist(lapply(offs, `[[`, "window"), use.names = FALSE), ret = r$ret[pm],
-                      stringsAsFactors = FALSE)
+  pm <- match(key(p_firm, p_date), key(r$firm, r$date))
+  panel <- data.frame(
+    event_id = ev$event_id[at], firm = p_firm, event_time = rel, date = p_date,
+    window = unlist(lapply(offs, `[[`, "window"), use.names = FALSE), ret = r$ret[pm],
+    stringsAsFactors = FALSE
+  )
   if (!is.null(r$volume)) panel$volume <- r$volume[pm]
   dpos <- match(panel$date, dtab$date)
   for (rl in setdiff(names(dtab), "date")) panel[[rl]] <- dtab[[rl]][dpos]
 
-  list(panel = panel, events = ev, calendar = cal,
-       returns = tibble::as_tibble(r), market = tibble::as_tibble(dtab))
+  list(
+    panel = panel, events = ev, calendar = cal, calendars = cals,
+    returns = tibble::as_tibble(r), market = tibble::as_tibble(dtab)
+  )
+}
+
+# Per-event trading calendars. With `market_by`, an event counts the trading
+# days of its own index (the dates that index has a return, or its entry in a
+# named `calendar` list), so a local holiday is not a trading day for that
+# market's firms. NULL means one shared calendar.
+event_calendars <- function(calendar, events, dtab, market_by) {
+  if (is.null(market_by)) {
+    es_check(!is.list(calendar), "A list of calendars needs `market_by` to say which one each event uses.",
+      type = "calendar", fix = "Set `market_by =`, or pass one vector of trading dates."
+    )
+    return(NULL)
+  }
+  if (!is.null(calendar) && !is.list(calendar)) {
+    return(NULL)
+  }
+  check_string(market_by, "market_by")
+  check_columns(events, c(market_by = market_by), "events")
+  keys <- unique(stats::na.omit(as.character(events[[market_by]])))
+  if (!length(keys)) {
+    return(NULL)
+  }
+  if (is.list(calendar)) {
+    miss <- setdiff(keys, names(calendar))
+    es_check(!length(miss), sprintf("`calendar` has no trading dates for %s.", fmt_vec(miss)),
+      type = "calendar", fix = "Name the list of calendars by the values of the `market_by` column."
+    )
+    out <- lapply(calendar[keys], as_date_strict, col = "calendar", arg = "calendar")
+  } else {
+    if (!all(keys %in% names(dtab))) {
+      return(NULL)
+    } # apply_market_by() reports unknown roles
+    out <- lapply(keys, function(k) dtab$date[!is.na(dtab[[k]])])
+  }
+  out <- stats::setNames(lapply(out, function(cl) sort(unique(cl[!is.na(cl)]))), keys)
+  short <- keys[lengths(out) < 2]
+  es_check(!length(short), sprintf("The trading calendar of %s has fewer than two dates.", fmt_vec(short)),
+    type = "calendar", fix = "Check that index's return column for missing values."
+  )
+  out
 }
 
 # Drop still-usable events where `cond` holds; `why` is one reason or one per event.
@@ -632,13 +782,16 @@ set_drop <- function(ev, cond, why) {
 
 per_event_cols <- c("estimation_start", "estimation_end", "event_start", "event_end")
 
-reserved_event_cols <- c("event_id", "firm", "event_date", "trading_date", "event_day",
-                         "status", "reason", "overlap", "n_estimation", "n_event_missing",
-                         "zero_share")
+reserved_event_cols <- c(
+  "event_id", "firm", "event_date", "trading_date", "event_day",
+  "status", "reason", "overlap", "n_estimation", "n_event_missing",
+  "zero_share"
+)
 
 role_args <- function(roles) {
   ifelse(names(roles) %in% c("market", "rf"), names(roles),
-         paste0("factors[\"", names(roles), "\"]"))
+    paste0("factors[\"", names(roles), "\"]")
+  )
 }
 
 # One row per date. Market/factor values repeated on firm rows must agree
@@ -662,10 +815,13 @@ build_date_table <- function(src, src_name, date, roles, return_type = "simple")
     conflict <- complete &
       rowSums(abs(vals - vals[rep_row, , drop = FALSE]) > 1e-12 * pmax(1, abs(vals)), na.rm = TRUE) > 0
     es_check(!any(conflict),
-             sprintf("Market/factor values in `%s` differ across rows of the same date, e.g. %s.",
-                     src_name, format(tab$date[conflict][1])),
-             type = "duplicate",
-             fix = "They must be identical on every row of a date; check the merge, or pass them via `market_data`.")
+      sprintf(
+        "Market/factor values in `%s` differ across rows of the same date, e.g. %s.",
+        src_name, format(tab$date[conflict][1])
+      ),
+      type = "duplicate",
+      fix = "They must be identical on every row of a date; check the merge, or pass them via `market_data`."
+    )
     tab <- tab[sort(first), , drop = FALSE]
   } else {
     tab <- tab[!duplicated(tab$date), , drop = FALSE]
@@ -711,25 +867,33 @@ rescale_firm_returns <- function(ret, rf, spec) {
 # Winsorize (clip to the tail percentiles) or trim (set to NA).
 clip_tails <- function(x, winsorize = NULL, trim = NULL) {
   p <- winsorize %||% trim
-  if (is.null(p)) return(x)
+  if (is.null(p)) {
+    return(x)
+  }
   q <- stats::quantile(x, c(p[1], 1 - p[2]), na.rm = TRUE, names = FALSE)
-  if (is.null(trim)) return(pmin(pmax(x, q[1]), q[2]))
+  if (is.null(trim)) {
+    return(pmin(pmax(x, q[1]), q[2]))
+  }
   replace(x, !is.na(x) & (x < q[1] | x > q[2]), NA)
 }
 
 check_volume <- function(v, col) {
   check_numeric_col(v, col, "volume")
   es_check(all(v >= 0, na.rm = TRUE), sprintf("Column `%s` (`volume`) has negative values.", col),
-           type = "column_type", fix = "Supply share turnover (volume / shares outstanding) or volume.")
+    type = "column_type", fix = "Supply share turnover (volume / shares outstanding) or volume."
+  )
   v
 }
 
 # Tail proportions c(lower, upper); one number means both tails.
 check_tails <- function(p, arg) {
-  if (is.null(p)) return(NULL)
+  if (is.null(p)) {
+    return(NULL)
+  }
   es_check(is.numeric(p) && length(p) %in% 1:2 && all(p >= 0 & p < 0.5),
-           sprintf("`%s` must be one or two tail proportions in [0, 0.5).", arg),
-           fix = sprintf("Use e.g. `%s = 0.01` for the 1st and 99th percentiles.", arg))
+    sprintf("`%s` must be one or two tail proportions in [0, 0.5).", arg),
+    fix = sprintf("Use e.g. `%s = 0.01` for the 1st and 99th percentiles.", arg)
+  )
   rep_len(p, 2)
 }
 
@@ -738,26 +902,33 @@ check_tails <- function(p, arg) {
 
 build_event_time_layout <- function(returns, firm, ret, roles, event_id,
                                     event_time, date, spec) {
-  check_columns(returns, c(firm = firm, ret = ret, event_time = event_time,
-                           event_id = event_id), "returns")
+  check_columns(returns, c(
+    firm = firm, ret = ret, event_time = event_time,
+    event_id = event_id
+  ), "returns")
   if (length(roles)) check_columns(returns, roles, "returns", args = role_args(roles))
   et <- returns[[event_time]]
   es_check(is.numeric(et) && !anyNA(et) && all(abs(et - round(et)) < 1e-8),
-           sprintf("Column `%s` (`event_time`) must be whole numbers without missing values.", event_time),
-           type = "column_type", fix = "Use integer relative trading days, 0 = event day.")
+    sprintf("Column `%s` (`event_time`) must be whole numbers without missing values.", event_time),
+    type = "column_type", fix = "Use integer relative trading days, 0 = event day."
+  )
   es_check(!anyNA(returns[[firm]]), sprintf("Column `%s` (`firm`) has missing ids.", firm),
-           type = "missing_value", fix = "Remove rows with missing firm ids.")
+    type = "missing_value", fix = "Remove rows with missing firm ids."
+  )
   id <- as.character(returns[[event_id %||% firm]])
   es_check(!anyNA(id), sprintf("Column `%s` (`event_id`) has missing ids.", event_id),
-           type = "missing_value", fix = "Remove rows with missing event ids.")
+    type = "missing_value", fix = "Remove rows with missing event ids."
+  )
   check_numeric_col(returns[[ret]], ret, "ret")
   check_return_scale(returns[[ret]], ret, "ret")
 
   has_date <- !is.null(date) && date %in% names(returns)
-  r <- data.frame(event_id = id, firm = as.character(returns[[firm]]),
-                  event_time = as.integer(round(et)), ret = returns[[ret]],
-                  date = if (has_date) as_date_strict(returns[[date]], date, "date") else as.Date(NA),
-                  stringsAsFactors = FALSE)
+  r <- data.frame(
+    event_id = id, firm = as.character(returns[[firm]]),
+    event_time = as.integer(round(et)), ret = returns[[ret]],
+    date = if (has_date) as_date_strict(returns[[date]], date, "date") else as.Date(NA),
+    stringsAsFactors = FALSE
+  )
   if (!is.null(spec$columns$volume)) {
     check_columns(returns, c(volume = spec$columns$volume), "returns")
     r$volume <- check_volume(returns[[spec$columns$volume]], spec$columns$volume)
@@ -774,29 +945,41 @@ build_event_time_layout <- function(returns, firm, ret, roles, event_id,
   key <- paste(r$event_id, r$event_time, sep = "\r")
   dup <- duplicated(key)
   es_check(!any(dup),
-           sprintf("`returns` has duplicated event/relative-day rows, e.g. event `%s` day %d.",
-                   r$event_id[dup][1], r$event_time[dup][1]),
-           type = "duplicate",
-           fix = if (is.null(event_id)) "Each firm is one event; if a firm has several events, supply `event_id =`." else
-             "Keep one row per event and relative day.")
+    sprintf(
+      "`returns` has duplicated event/relative-day rows, e.g. event `%s` day %d.",
+      r$event_id[dup][1], r$event_time[dup][1]
+    ),
+    type = "duplicate",
+    fix = if (is.null(event_id)) {
+      "Each firm is one event; if a firm has several events, supply `event_id =`."
+    } else {
+      "Keep one row per event and relative day."
+    }
+  )
   es_check(all(tapply(r$firm, r$event_id, function(z) length(unique(z))) == 1),
-           "Some event ids map to more than one firm.", type = "duplicate",
-           fix = "Make `event_id` unique per event (one firm per event).")
+    "Some event ids map to more than one firm.",
+    type = "duplicate",
+    fix = "Make `event_id` unique per event (one firm per event)."
+  )
 
   ids <- unique(r$event_id)
   d0 <- r$date[r$event_time == 0L][match(ids, r$event_id[r$event_time == 0L])]
-  ev <- data.frame(event_id = ids, firm = r$firm[match(ids, r$event_id)],
-                   event_date = d0, trading_date = d0, status = "ok",
-                   reason = NA_character_, event_day = NA_integer_, stringsAsFactors = FALSE)
+  ev <- data.frame(
+    event_id = ids, firm = r$firm[match(ids, r$event_id)],
+    event_date = d0, trading_date = d0, status = "ok",
+    reason = NA_character_, event_day = NA_integer_, stringsAsFactors = FALSE
+  )
 
   off <- panel_offsets(spec)
   p_id <- rep(ids, each = length(off$t))
   p_t <- rep(off$t, length(ids))
   pos <- match(paste(p_id, p_t, sep = "\r"), key)
-  panel <- data.frame(event_id = p_id, firm = ev$firm[match(p_id, ev$event_id)],
-                      event_time = p_t, date = r$date[pos],
-                      window = rep(off$window, length(ids)), ret = r$ret[pos],
-                      stringsAsFactors = FALSE)
+  panel <- data.frame(
+    event_id = p_id, firm = ev$firm[match(p_id, ev$event_id)],
+    event_time = p_t, date = r$date[pos],
+    window = rep(off$window, length(ids)), ret = r$ret[pos],
+    stringsAsFactors = FALSE
+  )
   for (rl in setdiff(names(r), names(panel))) panel[[rl]] <- r[[rl]][pos]
   list(panel = panel, events = ev, calendar = NULL)
 }
@@ -816,8 +999,11 @@ flag_overlaps <- function(ev, spec) {
   n <- nrow(ev)
   pe <- isTRUE(spec$per_event)
   ew <- if (pe) cbind(ev$event_start, ev$event_end) else matrix(spec$event_window, n, 2, byrow = TRUE)
-  esw <- if (pe) cbind(ev$estimation_start, ev$estimation_end) else
+  esw <- if (pe) {
+    cbind(ev$estimation_start, ev$estimation_end)
+  } else {
     matrix(spec$estimation_window, n, 2, byrow = TRUE)
+  }
   for (ix in split(ok, ev$firm[ok])) {
     if (length(ix) < 2) next
     ix <- ix[order(ev$event_day[ix])]
@@ -828,8 +1014,10 @@ flag_overlaps <- function(ev, spec) {
       o <- seq_along(ix)[-j]
       ov <- o[a[o] <= b[j] & b[o] >= a[j]]
       cont <- o[b[o] >= d[j] + esw[ix[j], 1] & a[o] <= d[j] + esw[ix[j], 2]]
-      ev$overlap[ix[j]] <- c("none", "overlapping_event_window", "contaminated_estimation",
-                             "both")[1 + (length(ov) > 0) + 2 * (length(cont) > 0)]
+      ev$overlap[ix[j]] <- c(
+        "none", "overlapping_event_window", "contaminated_estimation",
+        "both"
+      )[1 + (length(ov) > 0) + 2 * (length(cont) > 0)]
       ev$overlap_drop[ix[j]] <- length(cont) > 0 || any(ov < j)
     }
   }
@@ -846,21 +1034,31 @@ apply_count_rules <- function(ev, panel, spec) {
   ev$n_event_missing <- as.integer(n_miss[ev$event_id])
   ev$zero_share <- as.numeric(n_zero[ev$event_id]) / pmax(ev$n_estimation, 1L)
   low <- !is.na(ev$n_estimation) & ev$n_estimation < spec$min_estimation
-  ev <- set_drop(ev, low, sprintf("insufficient estimation data (%d < min_estimation = %d)",
-                                  ev$n_estimation, spec$min_estimation))
+  ev <- set_drop(ev, low, sprintf(
+    "insufficient estimation data (%d < min_estimation = %d)",
+    ev$n_estimation, spec$min_estimation
+  ))
   mz <- spec$max_zero_returns %||% 1
-  ev <- set_drop(ev, !is.na(ev$zero_share) & ev$zero_share > mz,
-                 sprintf("thin trading (%.0f%% zero returns > max_zero_returns = %.0f%%)",
-                         100 * ev$zero_share, 100 * mz))
+  ev <- set_drop(
+    ev, !is.na(ev$zero_share) & ev$zero_share > mz,
+    sprintf(
+      "thin trading (%.0f%% zero returns > max_zero_returns = %.0f%%)",
+      100 * ev$zero_share, 100 * mz
+    )
+  )
   miss <- !is.na(ev$n_event_missing) & ev$n_event_missing > spec$max_missing_event
-  set_drop(ev, miss, sprintf("missing event-window returns (%d > max_missing_event = %d)",
-                             ev$n_event_missing, spec$max_missing_event))
+  set_drop(ev, miss, sprintf(
+    "missing event-window returns (%d > max_missing_event = %d)",
+    ev$n_event_missing, spec$max_missing_event
+  ))
 }
 
 # "reason: count; ..." with the detail in parentheses stripped.
 summarise_reasons <- function(ev) {
   d <- ev$reason[ev$status == "dropped"]
-  if (!length(d)) return("none")
+  if (!length(d)) {
+    return("none")
+  }
   tab <- sort(table(sub(" \\(.*$", "", d)), decreasing = TRUE)
   paste(sprintf("%s: %d", names(tab), as.integer(tab)), collapse = "; ")
 }
@@ -868,10 +1066,18 @@ summarise_reasons <- function(ev) {
 report_drops <- function(ev, quiet) {
   nd <- sum(ev$status == "dropped")
   nf <- sum(ev$status == "ok" & ev$overlap != "none")
-  if (nd) es_inform(sprintf("Dropped %d of %d events (%s). See `$events` for details.",
-                            nd, nrow(ev), summarise_reasons(ev)), quiet)
-  if (nf) es_inform(sprintf("%d kept events overlap another event of the same firm (see `$events$overlap`).",
-                            nf), quiet)
+  if (nd) {
+    es_inform(sprintf(
+      "Dropped %d of %d events (%s). See `$events` for details.",
+      nd, nrow(ev), summarise_reasons(ev)
+    ), quiet)
+  }
+  if (nf) {
+    es_inform(sprintf(
+      "%d kept events overlap another event of the same firm (see `$events$overlap`).",
+      nf
+    ), quiet)
+  }
 }
 
 #' @export
@@ -882,18 +1088,26 @@ print.es_data <- function(x, ...) {
   roles <- available_roles(x)
   cat("<es_data> finance event study data\n")
   cat(sprintf("  Layout:            %s\n", sp$layout))
-  cat(sprintf("  Events:            %d usable of %d (%d firms)\n", sum(ok), nrow(ev),
-              length(unique(ev$firm[ok]))))
+  cat(sprintf(
+    "  Events:            %d usable of %d (%d firms)\n", sum(ok), nrow(ev),
+    length(unique(ev$firm[ok]))
+  ))
   pe <- if (isTRUE(sp$per_event)) " (span of per-event windows)" else ""
-  cat(sprintf("  Estimation window: %s%s, min %d obs\n", window_label(sp$estimation_window), pe,
-              sp$min_estimation))
+  cat(sprintf(
+    "  Estimation window: %s%s, min %d obs\n", window_label(sp$estimation_window), pe,
+    sp$min_estimation
+  ))
   cat(sprintf("  Event window:      %s%s\n", window_label(sp$event_window), pe))
   cat(sprintf("  Returns:           %s\n", returns_label(sp)))
-  cat(sprintf("  Roles available:   %s\n",
-              if (length(roles)) paste(roles, collapse = ", ") else "(none: only constant-mean model)"))
+  cat(sprintf(
+    "  Roles available:   %s\n",
+    if (length(roles)) paste(roles, collapse = ", ") else "(none: only constant-mean model)"
+  ))
   if (!is.null(x$calendar)) {
-    cat(sprintf("  Trading calendar:  %d days, %s to %s\n", length(x$calendar),
-                format(min(x$calendar)), format(max(x$calendar))))
+    cat(sprintf(
+      "  Trading calendar:  %d days, %s to %s\n", length(x$calendar),
+      format(min(x$calendar)), format(max(x$calendar))
+    ))
   }
   if (!all(ok)) cat(sprintf("  Dropped:           %s\n", summarise_reasons(ev)))
   nf <- sum(ok & ev$overlap != "none")
@@ -918,13 +1132,17 @@ apply_market_by <- function(panel, events, market_by, spec) {
   check_string(market_by, "market_by")
   check_columns(events, c(market_by = market_by), "events")
   es_check(!spec$excess, "`market_by` cannot be combined with `excess = TRUE`.",
-           fix = "Use excess-return models (`capm`, `ff3`) with `rf` instead.")
+    fix = "Use excess-return models (`capm`, `ff3`) with `rf` instead."
+  )
   idx <- as.character(events[[market_by]][match(panel$event_id, events$event_id)])
   bad <- setdiff(unique(idx[!is.na(idx)]), names(panel))
-  es_check(!length(bad), sprintf("`market_by` names %s, which %s not market or factor roles.",
-                                 fmt_vec(bad), if (length(bad) == 1) "is" else "are"),
-           type = "missing_role",
-           fix = "Supply each index as a factor role, e.g. `factors = c(us = \"sp500\", uk = \"ftse\")`.")
+  es_check(!length(bad), sprintf(
+    "`market_by` names %s, which %s not market or factor roles.",
+    fmt_vec(bad), if (length(bad) == 1) "is" else "are"
+  ),
+  type = "missing_role",
+  fix = "Supply each index as a factor role, e.g. `factors = c(us = \"sp500\", uk = \"ftse\")`."
+  )
   m <- vapply(seq_along(idx), function(i) if (is.na(idx[i])) NA_real_ else panel[[idx[i]]][i], 0)
   # factor roles are kept on their supplied scale; only market and rf are logged
   if (spec$return_type == "log") m <- ifelse(idx %in% c("market", "rf"), m, log1p(m))

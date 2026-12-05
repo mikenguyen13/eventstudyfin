@@ -188,13 +188,15 @@
 #' }
 es_advise <- function(x, llm = NULL, ...) {
   es_check(is.null(llm) || is.function(llm), "`llm` must be NULL or a function(prompt) returning a string.",
-           fix = "Wrap your client, e.g. `llm = function(prompt) chat$chat(prompt)`.")
+    fix = "Wrap your client, e.g. `llm = function(prompt) chat$chat(prompt)`."
+  )
   ctx <- advice_context(x, ...)
   rows <- Filter(Negate(is.null), lapply(advice_rules(), fire_rule, ctx = ctx))
   tb <- if (length(rows)) do.call(rbind, rows) else fire_rule(NULL, ctx)
   size <- ifelse(is.na(tb$size), -1, tb$size)
   tb <- tb[order(match(tb$severity, c("error", "warning", "info")), -size, seq_len(nrow(tb))), ,
-           drop = FALSE]
+    drop = FALSE
+  ]
   rownames(tb) <- NULL
   out <- tibble::new_tibble(tibble::as_tibble(tb), class = "es_advice")
   attr(out, "diagnose") <- ctx$dg
@@ -208,8 +210,9 @@ advice_context <- function(x, ...) {
     dg <- x
   } else {
     es_check(inherits(x, c("event_study", "es_fit")),
-             "`x` must be an event_study, es_fit or es_diagnose object.",
-             fix = "Run event_study(), es_fit() or es_diagnose() first.")
+      "`x` must be an event_study, es_fit or es_diagnose object.",
+      fix = "Run event_study(), es_fit() or es_diagnose() first."
+    )
     study <- inherits(x, "event_study")
     fit <- if (study) x$fit else x
     args <- list(...)
@@ -218,10 +221,12 @@ advice_context <- function(x, ...) {
     if (study) results <- x$tests
   }
   ck <- dg$checks
-  list(dg = dg, fit = fit, results = results,
-       tests = if (is.null(results)) es_default_tests(dg$measure) else unique(results$test),
-       ck = stats::setNames(split(ck, seq_len(nrow(ck))), ck$check),
-       r2 = if (!is.null(fit)) stats::median(model_stats(fit)$r_squared, na.rm = TRUE))
+  list(
+    dg = dg, fit = fit, results = results,
+    tests = if (is.null(results)) es_default_tests(dg$measure) else unique(results$test),
+    ck = stats::setNames(split(ck, seq_len(nrow(ck))), ck$check),
+    r2 = if (!is.null(fit)) stats::median(model_stats(fit)$r_squared, na.rm = TRUE)
+  )
 }
 
 ck_flag <- function(ctx, check) isTRUE(ctx$ck[[check]]$flagged)
@@ -237,24 +242,32 @@ thin_model <- function(ctx) {
 
 rule <- function(id, category, check = NA_character_, finding, recommendation, reference,
                  when = NULL, severity = NULL) {
-  list(id = id, category = category, check = check, finding = finding,
-       recommendation = recommendation, reference = reference, when = when, severity = severity)
+  list(
+    id = id, category = category, check = check, finding = finding,
+    recommendation = recommendation, reference = reference, when = when, severity = severity
+  )
 }
 
 # One row for a fired rule, NULL otherwise; rule = NULL gives the empty table.
 fire_rule <- function(rule, ctx) {
   if (is.null(rule)) {
-    return(data.frame(id = character(), category = character(), severity = character(),
-                      check = character(), size = numeric(), finding = character(),
-                      recommendation = character(), reference = character(),
-                      stringsAsFactors = FALSE))
+    return(data.frame(
+      id = character(), category = character(), severity = character(),
+      check = character(), size = numeric(), finding = character(),
+      recommendation = character(), reference = character(),
+      stringsAsFactors = FALSE
+    ))
   }
   on <- if (is.null(rule$when)) ck_flag(ctx, rule$check) else isTRUE(rule$when(ctx))
-  if (!on) return(NULL)
+  if (!on) {
+    return(NULL)
+  }
   diag <- !is.na(rule$check)
   hits <- if (diag) ck_hits(ctx, rule$check) else character()
   size <- if (diag) ck_size(ctx, rule$check) else NA_real_
-  severity <- if (is.function(rule$severity)) rule$severity(ctx) else if (!is.null(rule$severity)) {
+  severity <- if (is.function(rule$severity)) {
+    rule$severity(ctx)
+  } else if (!is.null(rule$severity)) {
     rule$severity
   } else if (is.na(size)) {
     if (length(hits)) "warning" else "info"
@@ -263,26 +276,34 @@ fire_rule <- function(rule, ctx) {
   }
   finding <- rule$finding(ctx)
   if (length(hits)) finding <- sprintf("%s Reported tests affected: %s.", finding, paste(hits, collapse = ", "))
-  data.frame(id = rule$id, category = rule$category, severity = severity, check = rule$check,
-             size = size, finding = finding, recommendation = rule$recommendation(ctx),
-             reference = rule$reference, stringsAsFactors = FALSE)
+  data.frame(
+    id = rule$id, category = rule$category, severity = severity, check = rule$check,
+    size = size, finding = finding, recommendation = rule$recommendation(ctx),
+    reference = rule$reference, stringsAsFactors = FALSE
+  )
 }
 
 # The candidates that survive every flagged problem, as runnable advice.
 recommend_tests <- function(ctx, candidates, extra = NULL) {
   ok <- intersect(candidates, ctx$dg$recommended)
   s <- if (length(ok)) {
-    sprintf("Report %s, which survive%s every flagged problem: es_test(fit, test = c(%s)).",
-            and_list(ok), if (length(ok) == 1) "s" else "", paste0("\"", ok, "\"", collapse = ", "))
+    sprintf(
+      "Report %s, which survive%s every flagged problem: es_test(fit, test = c(%s)).",
+      and_list(ok), if (length(ok) == 1) "s" else "", paste0("\"", ok, "\"", collapse = ", ")
+    )
   } else {
-    sprintf("None of %s survives every flagged problem; confirm with es_bootstrap() and check sizes with es_placebo().",
-            and_list(candidates, "or"))
+    sprintf(
+      "None of %s survives every flagged problem; confirm with es_bootstrap() and check sizes with es_placebo().",
+      and_list(candidates, "or")
+    )
   }
   paste(c(s, extra), collapse = " ")
 }
 
 and_list <- function(x, and = "and") {
-  if (length(x) < 2) return(x)
+  if (length(x) < 2) {
+    return(x)
+  }
   paste(paste(x[-length(x)], collapse = ", "), and, x[length(x)])
 }
 
@@ -291,176 +312,268 @@ advice_rules <- function() {
   nominal <- function(ctx) pct(ctx$dg$alpha, 0)
   list(
     rule("cross_correlation", "test choice", "correlation",
-         finding = function(ctx) {
-           sprintf(paste("Event windows share calendar days and residuals are correlated: the variance of the",
-                         "mean %s is inflated %.2f times, so a nominal %s test that treats events as",
-                         "independent rejects %s of the time."),
-                   meas(ctx), ck_value(ctx, "correlation"), nominal(ctx), pct(ck_size(ctx, "correlation"), 1))
-         },
-         recommendation = function(ctx) {
-           recommend_tests(ctx, c(if (!ck_flag(ctx, "kp_calibration")) "kp",
-                                  if (!ck_flag(ctx, "event_dates")) "cluster", "date_portfolio", "crude"),
-                           "Calendar-time portfolios (es_calendar_time()) avoid the problem.")
-         },
-         reference = "Kolari and Pynnonen (2010); Jaffe (1974); Brown and Warner (1980)"),
+      finding = function(ctx) {
+        sprintf(
+          paste(
+            "Event windows share calendar days and residuals are correlated: the variance of the",
+            "mean %s is inflated %.2f times, so a nominal %s test that treats events as",
+            "independent rejects %s of the time."
+          ),
+          meas(ctx), ck_value(ctx, "correlation"), nominal(ctx), pct(ck_size(ctx, "correlation"), 1)
+        )
+      },
+      recommendation = function(ctx) {
+        recommend_tests(
+          ctx, c(
+            if (!ck_flag(ctx, "kp_calibration")) "kp",
+            if (!ck_flag(ctx, "event_dates")) "cluster", "date_portfolio", "crude"
+          ),
+          "Calendar-time portfolios (es_calendar_time()) avoid the problem."
+        )
+      },
+      reference = "Kolari and Pynnonen (2010); Jaffe (1974); Brown and Warner (1980)"
+    ),
     rule("kp_miscalibrated", "test choice", "kp_calibration",
-         finding = function(ctx) {
-           s <- ck_size(ctx, "kp_calibration")
-           sprintf(paste("The Kolari-Pynnonen correction uses the correlation of all pairs of events rather",
-                         "than of the days their windows share (variance factor ratio %.2f), so a nominal %s",
-                         "KP test rejects %s of the time."),
-                   ck_value(ctx, "kp_calibration"), nominal(ctx),
-                   if (is.na(s)) "an undefined share" else pct(s, 1))
-         },
-         recommendation = function(ctx) {
-           recommend_tests(ctx, c("cluster", "date_portfolio", "crude", "bmp"),
-                           if (!is.null(ctx$fit) && ctx$fit$model$name %in% c("mean", "market_adjusted"))
-                             "Fitting the market model also removes the market from the residuals.")
-         },
-         reference = "Kolari and Pynnonen (2010)"),
+      finding = function(ctx) {
+        s <- ck_size(ctx, "kp_calibration")
+        sprintf(
+          paste(
+            "The Kolari-Pynnonen correction uses the correlation of all pairs of events rather",
+            "than of the days their windows share (variance factor ratio %.2f), so a nominal %s",
+            "KP test rejects %s of the time."
+          ),
+          ck_value(ctx, "kp_calibration"), nominal(ctx),
+          if (is.na(s)) "an undefined share" else pct(s, 1)
+        )
+      },
+      recommendation = function(ctx) {
+        recommend_tests(
+          ctx, c("cluster", "date_portfolio", "crude", "bmp"),
+          if (!is.null(ctx$fit) && ctx$fit$model$name %in% c("mean", "market_adjusted")) {
+            "Fitting the market model also removes the market from the residuals."
+          }
+        )
+      },
+      reference = "Kolari and Pynnonen (2010)"
+    ),
     rule("event_induced_variance", "test choice", "event_variance",
-         finding = function(ctx) {
-           sprintf(paste("Standardised CARs vary %.2f times as much as the estimation window implies",
-                         "(event-induced variance), so tests that take the variance from the estimation",
-                         "window reject %s of the time at nominal %s."),
-                   ck_value(ctx, "event_variance"), pct(ck_size(ctx, "event_variance"), 1), nominal(ctx))
-         },
-         recommendation = function(ctx) recommend_tests(ctx, c("bmp", "kp", "t", "grank")),
-         reference = "Boehmer, Musumeci and Poulsen (1991); Kolari and Pynnonen (2011)"),
+      finding = function(ctx) {
+        sprintf(
+          paste(
+            "Standardised CARs vary %.2f times as much as the estimation window implies",
+            "(event-induced variance), so tests that take the variance from the estimation",
+            "window reject %s of the time at nominal %s."
+          ),
+          ck_value(ctx, "event_variance"), pct(ck_size(ctx, "event_variance"), 1), nominal(ctx)
+        )
+      },
+      recommendation = function(ctx) recommend_tests(ctx, c("bmp", "kp", "t", "grank")),
+      reference = "Boehmer, Musumeci and Poulsen (1991); Kolari and Pynnonen (2011)"
+    ),
     rule("autocorrelation", "test choice", "autocorrelation",
-         finding = function(ctx) {
-           sprintf(paste("Estimation-window residuals have lag-1 autocorrelation %.3f, so a %d-day CAR",
-                         "variance summed from daily variances is off and those tests reject %s of the time",
-                         "at nominal %s."),
-                   ck_value(ctx, "autocorrelation"), as.integer(diff(ctx$dg$window) + 1),
-                   pct(ck_size(ctx, "autocorrelation"), 1), nominal(ctx))
-         },
-         recommendation = function(ctx) {
-           recommend_tests(ctx, c("t", "bmp", "grank"),
-                           paste("They take the CAR variance from the cross-section of events. In",
-                                 "calendar-time portfolio regressions use es_calendar_time(se = \"HAC\")",
-                                 "(Newey-West)."))
-         },
-         reference = "Newey and West (1987); Boehmer, Musumeci and Poulsen (1991)"),
+      finding = function(ctx) {
+        sprintf(
+          paste(
+            "Estimation-window residuals have lag-1 autocorrelation %.3f, so a %d-day CAR",
+            "variance summed from daily variances is off and those tests reject %s of the time",
+            "at nominal %s."
+          ),
+          ck_value(ctx, "autocorrelation"), as.integer(diff(ctx$dg$window) + 1),
+          pct(ck_size(ctx, "autocorrelation"), 1), nominal(ctx)
+        )
+      },
+      recommendation = function(ctx) {
+        recommend_tests(
+          ctx, c("t", "bmp", "grank"),
+          paste(
+            "They take the CAR variance from the cross-section of events. In",
+            "calendar-time portfolio regressions use es_calendar_time(se = \"HAC\")",
+            "(Newey-West)."
+          )
+        )
+      },
+      reference = "Newey and West (1987); Boehmer, Musumeci and Poulsen (1991)"
+    ),
     rule("fat_tails", "test choice", "tails",
-         finding = function(ctx) {
-           sprintf(paste("%ss have excess kurtosis %.1f: with fat tails one outlier moves the mean and the",
-                         "sample skewness together, so mean-based and skewness-corrected tests are unreliable."),
-                   meas(ctx), ck_value(ctx, "tails"))
-         },
-         recommendation = function(ctx) recommend_tests(ctx, c("corrado", "grank", "gen_sign", "sign", "cz_sign")),
-         reference = "Corrado (1989); Cowan (1992); Kolari and Pynnonen (2011)"),
+      finding = function(ctx) {
+        sprintf(
+          paste(
+            "%ss have excess kurtosis %.1f: with fat tails one outlier moves the mean and the",
+            "sample skewness together, so mean-based and skewness-corrected tests are unreliable."
+          ),
+          meas(ctx), ck_value(ctx, "tails")
+        )
+      },
+      recommendation = function(ctx) recommend_tests(ctx, c("corrado", "grank", "gen_sign", "sign", "cz_sign")),
+      reference = "Corrado (1989); Cowan (1992); Kolari and Pynnonen (2011)"
+    ),
     rule("skewness", "test choice", "skewness",
-         finding = function(ctx) {
-           g <- ck_value(ctx, "skewness")
-           sprintf("%ss are %s (skewness %.2f), which biases mean-based tests.", meas(ctx),
-                   if (g > 0) "right-skewed" else "left-skewed", g)
-         },
-         recommendation = function(ctx) {
-           recommend_tests(ctx, c(if (!ck_flag(ctx, "tails")) c("skew_adj_t", "hall"), "gen_sign", "sign", "grank"),
-                           "es_bootstrap(fit, method = \"skew_adj\") gives the bootstrapped skewness-adjusted t.")
-         },
-         reference = "Johnson (1978); Hall (1992); Lyon, Barber and Tsai (1999)"),
+      finding = function(ctx) {
+        g <- ck_value(ctx, "skewness")
+        sprintf(
+          "%ss are %s (skewness %.2f), which biases mean-based tests.", meas(ctx),
+          if (g > 0) "right-skewed" else "left-skewed", g
+        )
+      },
+      recommendation = function(ctx) {
+        recommend_tests(
+          ctx, c(if (!ck_flag(ctx, "tails")) c("skew_adj_t", "hall"), "gen_sign", "sign", "grank"),
+          "es_bootstrap(fit, method = \"skew_adj\") gives the bootstrapped skewness-adjusted t."
+        )
+      },
+      reference = "Johnson (1978); Hall (1992); Lyon, Barber and Tsai (1999)"
+    ),
     rule("few_events", "test choice", "sample_size",
-         finding = function(ctx) {
-           sprintf("Only %d events: tests with a normal reference distribution are approximate.",
-                   as.integer(ck_value(ctx, "sample_size")))
-         },
-         recommendation = function(ctx) {
-           recommend_tests(ctx, c("permutation", "grank", "t"), "Confirm with es_bootstrap(fit, method = \"wild\").")
-         },
-         reference = "Romano (1990); Kolari and Pynnonen (2011); Efron and Tibshirani (1993)"),
+      finding = function(ctx) {
+        sprintf(
+          "Only %d events: tests with a normal reference distribution are approximate.",
+          as.integer(ck_value(ctx, "sample_size"))
+        )
+      },
+      recommendation = function(ctx) {
+        recommend_tests(ctx, c("permutation", "grank", "t"), "Confirm with es_bootstrap(fit, method = \"wild\").")
+      },
+      reference = "Romano (1990); Kolari and Pynnonen (2011); Efron and Tibshirani (1993)"
+    ),
     rule("few_event_dates", "test choice", "event_dates",
-         finding = function(ctx) {
-           sprintf("%d distinct event dates: too few clusters for the event-date clustered test.",
-                   as.integer(ck_value(ctx, "event_dates")))
-         },
-         recommendation = function(ctx) {
-           recommend_tests(ctx, c("date_portfolio", "crude", "kp"),
-                           "es_bootstrap(fit, method = \"wild\", cluster = \"date\") stays accurate with few clusters.")
-         },
-         reference = "Cameron, Gelbach and Miller (2008); Webb (2023)"),
+      finding = function(ctx) {
+        sprintf(
+          "%d distinct event dates: too few clusters for the event-date clustered test.",
+          as.integer(ck_value(ctx, "event_dates"))
+        )
+      },
+      recommendation = function(ctx) {
+        recommend_tests(
+          ctx, c("date_portfolio", "crude", "kp"),
+          "es_bootstrap(fit, method = \"wild\", cluster = \"date\") stays accurate with few clusters."
+        )
+      },
+      reference = "Cameron, Gelbach and Miller (2008); Webb (2023)"
+    ),
     rule("thin_trading", "robustness", "thin_trading",
-         severity = function(ctx) if (thin_model(ctx)) "info" else "warning",
-         finding = function(ctx) {
-           sprintf("%s of estimation-window returns are zero, which biases OLS betas and residual variances.",
-                   pct(ck_value(ctx, "thin_trading"), 1))
-         },
-         recommendation = function(ctx) {
-           if (thin_model(ctx)) {
-             sprintf(paste("The %s already adjusts for non-synchronous trading; screen the thinnest stocks",
-                           "with es_data(max_zero_returns = ) and check sizes with es_placebo()."),
-                     ctx$fit$model$label)
-           } else {
-             paste("Re-fit with model = \"scholes_williams\" or \"dimson\", or use trade-to-trade returns",
-                   "(es_data(trade_to_trade = TRUE) with model = \"trade_to_trade\"); screen the thinnest",
-                   "stocks with es_data(max_zero_returns = ).")
-           }
-         },
-         reference = "Scholes and Williams (1977); Dimson (1979); Maynes and Rumsey (1993)"),
-    rule("low_r_squared", "robustness", severity = "info",
-         when = function(ctx) {
-           !is.null(ctx$fit) && any(startsWith(names(ctx$fit$params), "beta_")) && isTRUE(ctx$r2 < 0.10)
-         },
-         finding = function(ctx) {
-           sprintf(paste("The %s explains little of the estimation-window return variance: median R-squared",
-                         "%.3f across events."),
-                   ctx$fit$model$label, ctx$r2)
-         },
-         recommendation = function(ctx) {
-           paste("The variance of abnormal returns falls as the benchmark's R-squared rises: check that the",
-                 "market index matches the firms' market (es_data(market_by = )), or add factors",
-                 "(model = \"ff3\" or \"carhart\", or an industry factor with es_linear_model()).")
-         },
-         reference = "MacKinlay (1997); Fama and French (1993)"),
-    rule("constant_mean", "robustness", severity = "info",
-         when = function(ctx) identical(ctx$fit$model$name, "mean"),
-         finding = function(ctx) {
-           sprintf(paste("The constant-mean model leaves market-wide moves in the abnormal returns (median",
-                         "residual SD %.4f), raising their variance and their correlation across events."),
-                   stats::median(ctx$fit$params$sigma))
-         },
-         recommendation = function(ctx) {
-           "Use the market model (model = \"market\") unless the estimation window is contaminated by the event."
-         },
-         reference = "MacKinlay (1997); Brown and Warner (1985)"),
-    rule("dropped_events", "robustness", severity = "info",
-         when = function(ctx) !is.null(ctx$fit) && any(ctx$fit$events$status == "dropped"),
-         finding = function(ctx) {
-           ev <- ctx$fit$events
-           why <- sub(" \\(.*$", "", ev$reason[ev$status == "dropped"])
-           sprintf("%d of %d events (%s) were dropped, most often for: %s.", length(why), nrow(ev),
-                   pct(length(why) / nrow(ev), 0), names(sort(table(why), decreasing = TRUE))[1])
-         },
-         recommendation = function(ctx) {
-           paste("Check that the screens are unrelated to the event (es_attrition() tabulates them): a",
-                 "sample selected on data availability can bias the CAAR.")
-         },
-         reference = "Kothari and Warner (2007)"),
-    rule("bhar", "robustness", severity = "info",
-         when = function(ctx) identical(ctx$dg$measure, "bhar"),
-         finding = function(ctx) {
-           sprintf(paste("The measure is the BHAR over %s; against a benchmark less volatile than one stock,",
-                         "BHARs are right-skewed and can be non-zero without any event effect (skewness here",
-                         "%.2f)."),
-                   window_label(ctx$dg$window), ck_value(ctx, "skewness"))
-         },
-         recommendation = function(ctx) {
-           paste("Test it with skew_adj_t or es_bootstrap(method = \"skew_adj\"); for causal claims prefer",
-                 "cumulative measures or control-firm counterfactuals (es_att()).")
-         },
-         reference = "Barber and Lyon (1997); Lyon, Barber and Tsai (1999); Goldsmith-Pinkham and Lyu (2025)"),
-    rule("check_size", "robustness", severity = "info",
-         when = function(ctx) any(ctx$dg$checks$flagged),
-         finding = function(ctx) {
-           sprintf("%d of %d checks are flagged; their thresholds are conventions and the statistics are estimated.",
-                   sum(ctx$dg$checks$flagged), nrow(ctx$dg$checks))
-         },
-         recommendation = function(ctx) {
-           paste("Measure each test's rejection rate on pseudo-events from your own sample with es_placebo()",
-                 "before relying on it.")
-         },
-         reference = "Brown and Warner (1985)")
+      severity = function(ctx) if (thin_model(ctx)) "info" else "warning",
+      finding = function(ctx) {
+        sprintf(
+          "%s of estimation-window returns are zero, which biases OLS betas and residual variances.",
+          pct(ck_value(ctx, "thin_trading"), 1)
+        )
+      },
+      recommendation = function(ctx) {
+        if (thin_model(ctx)) {
+          sprintf(
+            paste(
+              "The %s already adjusts for non-synchronous trading; screen the thinnest stocks",
+              "with es_data(max_zero_returns = ) and check sizes with es_placebo()."
+            ),
+            ctx$fit$model$label
+          )
+        } else {
+          paste(
+            "Re-fit with model = \"scholes_williams\" or \"dimson\", or use trade-to-trade returns",
+            "(es_data(trade_to_trade = TRUE) with model = \"trade_to_trade\"); screen the thinnest",
+            "stocks with es_data(max_zero_returns = )."
+          )
+        }
+      },
+      reference = "Scholes and Williams (1977); Dimson (1979); Maynes and Rumsey (1993)"
+    ),
+    rule("low_r_squared", "robustness",
+      severity = "info",
+      when = function(ctx) {
+        !is.null(ctx$fit) && any(startsWith(names(ctx$fit$params), "beta_")) && isTRUE(ctx$r2 < 0.10)
+      },
+      finding = function(ctx) {
+        sprintf(
+          paste(
+            "The %s explains little of the estimation-window return variance: median R-squared",
+            "%.3f across events."
+          ),
+          ctx$fit$model$label, ctx$r2
+        )
+      },
+      recommendation = function(ctx) {
+        paste(
+          "The variance of abnormal returns falls as the benchmark's R-squared rises: check that the",
+          "market index matches the firms' market (es_data(market_by = )), or add factors",
+          "(model = \"ff3\" or \"carhart\", or an industry factor with es_linear_model())."
+        )
+      },
+      reference = "MacKinlay (1997); Fama and French (1993)"
+    ),
+    rule("constant_mean", "robustness",
+      severity = "info",
+      when = function(ctx) identical(ctx$fit$model$name, "mean"),
+      finding = function(ctx) {
+        sprintf(
+          paste(
+            "The constant-mean model leaves market-wide moves in the abnormal returns (median",
+            "residual SD %.4f), raising their variance and their correlation across events."
+          ),
+          stats::median(ctx$fit$params$sigma)
+        )
+      },
+      recommendation = function(ctx) {
+        "Use the market model (model = \"market\") unless the estimation window is contaminated by the event."
+      },
+      reference = "MacKinlay (1997); Brown and Warner (1985)"
+    ),
+    rule("dropped_events", "robustness",
+      severity = "info",
+      when = function(ctx) !is.null(ctx$fit) && any(ctx$fit$events$status == "dropped"),
+      finding = function(ctx) {
+        ev <- ctx$fit$events
+        why <- sub(" \\(.*$", "", ev$reason[ev$status == "dropped"])
+        sprintf(
+          "%d of %d events (%s) were dropped, most often for: %s.", length(why), nrow(ev),
+          pct(length(why) / nrow(ev), 0), names(sort(table(why), decreasing = TRUE))[1]
+        )
+      },
+      recommendation = function(ctx) {
+        paste(
+          "Check that the screens are unrelated to the event (es_attrition() tabulates them): a",
+          "sample selected on data availability can bias the CAAR."
+        )
+      },
+      reference = "Kothari and Warner (2007)"
+    ),
+    rule("bhar", "robustness",
+      severity = "info",
+      when = function(ctx) identical(ctx$dg$measure, "bhar"),
+      finding = function(ctx) {
+        sprintf(
+          paste(
+            "The measure is the BHAR over %s; against a benchmark less volatile than one stock,",
+            "BHARs are right-skewed and can be non-zero without any event effect (skewness here",
+            "%.2f)."
+          ),
+          window_label(ctx$dg$window), ck_value(ctx, "skewness")
+        )
+      },
+      recommendation = function(ctx) {
+        paste(
+          "Test it with skew_adj_t or es_bootstrap(method = \"skew_adj\"); for causal claims prefer",
+          "cumulative measures or control-firm counterfactuals (es_att())."
+        )
+      },
+      reference = "Barber and Lyon (1997); Lyon, Barber and Tsai (1999); Goldsmith-Pinkham and Lyu (2025)"
+    ),
+    rule("check_size", "robustness",
+      severity = "info",
+      when = function(ctx) any(ctx$dg$checks$flagged),
+      finding = function(ctx) {
+        sprintf(
+          "%d of %d checks are flagged; their thresholds are conventions and the statistics are estimated.",
+          sum(ctx$dg$checks$flagged), nrow(ctx$dg$checks)
+        )
+      },
+      recommendation = function(ctx) {
+        paste(
+          "Measure each test's rejection rate on pseudo-events from your own sample with es_placebo()",
+          "before relying on it."
+        )
+      },
+      reference = "Brown and Warner (1985)"
+    )
   )
 }
 
@@ -471,10 +584,18 @@ print.es_advice <- function(x, ...) {
   }
   dg <- attr(x, "diagnose")
   n <- nrow(x)
-  cat(sprintf("<es_advice>%s %d rule%s fired\n",
-              if (is.null(dg)) "" else sprintf(" %s, %s %s, %d events:", dg$model, toupper(dg$measure),
-                                               window_label(dg$window), dg$n),
-              n, plural(n)))
+  cat(sprintf(
+    "<es_advice>%s %d rule%s fired\n",
+    if (is.null(dg)) {
+      ""
+    } else {
+      sprintf(
+        " %s, %s %s, %d events:", dg$model, toupper(dg$measure),
+        window_label(dg$window), dg$n
+      )
+    },
+    n, plural(n)
+  ))
   if (!n) cat("  Every check passed.\n")
   width <- max(40, 0.9 * getOption("width"))
   wrap <- function(label, s) cat(strwrap(paste(label, s), width = width, indent = 4, exdent = 6), sep = "\n")
@@ -519,9 +640,11 @@ interpret_advice <- function(adv, ctx, llm) {
   reply <- paste(reply[!is.na(reply)], collapse = "\n")
   g <- ground_reply(reply, grounding_values(prompt, ctx), event_counts(ctx))
   if (length(g$dropped)) {
-    es_warn(sprintf("Dropped %d sentence%s of the `llm` reply whose numbers match no diagnostic value: %s",
-                    length(g$dropped), plural(length(g$dropped)),
-                    paste(sprintf("\"%s\"", g$dropped), collapse = " ")), "llm")
+    es_warn(sprintf(
+      "Dropped %d sentence%s of the `llm` reply whose numbers match no diagnostic value: %s",
+      length(g$dropped), plural(length(g$dropped)),
+      paste(sprintf("\"%s\"", g$dropped), collapse = " ")
+    ), "llm")
   }
   attr(adv, "interpretation") <- if (nzchar(g$text)) g$text
   attr(adv, "llm") <- list(prompt = prompt, reply = reply, dropped = g$dropped)
@@ -535,22 +658,34 @@ advice_prompt <- function(adv, ctx) {
   tt <- ctx$results
   paste(c(
     "You are reviewing the statistical tests of a finance event study.",
-    paste("In no more than five sentences of plain prose, tell the researcher what the diagnostics below",
-          "mean for the reported results and which tests to rely on."),
+    paste(
+      "In no more than five sentences of plain prose, tell the researcher what the diagnostics below",
+      "mean for the reported results and which tests to rely on."
+    ),
     "Quote only numbers that appear below, exactly as written. Do not compute new numbers or invent results.",
     "",
-    sprintf("Design: %s; %s over the window %s; events: %d; tests checked at the %s level.", dg$model,
-            toupper(dg$measure), window_label(dg$window), dg$n, g4(dg$alpha)),
+    sprintf(
+      "Design: %s; %s over the window %s; events: %d; tests checked at the %s level.", dg$model,
+      toupper(dg$measure), window_label(dg$window), dg$n, g4(dg$alpha)
+    ),
     if (!is.null(tt)) {
-      c("", "Reported tests (test, window: estimate, statistic, p-value):",
-        sprintf("- %s, %s: %s, %s, %s", tt$label, tt$window, g4(tt$estimate), g4(tt$statistic),
-                g4(test_p(tt))))
+      c(
+        "", "Reported tests (test, window: estimate, statistic, p-value):",
+        sprintf(
+          "- %s, %s: %s, %s, %s", tt$label, tt$window, g4(tt$estimate), g4(tt$statistic),
+          g4(test_p(tt))
+        )
+      )
     },
     "", "Diagnostic checks (check: statistic = value; implied size of a nominal test; status):",
-    sprintf("- %s: %s = %s; size %s; %s", ck$check, ck$statistic, g4(ck$value), g4(ck$size),
-            ifelse(ck$flagged, "FLAGGED", "ok")),
-    "", sprintf("Tests robust to every flagged problem: %s.",
-                if (length(dg$recommended)) paste(dg$recommended, collapse = ", ") else "none"),
+    sprintf(
+      "- %s: %s = %s; size %s; %s", ck$check, ck$statistic, g4(ck$value), g4(ck$size),
+      ifelse(ck$flagged, "FLAGGED", "ok")
+    ),
+    "", sprintf(
+      "Tests robust to every flagged problem: %s.",
+      if (length(dg$recommended)) paste(dg$recommended, collapse = ", ") else "none"
+    ),
     "", "Advisor findings:",
     if (nrow(adv)) sprintf("- [%s] %s: %s %s", adv$severity, adv$id, adv$finding, adv$recommendation) else "- none"
   ), collapse = "\n")
@@ -559,17 +694,29 @@ advice_prompt <- function(adv, ctx) {
 # Every number the prompt states, plus the unrounded diagnostics behind them.
 grounding_values <- function(prompt, ctx) {
   tt <- ctx$results
-  v <- c(parse_numbers(prompt)$value, ctx$dg$checks$value, ctx$dg$checks$size, ctx$dg$alpha,
-         if (!is.null(tt)) unlist(tt[intersect(c("estimate", "statistic", "p_value", "p_adjusted", "median",
-                                                 "pct_positive"), names(tt))]))
+  v <- c(
+    parse_numbers(prompt)$value, ctx$dg$checks$value, ctx$dg$checks$size, ctx$dg$alpha,
+    if (!is.null(tt)) {
+      unlist(tt[intersect(c(
+        "estimate", "statistic", "p_value", "p_adjusted", "median",
+        "pct_positive"
+      ), names(tt))])
+    }
+  )
   v[is.finite(v)]
 }
 
 event_counts <- function(ctx) {
   fit <- ctx$fit
-  c(ctx$dg$n, ck_value(ctx, "sample_size"), ck_value(ctx, "event_dates"),
-    if (!is.null(fit)) c(nrow(fit$events), nrow(fit$params), sum(fit$events$status == "dropped"),
-                         length(unique(fit$params$firm))))
+  c(
+    ctx$dg$n, ck_value(ctx, "sample_size"), ck_value(ctx, "event_dates"),
+    if (!is.null(fit)) {
+      c(
+        nrow(fit$events), nrow(fit$params), sum(fit$events$status == "dropped"),
+        length(unique(fit$params$firm))
+      )
+    }
+  )
 }
 
 # Numeric literals with the tolerance their written precision implies. A
@@ -584,15 +731,21 @@ parse_numbers <- function(text) {
   expo <- ifelse(grepl("[eE]", core), suppressWarnings(as.numeric(sub("^.*[eE]", "", core))), 0)
   dec <- ifelse(grepl(".", mant, fixed = TRUE), nchar(sub("^[^.]*\\.", "", mant)), 0)
   scale <- ifelse(pctg, 0.01, 1)
-  data.frame(literal = lit, value = as.numeric(core) * scale, tol = 0.5 * 10^(expo - dec) * scale,
-             integer = !pctg & !grepl(".", mant, fixed = TRUE) & expo == 0,
-             stringsAsFactors = FALSE)
+  data.frame(
+    literal = lit, value = as.numeric(core) * scale, tol = 0.5 * 10^(expo - dec) * scale,
+    integer = !pctg & !grepl(".", mant, fixed = TRUE) & expo == 0,
+    stringsAsFactors = FALSE
+  )
 }
 
 number_grounded <- function(value, tol, integer, values, counts) {
   v <- abs(value)
-  if (integer && (v %in% abs(counts) || (v >= 1900 && v <= 2100))) return(TRUE)
-  if (any(abs(v - c(0.01, 0.05, 0.10)) < 1e-9)) return(TRUE)
+  if (integer && (v %in% abs(counts) || (v >= 1900 && v <= 2100))) {
+    return(TRUE)
+  }
+  if (any(abs(v - c(0.01, 0.05, 0.10)) < 1e-9)) {
+    return(TRUE)
+  }
   any(abs(v - abs(values)) <= pmax(tol, 0.01 * abs(values)) + 1e-12)
 }
 
@@ -601,7 +754,9 @@ ground_reply <- function(reply, values, counts) {
   sentences <- sentences[nzchar(sentences)]
   ok <- vapply(sentences, function(s) {
     n <- parse_numbers(s)
-    if (!nrow(n)) return(TRUE)
+    if (!nrow(n)) {
+      return(TRUE)
+    }
     all(mapply(number_grounded, n$value, n$tol, n$integer, MoreArgs = list(values = values, counts = counts)))
   }, NA, USE.NAMES = FALSE)
   list(text = paste(sentences[ok], collapse = " "), dropped = sentences[!ok])

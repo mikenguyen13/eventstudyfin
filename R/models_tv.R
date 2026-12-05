@@ -109,34 +109,42 @@ es_model_rolling <- function(width = 60L, min_obs = 30L) {
   width <- check_count(width, "width", min = 3)
   min_obs <- check_count(min_obs, "min_obs", min = 3)
   es_check(min_obs <= width, sprintf("`min_obs` (%d) exceeds `width` (%d).", min_obs, width),
-           fix = sprintf("Use `min_obs = %d` or a larger `width`.", width))
-  es_model("rolling", requires = "market", predict = market_predict, forecast_cov = market_cov,
-           label = sprintf("Rolling market model (%d days)", width),
-           reference = "Chow (1960); MacKinlay (1997)", fit = function(data) {
-    t <- data$event_time
-    # a window entirely after day 0 is a post-event one: its first days are nearest
-    near <- if (min(t) > 0) t < min(t) + width else t > max(t) - width
-    es_check(sum(near) >= min_obs,
-             sprintf("Only %d complete days in the %d-day window nearest the event (min_obs = %d).",
-                     sum(near), width, min_obs), type = "model")
-    s <- data[near, , drop = FALSE]
-    b <- qr.coef(qr(cbind(1, s$market)), s$ret)
-    es_check(all(is.finite(b)), "The market return is constant in the rolling window.",
-             type = "collinear")
-    f <- market_fitted(s, b[[1]], b[[2]])
-    f$residuals <- data$ret - b[[1]] - b[[2]] * data$market
-    o <- order(t)
-    f$beta_path <- roll_beta(t[o], data$market[o], data$ret[o], width, min_obs)
-    f$params <- c(beta_summary(f$beta_path$beta), chow_test(data, near))
-    f
-  })
+    fix = sprintf("Use `min_obs = %d` or a larger `width`.", width)
+  )
+  es_model("rolling",
+    requires = "market", predict = market_predict, forecast_cov = market_cov,
+    label = sprintf("Rolling market model (%d days)", width),
+    reference = "Chow (1960); MacKinlay (1997)", fit = function(data) {
+      t <- data$event_time
+      # a window entirely after day 0 is a post-event one: its first days are nearest
+      near <- if (min(t) > 0) t < min(t) + width else t > max(t) - width
+      es_check(sum(near) >= min_obs,
+        sprintf(
+          "Only %d complete days in the %d-day window nearest the event (min_obs = %d).",
+          sum(near), width, min_obs
+        ),
+        type = "model"
+      )
+      s <- data[near, , drop = FALSE]
+      b <- qr.coef(qr(cbind(1, s$market)), s$ret)
+      es_check(all(is.finite(b)), "The market return is constant in the rolling window.",
+        type = "collinear"
+      )
+      f <- market_fitted(s, b[[1]], b[[2]])
+      f$residuals <- data$ret - b[[1]] - b[[2]] * data$market
+      o <- order(t)
+      f$beta_path <- roll_beta(t[o], data$market[o], data$ret[o], width, min_obs)
+      f$params <- c(beta_summary(f$beta_path$beta), chow_test(data, near))
+      f
+    }
+  )
 }
 
 # OLS slopes over windows of `width` days ending on each observed day (t
 # sorted), from running sums. Only windows inside the sample are kept, or the
 # whole sample if it is shorter than `width`.
 roll_beta <- function(t, x, y, width, min_obs) {
-  x <- x - mean(x)  # centring keeps the moment differences accurate
+  x <- x - mean(x) # centring keeps the moment differences accurate
   y <- y - mean(y)
   lo <- findInterval(t - width, t)
   win <- function(v) {
@@ -155,7 +163,9 @@ roll_beta <- function(t, x, y, width, min_obs) {
 chow_test <- function(data, near) {
   n1 <- sum(!near)
   n <- nrow(data)
-  if (n1 < 3) return(list(chow_f = NA_real_, chow_p = NA_real_))
+  if (n1 < 3) {
+    return(list(chow_f = NA_real_, chow_p = NA_real_))
+  }
   rss <- function(i) sum(stats::lm.fit(cbind(1, data$market[i]), data$ret[i])$residuals^2)
   r <- rss(!near) + rss(near)
   f <- ((rss(rep(TRUE, n)) - r) / 2) / (r / (n - 4))
@@ -163,48 +173,60 @@ chow_test <- function(data, near) {
 }
 
 beta_summary <- function(b) {
-  list(beta_mean = mean(b), beta_sd = if (length(b) > 1) stats::sd(b) else 0,
-       beta_min = min(b), beta_max = max(b))
+  list(
+    beta_mean = mean(b), beta_sd = if (length(b) > 1) stats::sd(b) else 0,
+    beta_min = min(b), beta_max = max(b)
+  )
 }
 
 #' @rdname es_models_tv
 #' @export
 es_model_dcc <- function() {
-  es_model("dcc", requires = "market", label = "Market model, DCC-GARCH(1,1) beta",
-           reference = "Engle (2002); Engle and Sheppard (2001)",
-           fit = function(data) {
-             o <- order(data$event_time)
-             n <- length(o)
-             mu <- c(mean(data$ret), mean(data$market))
-             u <- cbind(data$ret - mu[1], data$market - mu[2])[o, , drop = FALSE]
-             g <- lapply(1:2, function(j) fit_garch(u[, j], "garch"))
-             h <- cbind(garch_path(g[[1]]$garch_par, u[, 1], "garch"),
-                        garch_path(g[[2]]$garch_par, u[, 2], "garch"))
-             d <- fit_dcc(u / sqrt(h))
-             beta <- d$rho[seq_len(n)] * sqrt(h[, 1] / h[, 2])
-             e <- numeric(n)
-             e[o] <- u[, 1] - beta * u[, 2]
-             f <- list(garch = g, mu = mu, dcc = d, last_time = max(data$event_time))
-             b1 <- dcc_forecast(f, f$last_time + 1)$beta
-             c(f, list(coef = c(alpha = mu[1] - b1 * mu[2], beta_market = b1),
-                       sigma = sqrt(sum(e^2) / (n - 2)), df = n - 2, residuals = e,
-                       XtX_inv = solve(crossprod(cbind(1, data$market))),
-                       beta_path = data.frame(event_time = data$event_time[o], beta = beta),
-                       params = c(list(dcc_a = d$a, dcc_b = d$b, dcc_persistence = d$a + d$b,
-                                       rho_bar = d$rho_bar),
-                                  leg_params(g[[1]], "firm"), leg_params(g[[2]], "market"),
-                                  beta_summary(beta),
-                                  list(beta_last = beta[n], dcc_converged = d$converged))))
-           },
-           predict = function(fitted, newdata) {
-             fitted$mu[1] + dcc_forecast(fitted, newdata$event_time)$beta *
-               (newdata$market - fitted$mu[2])
-           },
-           forecast_cov = function(fitted, newdata) {
-             X0 <- cbind(1, newdata$market)
-             diag(dcc_forecast(fitted, newdata$event_time)$h_resid / fitted$sigma^2, nrow(X0)) +
-               X0 %*% fitted$XtX_inv %*% t(X0)
-           })
+  es_model("dcc",
+    requires = "market", label = "Market model, DCC-GARCH(1,1) beta",
+    reference = "Engle (2002); Engle and Sheppard (2001)",
+    fit = function(data) {
+      o <- order(data$event_time)
+      n <- length(o)
+      mu <- c(mean(data$ret), mean(data$market))
+      u <- cbind(data$ret - mu[1], data$market - mu[2])[o, , drop = FALSE]
+      g <- lapply(1:2, function(j) fit_garch(u[, j], "garch"))
+      h <- cbind(
+        garch_path(g[[1]]$garch_par, u[, 1], "garch"),
+        garch_path(g[[2]]$garch_par, u[, 2], "garch")
+      )
+      d <- fit_dcc(u / sqrt(h))
+      beta <- d$rho[seq_len(n)] * sqrt(h[, 1] / h[, 2])
+      e <- numeric(n)
+      e[o] <- u[, 1] - beta * u[, 2]
+      f <- list(garch = g, mu = mu, dcc = d, last_time = max(data$event_time))
+      b1 <- dcc_forecast(f, f$last_time + 1)$beta
+      c(f, list(
+        coef = c(alpha = mu[1] - b1 * mu[2], beta_market = b1),
+        sigma = sqrt(sum(e^2) / (n - 2)), df = n - 2, residuals = e,
+        XtX_inv = solve(crossprod(cbind(1, data$market))),
+        beta_path = data.frame(event_time = data$event_time[o], beta = beta),
+        params = c(
+          list(
+            dcc_a = d$a, dcc_b = d$b, dcc_persistence = d$a + d$b,
+            rho_bar = d$rho_bar
+          ),
+          leg_params(g[[1]], "firm"), leg_params(g[[2]], "market"),
+          beta_summary(beta),
+          list(beta_last = beta[n], dcc_converged = d$converged)
+        )
+      ))
+    },
+    predict = function(fitted, newdata) {
+      fitted$mu[1] + dcc_forecast(fitted, newdata$event_time)$beta *
+        (newdata$market - fitted$mu[2])
+    },
+    forecast_cov = function(fitted, newdata) {
+      X0 <- cbind(1, newdata$market)
+      diag(dcc_forecast(fitted, newdata$event_time)$h_resid / fitted$sigma^2, nrow(X0)) +
+        X0 %*% fitted$XtX_inv %*% t(X0)
+    }
+  )
 }
 
 leg_params <- function(g, leg) {
@@ -243,13 +265,17 @@ fit_dcc <- function(z) {
   o <- tryCatch(stats::optim(c(3, -3), function(x) nll(unpack(x))), error = function(e) NULL)
   ok <- !is.null(o) && o$convergence == 0 && o$value < 1e10
   if (!ok) {
-    es_warn("The DCC likelihood could not be maximised; using a constant correlation (a = b = 0).",
-            "dcc_fallback")
+    es_warn(
+      "The DCC likelihood could not be maximised; using a constant correlation (a = b = 0).",
+      "dcc_fallback"
+    )
   }
   # a = 0 is the constant-correlation model; keep it when it fits at least as well
   ab <- if (ok && o$value < nll(c(0, 0))) unpack(o$par) else c(0, 0)
-  list(a = ab[1], b = ab[2], rho_bar = rho_bar, rho = dcc_rho(ab[1], ab[2], z, rho_bar),
-       converged = ok)
+  list(
+    a = ab[1], b = ab[2], rho_bar = rho_bar, rho = dcc_rho(ab[1], ab[2], z, rho_bar),
+    converged = ok
+  )
 }
 
 # Beta and residual-variance forecasts k = event_time - T days ahead. Days
@@ -284,8 +310,10 @@ es_beta_path <- function(fit) {
   ar <- as.data.frame(fit$ar)
   need <- c("ret", fit$model$requires)
   no_path <- function(ok) {
-    es_check(ok, sprintf("Model `%s` has no beta path.", fit$model$name), type = "model",
-             fix = "Fit with es_model_rolling() or es_model_dcc().")
+    es_check(ok, sprintf("Model `%s` has no beta path.", fit$model$name),
+      type = "model",
+      fix = "Fit with es_model_rolling() or es_model_dcc()."
+    )
   }
   no_path(all(need %in% names(ar)))
   est <- ar[ar$window == "estimation" & stats::complete.cases(ar[need]), , drop = FALSE]

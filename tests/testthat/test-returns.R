@@ -1,7 +1,9 @@
 test_that("es_returns_from_prices adds dividends and undoes splits (known answer)", {
-  p <- data.frame(firm = "A", date = as.Date("2024-01-01") + 0:4,
-                  price = c(100, 102, 51, 52, 52), dividend = c(0, 0, 0, 1, NA),
-                  adjust = c(2, 2, 1, 1, 1))
+  p <- data.frame(
+    firm = "A", date = as.Date("2024-01-01") + 0:4,
+    price = c(100, 102, 51, 52, 52), dividend = c(0, 0, 0, 1, NA),
+    adjust = c(2, 2, 1, 1, 1)
+  )
   r <- es_returns_from_prices(p, dividend = "dividend", adjust = "adjust")
   expect_equal(r$ret, c(NA, 0.02, 0, 53 / 51 - 1, 0))
   # price return only, CRSP negative (bid-ask midpoint) prices in absolute value
@@ -11,26 +13,33 @@ test_that("es_returns_from_prices adds dividends and undoes splits (known answer
   r3 <- es_returns_from_prices(p[-2, ], calendar = p$date)
   expect_equal(r3$ret, c(NA, NA, 52 / 51 - 1, 0))
   expect_error(es_returns_from_prices(transform(p, adjust = 0), adjust = "adjust"),
-               class = "eventstudyfin_error_column_type")
+    class = "eventstudyfin_error_column_type"
+  )
 })
 
 test_that("es_data(price =) reproduces the return input", {
   s <- small_sim()
   s$returns$price <- ave(s$returns$ret, s$returns$firm, FUN = function(r) 20 * cumprod(1 + r))
   a <- small_data()
-  b <- es_data(s$returns[c("firm", "date", "price", "mkt", "rf")], s$events, market = "mkt",
-               price = "price", estimation_window = c(-130, -11), event_window = c(-5, 10),
-               min_estimation = 60, quiet = TRUE)
+  b <- es_data(s$returns[c("firm", "date", "price", "mkt", "rf")], s$events,
+    market = "mkt",
+    price = "price", estimation_window = c(-130, -11), event_window = c(-5, 10),
+    min_estimation = 60, quiet = TRUE
+  )
   expect_equal(es_car(es_fit(b), c(-1, 1))$car, es_car(es_fit(a), c(-1, 1))$car)
   expect_match(returns_label(b$spec), "built from prices")
-  expect_error(es_data(sim_event_time, event_time = "event_time", price = "ret"),
-               "only supported for calendar")
+  expect_error(
+    es_data(sim_event_time, event_time = "event_time", price = "ret"),
+    "only supported for calendar"
+  )
 })
 
 test_that("log returns: CAR sums log ARs, BHAR compounds on the simple scale", {
   s <- small_sim()
-  args <- list(s$returns, s$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  args <- list(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
   ds <- do.call(es_data, args)
   dl <- do.call(es_data, c(args, return_type = "log"))
   expect_equal(dl$panel$ret, log1p(ds$panel$ret))
@@ -58,14 +67,17 @@ test_that("excess returns subtract rf once", {
   # the mean model becomes a mean excess-return model
   expect_equal(es_fit(dx, "mean")$ar$expected, es_fit(d, "mean")$ar$expected - 1e-4)
   expect_error(es_data(sim_returns, sim_events, market = "mkt", excess = TRUE),
-               class = "eventstudyfin_error_missing_role")
+    class = "eventstudyfin_error_missing_role"
+  )
   expect_output(print(dx), "excess of rf")
 })
 
 test_that("winsorize and trim clip pooled firm returns", {
   x <- c(-5, 1:98, 500)
-  expect_equal(range(clip_tails(x, winsorize = c(0.01, 0.01))),
-               quantile(x, c(0.01, 0.99), names = FALSE))
+  expect_equal(
+    range(clip_tails(x, winsorize = c(0.01, 0.01))),
+    quantile(x, c(0.01, 0.99), names = FALSE)
+  )
   expect_equal(sum(is.na(clip_tails(x, trim = c(0.01, 0.01)))), 2)
   expect_identical(clip_tails(x), x)
   s <- small_sim()
@@ -81,9 +93,11 @@ test_that("max_zero_returns drops thinly traded events", {
   r <- s$returns
   f1 <- r$firm == "F001" & seq_len(nrow(r)) %% 2 == 0
   r$ret[f1] <- 0
-  d <- es_data(r, s$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE,
-               max_zero_returns = 0.3)
+  d <- es_data(r, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE,
+    max_zero_returns = 0.3
+  )
   ev <- d$events[d$events$firm == "F001", ]
   expect_equal(ev$status, "dropped")
   expect_match(ev$reason, "thin trading")

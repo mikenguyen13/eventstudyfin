@@ -1,8 +1,12 @@
 diag_fit <- function(model = "market", n = 50, seed = 3, ...) {
   sim <- es_simulate(n_events = n, seed = seed, ...)
-  es_fit(es_data(sim$returns, sim$events, market = "mkt", quiet = TRUE,
-                 estimation_window = c(-250, -11), event_window = c(-10, 10)),
-         model = model, quiet = TRUE)
+  es_fit(
+    es_data(sim$returns, sim$events,
+      market = "mkt", quiet = TRUE,
+      estimation_window = c(-250, -11), event_window = c(-10, 10)
+    ),
+    model = model, quiet = TRUE
+  )
 }
 flag <- function(dg) stats::setNames(dg$checks$flagged, dg$checks$check)
 val <- function(dg) stats::setNames(dg$checks$value, dg$checks$check)
@@ -18,26 +22,31 @@ test_that("es_diagnose statistics match hand computations", {
   # correlation: r_ij from aligned estimation residuals, weighted by window overlap
   est <- fit$ar[fit$ar$window == "estimation", ]
   evt <- fit$ar[fit$ar$window == "event" & fit$ar$event_time >= w[1] & fit$ar$event_time <= w[2] &
-                  !is.na(fit$ar$ret), ]
+    !is.na(fit$ar$ret), ]
   ids <- car$event_id
   num <- 0
   rsum <- 0
-  for (i in ids) for (j in ids) if (i != j) {
-    a <- est[est$event_id == i, c("date", "ar")]
-    b <- est[est$event_id == j, c("date", "ar")]
-    m <- merge(a, b, by = "date")
-    r <- if (nrow(m) >= 30) cor(m$ar.x, m$ar.y) else 0
-    di <- evt$date[evt$event_id == i]
-    dj <- evt$date[evt$event_id == j]
-    num <- num + r * length(intersect(di, dj)) / sqrt(length(di) * length(dj))
-    rsum <- rsum + r
+  for (i in ids) {
+    for (j in ids) {
+      if (i != j) {
+        a <- est[est$event_id == i, c("date", "ar")]
+        b <- est[est$event_id == j, c("date", "ar")]
+        m <- merge(a, b, by = "date")
+        r <- if (nrow(m) >= 30) cor(m$ar.x, m$ar.y) else 0
+        di <- evt$date[evt$event_id == i]
+        dj <- evt$date[evt$event_id == j]
+        num <- num + r * length(intersect(di, dj)) / sqrt(length(di) * length(dj))
+        rsum <- rsum + r
+      }
+    }
   }
   rho <- num / (n * (n - 1))
   expect_equal(v[["correlation"]], (1 + (n - 1) * rho) / (1 - rho), tolerance = 1e-10)
   r_kp <- rsum / (n * (n - 1))
   expect_equal(r_kp, residual_correlation(fit), tolerance = 1e-12)
   expect_equal(v[["kp_calibration"]], (1 + (n - 1) * r_kp) / (1 - r_kp) / v[["correlation"]],
-               tolerance = 1e-10)
+    tolerance = 1e-10
+  )
 
   expect_equal(v[["event_variance"]], var(car$scar) / mean(car$df / (car$df - 2)), tolerance = 1e-12)
   x <- car$car
@@ -58,7 +67,9 @@ test_that("es_diagnose statistics match hand computations", {
   L <- 5
   v_ac <- 1 + 2 * sum((1 - (1:(L - 1)) / L) * rho1^(1:(L - 1)))
   expect_equal(dg$checks$size[dg$checks$check == "autocorrelation"],
-               2 * pnorm(-qnorm(0.975) / sqrt(v_ac)), tolerance = 1e-12)
+    2 * pnorm(-qnorm(0.975) / sqrt(v_ac)),
+    tolerance = 1e-12
+  )
   expect_equal(v[["thin_trading"]], mean(tapply(est$ret == 0, est$event_id, mean)))
 })
 
@@ -78,8 +89,10 @@ test_that("same-date correlated events are flagged and only robust tests recomme
   # the tests that keep their size under clustering in es_brown_warner()
   # kp_overlap and grank_z equal kp and grank on one date; sq's null windows
   # share calendar dates too, so they carry the same correlation
-  expect_setequal(dg$recommended, c("crude", "kp", "adj_patell", "corrado", "cz_sign", "grank", "dutta",
-                                    "date_portfolio", "kp_overlap", "grank_z", "sq"))
+  expect_setequal(dg$recommended, c(
+    "crude", "kp", "adj_patell", "corrado", "cz_sign", "grank", "dutta",
+    "date_portfolio", "kp_overlap", "grank_z", "sq"
+  ))
 })
 
 test_that("KP over-correction is flagged when events are spread over time", {
@@ -104,8 +117,10 @@ test_that("small samples and skewed BHARs are flagged", {
 
   fit <- diag_fit(seed = 8, abnormal = c(rep(0, 45), rep(0.4, 5)))
   dg <- es_diagnose(fit, measure = "bhar", window = c(0, 10))
-  expect_setequal(dg$checks$check, c("correlation", "skewness", "tails", "sample_size",
-                                     "event_dates", "thin_trading"))
+  expect_setequal(dg$checks$check, c(
+    "correlation", "skewness", "tails", "sample_size",
+    "event_dates", "thin_trading"
+  ))
   expect_true(flag(dg)[["skewness"]])
   expect_false(any(c("t", "cluster") %in% dg$recommended))
 })

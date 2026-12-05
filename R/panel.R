@@ -198,15 +198,18 @@
 #' panel$y <- panel$unit / 10 + 0.2 * panel$year +
 #'   ifelse(!is.na(e) & e >= 0, 1 + 0.5 * e, 0) + rnorm(nrow(panel))
 #' cs <- es_panel(panel, "unit", "year", "y", "first_treated",
-#'                method = "callaway_santanna", leads = 3, lags = 3)
+#'   method = "callaway_santanna", leads = 3, lags = 3
+#' )
 #' cs
 #' tidy(cs)
 #' autoplot(cs)
 #' # the static TWFE coefficient understates the growing effect
 #' es_panel(panel, "unit", "year", "y", "first_treated")$att
 es_panel <- function(data, unit, time, outcome, treat_time,
-                     method = c("twfe", "dynamic", "sun_abraham", "callaway_santanna",
-                                "dcdh", "bjs"),
+                     method = c(
+                       "twfe", "dynamic", "sun_abraham", "callaway_santanna",
+                       "dcdh", "bjs"
+                     ),
                      leads = 5L, lags = 5L, base = -1L, control = c("never", "notyet"),
                      cluster = NULL, conf = 0.95, n_boot = NULL, seed = NULL,
                      base_period = c("varying", "universal"), bin = FALSE) {
@@ -216,23 +219,32 @@ es_panel <- function(data, unit, time, outcome, treat_time,
   base_period <- match_choice(base_period, c("varying", "universal"), "base_period")
   leads <- check_count(leads, "leads", min = 0)
   lags <- check_count(lags, "lags", min = 0)
-  es_check(is.numeric(base) && length(base) == 1 && is.finite(base) && base <= -1 &&
-             abs(base - round(base)) < 1e-8,
-           "`base` must be a negative whole number (the reference event time).",
-           fix = "Use e.g. `base = -1`, the period before treatment.")
+  es_check(
+    is.numeric(base) && length(base) == 1 && is.finite(base) && base <= -1 &&
+      abs(base - round(base)) < 1e-8,
+    "`base` must be a negative whole number (the reference event time).",
+    fix = "Use e.g. `base = -1`, the period before treatment."
+  )
   base <- as.integer(round(base))
   es_check(base == -1L || method %in% c("dynamic", "sun_abraham", "callaway_santanna"),
-           sprintf("`method = \"%s\"` measures effects relative to the period before treatment, so `base` must be -1.",
-                   method), fix = "Drop the `base` argument.")
+    sprintf(
+      "`method = \"%s\"` measures effects relative to the period before treatment, so `base` must be -1.",
+      method
+    ),
+    fix = "Drop the `base` argument."
+  )
   es_check(method != "dynamic" || base >= -leads,
-           sprintf("`base = %d` is outside the event window (`leads = %d`).", base, leads),
-           fix = sprintf("Use `leads >= %d`.", -base))
+    sprintf("`base = %d` is outside the event window (`leads = %d`).", base, leads),
+    fix = sprintf("Use `leads >= %d`.", -base)
+  )
   check_level(conf, "conf")
   n_boot <- if (is.null(n_boot)) if (method == "dcdh") 200L else 0L else check_count(n_boot, "n_boot")
   es_check(n_boot != 1L, "`n_boot` must be 0 or at least 2.", fix = "Use e.g. `n_boot = 200`.")
   es_check(isTRUE(bin) || isFALSE(bin), "`bin` must be TRUE or FALSE.")
-  es_check(is.null(seed) || (is.numeric(seed) && length(seed) == 1 && is.finite(seed)),
-           "`seed` must be NULL or a single number.")
+  es_check(
+    is.null(seed) || (is.numeric(seed) && length(seed) == 1 && is.finite(seed)),
+    "`seed` must be NULL or a single number."
+  )
 
   p <- panel_prep(data, unit, time, outcome, treat_time, cluster)
   fit <- with_seed(seed, switch(method,
@@ -241,36 +253,46 @@ es_panel <- function(data, unit, time, outcome, treat_time,
     sun_abraham = panel_sa(p, leads, lags, base),
     callaway_santanna = panel_cs(p, leads, lags, base, control, base_period, n_boot, conf),
     dcdh = panel_dcdh(p, leads, lags, n_boot, conf),
-    bjs = panel_bjs(p, leads, lags)))
+    bjs = panel_bjs(p, leads, lags)
+  ))
 
   est <- fit$est
-  est <- tibble::tibble(term = if (anyNA(est$rel_time)) "ATT" else sprintf("e=%d", est$rel_time),
-                        rel_time = as.integer(est$rel_time),
-                        panel_infer(unname(est$estimate), unname(est$std_error), fit$df, conf),
-                        n_obs = est$n_obs, est[intersect(c("band_low", "band_high"), names(est))])
+  est <- tibble::tibble(
+    term = if (anyNA(est$rel_time)) "ATT" else sprintf("e=%d", est$rel_time),
+    rel_time = as.integer(est$rel_time),
+    panel_infer(unname(est$estimate), unname(est$std_error), fit$df, conf),
+    n_obs = est$n_obs, est[intersect(c("band_low", "band_high"), names(est))]
+  )
   if (!is.null(fit$vcov)) dimnames(fit$vcov) <- list(est$term, est$term)
   att <- panel_infer(unname(fit$att[1]), unname(fit$att[2]), fit$df, conf)
   structure(list(
     estimates = est, att = att, vcov = fit$vcov, pretrend = fit$pretrend %||% panel_wald(numeric(), NULL),
     method = method, label = panel_labels[[method]], control_group = fit$control_group,
     call = call,
-    settings = list(unit = unit, time = time, outcome = outcome, treat_time = treat_time,
-                    leads = leads, lags = lags, base = base, control = control,
-                    base_period = base_period, bin = bin, cluster = cluster %||% unit,
-                    conf = conf, n_boot = n_boot, seed = seed, df = fit$df),
+    settings = list(
+      unit = unit, time = time, outcome = outcome, treat_time = treat_time,
+      leads = leads, lags = lags, base = base, control = control,
+      base_period = base_period, bin = bin, cluster = cluster %||% unit,
+      conf = conf, n_boot = n_boot, seed = seed, df = fit$df
+    ),
     n_units = p$N, n_never = sum(is.infinite(p$G)), n_cohorts = length(p$cohorts),
     n_obs = length(p$y), balanced = p$balanced,
-    cohorts = tibble::tibble(cohort = p$cohorts,
-                             n_units = as.integer(table(factor(p$G, p$cohorts)))),
-    details = fit$details), class = "es_panel")
+    cohorts = tibble::tibble(
+      cohort = p$cohorts,
+      n_units = as.integer(table(factor(p$G, p$cohorts)))
+    ),
+    details = fit$details
+  ), class = "es_panel")
 }
 
-panel_labels <- c(twfe = "Static two-way fixed effects",
-                  dynamic = "Dynamic two-way fixed effects",
-                  sun_abraham = "Sun and Abraham (2021) interaction-weighted",
-                  callaway_santanna = "Callaway and Sant'Anna (2021)",
-                  dcdh = "de Chaisemartin and D'Haultfoeuille (2020, 2024)",
-                  bjs = "Borusyak, Jaravel and Spiess (2024) imputation")
+panel_labels <- c(
+  twfe = "Static two-way fixed effects",
+  dynamic = "Dynamic two-way fixed effects",
+  sun_abraham = "Sun and Abraham (2021) interaction-weighted",
+  callaway_santanna = "Callaway and Sant'Anna (2021)",
+  dcdh = "de Chaisemartin and D'Haultfoeuille (2020, 2024)",
+  bjs = "Borusyak, Jaravel and Spiess (2024) imputation"
+)
 
 # Data ------------------------------------------------------------------------
 
@@ -283,60 +305,77 @@ panel_prep <- function(data, unit, time, outcome, treat_time, cluster = NULL) {
   check_string(outcome, "outcome")
   check_string(treat_time, "treat_time")
   check_string(cluster, "cluster", null_ok = TRUE)
-  check_columns(data, c(unit = unit, time = time, outcome = outcome, treat_time = treat_time,
-                        cluster = cluster), "data")
+  check_columns(data, c(
+    unit = unit, time = time, outcome = outcome, treat_time = treat_time,
+    cluster = cluster
+  ), "data")
   id <- data[[unit]]
   tt <- data[[time]]
   y <- data[[outcome]]
   g <- data[[treat_time]]
   es_check(!anyNA(id), sprintf("Column `%s` (`unit`) has missing values.", unit),
-           type = "column_type", fix = "Drop rows without a unit identifier.")
+    type = "column_type", fix = "Drop rows without a unit identifier."
+  )
   es_check(is.numeric(tt) && !anyNA(tt) && all(is.finite(tt)) && all(abs(tt - round(tt)) < 1e-8),
-           sprintf("Column `%s` (`time`) must be whole numbers without missing values.", time),
-           type = "column_type",
-           fix = "Use a period index one unit apart, e.g. the year or match(date, sort(unique(date))).")
+    sprintf("Column `%s` (`time`) must be whole numbers without missing values.", time),
+    type = "column_type",
+    fix = "Use a period index one unit apart, e.g. the year or match(date, sort(unique(date)))."
+  )
   check_numeric_col(y, outcome, "outcome")
   es_check(is.numeric(g) || all(is.na(g)),
-           sprintf("Column `%s` (`treat_time`) must be numeric: the first treated period.", treat_time),
-           type = "column_type", fix = "Use NA, 0 or Inf for never-treated units.")
+    sprintf("Column `%s` (`treat_time`) must be numeric: the first treated period.", treat_time),
+    type = "column_type", fix = "Use NA, 0 or Inf for never-treated units."
+  )
   g <- as.numeric(g)
   never <- is.na(g) | g == 0 | g == Inf
   es_check(all(never | (is.finite(g) & abs(g - round(g)) < 1e-8)),
-           sprintf("Column `%s` (`treat_time`) must hold whole periods on the scale of `%s`.",
-                   treat_time, time),
-           type = "column_type", fix = "Use NA, 0 or Inf for never-treated units.")
+    sprintf(
+      "Column `%s` (`treat_time`) must hold whole periods on the scale of `%s`.",
+      treat_time, time
+    ),
+    type = "column_type", fix = "Use NA, 0 or Inf for never-treated units."
+  )
   g[never] <- Inf
   uid <- match(id, unique(id))
   first <- match(seq_len(max(uid)), uid)
   es_check(all(g == g[first][uid]),
-           sprintf("Column `%s` (`treat_time`) varies within units, e.g. %s.", treat_time,
-                   fmt_vec(unique(id[g != g[first][uid]]), 3)),
-           type = "column_type",
-           fix = "Give every row of a unit its first treated period (treatment is absorbing).")
+    sprintf(
+      "Column `%s` (`treat_time`) varies within units, e.g. %s.", treat_time,
+      fmt_vec(unique(id[g != g[first][uid]]), 3)
+    ),
+    type = "column_type",
+    fix = "Give every row of a unit its first treated period (treatment is absorbing)."
+  )
   es_check(!anyDuplicated(data.frame(uid, tt)),
-           sprintf("Some units have more than one row per period (`%s`, `%s`).", unit, time),
-           type = "column_type", fix = "Keep one row per unit and period.")
+    sprintf("Some units have more than one row per period (`%s`, `%s`).", unit, time),
+    type = "column_type", fix = "Keep one row per unit and period."
+  )
   cl <- uid
   if (!is.null(cluster)) {
     cv <- data[[cluster]]
     es_check(!anyNA(cv), sprintf("Column `%s` (`cluster`) has missing values.", cluster),
-             type = "column_type")
+      type = "column_type"
+    )
     cl <- match(cv, unique(cv))
     es_check(all(cl == cl[first][uid]),
-             sprintf("Column `%s` (`cluster`) varies within units.", cluster),
-             type = "column_type", fix = "Cluster by a variable that nests units, such as state.")
+      sprintf("Column `%s` (`cluster`) varies within units.", cluster),
+      type = "column_type", fix = "Cluster by a variable that nests units, such as state."
+    )
   }
   keep <- !is.na(y)
   es_check(sum(keep) > 0, sprintf("Column `%s` (`outcome`) is entirely missing.", outcome),
-           type = "column_type")
+    type = "column_type"
+  )
   per <- sort(unique(tt[keep]))
   G <- g[first]
   # A cohort first treated after the sample ends is untreated throughout it.
   G[G > max(per)] <- Inf
   always <- is.finite(G) & G <= min(per)
   if (any(always)) {
-    es_warn(sprintf("Dropped %d unit%s treated in or before the first period (%s): they have no untreated observation.",
-                    sum(always), plural(sum(always)), format(min(per))))
+    es_warn(sprintf(
+      "Dropped %d unit%s treated in or before the first period (%s): they have no untreated observation.",
+      sum(always), plural(sum(always)), format(min(per))
+    ))
   }
   keep <- keep & !always[uid]
   es_check(any(keep), "No units remain after dropping always-treated units.", type = "no_events")
@@ -345,16 +384,20 @@ panel_prep <- function(data, unit, time, outcome, treat_time, cluster = NULL) {
   uid <- uid[keep][o]
   used <- sort(unique(uid))
   G <- G[used]
-  es_check(any(is.finite(G)), "No unit is treated during the sample.", type = "no_events",
-           fix = sprintf("Check `%s`: the first treated period, NA for never treated.", treat_time))
+  es_check(any(is.finite(G)), "No unit is treated during the sample.",
+    type = "no_events",
+    fix = sprintf("Check `%s`: the first treated period, NA for never treated.", treat_time)
+  )
   es_check(length(used) >= 2, "The panel needs at least two units.", type = "no_events")
   id <- match(uid, used)
   tt <- tt[keep][o]
   per <- sort(unique(tt))
-  list(id = id, t = tt, y = y[keep][o], g = G[id], cl = match(cl[keep][o], unique(cl[keep][o])),
-       G = G, clu = cl[first][used], units = units[used], periods = per, N = length(used),
-       cohorts = sort(unique(G[is.finite(G)])), n_never = sum(is.infinite(G)),
-       balanced = length(tt) == length(used) * length(per))
+  list(
+    id = id, t = tt, y = y[keep][o], g = G[id], cl = match(cl[keep][o], unique(cl[keep][o])),
+    G = G, clu = cl[first][used], units = units[used], periods = per, N = length(used),
+    cohorts = sort(unique(G[is.finite(G)])), n_never = sum(is.infinite(G)),
+    balanced = length(tt) == length(used) * length(per)
+  )
 }
 
 # Units x periods outcome matrix (NA where unobserved).
@@ -372,11 +415,14 @@ panel_control <- function(p) {
     return(list(keep = rep(TRUE, length(p$y)), treated = is.finite(p$g), label = "never treated"))
   }
   es_check(length(p$cohorts) >= 2,
-           "No never-treated units and a single cohort: there is no control group.",
-           type = "no_events", fix = "Add never-treated or later-treated units.")
+    "No never-treated units and a single cohort: there is no control group.",
+    type = "no_events", fix = "Add never-treated or later-treated units."
+  )
   gl <- max(p$cohorts)
-  list(keep = p$t < gl, treated = p$g < gl,
-       label = sprintf("last-treated cohort (%s), periods from %s dropped", format(gl), format(gl)))
+  list(
+    keep = p$t < gl, treated = p$g < gl,
+    label = sprintf("last-treated cohort (%s), periods from %s dropped", format(gl), format(gl))
+  )
 }
 
 # Linear algebra ---------------------------------------------------------------
@@ -434,17 +480,22 @@ panel_ols <- function(X, y, i, t, cl) {
   alias <- if (q$rank < ncol(Xd)) colnames(Xd)[q$pivot[-seq_len(q$rank)]] else character()
   Xd <- Xd[, !colnames(Xd) %in% alias, drop = FALSE]
   es_check(ncol(Xd) > 0, "Every regressor is absorbed by the unit and period fixed effects.",
-           type = "model", fix = "Check that treatment timing varies across units.")
+    type = "model", fix = "Check that treatment timing varies across units."
+  )
   G <- length(unique(cl))
-  es_check(G >= 2, "Clustered standard errors need at least two clusters.", type = "model",
-           fix = "Cluster by unit or by a finer variable.")
+  es_check(G >= 2, "Clustered standard errors need at least two clusters.",
+    type = "model",
+    fix = "Cluster by unit or by a finer variable."
+  )
   f <- ls_fit(Xd, Z[, 1], se = "cluster", cluster = cl)
   n <- length(y)
   sc <- rowsum(Xd * f$residuals, cl) %*% f$bread
   # fixest's default: K counts slopes and period effects; unit effects are nested in clusters
   fac <- G / (G - 1) * (n - 1) / (n - ncol(Xd) - length(unique(t)))
-  list(coef = f$coef, vcov = crossprod(sc) * fac, scores = sc, fac = fac, df = G - 1L,
-       alias = alias)
+  list(
+    coef = f$coef, vcov = crossprod(sc) * fac, scores = sc, fac = fac, df = G - 1L,
+    alias = alias
+  )
 }
 
 # panel_ols() for K mutually exclusive indicators (`cell` in 1..K, NA for
@@ -458,8 +509,10 @@ panel_ols_cells <- function(cell, K, y, i, t, cl) {
   Tn <- max(t)
   G <- max(cl)
   n <- length(y)
-  es_check(G >= 2, "Clustered standard errors need at least two clusters.", type = "model",
-           fix = "Cluster by unit or by a finer variable.")
+  es_check(G >= 2, "Clustered standard errors need at least two clusters.",
+    type = "model",
+    fix = "Cluster by unit or by a finer variable."
+  )
   fe <- panel_fe(i, t)
   j <- which(!is.na(cell))
   count <- function(g, m) unclass(table(factor(g[j], seq_len(m)), factor(cell[j], seq_len(K))))
@@ -475,7 +528,8 @@ panel_ols_cells <- function(cell, K, y, i, t, cl) {
   ch <- suppressWarnings(chol(XtX, pivot = TRUE, tol = 1e-9 * max(diag(XtX))))
   keep <- sort(attr(ch, "pivot")[seq_len(attr(ch, "rank"))])
   es_check(length(keep) > 0, "Every regressor is absorbed by the unit and period fixed effects.",
-           type = "model", fix = "Check that treatment timing varies across units.")
+    type = "model", fix = "Check that treatment timing varies across units."
+  )
   bread <- chol2inv(chol(XtX[keep, keep, drop = FALSE]))
   b <- numeric(K)
   b[keep] <- bread %*% Xty[keep]
@@ -493,8 +547,10 @@ panel_ols_cells <- function(cell, K, y, i, t, cl) {
   E[as.integer(rownames(s))] <- s
   sc <- (S1 - E %*% hx$t)[, keep, drop = FALSE] %*% bread
   fac <- G / (G - 1) * (n - 1) / (n - length(keep) - Tn)
-  list(coef = stats::setNames(b[keep], keep), vcov = crossprod(sc) * fac, scores = sc, fac = fac,
-       df = G - 1L, alias = setdiff(seq_len(K), keep))
+  list(
+    coef = stats::setNames(b[keep], keep), vcov = crossprod(sc) * fac, scores = sc, fac = fac,
+    df = G - 1L, alias = setdiff(seq_len(K), keep)
+  )
 }
 
 # Inference --------------------------------------------------------------------
@@ -502,27 +558,35 @@ panel_ols_cells <- function(cell, K, y, i, t, cl) {
 panel_infer <- function(est, se, df, conf) {
   stat <- est / se
   q <- if (is.finite(df)) stats::qt(1 - (1 - conf) / 2, df) else stats::qnorm(1 - (1 - conf) / 2)
-  tibble::tibble(estimate = est, std_error = se, statistic = stat,
-                 p_value = p_value(stat, if (is.finite(df)) "t" else "normal", df),
-                 conf_low = est - q * se, conf_high = est + q * se)
+  tibble::tibble(
+    estimate = est, std_error = se, statistic = stat,
+    p_value = p_value(stat, if (is.finite(df)) "t" else "normal", df),
+    conf_low = est - q * se, conf_high = est + q * se
+  )
 }
 
 # Joint Wald chi-square test that b = 0; a generalized inverse keeps it
 # defined when V is singular (df = rank).
 panel_wald <- function(b, V) {
   out <- tibble::tibble(statistic = NA_real_, df = 0L, p_value = NA_real_)
-  if (!length(b) || anyNA(b) || anyNA(V)) return(out)
+  if (!length(b) || anyNA(b) || anyNA(V)) {
+    return(out)
+  }
   e <- eigen(V, symmetric = TRUE)
   ok <- e$values > max(e$values, 0) * 1e-10
-  if (!any(ok)) return(out)
+  if (!any(ok)) {
+    return(out)
+  }
   stat <- sum(drop(crossprod(e$vectors[, ok, drop = FALSE], b))^2 / e$values[ok])
-  tibble::tibble(statistic = stat, df = sum(ok),
-                 p_value = stats::pchisq(stat, sum(ok), lower.tail = FALSE))
+  tibble::tibble(
+    statistic = stat, df = sum(ok),
+    p_value = stats::pchisq(stat, sum(ok), lower.tail = FALSE)
+  )
 }
 
 panel_pretrend <- function(est, V, base = NA) {
   k <- which(!is.na(est$rel_time) & est$rel_time < 0 & !est$rel_time %in% base &
-               !is.na(est$std_error))
+    !is.na(est$std_error))
   panel_wald(est$estimate[k], V[k, k, drop = FALSE])
 }
 
@@ -530,7 +594,9 @@ panel_pretrend <- function(est, V, base = NA) {
 # largest |draw| / se over the estimates.
 panel_band <- function(dev, se, conf) {
   ok <- is.finite(se) & se > 0
-  if (!any(ok)) return(NA_real_)
+  if (!any(ok)) {
+    return(NA_real_)
+  }
   tmax <- apply(abs(sweep(dev[, ok, drop = FALSE], 2, se[ok], "/")), 1, max, na.rm = TRUE)
   unname(stats::quantile(tmax[is.finite(tmax)], conf))
 }
@@ -540,11 +606,15 @@ panel_band <- function(dev, se, conf) {
 panel_twfe <- function(p) {
   D <- as.numeric(is.finite(p$g) & p$t >= p$g)
   f <- panel_ols(cbind(D = D), p$y, p$id, p$t, p$cl)
-  list(est = tibble::tibble(rel_time = NA_integer_, estimate = unname(f$coef),
-                            std_error = sqrt(f$vcov[1, 1]), n_obs = sum(D)),
-       vcov = f$vcov, att = c(f$coef, sqrt(f$vcov[1, 1])), df = f$df,
-       control_group = "not-yet and never treated (implicit)",
-       details = list(fit = f))
+  list(
+    est = tibble::tibble(
+      rel_time = NA_integer_, estimate = unname(f$coef),
+      std_error = sqrt(f$vcov[1, 1]), n_obs = sum(D)
+    ),
+    vcov = f$vcov, att = c(f$coef, sqrt(f$vcov[1, 1])), df = f$df,
+    control_group = "not-yet and never treated (implicit)",
+    details = list(fit = f)
+  )
 }
 
 panel_dynamic <- function(p, leads, lags, base, bin) {
@@ -568,10 +638,12 @@ panel_dynamic <- function(p, leads, lags, base, bin) {
   V <- V[out, out, drop = FALSE]
   post <- which(est$rel_time >= 0 & !is.na(est$std_error))
   w <- est$n_obs[post] / sum(est$n_obs[post])
-  list(est = est, vcov = V, df = f$df, control_group = ctl$label,
-       att = c(sum(w * est$estimate[post]), sqrt(drop(w %*% V[post, post] %*% w))),
-       pretrend = panel_pretrend(est, V, base),
-       details = list(fit = f, dropped = sum(!keep)))
+  list(
+    est = est, vcov = V, df = f$df, control_group = ctl$label,
+    att = c(sum(w * est$estimate[post]), sqrt(drop(w %*% V[post, post] %*% w))),
+    pretrend = panel_pretrend(est, V, base),
+    details = list(fit = f, dropped = sum(!keep))
+  )
 }
 
 panel_sa <- function(p, leads, lags, base) {
@@ -586,8 +658,10 @@ panel_sa <- function(p, leads, lags, base) {
   ci[!is_cell] <- NA
   f <- panel_ols_cells(ci[keep], nrow(cells), p$y[keep], p$id[keep], p$t[keep], p$cl[keep])
   if (length(f$alias)) {
-    es_warn(sprintf("%d cohort x event-time effect%s absorbed by the fixed effects and dropped.",
-                    length(f$alias), plural(length(f$alias))))
+    es_warn(sprintf(
+      "%d cohort x event-time effect%s absorbed by the fixed effects and dropped.",
+      length(f$alias), plural(length(f$alias))
+    ))
   }
   ok <- as.integer(names(f$coef))
   cells$n_obs <- tabulate(ci[keep], nrow(cells))
@@ -619,10 +693,14 @@ panel_sa <- function(p, leads, lags, base) {
   infl <- f$scores %*% t(W) + share[sort(unique(p$cl[keep])), , drop = FALSE]
   Vall <- crossprod(infl) * f$fac
   m <- length(rel)
-  est <- tibble::tibble(rel_time = c(rel, base), estimate = c(theta[seq_len(m)], 0),
-                        std_error = c(sqrt(diag(Vall)[seq_len(m)]), NA),
-                        n_obs = c(vapply(groups[seq_len(m)], function(j) sum(cells$n_obs[j]), 0),
-                                  sum(keep & ctl$treated & e == base)))
+  est <- tibble::tibble(
+    rel_time = c(rel, base), estimate = c(theta[seq_len(m)], 0),
+    std_error = c(sqrt(diag(Vall)[seq_len(m)]), NA),
+    n_obs = c(
+      vapply(groups[seq_len(m)], function(j) sum(cells$n_obs[j]), 0),
+      sum(keep & ctl$treated & e == base)
+    )
+  )
   o <- order(est$rel_time)
   V <- matrix(NA_real_, m + 1, m + 1)
   V[seq_len(m), seq_len(m)] <- Vall[seq_len(m), seq_len(m)]
@@ -633,20 +711,27 @@ panel_sa <- function(p, leads, lags, base) {
   V <- V[inw, inw, drop = FALSE]
   Vc <- f$vcov
   dimnames(Vc) <- list(paste(cells$cohort, cells$rel_time), paste(cells$cohort, cells$rel_time))
-  list(est = est, vcov = V, df = f$df, control_group = ctl$label,
-       att = c(theta[m + 1], sqrt(Vall[m + 1, m + 1])),
-       pretrend = panel_pretrend(est, V, base),
-       details = list(cohort_estimates = tibble::as_tibble(cells[c("cohort", "rel_time", "estimate",
-                                                                    "std_error", "n_obs", "weight")]),
-                      vcov_cohort = Vc))
+  list(
+    est = est, vcov = V, df = f$df, control_group = ctl$label,
+    att = c(theta[m + 1], sqrt(Vall[m + 1, m + 1])),
+    pretrend = panel_pretrend(est, V, base),
+    details = list(
+      cohort_estimates = tibble::as_tibble(cells[c(
+        "cohort", "rel_time", "estimate",
+        "std_error", "n_obs", "weight"
+      )]),
+      vcov_cohort = Vc
+    )
+  )
 }
 
 # Callaway and Sant'Anna (2021) ------------------------------------------------
 
 panel_cs <- function(p, leads, lags, base, control, base_period, n_boot, conf) {
   es_check(control == "notyet" || p$n_never > 0,
-           "`control = \"never\"` needs never-treated units, and there are none.",
-           type = "no_events", fix = "Use `control = \"notyet\"`.")
+    "`control = \"never\"` needs never-treated units, and there are none.",
+    type = "no_events", fix = "Use `control = \"notyet\"`."
+  )
   Y <- panel_wide(p)
   G <- p$G
   N <- p$N
@@ -655,7 +740,8 @@ panel_cs <- function(p, leads, lags, base, control, base_period, n_boot, conf) {
   cells <- expand.grid(time = per, cohort = p$cohorts)[c("cohort", "time")]
   cells$rel_time <- as.integer(cells$time - cells$cohort)
   cells$base <- ifelse(base_period == "universal" | cells$rel_time > base,
-                       cells$cohort + base, cells$time - 1)
+    cells$cohort + base, cells$time - 1
+  )
   K <- nrow(cells)
   att <- rep(NA_real_, K)
   n_t <- n_c <- integer(K)
@@ -702,23 +788,28 @@ panel_cs <- function(p, leads, lags, base, control, base_period, n_boot, conf) {
       S <- sum(pk)
       th <- sum(pk * est) / S
       return(list(est = th, IF = drop(IF %*% (pk / S) +
-                                        (H[, k, drop = FALSE] - rep(pk, each = N)) %*% (est - th) / S)))
+        (H[, k, drop = FALSE] - rep(pk, each = N)) %*% (est - th) / S)))
     }
     list(est = sum(w * est), IF = drop(IF %*% w))
   }
   post <- !ref & cells$rel_time >= 0
   es_check(any(post), "No post-treatment ATT(g,t) has both treated and control units.",
-           type = "no_events", fix = "Add never-treated units or use `control = \"notyet\"`.")
+    type = "no_events", fix = "Add never-treated units or use `control = \"notyet\"`."
+  )
   # event time
   ev <- sort(unique(cells$rel_time))
   dyn <- lapply(ev, function(e) {
     k <- which(cells$rel_time == e & !ref)
-    if (!length(k)) return(list(est = 0, IF = numeric(N)))
+    if (!length(k)) {
+      return(list(est = 0, IF = numeric(N)))
+    }
     combine(att[k], Psi[, k, drop = FALSE], coh[k])
   })
   dpost <- ev >= 0
   dyn_all <- combine(vapply(dyn[dpost], `[[`, 0, "est"),
-                     sapply(dyn[dpost], `[[`, "IF"), w = rep(1 / sum(dpost), sum(dpost)))
+    sapply(dyn[dpost], `[[`, "IF"),
+    w = rep(1 / sum(dpost), sum(dpost))
+  )
   # cohort
   grp_c <- p$cohorts[p$cohorts %in% cells$cohort[post]]
   grp <- lapply(grp_c, function(g) {
@@ -733,14 +824,20 @@ panel_cs <- function(p, leads, lags, base, control, base_period, n_boot, conf) {
     combine(att[k], Psi[, k, drop = FALSE], coh[k])
   })
   cal_all <- combine(vapply(cal, `[[`, 0, "est"), sapply(cal, `[[`, "IF"),
-                     w = rep(1 / length(cal), length(cal)))
+    w = rep(1 / length(cal), length(cal))
+  )
   simple <- combine(att[post], Psi[, post, drop = FALSE], coh[post])
 
-  pieces <- c(list(gt = list(est = att, IF = Psi)),
-              lapply(list(dynamic = dyn, group = grp, calendar = cal), function(l)
-                list(est = vapply(l, `[[`, 0, "est"), IF = matrix(sapply(l, `[[`, "IF"), N))),
-              list(overall = list(est = c(simple$est, dyn_all$est, grp_all$est, cal_all$est),
-                                  IF = cbind(simple$IF, dyn_all$IF, grp_all$IF, cal_all$IF))))
+  pieces <- c(
+    list(gt = list(est = att, IF = Psi)),
+    lapply(list(dynamic = dyn, group = grp, calendar = cal), function(l) {
+      list(est = vapply(l, `[[`, 0, "est"), IF = matrix(sapply(l, `[[`, "IF"), N))
+    }),
+    list(overall = list(
+      est = c(simple$est, dyn_all$est, grp_all$est, cal_all$est),
+      IF = cbind(simple$IF, dyn_all$IF, grp_all$IF, cal_all$IF)
+    ))
+  )
   # cluster sums of the influence functions
   Sc <- lapply(pieces, function(x) rowsum(x$IF, p$clu))
   se <- lapply(Sc, function(s) sqrt(colSums(s^2)) / N)
@@ -752,8 +849,10 @@ panel_cs <- function(p, leads, lags, base, control, base_period, n_boot, conf) {
   if (n_boot > 0) {
     xi <- matrix(sample(c(-1, 1), n_boot * nrow(Sc$gt), TRUE), n_boot)
     boot <- lapply(Sc, function(s) xi %*% s / N)
-    iqr_se <- function(R) apply(R, 2, function(r) diff(stats::quantile(r, c(0.25, 0.75), names = FALSE))) /
-      diff(stats::qnorm(c(0.25, 0.75)))
+    iqr_se <- function(R) {
+      apply(R, 2, function(r) diff(stats::quantile(r, c(0.25, 0.75), names = FALSE))) /
+        diff(stats::qnorm(c(0.25, 0.75)))
+    }
     se_b <- lapply(boot, iqr_se)
     for (nm in names(se)) se_b[[nm]][is.na(se[[nm]])] <- NA
     se <- se_b
@@ -774,10 +873,15 @@ panel_cs <- function(p, leads, lags, base, control, base_period, n_boot, conf) {
     dynamic = tibble::tibble(rel_time = ev, tab(pieces$dynamic$est, se$dynamic), n_obs = n_dyn),
     group = tibble::tibble(cohort = grp_c, tab(pieces$group$est, se$group)),
     calendar = tibble::tibble(time = cal_t, tab(pieces$calendar$est, se$calendar)),
-    overall = tibble::tibble(type = c("simple", "dynamic", "group", "calendar"),
-                             tab(pieces$overall$est, se$overall)))
-  est <- tibble::tibble(rel_time = ev, estimate = pieces$dynamic$est, std_error = se$dynamic,
-                        n_obs = n_dyn)
+    overall = tibble::tibble(
+      type = c("simple", "dynamic", "group", "calendar"),
+      tab(pieces$overall$est, se$overall)
+    )
+  )
+  est <- tibble::tibble(
+    rel_time = ev, estimate = pieces$dynamic$est, std_error = se$dynamic,
+    n_obs = n_dyn
+  )
   if (!is.null(band$dynamic)) {
     est$band_low <- est$estimate - band$dynamic * est$std_error
     est$band_high <- est$estimate + band$dynamic * est$std_error
@@ -785,11 +889,13 @@ panel_cs <- function(p, leads, lags, base, control, base_period, n_boot, conf) {
   est <- est[inw, ]
   V <- crossprod(Sc$dynamic[, inw, drop = FALSE]) / N^2
   V[is.na(est$std_error), ] <- V[, is.na(est$std_error)] <- NA
-  list(est = est, vcov = V, df = Inf,
-       control_group = if (control == "never") "never treated" else "not yet treated",
-       att = c(simple$est, se$overall[1]),
-       pretrend = panel_pretrend(est, V, if (base_period == "universal") base else NA),
-       details = list(att_gt = att_gt, aggregations = aggs, boot = boot))
+  list(
+    est = est, vcov = V, df = Inf,
+    control_group = if (control == "never") "never treated" else "not yet treated",
+    att = c(simple$est, se$overall[1]),
+    pretrend = panel_pretrend(est, V, if (base_period == "universal") base else NA),
+    details = list(att_gt = att_gt, aggregations = aggs, boot = boot)
+  )
 }
 
 # de Chaisemartin and D'Haultfoeuille (2020, 2024) -------------------------
@@ -806,7 +912,9 @@ panel_dcdh_point <- function(Y, G, per, leads, lags) {
   gap <- function(sw, co, dy) {
     s <- sw & !is.na(dy)
     c <- co & !is.na(dy)
-    if (!any(s) || !any(c)) return(c(0, 0))
+    if (!any(s) || !any(c)) {
+      return(c(0, 0))
+    }
     c(sum(s) * (mean(dy[s]) - mean(dy[c])), sum(s))
   }
   for (g in unique(G[is.finite(G)])) {
@@ -837,8 +945,10 @@ panel_dcdh_point <- function(Y, G, per, leads, lags) {
   for (j in seq_along(per)[-1]) {
     dm <- dm + gap(G > per[j - 1] & G <= per[j], G > per[j], Y[, j] - Y[, j - 1])
   }
-  c(effect = num / den, placebo = pnum / pden, did_m = dm[1] / dm[2], overall = sum(num) / sum(den),
-    n = den, n_pl = pden, n_m = dm[2])
+  c(
+    effect = num / den, placebo = pnum / pden, did_m = dm[1] / dm[2], overall = sum(num) / sum(den),
+    n = den, n_pl = pden, n_m = dm[2]
+  )
 }
 
 panel_dcdh <- function(p, leads, lags, n_boot, conf) {
@@ -859,10 +969,14 @@ panel_dcdh <- function(p, leads, lags, n_boot, conf) {
     }, numeric(length(k))))
     se <- apply(boot, 2, stats::sd, na.rm = TRUE)
   }
-  est <- tibble::tibble(rel_time = c(rel, -1L), estimate = unname(c(pt[seq_len(L + Lp)], 0)),
-                        std_error = c(se[seq_len(L + Lp)], NA),
-                        n_obs = c(pt[paste0("n", seq_len(L))], pt[paste0("n_pl", seq_len(Lp))],
-                                  NA))
+  est <- tibble::tibble(
+    rel_time = c(rel, -1L), estimate = unname(c(pt[seq_len(L + Lp)], 0)),
+    std_error = c(se[seq_len(L + Lp)], NA),
+    n_obs = c(
+      pt[paste0("n", seq_len(L))], pt[paste0("n_pl", seq_len(Lp))],
+      NA
+    )
+  )
   est$n_obs <- unname(est$n_obs)
   V <- matrix(NA_real_, nrow(est), nrow(est))
   if (!is.null(boot)) {
@@ -878,11 +992,15 @@ panel_dcdh <- function(p, leads, lags, n_boot, conf) {
   keep <- !is.na(est$estimate) & est$rel_time >= -leads
   est <- est[keep, ]
   V <- V[keep, keep, drop = FALSE]
-  list(est = est, vcov = V, df = Inf, control_group = "not yet treated",
-       att = c(pt[["overall"]], se[L + Lp + 2L]),
-       pretrend = panel_pretrend(est, V, -1L),
-       details = list(did_m = panel_infer(pt[["did_m"]], se[L + Lp + 1L], Inf, conf),
-                      n_did_m = pt[["n_m"]], boot = boot))
+  list(
+    est = est, vcov = V, df = Inf, control_group = "not yet treated",
+    att = c(pt[["overall"]], se[L + Lp + 2L]),
+    pretrend = panel_pretrend(est, V, -1L),
+    details = list(
+      did_m = panel_infer(pt[["did_m"]], se[L + Lp + 1L], Inf, conf),
+      n_did_m = pt[["n_m"]], boot = boot
+    )
+  )
 }
 
 # Borusyak, Jaravel and Spiess (2024) -----------------------------------------
@@ -898,11 +1016,15 @@ panel_bjs <- function(p, leads, lags) {
   tc <- match(ti, t0)
   z1 <- treated & !is.na(ic) & !is.na(tc)
   if (any(treated & !z1)) {
-    es_warn(sprintf("Dropped %d treated observation%s whose unit or period has no untreated observation, so Y(0) cannot be imputed.",
-                    sum(treated & !z1), plural(sum(treated & !z1))))
+    es_warn(sprintf(
+      "Dropped %d treated observation%s whose unit or period has no untreated observation, so Y(0) cannot be imputed.",
+      sum(treated & !z1), plural(sum(treated & !z1))
+    ))
   }
-  es_check(any(z1), "No treated observation can be imputed.", type = "no_events",
-           fix = "Add never-treated units or untreated periods.")
+  es_check(any(z1), "No treated observation can be imputed.",
+    type = "no_events",
+    fix = "Add never-treated units or untreated periods."
+  )
   N0 <- length(u0)
   T0 <- length(t0)
   fe <- panel_fe(ic[z0], tc[z0])
@@ -912,8 +1034,10 @@ panel_bjs <- function(p, leads, lags) {
   tau <- p$y[z1] - y0[z1]
   e1 <- e[z1]
   ev <- sort(unique(e1[e1 <= lags]))
-  W1 <- cbind(vapply(ev, function(k) (e1 == k) / sum(e1 == k), numeric(length(tau))),
-              rep(1 / length(tau), length(tau)))
+  W1 <- cbind(
+    vapply(ev, function(k) (e1 == k) / sum(e1 == k), numeric(length(tau))),
+    rep(1 / length(tau), length(tau))
+  )
   # Implied weights on untreated outcomes: tau_w = w1'y1 + v0'y0 (their Proposition 1)
   hv <- fe(panel_rowsum(W1, ic[z1], N0), panel_rowsum(W1, tc[z1], T0))
   V0 <- -(hv$i[ic[z0], , drop = FALSE] + hv$t[tc[z0], , drop = FALSE])
@@ -923,8 +1047,10 @@ panel_bjs <- function(p, leads, lags) {
   U <- rowsum(rbind(V0 * res0, W1 * (tau - stats::ave(tau, cell))), c(p$cl[z0], p$cl[z1]))
   Vp <- crossprod(U)
   K <- ncol(W1)
-  post <- tibble::tibble(rel_time = as.integer(ev), estimate = est[-K],
-                         std_error = sqrt(diag(Vp))[-K], n_obs = colSums(W1[, -K, drop = FALSE] > 0))
+  post <- tibble::tibble(
+    rel_time = as.integer(ev), estimate = est[-K],
+    std_error = sqrt(diag(Vp))[-K], n_obs = colSums(W1[, -K, drop = FALSE] > 0)
+  )
   # Pre-trend test: lead indicators on untreated observations only
   pre <- NULL
   pt <- NULL
@@ -936,9 +1062,11 @@ panel_bjs <- function(p, leads, lags) {
     X <- X[, colSums(X) > 0, drop = FALSE]
     if (ncol(X)) {
       f <- panel_ols(X, p$y[z0], p$id[z0], p$t[z0], p$cl[z0])
-      pre <- tibble::tibble(rel_time = as.integer(names(f$coef)), estimate = unname(f$coef),
-                            std_error = sqrt(diag(f$vcov)),
-                            n_obs = unname(colSums(X[, names(f$coef), drop = FALSE])))
+      pre <- tibble::tibble(
+        rel_time = as.integer(names(f$coef)), estimate = unname(f$coef),
+        std_error = sqrt(diag(f$vcov)),
+        n_obs = unname(colSums(X[, names(f$coef), drop = FALSE]))
+      )
       pt <- panel_wald(f$coef, f$vcov)
     }
   }
@@ -949,12 +1077,18 @@ panel_bjs <- function(p, leads, lags) {
   V[np + seq_along(ev), np + seq_along(ev)] <- Vp[-K, -K]
   o <- order(est_tab$rel_time)
   keep <- est_tab$rel_time[o] >= -leads
-  list(est = est_tab[o, ][keep, ], vcov = V[o, o, drop = FALSE][keep, keep, drop = FALSE], df = Inf,
-       control_group = "not yet and never treated (imputation)",
-       att = c(est[K], sqrt(Vp[K, K])), pretrend = pt,
-       details = list(tau = tibble::tibble(unit = p$units[p$id[z1]], time = p$t[z1],
-                                           cohort = p$g[z1], rel_time = as.integer(e1), tau = tau),
-                      n_untreated = sum(z0)))
+  list(
+    est = est_tab[o, ][keep, ], vcov = V[o, o, drop = FALSE][keep, keep, drop = FALSE], df = Inf,
+    control_group = "not yet and never treated (imputation)",
+    att = c(est[K], sqrt(Vp[K, K])), pretrend = pt,
+    details = list(
+      tau = tibble::tibble(
+        unit = p$units[p$id[z1]], time = p$t[z1],
+        cohort = p$g[z1], rel_time = as.integer(e1), tau = tau
+      ),
+      n_untreated = sum(z0)
+    )
+  )
 }
 
 # Methods ------------------------------------------------------------------------
@@ -963,19 +1097,27 @@ panel_bjs <- function(p, leads, lags) {
 print.es_panel <- function(x, ...) {
   s <- x$settings
   cat(sprintf("<es_panel> %s; controls: %s\n", x$label, x$control_group))
-  cat(sprintf("  %d units (%d never treated), %d cohort%s, %d observations, %s panel\n",
-              x$n_units, x$n_never, x$n_cohorts, plural(x$n_cohorts), x$n_obs,
-              if (x$balanced) "balanced" else "unbalanced"))
+  cat(sprintf(
+    "  %d units (%d never treated), %d cohort%s, %d observations, %s panel\n",
+    x$n_units, x$n_never, x$n_cohorts, plural(x$n_cohorts), x$n_obs,
+    if (x$balanced) "balanced" else "unbalanced"
+  ))
   a <- x$att
-  cat(sprintf("  ATT = %.4g (SE %.4g, p = %s; %.0f%% CI %.4g to %.4g)\n", a$estimate, a$std_error,
-              format.pval(a$p_value, digits = 3, eps = 1e-4), 100 * s$conf, a$conf_low, a$conf_high))
+  cat(sprintf(
+    "  ATT = %.4g (SE %.4g, p = %s; %.0f%% CI %.4g to %.4g)\n", a$estimate, a$std_error,
+    format.pval(a$p_value, digits = 3, eps = 1e-4), 100 * s$conf, a$conf_low, a$conf_high
+  ))
   pt <- x$pretrend
   if (pt$df > 0) {
-    cat(sprintf("  Pre-trends: Wald chi2(%d) = %.2f, p = %s\n", pt$df, pt$statistic,
-                format.pval(pt$p_value, digits = 3, eps = 1e-4)))
+    cat(sprintf(
+      "  Pre-trends: Wald chi2(%d) = %.2f, p = %s\n", pt$df, pt$statistic,
+      format.pval(pt$p_value, digits = 3, eps = 1e-4)
+    ))
   }
-  e <- x$estimates[!is.na(x$estimates$rel_time), c("rel_time", "estimate", "std_error",
-                                                    "p_value", "n_obs")]
+  e <- x$estimates[!is.na(x$estimates$rel_time), c(
+    "rel_time", "estimate", "std_error",
+    "p_value", "n_obs"
+  )]
   if (nrow(e)) print(as.data.frame(e), digits = 3, row.names = FALSE)
   cat("  Next: tidy(x), glance(x), autoplot(x)\n")
   invisible(x)
@@ -989,8 +1131,10 @@ tidy.es_panel <- function(x, conf.int = TRUE, conf.level = x$settings$conf, ...)
     e <- e[setdiff(names(e), c("conf_low", "conf_high"))]
   } else if (!isTRUE(all.equal(conf.level, x$settings$conf))) {
     check_level(conf.level, "conf.level")
-    e[c("conf_low", "conf_high")] <- panel_infer(e$estimate, e$std_error, x$settings$df,
-                                                 conf.level)[c("conf_low", "conf_high")]
+    e[c("conf_low", "conf_high")] <- panel_infer(
+      e$estimate, e$std_error, x$settings$df,
+      conf.level
+    )[c("conf_low", "conf_high")]
   }
   out <- as_broom(e)
   key <- intersect(c("term", "estimate", "std.error", "statistic", "p.value", "conf.low", "conf.high"), names(out))
@@ -1000,10 +1144,12 @@ tidy.es_panel <- function(x, conf.int = TRUE, conf.level = x$settings$conf, ...)
 #' @rdname es_tidiers
 #' @exportS3Method generics::glance
 glance.es_panel <- function(x, ...) {
-  tibble::tibble(method = x$method, att = x$att$estimate, att_se = x$att$std_error,
-                 att_p = x$att$p_value, n_units = x$n_units, n_cohorts = x$n_cohorts,
-                 nobs = x$n_obs, pretrend_stat = x$pretrend$statistic,
-                 pretrend_df = x$pretrend$df, pretrend_p = x$pretrend$p_value)
+  tibble::tibble(
+    method = x$method, att = x$att$estimate, att_se = x$att$std_error,
+    att_p = x$att$p_value, n_units = x$n_units, n_cohorts = x$n_cohorts,
+    nobs = x$n_obs, pretrend_stat = x$pretrend$statistic,
+    pretrend_df = x$pretrend$df, pretrend_p = x$pretrend$p_value
+  )
 }
 
 #' @rdname es_autoplot
@@ -1011,23 +1157,31 @@ glance.es_panel <- function(x, ...) {
 autoplot.es_panel <- function(object, ...) {
   e <- object$estimates[!is.na(object$estimates$rel_time), ]
   es_check(nrow(e) > 0, "Static TWFE has no event-time estimates to plot.",
-           fix = "Use `method = \"dynamic\"` or an event-study method.")
+    fix = "Use `method = \"dynamic\"` or an event-study method."
+  )
   e$period <- ifelse(e$rel_time < 0, "pre", "post")
   p <- ggplot2::ggplot(e, ggplot2::aes(.data$rel_time, .data$estimate)) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
     ggplot2::geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60")
   if ("band_low" %in% names(e)) {
     p <- p + ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$band_low, ymax = .data$band_high),
-                                    width = 0, linewidth = 2, colour = "grey80", na.rm = TRUE)
+      width = 0, linewidth = 2, colour = "grey80", na.rm = TRUE
+    )
   }
-  p + ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$conf_low, ymax = .data$conf_high,
-                                          colour = .data$period), width = 0.2, na.rm = TRUE) +
+  p + ggplot2::geom_errorbar(ggplot2::aes(
+    ymin = .data$conf_low, ymax = .data$conf_high,
+    colour = .data$period
+  ), width = 0.2, na.rm = TRUE) +
     ggplot2::geom_point(ggplot2::aes(colour = .data$period), size = 2) +
     ggplot2::scale_colour_manual(values = c(pre = "#4C72B0", post = "#C44E52"), guide = "none") +
-    ggplot2::labs(x = "Periods relative to treatment", y = "Estimate", title = object$label,
-                  subtitle = sprintf("ATT %.3g (SE %.3g); %.0f%% CIs%s", object$att$estimate,
-                                     object$att$std_error, 100 * object$settings$conf,
-                                     if ("band_low" %in% names(e)) ", grey: uniform band" else ""))
+    ggplot2::labs(
+      x = "Periods relative to treatment", y = "Estimate", title = object$label,
+      subtitle = sprintf(
+        "ATT %.3g (SE %.3g); %.0f%% CIs%s", object$att$estimate,
+        object$att$std_error, 100 * object$settings$conf,
+        if ("band_low" %in% names(e)) ", grey: uniform band" else ""
+      )
+    )
 }
 
 #' Goodman-Bacon decomposition of the two-way fixed-effects estimator
@@ -1075,8 +1229,10 @@ autoplot.es_panel <- function(object, ...) {
 #' autoplot(b)
 es_bacon <- function(data, unit, time, outcome, treat_time) {
   p <- panel_prep(data, unit, time, outcome, treat_time)
-  es_check(p$balanced, "es_bacon() needs a balanced panel.", type = "unbalanced",
-           fix = "Keep only units observed (with an outcome) in every period.")
+  es_check(p$balanced, "es_bacon() needs a balanced panel.",
+    type = "unbalanced",
+    fix = "Keep only units observed (with an outcome) in every period."
+  )
   Y <- panel_wide(p)
   per <- p$periods
   share <- function(g) mean(p$G == g)
@@ -1088,8 +1244,10 @@ es_bacon <- function(data, unit, time, outcome, treat_time) {
   twfe <- sum(Z[, 1] * Z[, 2]) / sum(Z[, 2]^2)
   out <- list()
   add <- function(type, treated, control, estimate, weight) {
-    out[[length(out) + 1]] <<- data.frame(type = type, treated = treated, control = control,
-                                         estimate = estimate, weight = weight)
+    out[[length(out) + 1]] <<- data.frame(
+      type = type, treated = treated, control = control,
+      estimate = estimate, weight = weight
+    )
   }
   coh <- p$cohorts
   for (k in coh) {
@@ -1098,8 +1256,10 @@ es_bacon <- function(data, unit, time, outcome, treat_time) {
     if (p$n_never) {
       nu <- share(Inf)
       s <- nk / (nk + nu)
-      add("Treated vs never treated", k, Inf, dd(k, Inf, per < k, per >= k),
-          (nk + nu)^2 * s * (1 - s) * dk * (1 - dk) / vd)
+      add(
+        "Treated vs never treated", k, Inf, dd(k, Inf, per < k, per >= k),
+        (nk + nu)^2 * s * (1 - s) * dk * (1 - dk) / vd
+      )
     }
     for (l in coh[coh > k]) {
       nl <- share(l)
@@ -1108,10 +1268,14 @@ es_bacon <- function(data, unit, time, outcome, treat_time) {
       pre <- per < k
       mid <- per >= k & per < l
       post <- per >= l
-      add("Earlier vs later treated", k, l, dd(k, l, pre, mid),
-          ((nk + nl) * (1 - dl))^2 * s * (1 - s) * (dk - dl) / (1 - dl) * (1 - dk) / (1 - dl) / vd)
-      add("Later vs earlier treated", l, k, dd(l, k, mid, post),
-          ((nk + nl) * dk)^2 * s * (1 - s) * dl / dk * (dk - dl) / dk / vd)
+      add(
+        "Earlier vs later treated", k, l, dd(k, l, pre, mid),
+        ((nk + nl) * (1 - dl))^2 * s * (1 - s) * (dk - dl) / (1 - dl) * (1 - dk) / (1 - dl) / vd
+      )
+      add(
+        "Later vs earlier treated", l, k, dd(l, k, mid, post),
+        ((nk + nl) * dk)^2 * s * (1 - s) * dl / dk * (dk - dl) / dk / vd
+      )
     }
   }
   out <- tibble::as_tibble(do.call(rbind, out))
@@ -1122,15 +1286,21 @@ es_bacon <- function(data, unit, time, outcome, treat_time) {
 print.es_bacon <- function(x, ...) {
   tw <- attr(x, "twfe")
   if (!is.null(tw)) {
-    cat(sprintf("<es_bacon> Goodman-Bacon decomposition: TWFE = %.4g = sum of weight x estimate over %d 2x2 comparisons\n",
-                tw, nrow(x)))
+    cat(sprintf(
+      "<es_bacon> Goodman-Bacon decomposition: TWFE = %.4g = sum of weight x estimate over %d 2x2 comparisons\n",
+      tw, nrow(x)
+    ))
   }
   if (nrow(x)) {
     by <- split(seq_len(nrow(x)), factor(x$type, unique(x$type)))
-    s <- data.frame(type = names(by), n = lengths(by),
-                    weight = vapply(by, function(j) sum(x$weight[j]), 0),
-                    avg_estimate = vapply(by, function(j) sum(x$weight[j] * x$estimate[j]) /
-                                            sum(x$weight[j]), 0))
+    s <- data.frame(
+      type = names(by), n = lengths(by),
+      weight = vapply(by, function(j) sum(x$weight[j]), 0),
+      avg_estimate = vapply(by, function(j) {
+        sum(x$weight[j] * x$estimate[j]) /
+          sum(x$weight[j])
+      }, 0)
+    )
     print(s, digits = 3, row.names = FALSE)
   }
   cat("\n")
@@ -1143,12 +1313,18 @@ print.es_bacon <- function(x, ...) {
 autoplot.es_bacon <- function(object, ...) {
   d <- data.frame(type = object$type, weight = object$weight, estimate = object$estimate)
   tw <- attr(object, "twfe")
-  ggplot2::ggplot(d, ggplot2::aes(.data$weight, .data$estimate, colour = .data$type,
-                                  shape = .data$type)) +
-    ggplot2::geom_hline(yintercept = tw %||% NA_real_, linetype = "dashed", colour = "grey40",
-                        na.rm = TRUE) +
+  ggplot2::ggplot(d, ggplot2::aes(.data$weight, .data$estimate,
+    colour = .data$type,
+    shape = .data$type
+  )) +
+    ggplot2::geom_hline(
+      yintercept = tw %||% NA_real_, linetype = "dashed", colour = "grey40",
+      na.rm = TRUE
+    ) +
     ggplot2::geom_point(size = 2.5) +
-    ggplot2::labs(x = "Weight", y = "2x2 DiD estimate", colour = NULL, shape = NULL,
-                  title = "Goodman-Bacon decomposition",
-                  subtitle = if (!is.null(tw)) sprintf("Dashed: TWFE estimate %.3g, the weighted mean", tw))
+    ggplot2::labs(
+      x = "Weight", y = "2x2 DiD estimate", colour = NULL, shape = NULL,
+      title = "Goodman-Bacon decomposition",
+      subtitle = if (!is.null(tw)) sprintf("Dashed: TWFE estimate %.3g, the weighted mean", tw)
+    )
 }
