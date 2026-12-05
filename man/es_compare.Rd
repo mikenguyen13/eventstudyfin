@@ -85,7 +85,10 @@ studies. \emph{Journal of Empirical Finance}, 18(5), 953-971.
 }
 \seealso{
 Other reporting: 
+\code{\link{es_advise}()},
 \code{\link{es_attrition}()},
+\code{\link{es_export}()},
+\code{\link{es_report}()},
 \code{\link{es_table}()},
 \code{\link{es_windows}()}
 }

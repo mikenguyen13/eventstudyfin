@@ -43,8 +43,11 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 }
 \seealso{
 Other reporting: 
+\code{\link{es_advise}()},
 \code{\link{es_attrition}()},
 \code{\link{es_compare}()},
+\code{\link{es_export}()},
+\code{\link{es_report}()},
 \code{\link{es_table}()}
 }
 \concept{reporting}

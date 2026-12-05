@@ -13,3 +13,4 @@
 ^\.lintr$
 ^llms\.txt$
 ^\.gitattributes$
+^Rplots\.pdf$

@@ -128,24 +128,18 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
                                            detail = detail)
   }
   ignores_corr <- c("t", "patell", "bmp", "sign", "gen_sign", "skew_adj_t", "wilcoxon", "hall",
-                    "permutation")
-  ignores_ev <- c("patell", "adj_patell", "crude", "corrado", "cz_sign")
+                    "permutation", "pw")
+  ignores_ev <- c("patell", "adj_patell", "crude", "corrado", "cz_sign", "date_portfolio")
   # sign-flip and signed-rank tests assume symmetry, so skewness breaks them too
-  mean_based <- c("t", "crude", "patell", "adj_patell", "bmp", "kp", "cluster", "dutta", "wilcoxon",
-                  "permutation")
+  mean_based <- c("t", "crude", "patell", "adj_patell", "bmp", "kp", "kp_overlap", "cluster", "dutta",
+                  "wilcoxon", "date_portfolio", "permutation", "pw")
   normal_ref <- c("patell", "adj_patell", "corrado", "cz_sign", "sign", "gen_sign", "skew_adj_t",
-                  "wilcoxon", "hall")
+                  "wilcoxon", "hall", "date_portfolio", "grank_z")
 
   # Correlation matters only on days two event windows share.
   R <- residual_cor_matrix(fit, ids, min(30L, diff(fit$spec$estimation_window) + 1L))
-  evt <- event_rows(fit, w)
-  evt <- evt[evt$event_id %in% ids & !is.na(evt$ret), , drop = FALSE]
-  dated <- any(!is.na(evt$date))
-  key <- if (dated) as.numeric(evt$date) else evt$event_time
-  u <- unique(key[!is.na(key)])
-  M <- matrix(0, length(u), n)
-  M[cbind(match(key, u), match(evt$event_id, ids))[!is.na(key), , drop = FALSE]] <- 1
-  O <- crossprod(M) / sqrt(pmax(outer(colSums(M), colSums(M)), 1))
+  O <- window_overlap(fit, ids, w)
+  dated <- attr(O, "dated")
   rho_w <- sum(R * O) / (n * (n - 1))
   v_corr <- (1 + (n - 1) * rho_w) / (1 - rho_w)
   s_corr <- size(v_corr)
@@ -159,12 +153,14 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
     s_kp <- if (k > 0) size(v_corr / k) else NA_real_
     add("kp_calibration", "KP / actual variance factor", k / v_corr, s_kp,
         !is.finite(s_kp) || s_kp < alpha / 2 || s_kp > 2 * alpha, "kp",
-        sprintf("KP corrects for a mean correlation of %.3f across all pairs, against %.3f on the days windows actually share; the KP test rejects a true null %s of the time.",
+        sprintf("KP corrects for a mean correlation of %.3f across all pairs, against %.3f on the days windows actually share; the KP test rejects a true null %s of the time (\"kp_overlap\" uses the latter).",
                 r_kp, rho_w, if (is.finite(s_kp)) pct(s_kp) else "(undefined)"))
 
     v_ev <- stats::var(tb$scar) / mean(tb$df / (tb$df - 2))
     s_ev <- size(v_ev)
-    add("event_variance", "SCAR variance ratio", v_ev, s_ev, too_big(s_ev), ignores_ev,
+    # sq draws its null from estimation-window CARs, so event variance breaks it,
+    # but its multi-day windows already carry any autocorrelation
+    add("event_variance", "SCAR variance ratio", v_ev, s_ev, too_big(s_ev), c(ignores_ev, "sq"),
         sprintf("CARs vary %.2f times as much as the estimation window predicts; tests using the estimation-window variance reject a true null %s of the time.",
                 v_ev, pct(s_ev)))
 

@@ -17,6 +17,7 @@ es_model_synth(
   intercept = FALSE,
   sum_to_one = FALSE,
   penalty = 0,
+  negative = FALSE,
   controls = NULL,
   min_controls = 10L
 )
@@ -27,6 +28,8 @@ es_model_gsynth(
   r = NULL,
   r_max = 5L,
   force = c("unit", "two-way"),
+  variance = c("analytic", "pseudo"),
+  n_pseudo = 100L,
   controls = NULL,
   min_controls = 10L
 )
@@ -46,7 +49,11 @@ vector of candidate control firm ids, or a data frame with columns
 restrict the weights to sum to one?}
 
 \item{penalty}{For \code{"synth"}: ridge penalty \eqn{\eta \ge 0} on the
-weights, as \eqn{\eta\, T_0 \|w\|^2}. Default 0.}
+weights, as \eqn{\eta\, T_0 \|w\|^2}. Default 0. With \code{negative = TRUE},
+\code{"cv"} chooses it by leave-one-day-out cross-validation.}
+
+\item{negative}{For \code{"synth"}: allow negative weights (ridge-regularised
+least squares)? Default \code{FALSE}.}
 
 \item{zeta}{For \code{"sdid"}: unit-weight regularisation; \code{NULL} uses the
 Arkhangelsky et al. (2021) default above.}
@@ -57,6 +64,13 @@ Arkhangelsky et al. (2021) default above.}
 
 \item{force}{For \code{"gsynth"}: \code{"unit"} (unit intercepts, the default as in
 the gsynth package) or \code{"two-way"} (unit intercepts and time effects).}
+
+\item{variance}{For \code{"gsynth"}: \code{"analytic"} (default, OLS prediction
+variance given the factors) or \code{"pseudo"} (pseudo-treated controls,
+see Details).}
+
+\item{n_pseudo}{For \code{variance = "pseudo"}: the largest number of
+controls used as pseudo-treated units. Default 100.}
 }
 \value{
 An \code{es_model} object.
@@ -98,7 +112,13 @@ synthetic portfolio can match the event firm's volatility (a weighted
 average of returns is less volatile than any one stock). Set
 \code{sum_to_one = TRUE} and/or \code{intercept = TRUE} for the Abadie,
 Diamond and Hainmueller (2010) and Doudchenko and Imbens (2016)
-variants.
+variants. \code{negative = TRUE} drops the sign restriction and shrinks the
+weights with a ridge penalty instead (Doudchenko and Imbens 2016),
+which helps when the event firm lies outside the cone of the controls,
+such as a high-beta stock among low-beta controls; \code{penalty = "cv"}
+picks the penalty by exact leave-one-day-out cross-validation. Residual
+degrees of freedom then use the effective number of parameters,
+\eqn{\mathrm{tr}(H)}.
 \item \strong{sdid}: synthetic difference in differences (Arkhangelsky et al.
 2021) for one treated firm: unit weights \eqn{\omega} on the simplex
 with an intercept and ridge penalty \eqn{\zeta^2 T_0 \|\omega\|^2},
@@ -114,6 +134,14 @@ loadings by OLS on the estimation window. \eqn{r \in \{0, \dots,
   r_{max}\}} is chosen per event by leave-one-out cross-validation on the
 estimation window unless \code{r} is given. \code{force = "two-way"} adds time
 effects (the controls' mean return) with loading one.
+\code{variance = "pseudo"} replaces the OLS forecast variance with the one
+at the heart of Xu's (2017, Algorithm 2) parametric bootstrap: each
+control in turn is treated as the event firm, factors are re-estimated
+from the other controls, and its event-window prediction errors (scaled
+by its own estimation-window \eqn{\sigma}) give the variance and
+day-to-day covariance of the event firm's standardised abnormal
+returns. This also captures factor-estimation error and errors that
+are correlated across event days, which the analytic formula ignores.
 }
 }
 \section{Control firms}{
@@ -147,10 +175,14 @@ Arkhangelsky et al. (2021).
 }
 
 \examples{
-sim <- es_simulate_panel(n_firms = 120, seed = 1)
+# four event dates, so the event-date clustered test has clusters to use
+sim <- es_simulate_panel(n_firms = 120, n_cohorts = 4, seed = 1)
 d <- es_data(sim$returns, sim$events, market = "mkt", quiet = TRUE)
 fit <- es_fit(d, model = es_model_synth())
 es_test(fit, test = c("t", "cluster"), window = c(0, 0))
+# weights of any sign, ridge penalty chosen by cross-validation
+fit_r <- es_fit(d, model = es_model_synth(negative = TRUE, penalty = "cv"))
+es_test(fit_r, test = "t", window = c(0, 0))
 }
 \references{
 Abadie, A., Diamond, A., & Hainmueller, J. (2010). Synthetic control
@@ -174,10 +206,12 @@ with interactive fixed effects models. \emph{Political Analysis}, 25(1),
 }
 \seealso{
 Other models: 
+\code{\link{es_beta_path}()},
 \code{\link{es_linear_model}()},
 \code{\link{es_list_models}()},
 \code{\link{es_model}()},
 \code{\link{es_models}},
-\code{\link{es_models_extra}}
+\code{\link{es_models_extra}},
+\code{\link{es_models_tv}}
 }
 \concept{models}

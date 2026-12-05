@@ -63,7 +63,9 @@ head(es_aar(fit))
 Other pipeline: 
 \code{\link{es_data}()},
 \code{\link{es_event_time}()},
+\code{\link{es_read_arc}()},
 \code{\link{es_test}()},
+\code{\link{es_write_arc}()},
 \code{\link{event_study}()}
 }
 \concept{pipeline}

@@ -66,12 +66,12 @@ and in the package:
 | Step | Functions |
 |---|---|
 | Data | `es_data()`: long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors, trade-to-trade intervals, per-event market index; `es_event_time()` aligns intraday or any-frequency data |
-| Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; thin trading `"scholes_williams"`, `"dimson"`, `"trade_to_trade"`; volatility `"garch"`, `"gjr_garch"`, `"egarch"`; control-firm models `"control"`, `"did"`, `"synth"`, `"sdid"`, `"gsynth"` (Goldsmith-Pinkham and Lyu 2025); your own via `es_linear_model()` / `es_model()` |
-| Outputs | `es_ar()`, `es_aar()`, `es_car()`, `es_bhar()`, `es_calendar_time()`, `es_att()` (cohort ATT with placebo or event-date clustered inference) |
-| Tests | `"t"`, `"crude"`, `"patell"`, `"adj_patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"cz_sign"`, `"sign"`, `"gen_sign"`, `"grank"`, `"wilcoxon"`, `"skew_adj_t"`, `"hall"`, `"permutation"`, `"cluster"`, `"dutta"`; multiple-testing `p_adjust`; sup-t uniform bands; your own via `es_test_method()`; `es_diagnose()` checks their assumptions on your sample and recommends the tests that survive |
+| Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; thin trading `"scholes_williams"`, `"dimson"`, `"trade_to_trade"`; volatility `"garch"`, `"gjr_garch"`, `"egarch"`; control-firm models `"control"`, `"did"`, `"synth"` (optionally ridge weights that may be negative), `"sdid"`, `"gsynth"` (analytic or pseudo-treated variance) (Goldsmith-Pinkham and Lyu 2025); your own via `es_linear_model()` / `es_model()` |
+| Outputs | `es_ar()`, `es_aar()`, `es_car()`, `es_bhar()` (also straight from `es_data()`, keeping IPOs), `es_calendar_time()`, `es_att()` (cohort ATT with placebo or event-date clustered inference) |
+| Tests | `"t"`, `"crude"`, `"patell"`, `"adj_patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"cz_sign"`, `"sign"`, `"gen_sign"`, `"grank"`, `"wilcoxon"`, `"skew_adj_t"`, `"hall"`, `"permutation"`, `"cluster"`, `"dutta"`, `"date_portfolio"`; multiple-testing `p_adjust`; sup-t uniform bands; your own via `es_test_method()`; `es_diagnose()` checks their assumptions on your sample and recommends the tests that survive |
 | Returns | Simple or log, raw or excess, built from prices (`es_returns_from_prices()`), winsorizing/trimming, thin-trading screen |
 | Analyses | `es_compare()` (models x tests x windows), `es_cross_section()` (OLS/WLS, HC/clustered, Sefcik-Thompson), `es_split()`, `es_volume()`, `es_volatility()`, `es_value()` (money value created, across currencies and in constant prices) |
-| Robustness | `es_bootstrap()`, `es_placebo()`, `es_sensitivity()`, `es_power()`, `es_pseudo_portfolio()` (Ikenberry); `es_match_controls()` (size/book-to-market matching); calendar time with value weights and Newey-West errors |
+| Robustness | `es_bootstrap()` (bootstrap-t, percentile, skewness-adjusted, wild cluster), `es_placebo()`, `es_sensitivity()`, `es_power()`, `es_pseudo_portfolio()` (Ikenberry); `es_match_controls()` (size/book-to-market matching); calendar time with value weights, WLS by portfolio size and Newey-West errors |
 | Reporting | `es_table()` (data frame, Markdown, HTML, LaTeX, gt), `es_attrition()`, `print()`, `summary()`; broom `tidy()`/`glance()`/`augment()`, so modelsummary, texreg and lmtest work; `autoplot()` and `fortify()` for ggplot2 |
 | Data sources | Vietnam (`es_source_vn()`), CRSP via DBI, Kenneth French factors, Yahoo; local factors with `es_build_factors()` |
 | Validation | `es_simulate()`, `es_brown_warner()` size/power simulation; `es_simulate_panel()`, `es_causal_sim()` bias and coverage under factor-model misspecification |
@@ -96,7 +96,8 @@ and in the package:
 
 Data access is separate from estimation. A documented, versioned input
 contract (`es_contract()`, `es_validate()`) and a small adapter interface
-(`es_source()`, `es_data(source = )`) let data providers and downstream
+(`es_source()`, `es_data(source = )`), with a conformance kit
+(`es_check_source()`) for adapter tests, let data providers and downstream
 packages plug in their own data without forking; result objects are
 documented, extensible S3 classes (`?es_classes`). Core `Imports` are kept
 minimal; connection code belongs in adapters. See
@@ -111,8 +112,19 @@ A compact, machine-readable API summary ships with the package:
 ## Roadmap
 
 See [ROADMAP.md](https://github.com/mikenguyen13/eventstudyfin/blob/main/ROADMAP.md):
-event-clustering corrections, bootstrap inference, Compustat/IBES event dates,
-thin-trading betas, multi-country calendars, and intraday events.
+time-varying calendar-time loadings, Compustat/IBES event dates, caching,
+multi-country calendars, bond and CDS events, and intraday market-hours windows.
+
+## Contributing
+
+Contributions are welcome, from typo fixes to new test statistics. The
+[contributing guide](https://mikenguyen13.github.io/eventstudyfin/CONTRIBUTING.html)
+explains the workflow, the code style and where each part of the package
+lives; issues labelled
+[good first issue](https://github.com/mikenguyen13/eventstudyfin/labels/good%20first%20issue)
+are a place to start. Please note that this project is released with a
+[Contributor Code of Conduct](https://mikenguyen13.github.io/eventstudyfin/CODE_OF_CONDUCT.html).
+By contributing, you agree to abide by its terms.
 
 ## Citation
 

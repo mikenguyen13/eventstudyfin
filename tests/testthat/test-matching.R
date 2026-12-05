@@ -1,10 +1,9 @@
-firms <- unique(sim_returns$firm)
-set.seed(7)
-chars <- data.frame(firm = firms, size = exp(rnorm(length(firms), 6)), btm = runif(length(firms)),
-                    industry = rep(c("a", "b"), length.out = length(firms)))
-d <- es_data(sim_returns, sim_events[1:10, ], market = "mkt", event_window = c(-10, 20), quiet = TRUE)
-
 test_that("es_match_controls ranks by distance, honours exact cells and LBT size bands", {
+  firms <- unique(sim_returns$firm)
+  set.seed(7)
+  chars <- data.frame(firm = firms, size = exp(rnorm(length(firms), 6)), btm = runif(length(firms)),
+                      industry = rep(c("a", "b"), length.out = length(firms)))
+  d <- es_data(sim_returns, sim_events[1:10, ], market = "mkt", event_window = c(-10, 20), quiet = TRUE)
   m <- es_match_controls(d, chars, vars = c("size", "btm"), exact = "industry", n = 3)
   ev <- d$events
   ind <- chars$industry[match(m$firm, chars$firm)]
@@ -25,6 +24,11 @@ test_that("es_match_controls ranks by distance, honours exact cells and LBT size
 })
 
 test_that("pseudo-portfolio bootstrap: hand-computed BHAR, p-value and reproducibility", {
+  firms <- unique(sim_returns$firm)
+  set.seed(7)
+  chars <- data.frame(firm = firms, size = exp(rnorm(length(firms), 6)), btm = runif(length(firms)),
+                      industry = rep(c("a", "b"), length.out = length(firms)))
+  d <- es_data(sim_returns, sim_events[1:10, ], market = "mkt", event_window = c(-10, 20), quiet = TRUE)
   pool <- es_match_controls(d, chars, vars = "size", n = 5)
   ps <- es_pseudo_portfolio(d, pool, window = c(0, 20), n_sims = 199, seed = 3)
   expect_identical(ps, es_pseudo_portfolio(d, pool, window = c(0, 20), n_sims = 199, seed = 3))
@@ -49,26 +53,4 @@ test_that("es_event_time aligns intraday bars to event time", {
   dd <- es_data(al, event_time = "event_time", event_id = "event_id", market = "mkt",
                 estimation_window = c(-200, -21), event_window = c(-20, 30), quiet = TRUE)
   expect_equal(nrow(es_fit(dd, quiet = TRUE)$params), 2)
-})
-
-test_that("Dutta et al. statistic: pooled ASR with two-way clustered SE", {
-  f <- es_fit(d, quiet = TRUE)
-  w <- c(0, 20)
-  r <- es_test(f, test = "dutta", window = w)
-  a <- f$ar[f$ar$window == "event" & f$ar$event_time >= 0 & !is.na(f$ar$ret), ]
-  sc <- function(x) x / ave(x, a$event_id, FUN = sd)
-  asr <- sc(log1p(a$ret)) - sc(log1p(a$expected))
-  expect_equal(r$estimate, mean(asr))
-  skip_if_not_installed("sandwich")
-  m <- lm(asr ~ 1)
-  v <- sandwich::vcovCL(m, cluster = data.frame(format(a$date), a$firm), type = "HC1")
-  expect_equal(r$statistic, unname(coef(m) / sqrt(v[1, 1])))
-})
-
-test_that("abnormal volatility under GARCH uses the conditional variance forecast", {
-  f <- es_fit(d, model = "garch", quiet = TRUE)
-  v <- es_volatility(f, window = c(0, 5))
-  ev <- f$ar[f$ar$window == "event" & f$ar$event_time %in% 0:5 & !is.na(f$ar$sar), ]
-  expect_equal(mean(ev$sar^2), mean(ev$ar^2 / ev$var_ar))
-  expect_s3_class(v, "es_volatility")
 })

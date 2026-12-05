@@ -25,7 +25,10 @@ es_attrition(d)
 }
 \seealso{
 Other reporting: 
+\code{\link{es_advise}()},
 \code{\link{es_compare}()},
+\code{\link{es_export}()},
+\code{\link{es_report}()},
 \code{\link{es_table}()},
 \code{\link{es_windows}()}
 }

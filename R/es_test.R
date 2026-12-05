@@ -17,7 +17,9 @@
 #' @param window A window `c(start, end)` inside the event window, or a list
 #'   of windows. Default (`NULL`): `c(-1, 1)` for CARs, the conventional
 #'   three-day announcement window; for BHARs the post-event part of the
-#'   event window, as in [es_bhar()].
+#'   event window, as in [es_bhar()]. `"daily"` tests every day of the
+#'   event window on its own (the AAR tests), `"cumulative"` every window
+#'   from the start of the event window to each day (the CAAR path).
 #' @param alternative `"two.sided"` (default), `"greater"` or `"less"`.
 #' @param measure `"car"` (default) or `"bhar"`.
 #' @param benchmark For `measure = "bhar"`: `"model"` or `"market"`; see
@@ -70,8 +72,7 @@ es_test <- function(fit, test = NULL, window = NULL,
              type = "test",
              fix = sprintf("For %s use tests such as %s.", measure, fmt_vec(es_default_tests(measure))))
   }
-  window <- window %||% default_window(fit$spec, measure)
-  windows <- lapply(if (is.list(window)) window else list(window), check_sub_window, spec = fit$spec)
+  windows <- resolve_windows(window %||% default_window(fit$spec, measure), fit$spec)
 
   out <- do.call(rbind, lapply(windows, function(w) {
     tb <- if (measure == "car") car_table(fit, w) else es_bhar(fit, w, benchmark = benchmark)
@@ -103,6 +104,17 @@ es_test <- function(fit, test = NULL, window = NULL,
   # key columns first so they show when the tibble is printed
   key <- intersect(c("test", "window", "n", "estimate", "statistic", "p_value", "p_adjusted", "stars"), names(out))
   tibble::as_tibble(out[c(key, setdiff(names(out), key))])
+}
+
+# A window, a list of windows, or "daily" / "cumulative" over the event window.
+resolve_windows <- function(window, spec) {
+  if (is.character(window)) {
+    window <- match_choice(window, c("daily", "cumulative"), "window")
+    ew <- spec$event_window
+    days <- seq(ew[1], ew[2])
+    window <- lapply(days, function(t) c(if (window == "daily") t else ew[1], t))
+  }
+  lapply(if (is.list(window)) window else list(window), check_sub_window, spec = spec)
 }
 
 # Winsorize or trim the cross-section of CARs/BHARs; SCAR follows the CAR.

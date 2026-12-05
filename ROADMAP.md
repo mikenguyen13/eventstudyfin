@@ -68,11 +68,11 @@ Reporting and validation
       control, synthetic DiD, generalized synthetic control; cohort ATT
       (`es_att()`) with placebo and event-date clustered inference; the
       `"cluster"` test; misspecification simulator and Monte Carlo.
-- [ ] Negative synthetic-control weights with regularisation, and
-      characteristic-matched control helpers (size, book-to-market,
-      industry) that build `controls` tables.
-- [ ] Parametric bootstrap for Gsynth (Xu 2017), as an alternative to
-      placebo inference.
+- [x] Negative synthetic-control weights with ridge regularisation and a
+      cross-validated penalty (`es_model_synth(negative = TRUE)`), and
+      characteristic-matched control helpers (`es_match_controls()`).
+- [x] Gsynth forecast variance from pseudo-treated controls, the core of
+      Xu's (2017) parametric bootstrap (`es_model_gsynth(variance = "pseudo")`).
 - [x] Return definitions: log/excess returns, returns from prices with
       dividends and splits, winsorizing/trimming, thin-trading screen.
 - [x] Comparison and publication tables (`es_compare()`, `es_table()`,
@@ -80,34 +80,38 @@ Reporting and validation
 - [x] Clustered/two-way standard errors for CAR regressions; Sefcik-Thompson
       portfolio inference (`es_cross_section()`); subsample difference
       tests (`es_split()`).
-- [ ] Event-date clustering corrections: portfolio (calendar-day) aggregation
-      of clustered events, Kolari-Pynnonen adjustment for the Patell test,
-      crude dependence by calendar date.
+- [x] Event-date clustering corrections: event-date portfolios with crude
+      dependence per date (`test = "date_portfolio"`), Kolari-Pynnonen
+      adjusted Patell (`"adj_patell"`).
 - [x] Bootstrap: skewness-adjusted bootstrap for BHAR (Lyon, Barber and
       Tsai 1999), bootstrap-t and percentile with event or date
       resampling (`es_bootstrap()`); placebo studies (`es_placebo()`),
       estimation-window sensitivity, power curves.
-- [ ] Wild bootstrap for CARs.
+- [x] Wild (cluster) bootstrap for CARs (`es_bootstrap(method = "wild")`).
 - [x] Calendar-time portfolios: value weighting, HC and Newey-West standard
       errors.
-- [ ] Calendar-time WLS by portfolio size and rolling factor loadings
-      (Mitchell and Stafford 2000; Fama 1998).
+- [x] Calendar-time WLS by portfolio size (`es_calendar_time(regression = "wls")`).
+- [ ] Calendar-time regressions with time-varying factor loadings as the
+      portfolio's composition changes (Mitchell and Stafford 2000).
 - [x] Abnormal volume and volatility (`es_volume()`, `es_volatility()`).
 - [x] Characteristic-matched controls (`es_match_controls()`: distance or
       Lyon-Barber-Tsai size/book-to-market rules, exact cells, point in time),
       reference-portfolio benchmarks per event (`es_data(market_by = )`), and
       the Ikenberry, Lakonishok and Vermaelen (1995) pseudo-portfolio
       bootstrap (`es_pseudo_portfolio()`).
-- [ ] BHAR without a fitted model (Barber and Lyon 1997). Together with
-      a market/reference benchmark computed straight from `es_data()`, this
-      lets BHAR studies keep events without an estimation window (IPOs);
-      today `es_bhar()` needs a fitted model, while `es_calendar_time()`
-      already keeps such events.
+- [x] BHAR without a fitted model (Barber and Lyon 1997): `es_bhar()` on an
+      `es_data` object, against the market or any reference-portfolio role,
+      keeps events without an estimation window (IPOs).
 - [x] Wilcoxon signed-rank, Kolari-Pynnonen adjusted Patell, Corrado-Zivney
       sign, Hall (1992) skewness-corrected, sign-flip permutation and Dutta,
       Knif, Kolari and Pynnonen (2018) long-horizon tests; `p_adjust` in
       `es_test()`; sup-t uniform bands in `es_aar()`.
-- [ ] Campbell-Wasley rank variant; Lamb (1995) and Sanders-Robins tests.
+- [x] Campbell-Wasley (1993) cumulative rank test: identical to the
+      `"corrado"` test with Corrado-Zivney scaling and Cowan's multi-day sum.
+- [ ] Lamb (1995) and Sanders-Robins (1991) tests, once their formulas can
+      be checked against the original papers (no verifiable public source:
+      the one open implementation of Lamb is flagged by its own authors as
+      unconfirmed, and none exists for Sanders-Robins).
 - [x] Cross-sectional regression of CARs on firm characteristics
       (`es_cross_section()`), with WLS on 1/var(CAR).
 
@@ -124,12 +128,12 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
       (`es_build_factors()`).
 - [ ] Caching of downloads; CRSP share and exchange code filters, monthly
       files and CIZ-format defaults.
-- [ ] Vietnam: price-limit-hit flags, Dimson and Scholes-Williams betas for
-      thin trading, a risk-free helper from bond yields, a value-weighted
-      market from shares outstanding.
+- [ ] Vietnam: price-limit-hit flags, a risk-free helper from bond yields,
+      a value-weighted market from shares outstanding (Dimson and
+      Scholes-Williams betas now ship as models).
 - [ ] Compustat / IBES event-date adapters (earnings announcement dates
       with after-hours adjustment) in the same style.
-- [ ] Adapter conformance test kit (`es_check_source()`) so third-party
+- [x] Adapter conformance test kit (`es_check_source()`) so third-party
       adapters can verify they meet the input contract.
 - [x] Trade-to-trade returns for thinly traded securities
       (Maynes and Rumsey 1993) and Scholes-Williams / Dimson betas.
@@ -147,11 +151,13 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
 
 - [x] Any-frequency alignment to event time (`es_event_time()`), so intraday
       bars run through the event-time layout.
-- [ ] Intraday event windows (minute/second data) with timestamps and
-      time zones, overnight gaps, and market-hours calendars.
+- [x] Intraday event windows (minute/second data) with timestamps and
+      time zones, overnight gaps, and market-hours calendars
+      (`es_intraday_returns()`, `es_intraday_test()` with data-driven windows).
 - [x] GARCH(1,1), GJR-GARCH and EGARCH variance models; `es_volatility()` on
       a GARCH fit gives conditional abnormal volatility.
-- [ ] Intraday volatility and volume measures.
+- [x] Intraday volatility and volume measures (`es_intraday_test()` on
+      squared returns or turnover against same-clock-time control days).
 
 ## v1.0: stable API
 

@@ -179,6 +179,9 @@ recent merger wave. \emph{Journal of Finance}, 60(2), 757-782.
 \seealso{
 Other analyses: 
 \code{\link{es_cross_section}()},
+\code{\link{es_intraday_returns}()},
+\code{\link{es_intraday_test}()},
+\code{\link{es_model_check}()},
 \code{\link{es_split}()},
 \code{\link{es_volatility}()},
 \code{\link{es_volume}()}

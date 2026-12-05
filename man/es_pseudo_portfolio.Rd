@@ -58,6 +58,7 @@ returns. \emph{Journal of Financial Economics}, 43(3), 341-372.
 \seealso{
 Other robustness: 
 \code{\link{es_bootstrap}()},
+\code{\link{es_mde}()},
 \code{\link{es_placebo}()},
 \code{\link{es_power}()},
 \code{\link{es_sensitivity}()}

@@ -49,7 +49,9 @@ Olea and Plagborg-Moller 2019). Use uniform bands to read a path, e.g.
 \item{n_boot, seed}{For \code{band = "uniform"}: bootstrap draws and seed.}
 
 \item{benchmark}{For \code{es_bhar()}: \code{"model"} (fitted expected returns) or
-\code{"market"} (the market role).}
+\code{"market"} (the market role). When \code{fit} is an \code{es_data} object, any
+market or factor role (default \code{"market"}, which follows
+\code{es_data(market_by = )}).}
 
 \item{missing}{For \code{es_bhar()}: how to treat missing firm returns inside
 the window (thin trading, or delisting when \code{max_missing_event} allows
@@ -65,12 +67,16 @@ Accessors that turn an \code{\link[=es_fit]{es_fit()}} object into tidy tibbles.
 }
 \details{
 \itemize{
-\item \code{es_ar()}: abnormal returns, one row per event and relative day.
+\item \code{es_ar()}: abnormal returns, one row per event and relative day, with
+the single-event test \eqn{p}-value of each event-window AR
+(\code{p_value}, two-sided, \eqn{SAR_{it} \sim t_{df_i}}).
 \item \code{es_aar()}: average abnormal return (AAR) per relative day and the
 cumulative average abnormal return (CAAR) from the start of \code{window},
 with cross-sectional standard errors and confidence bands.
 \item \code{es_car()}: cumulative abnormal return per event over \code{window}, with
-its prediction-error variance and standardised CAR (SCAR).
+its prediction-error variance, standardised CAR (SCAR) and the
+single-event test \eqn{p}-value (\code{p_value}, two-sided,
+\eqn{SCAR_i \sim t_{df_i}}; Campbell, Lo and MacKinlay 1997, ch. 4).
 \item \code{es_bhar()}: buy-and-hold abnormal return per event over \code{window}.
 }
 
@@ -96,6 +102,16 @@ so a BHAR is the same number whichever \code{return_type} you analyse in
 (up to the benchmark, which is fitted on that scale). With
 \code{excess = TRUE} both legs compound excess returns.
 
+\strong{BHAR without a model.} \code{es_bhar()} also accepts an \code{es_data} object
+(calendar layout, simple returns) and then compounds each firm's
+returns against a benchmark role, such as the market or a size and
+book-to-market reference portfolio supplied as a factor (Barber and Lyon
+1997). Like \code{\link[=es_calendar_time]{es_calendar_time()}} it reads the full return history, so it
+needs no estimation window and keeps every event with a known firm and
+trading date, including newly listed firms (IPOs) and events that
+\code{\link[=es_data]{es_data()}} dropped under its estimation-window rules; the holding
+\code{window} may extend beyond the event window.
+
 \strong{BHAR caution.} Goldsmith-Pinkham and Lyu (2025, Lemma 1) show that
 BHARs are hard to read causally: a buy-and-hold counterfactual must match
 the event firm's return volatility as well as its mean, and a diversified
@@ -110,6 +126,8 @@ fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 es_aar(fit)
 es_car(fit, window = c(-1, 1))
 es_bhar(fit, window = c(0, 10))
+# no model, so no estimation window is needed
+es_bhar(es_data(sim_returns, sim_events, market = "mkt"), window = c(0, 60))
 }
 \references{
 Barber, B. M., & Lyon, J. D. (1997). Detecting long-run abnormal stock
@@ -118,6 +136,9 @@ returns: The empirical power and specification of test statistics.
 
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
+
+Campbell, J. Y., Lo, A. W., & MacKinlay, A. C. (1997). \emph{The Econometrics
+of Financial Markets}. Princeton University Press.
 
 Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
 event studies. arXiv:2511.15123.

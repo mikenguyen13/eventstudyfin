@@ -215,6 +215,136 @@ es_list_sources <- function() {
 
 resolve_source <- function(source) registry_get("sources", source, "es_source", list(), "source")
 
+#' Check a data-source adapter against the input contract
+#'
+#' A conformance kit for adapter authors: runs an [es_source()] (or a
+#' registered source name) and checks, one by one, that its output meets
+#' the input contract and goes through [es_data()]. Use it in the adapter
+#' package's tests, with small `events` and offline `source_args` (for
+#' example a fixture file or a mocked connection):
+#'
+#' ```
+#' test_that("adapter conforms", expect_no_error(es_check_source(my_source, strict = TRUE)))
+#' ```
+#'
+#' Checks, in order: the object is an `es_source` with a compatible
+#' contract version; `fetch()` runs; it returns a list with `returns` and
+#' `events`; each table passes [es_validate()]; ids are character (not
+#' factors) and dates are `Date`; every event firm has returns; event dates
+#' fall inside the return history; `market_data`, when supplied, has a
+#' `market` column covering the return dates; given `events`, the source
+#' returns no firms beyond them; and `es_data(source = )` builds. If one of
+#' the first three fails, the rest are skipped.
+#'
+#' @param source An `es_source` object or the name of a registered source.
+#' @param events Optional `events` passed to `fetch()`.
+#' @param source_args List of further arguments for `fetch()`.
+#' @param strict If `TRUE`, raise an error listing the failed checks.
+#' @return An object of class `es_source_check`: a tibble with columns
+#'   `check`, `status` (`"pass"`, `"fail"`, `"skip"`) and `message`,
+#'   returned invisibly when `strict = TRUE` and every check passes.
+#' @family contract
+#' @export
+#' @examples
+#' src <- es_source("demo", fetch = function(events = NULL, ...) {
+#'   list(returns = sim_returns[c("firm", "date", "ret")],
+#'        events = if (is.null(events)) sim_events else events,
+#'        market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt))
+#' })
+#' es_check_source(src)
+es_check_source <- function(source, events = NULL, source_args = list(), strict = FALSE) {
+  es_check(is.list(source_args), "`source_args` must be a list.", type = "source")
+  rows <- list()
+  failed <- FALSE
+  # Run one check; the first three gate the rest, which need fetched tables.
+  chk <- function(name, expr, gate = FALSE) {
+    if (failed) {
+      rows[[length(rows) + 1]] <<- c(name, "skip", "skipped after an earlier failure")
+      return(invisible(NULL))
+    }
+    msg <- tryCatch({
+      res <- force(expr)
+      if (isTRUE(res)) "" else if (is.character(res)) res else "check returned FALSE"
+    }, error = function(e) conditionMessage(e))
+    rows[[length(rows) + 1]] <<- c(name, if (nzchar(msg)) "fail" else "pass", msg)
+    if (gate && nzchar(msg)) failed <<- TRUE
+  }
+  src <- NULL
+  res <- NULL
+  chk("is an es_source with a compatible contract", {
+    src <- if (is.character(source)) resolve_source(source) else source
+    if (!inherits(src, "es_source")) stop("not an es_source object") else TRUE
+  }, gate = TRUE)
+  chk("fetch() runs", {
+    res <- do.call(src$fetch, c(list(events = events), source_args))
+    TRUE
+  }, gate = TRUE)
+  chk("returns a list with `returns` and `events`",
+      is.list(res) && !is.data.frame(res) && !is.null(res$returns) && !is.null(res$events), gate = TRUE)
+  for (tb in c("returns", "events", "market_data")) {
+    chk(sprintf("`%s` meets the contract", tb),
+        is.null(res[[tb]]) && tb == "market_data" || { es_validate(res[[tb]], tb); TRUE })
+  }
+  chk("ids are character and dates are Date", {
+    bad <- c(if (!is.character(res$returns$firm)) "returns$firm",
+             if (!is.character(res$events$firm)) "events$firm",
+             if (!inherits(res$returns$date, "Date")) "returns$date",
+             if (!inherits(res$events$event_date, "Date")) "events$event_date",
+             if (!is.null(res$market_data) && !inherits(res$market_data$date, "Date")) "market_data$date")
+    if (length(bad)) sprintf("wrong type: %s", paste(bad, collapse = ", ")) else TRUE
+  })
+  chk("every event firm has returns", {
+    miss <- setdiff(res$events$firm, res$returns$firm)
+    if (length(miss)) sprintf("no returns for %s", fmt_vec(utils::head(miss, 5))) else TRUE
+  })
+  chk("event dates fall inside the return history", {
+    rg <- range(res$returns$date)
+    out <- sum(res$events$event_date < rg[1] | res$events$event_date > rg[2])
+    if (out) sprintf("%d event date%s outside %s to %s", out, plural(out), rg[1], rg[2]) else TRUE
+  })
+  chk("`market_data` has `market` covering the return dates", {
+    md <- res$market_data
+    if (is.null(md)) TRUE else if (!"market" %in% names(md)) "no `market` column" else {
+      gap <- setdiff(unique(res$returns$date), md$date[!is.na(md$market)])
+      if (length(gap)) sprintf("%d return date%s without a market return", length(gap), plural(length(gap))) else TRUE
+    }
+  })
+  chk("honours the `events` it is given", {
+    if (is.null(events)) TRUE else {
+      extra <- setdiff(res$events$firm, events$firm)
+      if (length(extra)) sprintf("returned events for firms not asked for: %s", fmt_vec(utils::head(extra, 5))) else TRUE
+    }
+  })
+  chk("es_data(source = ) builds", {
+    es_data(source = src, events = events, source_args = source_args, quiet = TRUE)
+    TRUE
+  })
+  out <- tibble::as_tibble(stats::setNames(as.data.frame(do.call(rbind, rows), stringsAsFactors = FALSE),
+                                           c("check", "status", "message")))
+  class(out) <- c("es_source_check", class(out))
+  if (strict) {
+    bad <- out$check[out$status == "fail"]
+    es_check(!length(bad), sprintf("Source fails %d contract check%s: %s.", length(bad), plural(length(bad)),
+                                   paste(sprintf("%s (%s)", bad, out$message[out$status == "fail"]),
+                                         collapse = "; ")),
+             type = "source", fix = "See ?es_contract and ?es_source.")
+    return(invisible(out))
+  }
+  out
+}
+
+#' @export
+print.es_source_check <- function(x, ...) {
+  n <- table(factor(x$status, c("pass", "fail", "skip")))
+  cat(sprintf("<es_source_check> %d passed, %d failed, %d skipped\n", n[["pass"]], n[["fail"]], n[["skip"]]))
+  mark <- c(pass = "ok  ", fail = "FAIL", skip = "skip")
+  for (i in seq_len(nrow(x))) {
+    cat(sprintf("  [%s] %s%s\n", mark[[x$status[i]]], x$check[i],
+                if (nzchar(x$message[i]) && x$status[i] != "skip") paste0(": ", x$message[i]) else ""))
+  }
+  invisible(x)
+}
+
 # Fetch from a source and return validated canonical tables. Adapter
 # failures are rethrown as eventstudyfin_error_source naming the adapter.
 fetch_source <- function(source, events, source_args) {

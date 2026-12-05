@@ -80,26 +80,6 @@ test_that("autoplot leaves the theme to the user", {
   for (p in list(autoplot(fit), autoplot(cs), autoplot(es))) expect_length(p$theme, 0)
 })
 
-test_that("es_data accepts bare column names as well as strings", {
-  r <- sim_returns
-  names(r)[names(r) == "mkt"] <- "vwretd"
-  a <- es_data(r, sim_events, market = vwretd, quiet = TRUE)
-  b <- es_data(r, sim_events, market = "vwretd", quiet = TRUE)
-  expect_identical(a$panel, b$panel)
-  col <- "vwretd"
-  expect_identical(es_data(r, sim_events, market = col, quiet = TRUE)$panel, b$panel)
-  expect_identical(event_study(r, sim_events, market = vwretd, quiet = TRUE)$tests,
-                   event_study(r, sim_events, market = "vwretd", quiet = TRUE)$tests)
-})
-
-test_that("conditions name the exported function the user called", {
-  e <- tryCatch(es_fit(es$data, model = "ff3"), error = identity)
-  expect_s3_class(e, "eventstudyfin_error_missing_role")
-  expect_identical(as.character(conditionCall(e)[[1]]), "es_fit")
-  e <- tryCatch(es_aar(fit, level = 2), error = identity)
-  expect_identical(as.character(conditionCall(e)[[1]]), "es_aar")
-})
-
 test_that("method registrations go through generics, ggplot2 and stats", {
   ns <- readLines(system.file("NAMESPACE", package = "eventstudyfin"))
   bare <- grep("^S3method\\((tidy|glance|augment|autoplot|fortify|coef|vcov|nobs)\\b", ns, value = TRUE)

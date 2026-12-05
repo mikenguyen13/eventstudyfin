@@ -208,3 +208,78 @@ test_that("new models and tests are listed", {
   expect_true(all(c("control", "did", "synth", "sdid", "gsynth") %in% es_list_models()$name))
   expect_true("cluster" %in% es_list_tests()$name)
 })
+
+test_that("ridge weights match the closed form, effective df and brute-force LOO-CV", {
+  set.seed(1)
+  A <- matrix(rnorm(120 * 15), 120)
+  b <- rnorm(120)
+  r <- ridge_weights(A, b, 0.01, 120)
+  K <- solve(crossprod(A) + 1.2 * diag(15))
+  expect_equal(r$w, drop(K %*% crossprod(A, b)))
+  expect_equal(r$edf, sum(diag(A %*% K %*% t(A))))
+  cv <- ridge_weights(A, b, "cv", 120)
+  loo <- function(lam) mean(vapply(1:120, function(i) {
+    w <- solve(crossprod(A[-i, ]) + lam * diag(15), crossprod(A[-i, ], b[-i]))
+    (b[i] - sum(A[i, ] * w))^2
+  }, 0))
+  grid <- mean(svd(A)$d^2) * 10^seq(-4, 1, length.out = 26)
+  expect_equal(cv$lambda, grid[which.min(vapply(grid, loo, 0))])
+})
+
+test_that("synthetic control with negative weights", {
+  sim <- es_simulate_panel(n_firms = 60, seed = 1)
+  dp <- es_data(sim$returns, sim$events, market = "mkt", quiet = TRUE)
+  f <- es_fit(dp, model = es_model_synth(negative = TRUE, penalty = "cv", intercept = TRUE),
+              quiet = TRUE)
+  expect_true(all(c("alpha", "n_donors", "penalty") %in% names(f$params)))
+  expect_true(all(f$params$df < f$params$n_estimation - 1))
+  expect_error(es_model_synth(negative = TRUE, sum_to_one = TRUE), class = "eventstudyfin_error_model")
+  expect_error(es_model_synth(penalty = "cv"), class = "eventstudyfin_error_model")
+})
+
+test_that("gsynth pseudo-treated variance: hand computation for one control", {
+  sim <- es_simulate_panel(n_firms = 60, seed = 1)
+  dp <- es_data(sim$returns, sim$events, market = "mkt", quiet = TRUE)
+  set.seed(3)
+  Y <- matrix(rnorm(70 * 8, sd = 0.01), 70) + rnorm(70, sd = 0.01)
+  n <- 60
+  P <- pseudo_errors(Y, n, 1L, "unit", 100L)
+  e1 <- {
+    Z <- sweep(Y[, -1], 2, colMeans(Y[, -1]))
+    Fh <- sqrt(70) * svd(Z)$u[, 1]
+    m <- lm(Y[1:n, 1] ~ Fh[1:n])
+    (Y[-(1:n), 1] - cbind(1, Fh[-(1:n)]) %*% coef(m)) / summary(m)$sigma
+  }
+  E <- vapply(1:8, function(j) {
+    Z <- sweep(Y[, -j], 2, colMeans(Y[, -j]))
+    Fh <- sqrt(70) * svd(Z)$u[, 1]
+    m <- lm(Y[1:n, j] ~ Fh[1:n])
+    drop((Y[-(1:n), j] - cbind(1, Fh[-(1:n)]) %*% coef(m)) / summary(m)$sigma)
+  }, numeric(10))
+  expect_equal(E[, 1], drop(e1))
+  expect_equal(P, tcrossprod(E) / 8)
+
+  fa <- es_fit(dp, model = es_model_gsynth(r = 1), quiet = TRUE)
+  fp <- es_fit(dp, model = es_model_gsynth(r = 1, variance = "pseudo", n_pseudo = 20), quiet = TRUE)
+  expect_equal(es_car(fp)$car, es_car(fa)$car)
+  expect_false(isTRUE(all.equal(es_car(fp)$var_car, es_car(fa)$var_car)))
+})
+
+test_that("sum-to-one synth weights solve simplex least squares exactly (KKT)", {
+  set.seed(3)
+  A <- matrix(rnorm(60 * 8), 60)
+  b <- as.vector(A %*% c(0.5, 0.3, 0.2, rep(0, 5)) + rnorm(60, 0, 0.1))
+  obj <- function(w, pen) sum((b - A %*% w)^2) + pen * sum(w^2)
+  for (pen in c(0, 5)) {
+    w <- simplex_ridge(A, b, pen)
+    expect_equal(sum(w), 1)
+    expect_true(all(w >= 0))
+    expect_lte(obj(w, pen), obj(simplex_ls(A, b, pen), pen) + 1e-10)
+    # optimal on the simplex: equal gradient on the support, no smaller off it
+    g <- as.vector(-2 * crossprod(A, b - A %*% w) + 2 * pen * w)
+    s <- w > 1e-10
+    tol <- 1e-8 * max(abs(g))
+    expect_lt(diff(range(g[s])), tol)
+    expect_true(all(g[!s] >= max(g[s]) - tol))
+  }
+})

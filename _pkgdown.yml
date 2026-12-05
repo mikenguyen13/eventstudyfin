@@ -4,15 +4,58 @@ template:
 
 navbar:
   structure:
-    left: [intro, guide, reference]
+    left: [intro, reference, articles]
     right: [search, github]
   components:
-    intro:
-      text: Quick start
-      href: articles/eventstudyfin.html
-    guide:
-      text: Complete guide
-      href: articles/complete-guide.html
+    # Topics point into the complete guide, so readers browse by subject
+    # without the site growing back into many short articles.
+    articles:
+      text: Articles
+      menu:
+      - text: Quick start
+        href: articles/eventstudyfin.html
+      - text: Complete guide
+        href: articles/complete-guide.html
+      - text: -------
+      - text: Design
+      - text: Return definitions
+        href: articles/complete-guide.html#return-definitions
+      - text: Event windows
+        href: articles/complete-guide.html#windows
+      - text: Normal-return models
+        href: articles/complete-guide.html#models
+      - text: Test statistics
+        href: articles/complete-guide.html#inference
+      - text: -------
+      - text: Analyses
+      - text: Dollar value created
+        href: articles/complete-guide.html#dollar-value
+      - text: Cross-sectional heterogeneity
+        href: articles/complete-guide.html#heterogeneity
+      - text: Volume and volatility
+        href: articles/complete-guide.html#volume-volatility
+      - text: Long horizons
+        href: articles/complete-guide.html#long-horizon
+      - text: -------
+      - text: Causal inference and robustness
+      - text: Control-firm estimators
+        href: articles/complete-guide.html#causal
+      - text: Robustness checks
+        href: articles/complete-guide.html#robustness
+      - text: Power and sample size
+        href: articles/complete-guide.html#power
+      - text: -------
+      - text: Reporting and data
+      - text: Tables and figures
+        href: articles/complete-guide.html#reporting
+      - text: Data sources (US, Vietnam)
+        href: articles/complete-guide.html#data-sources
+      - text: -------
+      - text: Developers
+      - text: How the package is validated
+        href: articles/complete-guide.html#validation
+      - text: Extending the package
+        href: articles/complete-guide.html#extending
 
 # Two documents only. Replications and worked cases, if added, go under
 # vignettes/articles/ in a separate "Case studies" section, never here.
@@ -25,95 +68,152 @@ articles:
 
 reference:
   - title: Pipeline
+    desc: >
+      From returns and event dates to tested abnormal returns.
+      `event_study()` runs the three steps in one call.
     contents:
       - event_study
       - es_data
       - es_fit
       - es_test
       - es_event_time
-  - title: Returns
-    contents:
       - es_returns_from_prices
-  - title: Outputs
+  - title: Abnormal returns
+    desc: AR, AAR, CAR and BHAR per event, and calendar-time portfolio alphas.
     contents:
       - es_aggregate
       - es_calendar_time
   - title: Expected-return models
+    desc: >
+      Factor, thin-trading and volatility models for normal returns, and
+      constructors for your own.
     contents:
       - es_models
       - es_models_extra
+      - es_models_tv
+      - es_beta_path
       - es_linear_model
       - es_model
       - es_list_models
   - title: Control-firm (causal) models
+    desc: >
+      Counterfactuals built from control firms' returns, valid when the
+      factor model is wrong (Goldsmith-Pinkham and Lyu 2025).
     contents:
       - es_control_models
       - es_att
       - es_match_controls
+  - title: "Panel designs: difference-in-differences and synthetic control"
+    desc: >
+      Event-study designs on unit-by-period panels: dynamic TWFE,
+      Sun-Abraham, Callaway-Sant'Anna, de Chaisemartin-D'Haultfoeuille,
+      Borusyak-Jaravel-Spiess imputation, the Goodman-Bacon decomposition,
+      and Abadie-Diamond-Hainmueller synthetic control with placebo inference.
+    contents:
+      - es_panel
+      - es_bacon
+      - es_synth
+      - es_synth_in_time
+      - es_synth_loo
   - title: Test statistics
+    desc: >
+      Parametric and nonparametric tests, a check of their assumptions on
+      your sample, and constructors for your own.
     contents:
       - es_tests
       - es_default_tests
       - es_test_method
       - es_list_tests
       - es_diagnose
+      - es_joint
+      - es_model_check
       - residual_correlation
-  - title: Data sources and factors
-    contents:
-      - es_source_vn
-      - vn_backends
-      - vn_prices
-      - vn_columns
-      - vn_index_symbols
-      - vn_example_files
-      - es_source_crsp
-      - es_source_yahoo
-      - es_french_factors
-      - es_build_factors
-  - title: Data contract, sources and classes
-    desc: For data providers and downstream packages.
-    contents:
-      - es_contract
-      - es_validate
-      - es_source
-      - es_classes
-  - title: Extending
-    contents:
-      - es_register_model
   - title: Analyses
+    desc: >
+      Cross-sectional regressions, subsamples, trading volume, volatility
+      and the money value of events.
     contents:
       - es_cross_section
       - es_split
       - es_volume
       - es_volatility
       - es_value
+      - es_intraday_returns
+      - es_intraday_test
   - title: Robustness and inference
+    desc: >
+      Bootstrap and placebo inference, estimation-window sensitivity, power
+      and long-run pseudo-portfolios.
     contents:
       - es_bootstrap
       - es_placebo
       - es_sensitivity
       - es_power
+      - es_mde
       - es_pseudo_portfolio
   - title: Comparison and publication tables
+    desc: Models, tests and windows side by side, and tables ready for a journal.
     contents:
       - es_compare
       - es_windows
       - es_table
       - es_attrition
+      - es_export
+      - es_report
+      - es_advise
   - title: Reporting
+    desc: Summaries, broom tidiers, model accessors, data frames and ggplot2 figures.
     contents:
       - es_summary
       - es_tidiers
       - es_accessors
       - es_coerce
       - es_autoplot
+  - title: Data sources and factors
+    desc: >
+      Adapters for CRSP, Yahoo Finance and Vietnamese exchanges, Fama-French
+      factors, and factors built from your own stock data.
+    contents:
+      - es_source_crsp
+      - es_source_yahoo
+      - es_source_vn
+      - vn_backends
+      - vn_prices
+      - vn_columns
+      - vn_index_symbols
+      - vn_example_files
+      - es_french_factors
+      - es_build_factors
+      - es_read_arc
+      - es_write_arc
+  - title: Text and news
+    desc: >
+      Event dates found in text, dictionary counts with wildcards and
+      proximity terms, and earnings or macro surprises.
+    contents:
+      - es_find_dates
+      - es_content_analysis
+      - es_surprise
   - title: Simulation
+    desc: Simulated event studies and Monte Carlo size, power and bias studies.
     contents:
       - es_simulate
       - es_brown_warner
       - es_simulate_panel
       - es_causal_sim
+  - title: For developers
+    desc: >
+      The input contract, validators, data-source adapters, result classes
+      and registries, for data providers and downstream packages.
+    contents:
+      - es_contract
+      - es_validate
+      - es_source
+      - es_check_source
+      - es_classes
+      - es_register_model
   - title: Datasets
+    desc: Simulated data used in examples and the guide, and stored simulation results.
     contents:
       - sim_returns
       - sim_events

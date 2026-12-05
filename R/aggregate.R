@@ -2,12 +2,16 @@
 #'
 #' Accessors that turn an [es_fit()] object into tidy tibbles.
 #'
-#' * `es_ar()`: abnormal returns, one row per event and relative day.
+#' * `es_ar()`: abnormal returns, one row per event and relative day, with
+#'   the single-event test \eqn{p}-value of each event-window AR
+#'   (`p_value`, two-sided, \eqn{SAR_{it} \sim t_{df_i}}).
 #' * `es_aar()`: average abnormal return (AAR) per relative day and the
 #'   cumulative average abnormal return (CAAR) from the start of `window`,
 #'   with cross-sectional standard errors and confidence bands.
 #' * `es_car()`: cumulative abnormal return per event over `window`, with
-#'   its prediction-error variance and standardised CAR (SCAR).
+#'   its prediction-error variance, standardised CAR (SCAR) and the
+#'   single-event test \eqn{p}-value (`p_value`, two-sided,
+#'   \eqn{SCAR_i \sim t_{df_i}}; Campbell, Lo and MacKinlay 1997, ch. 4).
 #' * `es_bhar()`: buy-and-hold abnormal return per event over `window`.
 #'
 #' **Definitions.** With \eqn{N_t} events on relative day \eqn{t},
@@ -32,6 +36,16 @@
 #' (up to the benchmark, which is fitted on that scale). With
 #' `excess = TRUE` both legs compound excess returns.
 #'
+#' **BHAR without a model.** `es_bhar()` also accepts an `es_data` object
+#' (calendar layout, simple returns) and then compounds each firm's
+#' returns against a benchmark role, such as the market or a size and
+#' book-to-market reference portfolio supplied as a factor (Barber and Lyon
+#' 1997). Like [es_calendar_time()] it reads the full return history, so it
+#' needs no estimation window and keeps every event with a known firm and
+#' trading date, including newly listed firms (IPOs) and events that
+#' [es_data()] dropped under its estimation-window rules; the holding
+#' `window` may extend beyond the event window.
+#'
 #' **BHAR caution.** Goldsmith-Pinkham and Lyu (2025, Lemma 1) show that
 #' BHARs are hard to read causally: a buy-and-hold counterfactual must match
 #' the event firm's return volatility as well as its mean, and a diversified
@@ -55,7 +69,9 @@
 #' @param n_boot,seed For `band = "uniform"`: bootstrap draws and seed.
 #' @param estimation For `es_ar()`: also return estimation-window residuals?
 #' @param benchmark For `es_bhar()`: `"model"` (fitted expected returns) or
-#'   `"market"` (the market role).
+#'   `"market"` (the market role). When `fit` is an `es_data` object, any
+#'   market or factor role (default `"market"`, which follows
+#'   `es_data(market_by = )`).
 #' @param missing For `es_bhar()`: how to treat missing firm returns inside
 #'   the window (thin trading, or delisting when `max_missing_event` allows
 #'   it). `"benchmark"` (default) fills them with the benchmark return, so the
@@ -71,6 +87,9 @@
 #'
 #' Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 #' of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+#'
+#' Campbell, J. Y., Lo, A. W., & MacKinlay, A. C. (1997). *The Econometrics
+#' of Financial Markets*. Princeton University Press.
 #'
 #' Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
 #' event studies. arXiv:2511.15123.
@@ -89,6 +108,8 @@
 #' es_aar(fit)
 #' es_car(fit, window = c(-1, 1))
 #' es_bhar(fit, window = c(0, 10))
+#' # no model, so no estimation window is needed
+#' es_bhar(es_data(sim_returns, sim_events, market = "mkt"), window = c(0, 60))
 NULL
 
 #' @rdname es_aggregate
@@ -97,7 +118,10 @@ es_ar <- function(fit, window = NULL, estimation = FALSE) {
   check_fit(fit)
   w <- if (is.null(window)) fit$spec$event_window else check_sub_window(window, fit$spec)
   in_evt <- fit$ar$window == "event" & fit$ar$event_time >= w[1] & fit$ar$event_time <= w[2]
-  fit$ar[in_evt | (estimation & fit$ar$window == "estimation"), , drop = FALSE]
+  out <- fit$ar[in_evt | (estimation & fit$ar$window == "estimation"), , drop = FALSE]
+  df <- fit$params$df[match(out$event_id, fit$params$event_id)]
+  out$p_value <- ifelse(out$window == "event", 2 * stats::pt(-abs(out$sar), df), NA_real_)
+  out
 }
 
 # Event-window rows of fit$ar inside `window`.
@@ -171,7 +195,9 @@ sup_t_crit <- function(mats, means, ses, level, n_boot) {
 #' @export
 es_car <- function(fit, window = c(-1L, 1L)) {
   check_fit(fit)
-  car_table(fit, check_sub_window(window, fit$spec))
+  out <- car_table(fit, check_sub_window(window, fit$spec))
+  out$p_value <- 2 * stats::pt(-abs(out$scar), out$df)
+  out
 }
 
 car_table <- function(fit, window) {
@@ -200,9 +226,12 @@ car_table <- function(fit, window) {
 #' @export
 es_bhar <- function(fit, window = NULL, benchmark = c("model", "market"),
                     missing = c("benchmark", "drop")) {
+  missing <- match_choice(missing, c("benchmark", "drop"), "missing")
+  if (inherits(fit, "es_data")) {
+    return(bhar_from_data(fit, window, if (base::missing(benchmark)) "market" else benchmark, missing))
+  }
   check_fit(fit)
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
-  missing <- match_choice(missing, c("benchmark", "drop"), "missing")
   es_check(!identical(fit$spec$outcome, "volume"), "Buy-and-hold measures do not apply to volume.",
            fix = "Use es_car() or es_test(measure = \"car\") for cumulative abnormal volume.")
   window <- check_sub_window(window %||% default_window(fit$spec, "bhar"), fit$spec)
@@ -229,6 +258,50 @@ es_bhar <- function(fit, window = NULL, benchmark = c("model", "market"),
                     benchmark_bhr = out[3, ], bhar = out[2, ] - out[3, ],
                     stringsAsFactors = FALSE)
   tibble::as_tibble(add_event_covariates(res, fit$events))
+}
+
+# BHAR straight from the return history (Barber and Lyon 1997): no model,
+# so events without an estimation window (IPOs) and events es_data() dropped
+# for estimation-window reasons are kept, as in es_calendar_time().
+bhar_from_data <- function(x, window, benchmark, missing) {
+  es_check(identical(x$spec$layout, "calendar") && !is.null(x$returns),
+           "BHARs from es_data() need calendar dates.",
+           fix = "Build `x` with the calendar layout, or pass es_fit(x).")
+  es_check(!identical(x$spec$return_type, "log"),
+           "BHARs from es_data() need simple returns, but `x` uses log returns.",
+           fix = "Rebuild `x` with es_data(..., return_type = \"simple\").")
+  check_string(benchmark, "benchmark")
+  window <- check_window(window %||% default_window(x$spec, "bhar"), "window")
+  roles <- setdiff(names(x$market), "date")
+  ev <- x$events[!is.na(x$events$trading_date) & x$events$firm %in% x$returns$firm, , drop = FALSE]
+  es_check(nrow(ev) > 0, "No events with a known firm and trading date.", type = "no_events",
+           fix = "Check the `events` table against `returns`.")
+  # benchmark = "market" follows es_data(market_by = ) when it was used
+  role <- if (benchmark == "market" && !is.null(x$spec$market_by)) {
+    as.character(ev[[x$spec$market_by]])
+  } else rep(benchmark, nrow(ev))
+  bad <- setdiff(unique(role), roles)
+  es_check(!length(bad), sprintf("Benchmark %s %s not a market or factor role.", fmt_vec(bad),
+                                 if (length(bad) == 1) "is" else "are"),
+           type = "missing_role", fix = "Use \"market\" or a role supplied through `factors =`.")
+  cal <- x$calendar
+  by_firm <- split(seq_len(nrow(x$returns)), x$returns$firm)
+  out <- vapply(seq_len(nrow(ev)), function(i) {
+    days <- match(ev$trading_date[i], cal) + window[1]:window[2]
+    dates <- cal[days[days >= 1 & days <= length(cal)]]
+    fr <- by_firm[[ev$firm[i]]]
+    ret <- x$returns$ret[fr][match(dates, x$returns$date[fr])]
+    bench <- x$market[[role[i]]][match(dates, x$market$date)]
+    if (missing == "benchmark") ret <- ifelse(is.na(ret), bench, ret)
+    ok <- !is.na(ret) & !is.na(bench)
+    if (!any(ok)) return(c(0, NA, NA))
+    c(sum(ok), compound(ret[ok], FALSE), compound(bench[ok], FALSE))
+  }, numeric(3))
+  res <- data.frame(event_id = ev$event_id, firm = ev$firm, window_start = window[1],
+                    window_end = window[2], n_days = as.integer(out[1, ]), bhr = out[2, ],
+                    benchmark_bhr = out[3, ], bhar = out[2, ] - out[3, ],
+                    stringsAsFactors = FALSE)
+  tibble::as_tibble(add_event_covariates(res, ev))
 }
 
 # Carry the user's event columns (e.g. firm characteristics) into the output.

@@ -77,6 +77,7 @@ es_test(fit, test = "bmp")
 }
 \seealso{
 Other contract: 
+\code{\link{es_check_source}()},
 \code{\link{es_contract}()},
 \code{\link{es_source}()},
 \code{\link{es_validate}()}

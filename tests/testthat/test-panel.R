@@ -1,0 +1,443 @@
+# Balanced staggered panel: unit and period effects, cohorts first treated at
+# `cohorts` (Inf = never; every cohort present), effect tau(e, g) from the
+# first treated period on. `first` codes never treated as 0, as did and
+# didimputation expect.
+sim_staggered <- function(n = 60, periods = 1:8, cohorts = c(3, 5, 7, Inf),
+                          tau = function(e, g) 2, sd = 0.5, seed = 1) {
+  withr::with_seed(seed, {
+    g <- sample(cohorts, n, replace = TRUE)
+    g[seq_along(cohorts)] <- cohorts
+    d <- expand.grid(t = periods, id = seq_len(n))[c("id", "t")]
+    d$first <- ifelse(is.finite(g), g, 0)[d$id]
+    e <- d$t - g[d$id]
+    d$y <- rnorm(n)[d$id] + cumsum(rnorm(length(periods)))[match(d$t, periods)] +
+      ifelse(e >= 0, tau(e, g[d$id]), 0) + rnorm(nrow(d), sd = sd)
+    d
+  })
+}
+
+panel_methods <- c("twfe", "dynamic", "sun_abraham", "callaway_santanna", "dcdh", "bjs")
+
+fit_panel <- function(d, method, ...) es_panel(d, "id", "t", "y", "first", method = method, ...)
+
+test_that("every estimator recovers a constant effect", {
+  d <- sim_staggered(sd = 0)
+  for (m in panel_methods) {
+    x <- fit_panel(d, m, leads = 3, lags = 4, n_boot = 0)
+    expect_equal(x$att$estimate, 2, tolerance = 1e-8, info = m)
+    e <- x$estimates
+    if (m == "twfe") next
+    expect_equal(e$estimate[e$rel_time >= 0], rep(2, sum(e$rel_time >= 0)), tolerance = 1e-8,
+                 info = m)
+    expect_equal(e$estimate[e$rel_time < 0], rep(0, sum(e$rel_time < 0)), tolerance = 1e-8,
+                 info = m)
+    expect_true(all(e$rel_time >= -3 & e$rel_time <= 4), info = m)
+  }
+  # never treated may be coded NA, 0 or Inf
+  d$first_na <- ifelse(d$first == 0, NA, d$first)
+  expect_equal(es_panel(d, "id", "t", "y", "first_na", method = "bjs")$estimates,
+               fit_panel(d, "bjs")$estimates)
+})
+
+test_that("static TWFE is biased by heterogeneous effects; CS, SA, BJS and dCDH are not", {
+  tau <- function(e, g) (e + 1) * ifelse(g == 3, 2, 0.5)
+  d <- sim_staggered(n = 90, periods = 1:9, tau = tau, sd = 0, seed = 7)
+  tr <- d$first > 0 & d$t >= d$first
+  e <- (d$t - d$first)[tr]
+  effect <- tau(e, d$first[tr])
+  path <- tapply(effect, e, mean)
+  expect_gt(abs(fit_panel(d, "twfe")$att$estimate - mean(effect)), 1)
+  # event-time dummies are contaminated too: spurious leads
+  dyn <- fit_panel(d, "dynamic", leads = 3, lags = 6)
+  expect_gt(max(abs(dyn$estimates$estimate[dyn$estimates$rel_time < -1])), 0.5)
+  fits <- list(sa = fit_panel(d, "sun_abraham", leads = 3, lags = 6),
+               cs = fit_panel(d, "callaway_santanna", leads = 3, lags = 6),
+               cs_notyet = fit_panel(d, "callaway_santanna", leads = 3, lags = 6, control = "notyet"),
+               bjs = fit_panel(d, "bjs", leads = 3, lags = 6),
+               dcdh = fit_panel(d, "dcdh", leads = 3, lags = 6, n_boot = 0))
+  for (nm in names(fits)) {
+    est <- fits[[nm]]$estimates
+    post <- est$rel_time >= 0
+    expect_equal(est$estimate[post], unname(c(path[as.character(est$rel_time[post])])),
+                 tolerance = 1e-8, info = nm)
+    expect_equal(est$estimate[!post], rep(0, sum(!post)), tolerance = 1e-8, info = nm)
+    # SA, CS and BJS average over all treated observations; dCDH over e = 0..lags
+    expect_equal(fits[[nm]]$att$estimate, mean(effect), tolerance = 1e-8, info = nm)
+  }
+})
+
+test_that("TWFE, dynamic TWFE and Sun-Abraham match fixest", {
+  skip_if_not_installed("fixest")
+  d <- sim_staggered(n = 90, periods = 1:9, tau = function(e, g) 1 + e * g / 3, seed = 3)
+  d$D <- as.numeric(d$first > 0 & d$t >= d$first)
+  x <- fit_panel(d, "twfe")
+  m <- fixest::feols(y ~ D | id + t, d, cluster = ~id)
+  expect_equal(x$att$estimate, unname(stats::coef(m)), tolerance = 1e-10)
+  expect_equal(x$att$std_error, unname(fixest::se(m)), tolerance = 1e-6)
+  expect_equal(x$settings$df, 89)
+
+  # dynamic: treated observations outside the window are dropped, not binned
+  d$rel <- ifelse(d$first > 0, d$t - d$first, -1000)
+  w <- d[d$rel == -1000 | (d$rel >= -3 & d$rel <= 3), ]
+  m <- fixest::feols(y ~ i(rel, ref = c(-1, -1000)) | id + t, w, cluster = ~id)
+  x <- fit_panel(d, "dynamic", leads = 3, lags = 3)
+  e <- x$estimates[x$estimates$rel_time != -1, ]
+  expect_equal(e$estimate, unname(stats::coef(m)), tolerance = 1e-10)
+  expect_equal(e$std_error, unname(fixest::se(m)), tolerance = 1e-6)
+  expect_equal(x$estimates$estimate[x$estimates$rel_time == -1], 0)
+  # ... unless bin = TRUE
+  d$rb <- ifelse(d$first > 0, pmin(pmax(d$rel, -3), 3), -1000)
+  m <- fixest::feols(y ~ i(rb, ref = c(-1, -1000)) | id + t, d, cluster = ~id)
+  x <- fit_panel(d, "dynamic", leads = 3, lags = 3, bin = TRUE)
+  expect_equal(x$estimates$estimate[x$estimates$rel_time != -1], unname(stats::coef(m)),
+               tolerance = 1e-10)
+
+  d$cohort <- ifelse(d$first > 0, d$first, 10000)
+  m <- fixest::feols(y ~ sunab(cohort, t) | id + t, d, cluster = ~id)
+  x <- fit_panel(d, "sun_abraham", leads = 7, lags = 7)
+  e <- x$estimates[x$estimates$rel_time != -1, ]
+  expect_equal(e$estimate, unname(stats::coef(m)), tolerance = 1e-10)
+  expect_equal(x$att$estimate, unname(stats::coef(summary(m, agg = "ATT"))[["ATT"]]),
+               tolerance = 1e-10)
+  # cohort x event-time effects
+  mc <- summary(m, agg = FALSE)
+  nm <- names(stats::coef(mc))
+  key <- paste(sub(".*cohort::", "", nm), sub("^t::(-?[0-9]+):.*", "\\1", nm))
+  ce <- x$details$cohort_estimates
+  i <- match(paste(ce$cohort, ce$rel_time), key)
+  expect_false(anyNA(i))
+  expect_equal(ce$estimate, unname(stats::coef(mc))[i], tolerance = 1e-10)
+  expect_equal(ce$std_error, unname(fixest::se(mc))[i], tolerance = 1e-6)
+  # fixest treats the cohort shares as fixed; W V W' reproduces its standard errors
+  W <- outer(e$rel_time, ce$rel_time, "==") * rep(ce$weight, each = nrow(e))
+  expect_equal(sqrt(diag(W %*% x$details$vcov_cohort %*% t(W))), unname(fixest::se(m)),
+               tolerance = 1e-6)
+  # with one cohort at an event time there is no share to estimate
+  expect_equal(e$std_error[e$rel_time == -6], unname(fixest::se(m))[e$rel_time == -6],
+               tolerance = 1e-6)
+})
+
+test_that("Sun-Abraham standard errors include the estimated cohort shares", {
+  # With strongly heterogeneous cohort effects, fixed shares understate the
+  # variance; a cluster bootstrap agrees with the delta method that adds them.
+  tau <- function(e, g) 1 + 2 * e * (g / 3)^2
+  d <- sim_staggered(n = 120, cohorts = c(3, 5, 6, Inf), tau = tau, sd = 1, seed = 4)
+  x <- fit_panel(d, "sun_abraham", leads = 1, lags = 2)
+  ce <- x$details$cohort_estimates
+  e <- x$estimates[x$estimates$rel_time >= 0, ]
+  W <- outer(e$rel_time, ce$rel_time, "==") * rep(ce$weight, each = nrow(e))
+  fixed <- sqrt(diag(W %*% x$details$vcov_cohort %*% t(W)))
+  rows <- split(seq_len(nrow(d)), d$id)
+  boot <- withr::with_seed(2, replicate(60, {
+    s <- sample(length(rows), replace = TRUE)
+    db <- d[unlist(rows[s]), ]
+    db$id <- rep(seq_along(s), lengths(rows[s]))
+    fit_panel(db, "sun_abraham", leads = 1, lags = 2)$estimates$estimate[x$estimates$rel_time >= 0]
+  }))
+  boot_se <- apply(boot, 1, stats::sd)
+  expect_true(all(e$std_error > fixed))
+  expect_equal(e$std_error, boot_se, tolerance = 0.25)
+})
+
+test_that("Callaway-Sant'Anna matches did::att_gt and did::aggte", {
+  skip_if_not_installed("did")
+  d <- sim_staggered(n = 120, cohorts = c(3, 5, 6, Inf), tau = function(e, g) 1 + e * g / 3,
+                     seed = 4)
+  for (ctrl in c("never", "notyet")) for (bp in c("varying", "universal")) {
+    info <- paste(ctrl, bp)
+    x <- fit_panel(d, "callaway_santanna", control = ctrl, base_period = bp, leads = 10,
+                   lags = 10)
+    a <- suppressWarnings(suppressMessages(did::att_gt(
+      "y", "t", "id", "first", data = d, est_method = "reg", bstrap = FALSE, cband = FALSE,
+      control_group = if (ctrl == "never") "nevertreated" else "notyettreated",
+      base_period = bp)))
+    gt <- x$details$att_gt
+    i <- match(paste(a$group, a$t), paste(gt$cohort, gt$time))
+    expect_equal(nrow(gt), length(a$att), info = info)
+    expect_equal(gt$estimate[i], a$att, tolerance = 1e-8, info = info)
+    ok <- !is.na(gt$std_error[i])
+    expect_equal(gt$std_error[i][ok], a$se[ok], tolerance = 1e-8, info = info)
+    agg <- x$details$aggregations
+    for (ty in c("dynamic", "calendar", "group", "simple")) {
+      g <- suppressWarnings(did::aggte(a, type = ty, bstrap = FALSE, cband = FALSE))
+      ov <- agg$overall[agg$overall$type == ty, ]
+      expect_equal(ov$estimate, g$overall.att, tolerance = 1e-8, info = paste(info, ty))
+      if (ty == "simple") next
+      tb <- agg[[ty]]
+      expect_equal(tb$estimate, g$att.egt, tolerance = 1e-8, info = paste(info, ty))
+      ok <- !is.na(tb$std_error)
+      expect_equal(tb$std_error[ok], g$se.egt[ok], tolerance = 1e-8, info = paste(info, ty))
+      # did leaves out the influence of the estimated cohort shares in the
+      # overall cohort aggregate; we include it, as for the other aggregates
+      if (ty == "group") expect_gt(ov$std_error, g$overall.se) else
+        expect_equal(ov$std_error, g$overall.se, tolerance = 1e-8, info = paste(info, ty))
+    }
+    expect_equal(x$att$estimate, agg$overall$estimate[1])
+    inw <- agg$dynamic$rel_time %in% x$estimates$rel_time
+    expect_equal(x$estimates$estimate, agg$dynamic$estimate[inw])
+  }
+})
+
+test_that("Callaway-Sant'Anna multiplier bootstrap gives standard errors and uniform bands", {
+  d <- sim_staggered(n = 150, cohorts = c(3, 5, 6, Inf), tau = function(e, g) 1 + e, sd = 1,
+                     seed = 4)
+  a <- fit_panel(d, "callaway_santanna", leads = 3, lags = 3)
+  set.seed(99)
+  before <- .Random.seed
+  b <- fit_panel(d, "callaway_santanna", leads = 3, lags = 3, n_boot = 999, seed = 1)
+  expect_identical(.Random.seed, before)
+  expect_identical(fit_panel(d, "callaway_santanna", leads = 3, lags = 3, n_boot = 999,
+                             seed = 1)$estimates, b$estimates)
+  expect_equal(b$estimates$estimate, a$estimates$estimate)
+  expect_equal(b$estimates$std_error, a$estimates$std_error, tolerance = 0.15)
+  half <- b$estimates$band_high - b$estimates$estimate
+  expect_true(all(half > b$estimates$conf_high - b$estimates$estimate))
+  expect_true(all(b$details$att_gt$band_high >= b$details$att_gt$conf_high, na.rm = TRUE))
+})
+
+test_that("BJS imputation matches didimputation", {
+  skip_if_not_installed("didimputation")
+  d <- sim_staggered(n = 120, cohorts = c(3, 5, 6, Inf), tau = function(e, g) 1 + e * g / 3,
+                     seed = 4)
+  d$out <- d$y  # didimputation fails on an outcome named `y`
+  ref <- suppressMessages(didimputation::did_imputation(
+    d, yname = "out", gname = "first", tname = "t", idname = "id", horizon = TRUE,
+    pretrends = TRUE))
+  x <- fit_panel(d, "bjs", leads = 5, lags = 5)
+  i <- match(x$estimates$rel_time, as.integer(ref$term))
+  expect_false(anyNA(i))
+  post <- x$estimates$rel_time >= 0
+  expect_equal(x$estimates$estimate, ref$estimate[i], tolerance = 1e-7)
+  expect_equal(x$estimates$std_error[post], ref$std.error[i][post], tolerance = 1e-8)
+  # pre-trend coefficients: OLS clustered standard errors here, didimputation's own there
+  expect_equal(x$estimates$std_error[!post], ref$std.error[i][!post], tolerance = 0.15)
+  all <- suppressMessages(didimputation::did_imputation(
+    d, yname = "out", gname = "first", tname = "t", idname = "id"))
+  expect_equal(x$att$estimate, all$estimate, tolerance = 1e-8)
+  expect_equal(x$att$std_error, all$std.error, tolerance = 1e-8)
+})
+
+test_that("BJS imputation is the fixed-effects prediction on unbalanced panels", {
+  skip_if_not_installed("fixest")
+  d <- sim_staggered(n = 120, tau = function(e, g) 1 + e, sd = 1, seed = 5)
+  d <- d[withr::with_seed(1, stats::runif(nrow(d))) > 0.15, ]
+  x <- suppressWarnings(fit_panel(d, "bjs", leads = 0, lags = 10))
+  e <- d$t - d$first
+  tr <- d$first > 0 & e >= 0
+  # singletons kept: a unit with one untreated observation still identifies its effect
+  m <- fixest::feols(y ~ 1 | id + t, d[!tr, ], fixef.rm = "none")
+  tau <- d$y[tr] - stats::predict(m, newdata = d[tr, ])
+  path <- tapply(tau, e[tr], mean, na.rm = TRUE)
+  expect_equal(x$estimates$estimate, unname(c(path)), tolerance = 1e-6)
+  expect_equal(x$att$estimate, mean(tau, na.rm = TRUE), tolerance = 1e-6)
+  expect_equal(nrow(x$details$tau), sum(!is.na(tau)))
+  expect_false(x$balanced)
+})
+
+test_that("dCDH matches DIDmultiplegtDYN", {
+  skip_on_cran()
+  skip_if_not_installed("DIDmultiplegtDYN")
+  d <- sim_staggered(n = 60, periods = 1:7, cohorts = c(3, 5, Inf),
+                     tau = function(e, g) 1 + e * g / 3, sd = 1, seed = 4)
+  d$D <- as.numeric(d$first > 0 & d$t >= d$first)
+  d$out <- d$y
+  ref <- suppressMessages(DIDmultiplegtDYN::did_multiplegt_dyn(
+    d, "out", "id", "t", "D", effects = 3, placebo = 2, graph_off = TRUE))$results
+  x <- fit_panel(d, "dcdh", leads = 3, lags = 2, n_boot = 100, seed = 1)
+  eff <- x$estimates[x$estimates$rel_time >= 0, ]
+  pl <- x$estimates[x$estimates$rel_time < -1, ]
+  # DIDmultiplegtDYN rounds its results to 5 decimals
+  expect_lt(max(abs(eff$estimate - ref$Effects[, "Estimate"])), 6e-6)
+  expect_equal(eff$n_obs, unname(ref$Effects[, "Switchers"]))
+  expect_lt(max(abs(rev(pl$estimate) - ref$Placebos[, "Estimate"])), 6e-6)
+  expect_lt(abs(x$att$estimate - ref$ATE[1, "Estimate"]), 6e-6)
+  # bootstrap against its analytic standard errors
+  expect_equal(eff$std_error, unname(ref$Effects[, "SE"]), tolerance = 0.3)
+})
+
+test_that("dCDH DID_l are not-yet-treated CS event-time effects; DID_M is the first", {
+  d <- sim_staggered(n = 80, tau = function(e, g) 1 + e * g / 3, sd = 1, seed = 6)
+  x <- fit_panel(d, "dcdh", leads = 3, lags = 3, n_boot = 50, seed = 1)
+  cs <- fit_panel(d, "callaway_santanna", control = "notyet", leads = 3, lags = 3)
+  post <- x$estimates$rel_time >= 0
+  expect_equal(x$estimates$estimate[post], cs$estimates$estimate[cs$estimates$rel_time >= 0],
+               tolerance = 1e-10)
+  expect_equal(x$details$did_m$estimate, x$estimates$estimate[x$estimates$rel_time == 0],
+               tolerance = 1e-10)
+  # hand-computed placebo at e = -2: change from g - 1 back to g - 2, against
+  # units not yet treated at g
+  Y <- with(d, tapply(y, list(id, t), sum))
+  G <- tapply(d$first, d$id, `[`, 1)
+  G[G == 0] <- Inf
+  num <- den <- 0
+  for (g in c(3, 5, 7)) {
+    dy <- Y[, g - 2] - Y[, g - 1]
+    num <- num + sum(G == g) * (mean(dy[G == g]) - mean(dy[G > g]))
+    den <- den + sum(G == g)
+  }
+  expect_equal(x$estimates$estimate[x$estimates$rel_time == -2], num / den, tolerance = 1e-10)
+  expect_true(all(x$estimates$std_error[x$estimates$rel_time != -1] > 0))
+  expect_true(all(c("band_low", "band_high") %in% names(x$estimates)))
+})
+
+test_that("Goodman-Bacon weights sum to one and reproduce the TWFE coefficient", {
+  tau <- function(e, g) 1 + e * g / 3
+  for (cohorts in list(c(3, 5, 7, Inf), c(3, 5, 7))) {
+    d <- sim_staggered(n = 90, periods = 1:9, cohorts = cohorts, tau = tau, sd = 1, seed = 5)
+    b <- es_bacon(d, "id", "t", "y", "first")
+    expect_s3_class(b, "es_bacon")
+    expect_equal(sum(b$weight), 1, tolerance = 1e-10)
+    expect_equal(sum(b$weight * b$estimate), fit_panel(d, "twfe")$att$estimate, tolerance = 1e-8)
+    expect_equal(attr(b, "twfe"), sum(b$weight * b$estimate), tolerance = 1e-10)
+  }
+  expect_setequal(b$type, c("Earlier vs later treated", "Later vs earlier treated"))
+  # a 2x2 estimate by hand: cohort 5 against already-treated cohort 3, periods 3-4 vs 5-9
+  pre <- d$t %in% 3:4
+  post <- d$t >= 5
+  ybar <- function(g, s) mean(d$y[d$first == g & s])
+  hand <- (ybar(5, post) - ybar(5, pre)) - (ybar(3, post) - ybar(3, pre))
+  expect_equal(b$estimate[b$treated == 5 & b$control == 3], hand, tolerance = 1e-10)
+  expect_error(es_bacon(d[-1, ], "id", "t", "y", "first"), class = "eventstudyfin_error_unbalanced")
+})
+
+test_that("es_bacon matches bacondecomp", {
+  skip_if_not_installed("bacondecomp")
+  d <- sim_staggered(n = 90, periods = 1:9, tau = function(e, g) 1 + e * g / 3, sd = 1, seed = 5)
+  d$D <- as.numeric(d$first > 0 & d$t >= d$first)
+  b <- es_bacon(d, "id", "t", "y", "first")
+  ref <- bacondecomp::bacon(y ~ D, data = d, id_var = "id", time_var = "t", quietly = TRUE)
+  ref$untreated[ref$untreated == 99999] <- Inf
+  i <- match(paste(b$treated, b$control), paste(ref$treated, ref$untreated))
+  expect_false(anyNA(i))
+  expect_equal(b$estimate, ref$estimate[i], tolerance = 1e-10)
+  expect_equal(b$weight, ref$weight[i], tolerance = 1e-10)
+})
+
+test_that("without never-treated units the last cohort or not-yet-treated units are controls", {
+  d <- sim_staggered(cohorts = c(3, 5, 7), sd = 0)
+  for (m in c("dynamic", "sun_abraham")) {
+    x <- fit_panel(d, m, leads = 2, lags = 3)
+    expect_match(x$control_group, "last-treated cohort \\(7\\)")
+    expect_equal(x$estimates$estimate, ifelse(x$estimates$rel_time >= 0, 2, 0), tolerance = 1e-8)
+    expect_lt(max(x$estimates$rel_time), 7 - 3)
+  }
+  expect_error(fit_panel(d, "callaway_santanna"), class = "eventstudyfin_error_no_events")
+  x <- fit_panel(d, "callaway_santanna", control = "notyet", leads = 2, lags = 3)
+  expect_equal(x$att$estimate, 2, tolerance = 1e-8)
+  expect_warning(x <- fit_panel(d, "bjs"), "cannot be imputed")
+  expect_equal(x$att$estimate, 2, tolerance = 1e-8)
+  expect_equal(fit_panel(d, "dcdh", n_boot = 0)$att$estimate, 2, tolerance = 1e-8)
+})
+
+test_that("unbalanced panels: exact fixed-effects projection; 2x2 methods use observed pairs", {
+  d <- sim_staggered(n = 90, tau = function(e, g) 2, sd = 0, seed = 8)
+  d <- d[withr::with_seed(3, stats::runif(nrow(d))) > 0.2, ]
+  for (m in c("dynamic", "sun_abraham", "callaway_santanna", "dcdh")) {
+    x <- suppressWarnings(fit_panel(d, m, leads = 2, lags = 3, n_boot = 0))
+    expect_false(x$balanced)
+    expect_equal(x$att$estimate, 2, tolerance = 1e-8, info = m)
+  }
+  skip_if_not_installed("fixest")
+  d$y <- d$y + withr::with_seed(4, stats::rnorm(nrow(d)))
+  d$D <- as.numeric(d$first > 0 & d$t >= d$first)
+  m <- fixest::feols(y ~ D | id + t, d, cluster = ~id)
+  x <- fit_panel(d, "twfe")
+  expect_equal(x$att$estimate, unname(stats::coef(m)), tolerance = 1e-10)
+  expect_equal(x$att$std_error, unname(fixest::se(m)), tolerance = 1e-6)
+})
+
+test_that("`cluster` clusters by a coarser unit", {
+  d <- sim_staggered(n = 120, tau = function(e, g) 1 + e, sd = 1, seed = 8)
+  d$state <- (d$id - 1) %/% 6
+  x <- fit_panel(d, "twfe", cluster = "state")
+  expect_equal(x$settings$df, 19)
+  skip_if_not_installed("fixest")
+  d$D <- as.numeric(d$first > 0 & d$t >= d$first)
+  m <- fixest::feols(y ~ D | id + t, d, cluster = ~state)
+  expect_equal(x$att$std_error, unname(fixest::se(m)), tolerance = 1e-6)
+  d$state[1] <- 99
+  expect_error(fit_panel(d, "twfe", cluster = "state"), "varies within units")
+})
+
+test_that("the pre-trend test is a Wald test on the leads with their covariance", {
+  d <- sim_staggered(n = 90, tau = function(e, g) 1 + e, sd = 1, seed = 2)
+  for (m in c("dynamic", "sun_abraham", "callaway_santanna")) {
+    x <- fit_panel(d, m, leads = 4, lags = 2)
+    k <- which(x$estimates$rel_time < 0 & !is.na(x$estimates$std_error))
+    b <- x$estimates$estimate[k]
+    stat <- drop(t(b) %*% solve(x$vcov[k, k], b))
+    expect_equal(x$pretrend$statistic, stat, tolerance = 1e-8, info = m)
+    expect_equal(x$pretrend$df, length(k), info = m)
+    expect_equal(x$pretrend$p_value, stats::pchisq(stat, length(k), lower.tail = FALSE))
+  }
+  expect_equal(fit_panel(d, "dynamic", leads = 4)$pretrend$df, 3L)
+  expect_equal(fit_panel(d, "twfe")$pretrend$df, 0L)
+  # BJS: lead indicators on untreated observations only
+  x <- fit_panel(d, "bjs", leads = 2)
+  u <- d[!(d$first > 0 & d$t >= d$first), ]
+  e <- ifelse(u$first > 0, u$t - u$first, -Inf)
+  lm_fit <- stats::lm(y ~ I(e == -2) + I(e == -1) + factor(id) + factor(t), data = u)
+  expect_equal(x$estimates$estimate[x$estimates$rel_time < 0], unname(stats::coef(lm_fit)[2:3]),
+               tolerance = 1e-8)
+  expect_equal(x$pretrend$df, 2L)
+})
+
+test_that("es_panel validates its input", {
+  d <- sim_staggered(n = 30)
+  expect_error(es_panel(d, "id", "t", "y", "nope"), class = "eventstudyfin_error_missing_column")
+  expect_error(es_panel(d, "id", "t", "y", "first", method = "ols"),
+               class = "eventstudyfin_error_input")
+  bad <- d
+  bad$t <- bad$t + 0.5
+  expect_error(es_panel(bad, "id", "t", "y", "first"), "whole numbers",
+               class = "eventstudyfin_error_column_type")
+  bad <- d
+  bad$first[1] <- 4
+  expect_error(es_panel(bad, "id", "t", "y", "first"), "varies within units")
+  expect_error(es_panel(rbind(d, d[1, ]), "id", "t", "y", "first"), "more than one row")
+  bad <- d
+  bad$y <- as.character(bad$y)
+  expect_error(es_panel(bad, "id", "t", "y", "first"), class = "eventstudyfin_error_column_type")
+  expect_error(fit_panel(d, "dynamic", base = 0), "negative whole number")
+  expect_error(fit_panel(d, "dcdh", base = -2), "must be -1")
+  expect_error(fit_panel(d, "dynamic", leads = 2, base = -3), "outside the event window")
+  expect_error(fit_panel(d, "callaway_santanna", n_boot = 1), "at least 2")
+  expect_error(fit_panel(d, "twfe", leads = -1), class = "eventstudyfin_error_input")
+  expect_error(fit_panel(d, "twfe", conf = 2), class = "eventstudyfin_error_input")
+  none <- d
+  none$first <- 0
+  expect_error(es_panel(none, "id", "t", "y", "first"), class = "eventstudyfin_error_no_events")
+  early <- d
+  early$first[early$id == 1] <- 1
+  expect_warning(x <- es_panel(early, "id", "t", "y", "first"), "treated in or before the first period",
+                 class = "eventstudyfin_warning")
+  expect_equal(x$n_units, 29)
+})
+
+test_that("print, tidy, glance and autoplot", {
+  d <- sim_staggered(n = 60, tau = function(e, g) 1 + e, sd = 1, seed = 3)
+  x <- fit_panel(d, "sun_abraham", leads = 3, lags = 3)
+  expect_output(print(x), "Sun and Abraham")
+  expect_output(print(x), "Pre-trends: Wald chi2\\(2\\)")
+  td <- tidy(x)
+  expect_identical(names(td)[1:7], c("term", "estimate", "std.error", "statistic", "p.value",
+                                     "conf.low", "conf.high"))
+  expect_equal(td$term, sprintf("e=%d", -3:3))
+  td90 <- tidy(x, conf.level = 0.9)
+  expect_true(all(td90$conf.high - td90$estimate < td$conf.high - td$estimate, na.rm = TRUE))
+  gl <- glance(x)
+  expect_equal(nrow(gl), 1)
+  expect_true(all(c("method", "att", "att_se", "n_units", "n_cohorts", "pretrend_stat",
+                    "pretrend_df", "pretrend_p") %in% names(gl)))
+  expect_equal(gl$n_cohorts, 3)
+  p <- autoplot(x)
+  expect_s3_class(p, "ggplot")
+  expect_silent(ggplot2::ggplot_build(p))
+  tw <- fit_panel(d, "twfe")
+  expect_output(print(tw), "ATT = ")
+  expect_equal(tidy(tw)$term, "ATT")
+  expect_error(autoplot(tw), "no event-time estimates")
+  b <- es_bacon(d, "id", "t", "y", "first")
+  expect_output(print(b), "Goodman-Bacon decomposition")
+  expect_s3_class(autoplot(b), "ggplot")
+})

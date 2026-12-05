@@ -17,6 +17,15 @@
 #'   \eqn{n_b = } `subsample` \eqn{\times N} give the null distribution of
 #'   Johnson's (1978) statistic; the p-value uses its (asymmetric) tails.
 #'   No interval is reported for this method.
+#' * `method = "wild"`: wild bootstrap-t with the null imposed. Each draw
+#'   multiplies the measures by random weights \eqn{v_g}, one per cluster
+#'   (see `weights`), and recomputes \eqn{t^* = \bar x^*/se^*}.
+#'   Nothing is resampled, so every event keeps its own variance: robust to
+#'   event-induced and heterogeneous variance, and with `cluster = "date"`
+#'   the wild cluster bootstrap that stays accurate with few event dates
+#'   (Cameron, Gelbach and Miller 2008; Webb 2023). The p-value is the
+#'   share of \eqn{|t^*| \ge |t|}; the interval is
+#'   \eqn{\bar x \pm q_{1-a}(|t^*|)\, se}.
 #'
 #' **Clustering.** With `cluster = "date"`, whole event dates are resampled
 #' (a block bootstrap), so events announced on the same day, which share
@@ -24,16 +33,23 @@
 #' clustered by date (Cameron, Gelbach and Miller 2008).
 #'
 #' @param fit An `es_fit`.
-#' @param window A window `c(start, end)` or a list of windows. Default as
-#'   in [es_test()].
+#' @param window A window `c(start, end)`, a list of windows, `"daily"` or
+#'   `"cumulative"`, as in [es_test()].
 #' @param measure `"car"` (default) or `"bhar"`.
-#' @param method `"t"` (default), `"percentile"` or `"skew_adj"`.
+#' @param method `"t"` (default), `"percentile"`, `"skew_adj"` or `"wild"`.
 #' @param cluster `"event"` (default) or `"date"`: the resampling unit.
 #' @param n_boot Number of bootstrap draws. Default 999.
 #' @param level Confidence level of the interval. Default 0.95.
 #' @param subsample For `method = "skew_adj"`, resample size as a share of
 #'   N. Default 0.25, as in Lyon, Barber and Tsai (1999).
 #' @param benchmark For BHARs: `"model"` or `"market"`, see [es_bhar()].
+#' @param weights For `method = "wild"`: `"auto"` (default: Rademacher
+#'   \eqn{\pm 1}, or Webb's six-point weights \eqn{\pm\sqrt{1/2}, \pm 1,
+#'   \pm\sqrt{3/2}} when there are fewer than 12 clusters, since two-point
+#'   weights allow only \eqn{2^G} distinct draws), `"rademacher"`, `"webb"`
+#'   or `"mammen"` (Mammen 1993: \eqn{-(\sqrt5-1)/2} with probability
+#'   \eqn{(\sqrt5+1)/(2\sqrt5)}, else \eqn{(\sqrt5+1)/2}; mean 0, variance 1
+#'   and third moment 1, so draws keep the skewness of the measures).
 #' @param seed Optional seed; the global RNG state is restored afterwards.
 #'
 #' @return An object of class `es_bootstrap` with `result` (tibble per
@@ -61,6 +77,12 @@
 #' Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
 #' tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
 #' 165-201.
+#'
+#' Mammen, E. (1993). Bootstrap and wild bootstrap for high dimensional
+#' linear models. *Annals of Statistics*, 21(1), 255-285.
+#'
+#' Webb, M. D. (2023). Reworking wild bootstrap-based inference for
+#' clustered errors. *Canadian Journal of Economics*, 56(3), 839-858.
 #' @family robustness
 #' @export
 #' @examples
@@ -69,18 +91,19 @@
 #' es_bootstrap(fit, window = c(0, 10), measure = "bhar", method = "skew_adj",
 #'              n_boot = 499, seed = 1)
 es_bootstrap <- function(fit, window = NULL, measure = c("car", "bhar"),
-                         method = c("t", "percentile", "skew_adj"),
+                         method = c("t", "percentile", "skew_adj", "wild"),
                          cluster = c("event", "date"), n_boot = 999L, level = 0.95,
-                         subsample = 0.25, benchmark = c("model", "market"), seed = NULL) {
+                         subsample = 0.25, benchmark = c("model", "market"),
+                         weights = c("auto", "rademacher", "webb", "mammen"), seed = NULL) {
   check_fit(fit)
+  weights <- match_choice(weights, c("auto", "rademacher", "webb", "mammen"), "weights")
   measure <- match_choice(measure, c("car", "bhar"), "measure")
-  method <- match_choice(method, c("t", "percentile", "skew_adj"), "method")
+  method <- match_choice(method, c("t", "percentile", "skew_adj", "wild"), "method")
   cluster <- match_choice(cluster, c("event", "date"), "cluster")
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
   n_boot <- check_count(n_boot, "n_boot", min = 99)
   es_check(is.numeric(subsample) && subsample > 0 && subsample <= 1, "`subsample` must be in (0, 1].")
-  window <- window %||% default_window(fit$spec, measure)
-  windows <- lapply(if (is.list(window)) window else list(window), check_sub_window, spec = fit$spec)
+  windows <- resolve_windows(window %||% default_window(fit$spec, measure), fit$spec)
   a <- (1 - level) / 2
   with_seed(seed, {
     res <- lapply(windows, function(w) {
@@ -91,7 +114,7 @@ es_bootstrap <- function(fit, window = NULL, measure = c("car", "bhar"),
       ok <- !is.na(y)
       y <- y[ok]
       cl <- cl[ok]
-      boot_mean(y, cl, method, n_boot, a, subsample)
+      boot_mean(y, cl, method, n_boot, a, subsample, weights)
     })
     result <- do.call(rbind, Map(function(r, w) cbind(window = window_label(w), r$summary), res, windows))
     result$method <- method
@@ -105,7 +128,7 @@ es_bootstrap <- function(fit, window = NULL, measure = c("car", "bhar"),
 
 # Bootstrap of a (cluster-)mean. Draws whole clusters; se is the clustered
 # standard error of the mean (the cross-sectional one when clusters are events).
-boot_mean <- function(y, cl, method, B, a, subsample) {
+boot_mean <- function(y, cl, method, B, a, subsample, weights = "auto") {
   n <- length(y)
   groups <- split(seq_len(n), cl)
   G <- length(groups)
@@ -115,7 +138,24 @@ boot_mean <- function(y, cl, method, B, a, subsample) {
   }
   m <- mean(y)
   se <- se_fn(y, groups)
-  if (method == "skew_adj") {
+  if (method == "wild") {
+    # Null imposed: under H0 the restricted residuals are y itself, so each
+    # draw reweights whole clusters.
+    gid <- match(cl, names(groups))
+    if (weights == "auto") weights <- if (G < 12) "webb" else "rademacher"
+    pts <- switch(weights, rademacher = c(-1, 1),
+                  webb = c(-sqrt(1.5), -1, -sqrt(0.5), sqrt(0.5), 1, sqrt(1.5)),
+                  mammen = c(-(sqrt(5) - 1) / 2, (sqrt(5) + 1) / 2))
+    prob <- if (weights == "mammen") c(sqrt(5) + 1, sqrt(5) - 1) / (2 * sqrt(5))
+    draws <- replicate(B, {
+      v <- y * sample(pts, G, replace = TRUE, prob = prob)[gid]
+      mean(v) / se_fn(v, groups)
+    })
+    stat <- m / se
+    p <- boot_p(abs(draws) >= abs(stat))
+    q <- stats::quantile(abs(draws), 1 - 2 * a, names = FALSE, na.rm = TRUE)
+    ci <- m + c(-1, 1) * q * se
+  } else if (method == "skew_adj") {
     t0 <- skew_adj_t(y)
     nb <- max(3L, ceiling(subsample * G))
     draws <- replicate(B, {
@@ -162,7 +202,7 @@ print.es_bootstrap <- function(x, ...) {
   r <- x$result
   cat(sprintf("<es_bootstrap> %s of the mean %s, %d draws, resampling %ss\n",
               c(t = "Bootstrap-t", percentile = "Percentile bootstrap",
-                skew_adj = "Skewness-adjusted bootstrap")[[r$method[1]]],
+                skew_adj = "Skewness-adjusted bootstrap", wild = "Wild bootstrap-t")[[r$method[1]]],
               toupper(x$measure), r$n_boot[1], r$cluster[1]))
   print(data.frame(window = r$window, n = r$n, clusters = r$n_clusters,
                    estimate = sprintf("%.5f", r$estimate), statistic = sprintf("%.2f", r$statistic),
@@ -256,10 +296,10 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
   n_sims <- check_count(n_sims, "n_sims", min = 1)
   es_check(is.numeric(abnormal) && length(abnormal) > 0, "`abnormal` must be a numeric vector.")
   abnormal_window <- check_sub_window(abnormal_window, x$spec, "abnormal_window")
-  window <- window %||% default_window(x$spec, measure)
+  windows <- resolve_windows(window %||% default_window(x$spec, measure), x$spec)
   sp <- x$spec
   exclude <- exclude %||% (diff(sp$event_window) + 1L)
-  actual <- es_test(es_fit(x, model, quiet = TRUE), test = test, window = window,
+  actual <- es_test(es_fit(x, model, quiet = TRUE), test = test, window = windows,
                     alternative = alternative, measure = measure)
   cal <- x$calendar
   ev <- x$events[x$events$status == "ok", , drop = FALSE]
@@ -285,13 +325,15 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
       day <- vapply(cand[ev$firm[ok]], function(v) v[sample.int(length(v), 1)], 1L)
       pe <- data.frame(firm = ev$firm[ok], event_date = cal[day],
                        event_id = paste0(ev$event_id[ok], "_p", s), stringsAsFactors = FALSE)
+      # a pseudo-event keeps the windows of the event it stands in for
+      if (isTRUE(sp$per_event)) pe <- cbind(pe, ev[ok, per_event_cols, drop = FALSE])
       d <- tryCatch(rebuild_es_data(x, pe), error = function(e) NULL)
       if (is.null(d)) next
       for (a in abnormal) {
         dd <- inject_abnormal(d, a, abnormal_window)
         f <- tryCatch(es_fit(dd, model, quiet = TRUE), error = function(e) NULL)
         if (is.null(f)) next
-        tt <- es_test(f, test = test, window = window, alternative = alternative, measure = measure)
+        tt <- es_test(f, test = test, window = windows, alternative = alternative, measure = measure)
         raw[[length(raw) + 1]] <- data.frame(abnormal = a, sim = s, test = tt$test, window = tt$window,
                                              statistic = tt$statistic, p_value = tt$p_value,
                                              estimate = tt$estimate, stringsAsFactors = FALSE)
@@ -309,7 +351,7 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
   structure(list(summary = tibble::as_tibble(summ), raw = tibble::as_tibble(raw), actual = actual,
                  settings = list(n_sims = n_sims, n_events = nrow(ev),
                                  model = if (is.character(model)) model else model$name,
-                                 window = if (is.list(window)) window[[1]] else window,
+                                 window = windows[[1]],
                                  alpha = alpha, alternative = alternative, exclude = exclude)),
             class = c("es_placebo", "es_brown_warner"))
 }
@@ -357,7 +399,9 @@ rebuild_es_data <- function(x, events, ...) {
     factors = if (length(fac)) stats::setNames(fac, fac), calendar = x$calendar,
     event_id = if ("event_id" %in% names(events)) "event_id",
     volume = if ("volume" %in% names(x$returns)) "volume",
-    estimation_window = sp$estimation_window, event_window = sp$event_window,
+    estimation_window = if (isTRUE(sp$per_event)) per_event_cols[1:2] else
+      sp$estimation_window,
+    event_window = if (isTRUE(sp$per_event)) per_event_cols[3:4] else sp$event_window,
     min_estimation = sp$min_estimation, max_missing_event = sp$max_missing_event,
     nontrading_event = sp$nontrading_event, overlap = sp$overlap,
     max_zero_returns = sp$max_zero_returns %||% 1, quiet = TRUE), list(...))
@@ -511,3 +555,79 @@ autoplot.es_power <- function(object, ...) {
 # Bootstrap p-value (1 + #exceedances) / (B + 1): never exactly zero
 # (Davison and Hinkley 1997, eq. 4.11).
 boot_p <- function(hit) (1 + sum(hit, na.rm = TRUE)) / (1 + sum(!is.na(hit)))
+
+#' Minimum detectable effect
+#'
+#' The smallest mean CAR that a cross-sectional t test at level `alpha`
+#' detects with probability `power`, for the sample at hand and for other
+#' sample sizes, so a null result can be read as "no effect larger than
+#' ..." (Bloom 1995). It answers the design question behind
+#' [es_power()] analytically, from the dispersion of your own CARs.
+#'
+#' With \eqn{s} the standard deviation of a CAR over `window`, the
+#' minimum detectable effect for \eqn{N} events solves
+#' \eqn{P(t_{N-1}(\delta\sqrt N/s_e) > q) = } `power` exactly (noncentral
+#' t, as [stats::power.t.test()]); approximately
+#' \eqn{(q_{1-\alpha/2} + q_{power})\, s_e/\sqrt N}. Here
+#' \eqn{s_e = s\sqrt{v}}, where \eqn{v = (1 + (N-1)\bar\rho)/(1-\bar\rho)}
+#' inflates the variance for the correlation \eqn{\bar\rho} of events whose
+#' windows share calendar days (as in [es_diagnose()]) when
+#' `correlation = TRUE`, and \eqn{v = 1} otherwise.
+#'
+#' `variance = "cross_section"` takes \eqn{s} from the observed CARs, which
+#' includes any event-induced variance and any true effect heterogeneity;
+#' `"model"` takes \eqn{s^2} as the mean prediction-error variance of the
+#' CARs (what the estimation window implies under the null).
+#'
+#' @param fit An `es_fit` or `event_study` object.
+#' @param window CAR window. Default `c(-1, 1)`.
+#' @param n Sample sizes to evaluate. Default: the number of events.
+#' @param alpha Significance level.
+#' @param power Target power.
+#' @param alternative `"two.sided"` (default) or `"one.sided"`.
+#' @param variance `"cross_section"` (default) or `"model"`.
+#' @param correlation Inflate the variance for cross-correlation of
+#'   overlapping event windows? Default `FALSE`.
+#' @return A tibble with one row per sample size: `n`, `mde` (in the units
+#'   of the CAR), `sd` (\eqn{s_e}), `alpha`, `power`, `window`.
+#' @references
+#' Bloom, H. S. (1995). Minimum detectable effects: A simple way to report
+#' the statistical power of experimental designs. *Evaluation Review*,
+#' 19(5), 547-556.
+#' @family robustness
+#' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_mde(fit, n = c(20, 40, 100, 400))
+es_mde <- function(fit, window = c(-1L, 1L), n = NULL, alpha = 0.05, power = 0.8,
+                   alternative = c("two.sided", "one.sided"),
+                   variance = c("cross_section", "model"), correlation = FALSE) {
+  if (inherits(fit, "event_study")) fit <- fit$fit
+  check_fit(fit)
+  alternative <- match_choice(alternative, c("two.sided", "one.sided"), "alternative")
+  variance <- match_choice(variance, c("cross_section", "model"), "variance")
+  es_check(is.numeric(alpha) && length(alpha) == 1 && alpha > 0 && alpha < 0.5,
+           "`alpha` must be a single number between 0 and 0.5.")
+  es_check(is.numeric(power) && length(power) == 1 && power > alpha && power < 1,
+           "`power` must be a single number between `alpha` and 1.")
+  es_check(isTRUE(correlation) || isFALSE(correlation), "`correlation` must be TRUE or FALSE.")
+  w <- check_sub_window(window, fit$spec)
+  tb <- car_table(fit, w)
+  tb <- tb[!is.na(tb$car) & !is.na(tb$var_car), , drop = FALSE]
+  N <- nrow(tb)
+  es_check(N >= 3, "es_mde() needs at least 3 events with a CAR.", type = "no_events")
+  n <- if (is.null(n)) N else vapply(n, check_count, 1, arg = "n", min = 3)
+  s <- if (variance == "model") sqrt(mean(tb$var_car)) else stats::sd(tb$car)
+  rho <- 0
+  if (correlation) {
+    R <- residual_cor_matrix(fit, tb$event_id, min(30L, diff(fit$spec$estimation_window) + 1L))
+    rho <- sum(R * window_overlap(fit, tb$event_id, w)) / (N * (N - 1))
+  }
+  se <- s * sqrt((1 + (n - 1) * rho) / (1 - rho))
+  mde <- vapply(seq_along(n), function(k) {
+    stats::power.t.test(n = n[k], sd = se[k], sig.level = alpha, power = power,
+                        type = "one.sample", alternative = alternative, tol = 1e-10)$delta
+  }, 0)
+  tibble::tibble(n = as.integer(n), mde = mde, sd = se, alpha = alpha, power = power,
+                 window = window_label(w))
+}

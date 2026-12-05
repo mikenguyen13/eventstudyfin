@@ -10,6 +10,7 @@ es_calendar_time(
   model = "ff3",
   min_firms = 1L,
   weights = NULL,
+  regression = c("ols", "wls"),
   se = c("classical", "HC1", "HAC"),
   lag = NULL
 )
@@ -29,6 +30,9 @@ enter the regression.}
 
 \item{weights}{\code{NULL} (equal weights) or the name of a positive numeric
 event column used as value weights.}
+
+\item{regression}{\code{"ols"} (default) or \code{"wls"} (weights proportional to
+the number of firms in the portfolio).}
 
 \item{se}{\code{"classical"} (default), \code{"HC1"} or \code{"HAC"} (Newey-West).}
 
@@ -87,8 +91,14 @@ White's heteroskedasticity-robust estimator, useful because the number
 of firms in the portfolio, and so its variance, changes over time;
 \code{"HAC"} is Newey and West (1987) with a Bartlett kernel and \code{lag} lags
 (default \eqn{\lfloor 4 (T/100)^{2/9} \rfloor}), robust also to the
-autocorrelation that overlapping holding periods create. WLS by
-portfolio size remains on the roadmap.
+autocorrelation that overlapping holding periods create.
+
+\strong{WLS.} \code{regression = "wls"} weights each day by the number of firms in
+the portfolio, since an average of \eqn{n_t} roughly independent
+residuals has variance \eqn{\sigma^2/n_t}: days with thin portfolios no
+longer dominate the alpha (Fama 1998; Mitchell and Stafford 2000).
+Combine with \code{se = "HC1"} or \code{"HAC"} if the \eqn{1/n_t} variance model
+is only approximate, for example under cross-correlation.
 }
 \examples{
 d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf")

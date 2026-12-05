@@ -120,6 +120,7 @@ data. \emph{Journal of Financial Economics}, 5(3), 309-327.
 
 Other tests: 
 \code{\link{es_default_tests}()},
+\code{\link{es_joint}},
 \code{\link{es_list_tests}()},
 \code{\link{es_tests}},
 \code{\link{residual_correlation}()}

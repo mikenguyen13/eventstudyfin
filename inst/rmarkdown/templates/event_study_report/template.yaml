@@ -1,0 +1,7 @@
+name: Event study report
+description: >
+  Report on a finance event study with eventstudyfin: design, abnormal
+  returns, test statistics, diagnostics, advice and references. Knitted as
+  is, it reports on the bundled example data; set params$x, or call
+  es_report(), to report on your own event_study().
+create_dir: false

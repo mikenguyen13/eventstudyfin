@@ -122,6 +122,13 @@ es_volume <- function(x, model = c("mean", "market"), constant = 0.000255,
 #' and no effect in simulations). Averaging over a window first makes it
 #' close to normal; prefer the window summary.
 #'
+#' **Against a GARCH benchmark.** Fit with `model = "garch"` (or
+#' `"gjr_garch"`, `"egarch"`, `"dcc"`) and the SARs are scaled by the
+#' forecast conditional variance \eqn{h_{t|T}} rather than a constant
+#' \eqn{\hat\sigma_i^2}, so \eqn{U_{it}} measures volatility above what
+#' volatility clustering already predicts (Savickas 2003). This is the
+#' abnormal volatility measure that eventstudytools.com calls AVyC.
+#'
 #' @param fit An `es_fit` (from returns, or from [es_volume()]).
 #' @param window Window for the per-event and summary statistics; default
 #'   `c(-1, 1)` (clipped to the event window).
@@ -144,6 +151,9 @@ es_volume <- function(x, model = c("mean", "market"), constant = 0.000255,
 #' Landsman, W. R., & Maydew, E. L. (2002). Has the information content of
 #' quarterly earnings announcements declined in the past three decades?
 #' *Journal of Accounting Research*, 40(3), 797-808.
+#'
+#' Savickas, R. (2003). Event-induced volatility and tests for abnormal
+#' performance. *Journal of Financial Research*, 26(2), 165-178.
 #' @family analyses
 #' @export
 #' @examples

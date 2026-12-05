@@ -34,7 +34,7 @@ library(ggplot2)
 theme_set(theme_minimal(base_size = 11))
 ```
 
-# 1. Introduction
+# 1. Introduction {#introduction}
 
 An event study measures how security prices respond to new information
 (Fama, Fisher, Jensen and Roll 1969; Ball and Brown 1968). In an efficient
@@ -65,7 +65,7 @@ choices are in sections 4 (windows and measures), 5 (models) and 6
 
 ![Figure 1. The research workflow: each question, its section and the main functions.](figures/workflow.svg){width=100%}
 
-# 2. Framework
+# 2. Framework {#framework}
 
 ## 2.1 Abnormal returns
 
@@ -131,7 +131,7 @@ Factor-model abnormal returns estimate it consistently only when the factor
 model is correctly specified, or when the factors it omits are unrelated
 to which firms are treated and when. Section 11 relaxes this assumption.
 
-# 3. Data and sample
+# 3. Data and sample {#data}
 
 ## 3.1 The running example
 
@@ -210,7 +210,7 @@ row when it removes events. Nothing is dropped silently.
 es_attrition(d)
 ```
 
-## 3.4 Return definitions
+## 3.4 Return definitions {#return-definitions}
 
 State these choices in the paper; they change the numbers.
 
@@ -273,7 +273,7 @@ many zero returns, the usual sign of a stock that rarely trades (Lesmond,
 Ogden and Trzcinka 1999). Thin trading biases betas towards zero (Scholes
 and Williams 1977).
 
-# 4. Research design: windows
+# 4. Research design: windows {#windows}
 
 All windows count **trading days** relative to day 0.
 
@@ -318,7 +318,7 @@ ggplot(spans, aes(y = window)) +
 
 ![Figure 3. Choosing the event window and the measure.](figures/choose-window.svg){width=90%}
 
-# 5. Normal-return models
+# 5. Normal-return models {#models}
 
 ```{r}
 es_list_models()
@@ -349,7 +349,7 @@ sapply(c(mean = "mean", market = "market", ff3 = "ff3"),
        function(m) median(es_fit(d, m)$params$sigma))
 ```
 
-# 6. Statistical inference
+# 6. Statistical inference {#inference}
 
 ## 6.1 Three problems a test must survive
 
@@ -435,7 +435,7 @@ ggplot(bw_results, aes(abnormal, rejection_rate, colour = test)) +
   theme_minimal()
 ```
 
-# 7. Main results
+# 7. Main results {#results}
 
 ## 7.1 The average reaction
 
@@ -489,7 +489,7 @@ es_table(es_test(fit_good, test = c("t", "bmp", "kp", "corrado", "grank"),
                  window = es_windows(d_good)))
 ```
 
-# 8. Economic magnitude: dollar value created and destroyed
+# 8. Economic magnitude: dollar value created and destroyed {#dollar-value}
 
 A 1.5% return means little until you know how large the firms are. Papers
 in finance, accounting and marketing translate abnormal returns into
@@ -618,7 +618,7 @@ causalverse::journal_table(split(tab, tab$group), journal = "jfe",
                            title = "Shareholder wealth effects of earnings news")
 ```
 
-# 9. Heterogeneity: which firms react more?
+# 9. Heterogeneity: which firms react more? {#heterogeneity}
 
 ## 9.1 Cross-sectional regressions
 
@@ -703,7 +703,7 @@ autoplot(by_size)
 Report N, mean and median CAR and the share positive per group, with a
 parametric and a rank-based difference test.
 
-# 10. Mechanisms: why do prices react?
+# 10. Mechanisms: why do prices react? {#mechanisms}
 
 Heterogeneity says who reacts; mechanisms say why. Event studies have four
 standard ways to probe the channel.
@@ -724,7 +724,7 @@ es_table(es_test(fit_good, test = c("t", "bmp"),
 Neither leakage nor drift appears, as simulated: the market absorbs the
 news within two days.
 
-## 10.2 Information versus disagreement: volume and volatility
+## 10.2 Information versus disagreement: volume and volatility {#volume-volatility}
 
 Prices respond to the *average* revision in beliefs; trading volume and
 volatility respond to *any* revision, including disagreement among
@@ -806,7 +806,7 @@ If the mechanism is right, outcomes it should not affect do not move, and
 random dates for the same firms show no effect. Section 12.4 runs placebo
 event dates; section 11 uses placebo firms for inference.
 
-# 11. Identification: when the factor model is wrong
+# 11. Identification: when the factor model is wrong {#causal}
 
 ## 11.1 The problem
 
@@ -977,7 +977,7 @@ ggplot(rbind(data.frame(measure = "BHAR vs market", value = bh$bhar),
 * Avoid BHARs for causal claims, or benchmark them against control firms
   with skewness-robust tests.
 
-# 12. Robustness
+# 12. Robustness {#robustness}
 
 | Referee question | Tool |
 |---|---|
@@ -1114,7 +1114,7 @@ rbind(
 Always report the untreated result: a finding that needs winsorizing to
 appear is driven by a few events.
 
-## 12.6 Power: how many events do you need?
+## 12.6 Power: how many events do you need? {#power}
 
 `es_power()` simulates rejection rates for several sample sizes and effect
 sizes; use it when planning a study, and to judge whether an insignificant
@@ -1129,7 +1129,7 @@ autoplot(pw)
 
 Twenty replications per cell keep this guide fast; use 500 or more.
 
-# 13. Long horizons: BHAR versus calendar time
+# 13. Long horizons: BHAR versus calendar time {#long-horizon}
 
 Over months, small errors in expected returns compound, BHARs are skewed
 and holding periods overlap in calendar time (Barber and Lyon 1997; Fama
@@ -1204,9 +1204,9 @@ autoplot(ct[["EW, OLS"]])
 | Weighting | equal by event | equal or value; report both |
 | Bad-model problem | benchmark errors compound | misspecification still biases alpha |
 
-# 14. Reporting
+# 14. Reporting {#reporting}
 
-## 14.1 Tables
+## 14.1 Tables {#tables}
 
 `es_table()` returns a data frame of formatted cells (rename or drop
 columns freely), or renders it with `format = "markdown"`, `"latex"`
@@ -1239,7 +1239,7 @@ writeLines(es_table(main, format = "latex"), "tables/table2.tex")
 gt::gtsave(es_table(main, format = "gt"), "tables/table2.docx")
 ```
 
-## 14.2 Figures
+## 14.2 Figures {#figures}
 
 `autoplot()` returns a ggplot, so the usual layers restyle it; for full
 control, plot the tidy data from `es_aar()`.
@@ -1283,7 +1283,7 @@ Every result object has a default figure:
 apply as with any ggplot, and `ggplot(fit, aes(event_time, caar))` plots the
 AAR/CAAR table directly.
 
-## 14.3 Working with other packages
+## 14.3 Working with other packages {#interop}
 
 Every `tidy()` follows broom (`term`, `estimate`, `std.error`, `statistic`,
 `p.value`, and `conf.low`/`conf.high` with `conf.int = TRUE`), every
@@ -1338,12 +1338,12 @@ date-clustered standard errors.*
 8. Robustness in an appendix: models, tests, windows, estimation windows,
    bootstrap, placebo dates, outliers, power.
 
-# Appendix A. Data sources
+# Appendix A. Data sources {#data-sources}
 
 Each source returns tables in the shape of `es_contract()`, so the event
 study code is identical whatever the source.
 
-## A.1 United States
+## A.1 United States {#us-data}
 
 These need a network connection or a subscription and are not run here.
 
@@ -1374,7 +1374,7 @@ The CRSP adapter reads `crsp.dsf`, `crsp.dsi` (`vwretd` as the market) and
 elsewhere for the CIZ tables or a local copy. For control-firm estimators,
 include the whole CRSP common-stock universe.
 
-## A.2 Vietnam
+## A.2 Vietnam {#vietnam}
 
 `vn_example_files()` writes **synthetic** files laid out like vendor
 exports, so this runs offline. With your own data, point the backend at
@@ -1460,7 +1460,7 @@ es_test(es_fit(vn_d5, model = "ff5"), test = c("t", "bmp"), window = c(0, 3))
 
 Sixty synthetic firms show the mechanics; real studies use hundreds.
 
-# Appendix B. How the package is validated
+# Appendix B. How the package is validated {#validation}
 
 Three independent layers run in the test suite (`tests/testthat/`):
 
@@ -1488,7 +1488,7 @@ section 11.4 (`causal_sim_results`). The suite reruns smaller versions on
 every build: under clustering with correlation 0.2, `kp`, `crude`,
 `corrado` and `grank` must reject at most 11% and BMP more than 15%.
 
-# Appendix C. Extending the package
+# Appendix C. Extending the package {#extending}
 
 Models and tests are plain R objects; built-ins are made the same way as
 yours. `es_data()` maps columns to **roles** (`market`, `rf`, derived
@@ -1566,6 +1566,21 @@ es_contract()
 es_validate(data.frame(firm = "A", date = Sys.Date(), ret = 3.2), "returns")
 ```
 
+`es_check_source()` runs an adapter through every contract check at once,
+from `fetch()` to a working `es_data()`, and reports each as pass, fail or
+skip. Put `es_check_source(my_source, strict = TRUE)` in the adapter
+package's tests, with a fixture file or a mocked connection, so a change on
+either side shows up as a failing check:
+
+```{r}
+src <- es_source("demo", fetch = function(events = NULL, ...) {
+  list(returns = sim_returns[c("firm", "date", "ret")],
+       events = if (is.null(events)) sim_events else events,
+       market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt))
+})
+es_check_source(src)
+```
+
 **Errors** have class `eventstudyfin_error` plus a specific subclass, so
 pipelines can react to them:
 
@@ -1578,7 +1593,7 @@ Result objects are documented S3 classes with stable fields
 (`?es_classes`); output columns are only ever added within a major
 version.
 
-# References
+# References {#references}
 
 Acemoglu, D., Johnson, S., Kermani, A., Kwak, J., and Mitton, T. (2016).
 The value of connections in turbulent times: Evidence from the United

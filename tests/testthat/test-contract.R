@@ -100,3 +100,32 @@ test_that("class predicates, validators and subclassing", {
   expect_equal(es_test(sub, "bmp"), es_test(f, "bmp"))
   expect_equal(es_aar(sub), es_aar(f))
 })
+
+test_that("es_check_source passes a good adapter and pinpoints failures", {
+  good <- es_source("good", fetch = function(events = NULL, ...) {
+    list(returns = sim_returns[c("firm", "date", "ret")],
+         events = if (is.null(events)) sim_events else events,
+         market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt))
+  })
+  ok <- es_check_source(good)
+  expect_s3_class(ok, "es_source_check")
+  expect_true(all(ok$status == "pass"))
+  expect_no_error(es_check_source(good, events = sim_events[1:5, ], strict = TRUE))
+
+  bad <- es_source("bad", fetch = function(events = NULL, ...) {
+    r <- as.data.frame(sim_returns[c("firm", "date", "ret")])
+    r$firm <- factor(r$firm)
+    ev <- as.data.frame(sim_events)
+    ev$firm[1] <- "ZZZ"
+    list(returns = r, events = ev)
+  })
+  res <- es_check_source(bad)
+  expect_equal(res$check[res$status == "fail"],
+               c("ids are character and dates are Date", "every event firm has returns"))
+
+  down <- es_source("down", fetch = function(events = NULL, ...) stop("no connection"))
+  res <- es_check_source(down)
+  expect_equal(res$status[2], "fail")
+  expect_true(all(res$status[-(1:2)] == "skip"))
+  expect_error(es_check_source(down, strict = TRUE), class = "eventstudyfin_error_source")
+})

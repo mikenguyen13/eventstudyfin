@@ -5,7 +5,8 @@
 #' groups differ. A difference between two groups is tested with Welch's
 #' two-sample t test on the measure (unequal variances) and the Wilcoxon
 #' rank-sum (Mann-Whitney) test, which is robust to outliers; across all
-#' groups, with the Kruskal-Wallis test.
+#' groups, with the Kruskal-Wallis test and Welch's (1951) one-way ANOVA
+#' (equal means, unequal variances).
 #'
 #' @param fit An `es_fit`.
 #' @param by Name of an event column (carried from the `events` table of
@@ -23,7 +24,8 @@
 #'   `group` then the [es_test()] columns), `difference` (tibble, one row per
 #'   window: `comparison`, `difference`, Welch `t_statistic`, `t_df`,
 #'   `t_p_value`, Wilcoxon `w_statistic`, `w_p_value`, Kruskal-Wallis
-#'   `kw_p_value`), `groups` (event id and group) and `fits` (one `es_fit`
+#'   `kw_p_value`, Welch ANOVA `anova_p_value`), `groups` (event id and
+#'   group) and `fits` (one `es_fit`
 #'   per group). `es_table()` makes a
 #'   table of the group results; `autoplot()` draws the CAAR path of each
 #'   group.
@@ -40,6 +42,9 @@
 #' Welch, B. L. (1947). The generalization of "Student's" problem when
 #' several different population variances are involved. *Biometrika*,
 #' 34(1-2), 28-35.
+#'
+#' Welch, B. L. (1951). On the comparison of several mean values: An
+#' alternative approach. *Biometrika*, 38(3-4), 330-336.
 #' @family analyses
 #' @export
 #' @examples
@@ -59,6 +64,10 @@ es_split <- function(fit, by, groups = 3L, compare = NULL, test = c("t", "bmp"),
     groups <- check_count(groups, "groups", min = 2)
     br <- unique(stats::quantile(v, seq(0, 1, length.out = groups + 1), na.rm = TRUE, names = FALSE))
     es_check(length(br) > 2, sprintf("`%s` has too few distinct values to split.", by))
+    if (length(br) - 1 < groups) {
+      es_warn(sprintf("`%s` has tied quantiles; using %d groups instead of %d.", by, length(br) - 1, groups),
+              type = "groups")
+    }
     cut(v, br, include.lowest = TRUE, labels = paste0("Q", seq_len(length(br) - 1)))
   } else factor(v)
   lev <- levels(droplevels(g))
@@ -66,8 +75,7 @@ es_split <- function(fit, by, groups = 3L, compare = NULL, test = c("t", "bmp"),
   compare <- compare %||% lev[c(length(lev), 1)]
   es_check(length(compare) == 2 && all(compare %in% lev),
            sprintf("`compare` must name two groups of %s.", fmt_vec(lev)))
-  window <- window %||% default_window(fit$spec, measure)
-  windows <- if (is.list(window)) window else list(window)
+  windows <- resolve_windows(window %||% default_window(fit$spec, measure), fit$spec)
   ids <- split(ev$event_id, g)
   fits <- lapply(stats::setNames(lev, lev), function(l) subset_fit(fit, ids[[l]]))
   res <- do.call(rbind, lapply(lev, function(l) {
@@ -75,7 +83,6 @@ es_split <- function(fit, by, groups = 3L, compare = NULL, test = c("t", "bmp"),
                              measure = measure, ...), stringsAsFactors = FALSE)
   }))
   diff <- do.call(rbind, lapply(windows, function(w) {
-    w <- check_sub_window(w, fit$spec)
     tb <- if (measure == "car") car_table(fit, w) else es_bhar(fit, w)
     y <- if (measure == "car") tb$car else tb$bhar
     gg <- g[match(tb$event_id, ev$event_id)]
@@ -83,12 +90,14 @@ es_split <- function(fit, by, groups = 3L, compare = NULL, test = c("t", "bmp"),
     b <- y[gg %in% compare[2] & !is.na(y)]
     wt <- stats::t.test(a, b)
     wx <- suppressWarnings(stats::wilcox.test(a, b, exact = FALSE))
-    kw <- stats::kruskal.test(y[!is.na(y) & !is.na(gg)], droplevels(gg[!is.na(y) & !is.na(gg)]))
+    keep <- !is.na(y) & !is.na(gg)
+    kw <- stats::kruskal.test(y[keep], droplevels(gg[keep]))
+    an <- stats::oneway.test(y ~ g, data.frame(y = y[keep], g = droplevels(gg[keep])))
     data.frame(window = window_label(w), comparison = paste(compare, collapse = " - "),
                difference = mean(a) - mean(b), t_statistic = unname(wt$statistic),
                t_df = unname(wt$parameter), t_p_value = wt$p.value,
                w_statistic = unname(wx$statistic), w_p_value = wx$p.value,
-               kw_p_value = kw$p.value, stringsAsFactors = FALSE)
+               kw_p_value = kw$p.value, anova_p_value = an$p.value, stringsAsFactors = FALSE)
   }))
   structure(list(results = tibble::as_tibble(res), difference = tibble::as_tibble(diff),
                  groups = tibble::tibble(event_id = ev$event_id, group = as.character(g)),
@@ -107,7 +116,8 @@ print.es_split <- function(x, ...) {
   print(data.frame(window = d$window, comparison = d$comparison,
                    difference = sprintf("%.4f", d$difference),
                    welch_t = sprintf("%.2f", d$t_statistic), p = format_p(d$t_p_value),
-                   wilcoxon_p = format_p(d$w_p_value), kruskal_p = format_p(d$kw_p_value)),
+                   wilcoxon_p = format_p(d$w_p_value), kruskal_p = format_p(d$kw_p_value),
+                   welch_anova_p = format_p(d$anova_p_value)),
         row.names = FALSE, right = FALSE)
   invisible(x)
 }

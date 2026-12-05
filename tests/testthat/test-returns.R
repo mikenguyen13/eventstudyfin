@@ -103,3 +103,10 @@ test_that("es_test winsorizes and trims the cross-section of CARs", {
   tr <- es_test(f, test = "t", window = c(-1, 1), trim = 0.1)
   expect_equal(tr$n, sum(car$car >= q[1] & car$car <= q[2]))
 })
+
+test_that("simple returns from prices divide by the previous price", {
+  # EventStudy issue #5 divided by P_t instead of P_{t-1}.
+  p <- data.frame(firm = "A", date = as.Date("2020-01-01") + 0:2, price = c(100, 110, 99))
+  r <- es_returns_from_prices(p)
+  expect_equal(r$ret[!is.na(r$ret)], c(0.1, -0.1))
+})
