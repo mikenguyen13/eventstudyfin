@@ -82,7 +82,7 @@ test_that("TWFE, dynamic TWFE and Sun-Abraham match fixest", {
   x <- fit_panel(d, "twfe")
   m <- fixest::feols(y ~ D | id + t, d, cluster = ~id)
   expect_equal(x$att$estimate, unname(stats::coef(m)), tolerance = 1e-10)
-  expect_equal(x$att$std_error, unname(fixest::se(m)), tolerance = 1e-6)
+  expect_equal(x$att$std_error, as.vector(fixest::se(m)), tolerance = 1e-6)
   expect_equal(x$settings$df, 89)
 
   # dynamic: treated observations outside the window are dropped, not binned
@@ -92,7 +92,7 @@ test_that("TWFE, dynamic TWFE and Sun-Abraham match fixest", {
   x <- fit_panel(d, "dynamic", leads = 3, lags = 3)
   e <- x$estimates[x$estimates$rel_time != -1, ]
   expect_equal(e$estimate, unname(stats::coef(m)), tolerance = 1e-10)
-  expect_equal(e$std_error, unname(fixest::se(m)), tolerance = 1e-6)
+  expect_equal(e$std_error, as.vector(fixest::se(m)), tolerance = 1e-6)
   expect_equal(x$estimates$estimate[x$estimates$rel_time == -1], 0)
   # ... unless bin = TRUE
   d$rb <- ifelse(d$first > 0, pmin(pmax(d$rel, -3), 3), -1000)
@@ -121,11 +121,11 @@ test_that("TWFE, dynamic TWFE and Sun-Abraham match fixest", {
   expect_equal(ce$std_error, unname(fixest::se(mc))[i], tolerance = 1e-6)
   # fixest treats the cohort shares as fixed; W V W' reproduces its standard errors
   W <- outer(e$rel_time, ce$rel_time, "==") * rep(ce$weight, each = nrow(e))
-  expect_equal(sqrt(diag(W %*% x$details$vcov_cohort %*% t(W))), unname(fixest::se(m)),
+  expect_equal(sqrt(diag(W %*% x$details$vcov_cohort %*% t(W))), as.vector(fixest::se(m)),
     tolerance = 1e-6
   )
   # with one cohort at an event time there is no share to estimate
-  expect_equal(e$std_error[e$rel_time == -6], unname(fixest::se(m))[e$rel_time == -6],
+  expect_equal(e$std_error[e$rel_time == -6], as.vector(fixest::se(m))[e$rel_time == -6],
     tolerance = 1e-6
   )
 })
@@ -187,10 +187,11 @@ test_that("Callaway-Sant'Anna matches did::att_gt and did::aggte", {
         expect_equal(tb$estimate, g$att.egt, tolerance = 1e-8, info = paste(info, ty))
         ok <- !is.na(tb$std_error)
         expect_equal(tb$std_error[ok], g$se.egt[ok], tolerance = 1e-8, info = paste(info, ty))
-        # did leaves out the influence of the estimated cohort shares in the
-        # overall cohort aggregate; we include it, as for the other aggregates
+        # older did versions leave out the influence of the estimated cohort
+        # shares in the overall cohort aggregate; we include it, as for the
+        # other aggregates, so ours is never smaller
         if (ty == "group") {
-          expect_gt(ov$std_error, g$overall.se)
+          expect_gte(ov$std_error, g$overall.se * (1 - 1e-8))
         } else {
           expect_equal(ov$std_error, g$overall.se, tolerance = 1e-8, info = paste(info, ty))
         }
@@ -277,10 +278,17 @@ test_that("dCDH matches DIDmultiplegtDYN", {
   )
   d$D <- as.numeric(d$first > 0 & d$t >= d$first)
   d$out <- d$y
-  ref <- suppressMessages(DIDmultiplegtDYN::did_multiplegt_dyn(
-    d, "out", "id", "t", "D",
-    effects = 3, placebo = 2, graph_off = TRUE
-  ))$results
+  # recent DIDmultiplegtDYN versions need the polars package from r-universe
+  ref <- tryCatch(
+    suppressMessages(DIDmultiplegtDYN::did_multiplegt_dyn(
+      d, "out", "id", "t", "D",
+      effects = 3, placebo = 2, graph_off = TRUE
+    ))$results,
+    error = function(e) {
+      if (grepl("polars", conditionMessage(e))) skip("DIDmultiplegtDYN needs polars")
+      stop(e)
+    }
+  )
   x <- fit_panel(d, "dcdh", leads = 3, lags = 2, n_boot = 100, seed = 1)
   eff <- x$estimates[x$estimates$rel_time >= 0, ]
   pl <- x$estimates[x$estimates$rel_time < -1, ]
@@ -383,7 +391,7 @@ test_that("unbalanced panels: exact fixed-effects projection; 2x2 methods use ob
   m <- fixest::feols(y ~ D | id + t, d, cluster = ~id)
   x <- fit_panel(d, "twfe")
   expect_equal(x$att$estimate, unname(stats::coef(m)), tolerance = 1e-10)
-  expect_equal(x$att$std_error, unname(fixest::se(m)), tolerance = 1e-6)
+  expect_equal(x$att$std_error, as.vector(fixest::se(m)), tolerance = 1e-6)
 })
 
 test_that("`cluster` clusters by a coarser unit", {
@@ -394,7 +402,7 @@ test_that("`cluster` clusters by a coarser unit", {
   skip_if_not_installed("fixest")
   d$D <- as.numeric(d$first > 0 & d$t >= d$first)
   m <- fixest::feols(y ~ D | id + t, d, cluster = ~state)
-  expect_equal(x$att$std_error, unname(fixest::se(m)), tolerance = 1e-6)
+  expect_equal(x$att$std_error, as.vector(fixest::se(m)), tolerance = 1e-6)
   d$state[1] <- 99
   expect_error(fit_panel(d, "twfe", cluster = "state"), "varies within units")
 })
