@@ -51,6 +51,11 @@ test_that("pooled and firm portfolios follow their members' own benchmarks", {
   f <- es_portfolio(d, by = "firm")
   expect_equal(nrow(f$events), 12)
   expect_equal(f$panel$ret, d$panel$ret[order(d$panel$event_id, d$panel$event_time)])
+  # any event column groups, and is kept on the portfolio's event row
+  d$events$sector <- rep(c("a", "b"), 6)
+  s <- es_portfolio(d, by = "sector")
+  expect_equal(s$events$sector, c("a", "b"))
+  expect_equal(s$events$n_members, c(6L, 6L))
 })
 
 test_that("weights are fixed per member and missing members drop out of the day", {
