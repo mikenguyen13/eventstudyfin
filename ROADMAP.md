@@ -148,7 +148,8 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
       world market models, currency conversion, non-synchronous trading
       adjustments.
 - [ ] Bond and CDS event studies (abnormal yield/spread changes).
-- [ ] Multiple-event and multiple-firm-per-event (portfolio) designs.
+- [x] Multiple-event and multiple-firm-per-event (portfolio) designs
+      (`es_portfolio()`: by event date, any event column, firm, or pooled).
 
 ## v0.5: intraday and high-frequency events
 

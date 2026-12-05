@@ -136,6 +136,7 @@ estimator and a direct test for heteroskedasticity. \emph{Econometrica},
 }
 \seealso{
 Other analyses: 
+\code{\link{es_portfolio}()},
 \code{\link{es_split}()},
 \code{\link{es_value}()},
 \code{\link{es_volatility}()},

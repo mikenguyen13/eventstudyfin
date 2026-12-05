@@ -426,6 +426,27 @@ With clustered, correlated events, every test that ignores correlation
 rejects 50% to 60% of the time, while `kp`, `crude`, `corrado` and `grank`
 stay near 5%.
 
+The oldest remedy for correlated events is the portfolio approach: pool the
+events that share a shock into one portfolio, whose estimation-window
+variance then includes their covariance (Jaffe 1974; Brown and Warner
+1980). `es_portfolio()` turns an `es_data` object into such portfolios,
+which every model and test accepts: one per event date (the default), one
+per value of any event column, such as an industry or the id of a
+regulation that hit several firms, one per firm for repeated events of the
+same firm, or a single pooled portfolio (`by = NULL`). Each portfolio's
+benchmark is the same average of its members' own market and factor
+returns. The price is power, since a test now has one observation per
+portfolio:
+
+```{r}
+d_ind <- es_portfolio(d, by = "industry")
+d_ind$events[c("event_id", "n_members")]
+es_test(es_fit(d_ind, "ff3"), test = c("t", "grank"), window = c(0, 1))
+```
+
+Good and bad news cancel inside each industry, so the pooled reaction is
+near zero here; section 7 splits the sample by the sign of the news.
+
 ```{r, fig.height = 6, fig.alt = "Rejection rates of each test against the injected abnormal return, one panel per scenario, with the 5% nominal size marked."}
 ggplot(bw_results, aes(abnormal, rejection_rate, colour = test)) +
   geom_hline(yintercept = 0.05, linetype = "dashed", colour = "grey40") +
@@ -1672,6 +1693,9 @@ Financial Economics*, 30(2), 253-272.
 Bradley, M., Desai, A., and Kim, E. H. (1988). Synergistic gains from
 corporate acquisitions and their division between the stockholders of
 target and acquiring firms. *Journal of Financial Economics*, 21(1), 3-40.
+
+Brown, S. J., and Warner, J. B. (1980). Measuring security price
+performance. *Journal of Financial Economics*, 8(3), 205-258.
 
 Brown, S. J., and Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. *Journal of Financial Economics*, 14(1), 3-31.
