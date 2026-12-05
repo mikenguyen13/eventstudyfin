@@ -57,6 +57,7 @@ Other data sources:
 \code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},
 \code{\link{es_source_vn}()},
+\code{\link{es_spread_changes}()},
 \code{\link{vn_backends}},
 \code{\link{vn_columns}()},
 \code{\link{vn_example_files}()},

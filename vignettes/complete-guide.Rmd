@@ -1583,6 +1583,48 @@ Both models recover the 2% reaction here, because each firm loads only on
 its home index. The world model earns its place when firms also price
 global or currency news that their local index misses.
 
+## A.4 Bonds and credit default swaps {#credit}
+
+Credit markets react to the same news as stocks, often first. The outcome
+is a *change* in a spread or yield rather than a return: a downgrade
+widens a firm's CDS spread. `es_spread_changes()` turns spread levels into
+changes between consecutive quotes, in decimals, and the pipeline runs
+unchanged. With the change in a CDS index as the market, the
+market-adjusted model gives the abnormal spread change (Hull, Predescu and
+White 2004; Norden and Weber 2004), and a CAR is the cumulative abnormal
+change; multiply by 10,000 for basis points. Changes add up but do not
+compound, so report CARs rather than BHARs.
+
+```{r}
+set.seed(31)
+days <- seq(as.Date("2022-01-03"), by = "day", length.out = 400)
+cds_index <- data.frame(date = days, index = 80 + cumsum(rnorm(400, 0, 1)))
+names_cds <- sprintf("C%02d", 1:25)
+event_day <- sample(250:350, 25)
+cds <- do.call(rbind, lapply(seq_along(names_cds), function(i) {
+  widen <- 20 * (seq_along(days) == event_day[i])          # 20 bp on the news
+  chg <- diff(c(80, cds_index$index)) + rnorm(400, 0, 3) + widen
+  data.frame(firm = names_cds[i], date = days, spread = 200 + cumsum(chg))
+}))
+
+d_cds <- es_data(es_spread_changes(cds), data.frame(firm = names_cds, event_date = days[event_day]),
+                 ret = "spread_change", market = "index_change",
+                 market_data = es_spread_changes(cds_index, level = "index", firm = NULL),
+                 estimation_window = c(-200, -11), event_window = c(-5, 5), quiet = TRUE)
+cds_test <- es_test(es_fit(d_cds, model = "market_adjusted"), test = c("t", "grank"),
+                    window = list(c(0, 0), c(-5, -1)))
+transform(cds_test[c("test", "window", "statistic", "p_value")],
+          abnormal_bp = round(cds_test$estimate * 1e4, 1))
+```
+
+Bond *returns* work like stock returns once built from dirty prices
+(clean price plus accrued interest) with coupons as dividends,
+`es_returns_from_prices(price = "dirty", dividend = "coupon")`.
+Bessembinder, Kahle, Maxwell and Xu (2009) show that bond tests gain power
+when each bond is measured against a portfolio of bonds with the same
+rating and maturity: supply those portfolios as factor roles and pick each
+bond's with `market_by`.
+
 # Appendix B. How the package is validated {#validation}
 
 Three independent layers run in the test suite (`tests/testthat/`):
@@ -1593,7 +1635,7 @@ Three independent layers run in the test suite (`tests/testthat/`):
    the cross-sectional t against `t.test()`, every other test against its
    published formula, and the calendar-time alpha against `lm()` on the
    hand-built portfolio.
-2. **A reference implementation.** Against the archived **estudy2**
+2. **Reference implementations.** Against the archived **estudy2**
    (0.9.3) on a clustered sample, market-model parameters and the daily t,
    Brown-Warner, BMP, sign, generalized sign and Corrado statistics agree
    exactly. Two documented convention differences remain: Patell differs by
@@ -1601,6 +1643,11 @@ Three independent layers run in the test suite (`tests/testthat/`):
    regression standard error, as in Patell 1976), and the CAR rank test
    ranks over the whole event window (Corrado 1989; Cowan 1992) rather
    than the CAR window only.
+   Against **erer** (4.0) on staggered event dates, market-model
+   parameters, daily abnormal returns and CARs agree to \(10^{-12}\);
+   its CAR standard error \(\sqrt{L}\,\hat\sigma\) leaves out the
+   estimation-error term of MacKinlay's (1997) eq. 13, and rebuilt that
+   way its firm t and pooled z agree too.
 3. **Control-firm estimators.** `synth` matches `nnls` to \(10^{-6}\),
    `sdid` matches `synthdid::synthdid_estimate()` to \(10^{-5}\), and
    `gsynth` matches `gsynth::gsynth()` to \(10^{-8}\) for a single treated
@@ -1742,6 +1789,10 @@ Bernard, V. L., and Thomas, J. K. (1989). Post-earnings-announcement
 drift: Delayed price response or risk premium? *Journal of Accounting
 Research*, 27, 1-36.
 
+Bessembinder, H., Kahle, K. M., Maxwell, W. F., and Xu, D. (2009).
+Measuring abnormal bond performance. *Review of Financial Studies*,
+22(10), 4219-4258.
+
 Boehmer, E., Musumeci, J., and Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. *Journal of
 Financial Economics*, 30(2), 253-272.
@@ -1804,6 +1855,10 @@ Fisman, R. (2001). Estimating the value of political connections.
 Goldsmith-Pinkham, P., and Lyu, T. (2025). Causal inference in financial
 event studies. arXiv:2511.15123.
 
+Hull, J., Predescu, M., and White, A. (2004). The relationship between
+credit default swap spreads, bond yields, and credit rating announcements.
+*Journal of Banking and Finance*, 28(11), 2789-2811.
+
 Jaffe, J. F. (1974). Special information and insider trading. *Journal of
 Business*, 47(3), 410-428.
 
@@ -1864,6 +1919,10 @@ the gains from acquisitions. *Journal of Financial Economics*, 73(2),
 Moeller, S. B., Schlingemann, F. P., and Stulz, R. M. (2005). Wealth
 destruction on a massive scale? A study of acquiring-firm returns in the
 recent merger wave. *Journal of Finance*, 60(2), 757-782.
+
+Norden, L., and Weber, M. (2004). Informational efficiency of credit
+default swap and stock markets: The impact of credit rating
+announcements. *Journal of Banking and Finance*, 28(11), 2813-2843.
 
 Park, N. K. (2004). A guide to using event study methods in multi-country
 settings. *Strategic Management Journal*, 25(7), 655-668.

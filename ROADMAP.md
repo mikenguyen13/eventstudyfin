@@ -148,7 +148,8 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
       or a list `calendar`), local versus world market models
       (`model = "world"`), currency conversion (`es_convert_currency()`),
       non-synchronous closes (`es_lag_returns()`).
-- [ ] Bond and CDS event studies (abnormal yield/spread changes).
+- [x] Bond and CDS event studies: abnormal spread and yield changes
+      (`es_spread_changes()`) against an index or rating benchmark.
 - [x] Multiple-event and multiple-firm-per-event (portfolio) designs
       (`es_portfolio()`: by event date, any event column, firm, or pooled).
 
@@ -164,8 +165,11 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
 
 ## v1.0: stable API
 
-- [ ] API freeze with deprecation policy (lifecycle).
+- [x] Deprecation policy with lifecycle stages and badges
+      (CONTRIBUTING.md, "Changing exported functions").
+- [ ] API freeze at 1.0 (maintainer's decision).
 - [ ] CRAN release (maintainer's decision).
 - [ ] causalverse imports eventstudyfin and keeps a thin wrapper.
-- [ ] Reproduce published tables where data are public, and archive
-      reference outputs from other implementations.
+- [x] Archive reference outputs from other implementations (estudy2,
+      erer) and test against them.
+- [ ] Reproduce published tables where data are public.
