@@ -94,3 +94,32 @@ test_that("output feeds es_data() directly and inputs are validated", {
   s <- es_build_factors(dt$r, dt$ch)
   expect_true("smb" %in% names(s) && !"hml" %in% names(s))
 })
+
+test_that("es_market_return weights by lagged market cap or equally", {
+  r <- expand.grid(firm = c("A", "B"), date = as.Date("2024-01-01") + 0:2, stringsAsFactors = FALSE)
+  r$ret <- c(0.01, 0.03, -0.02, 0.00, 0.04, 0.01)
+  r$mktcap <- c(300, 100, 200, 200, 100, 300)
+  v <- es_market_return(r)
+  # day 1 has no lagged cap; day 2 uses day-1 caps, day 3 day-2 caps
+  expect_equal(v$date, as.Date("2024-01-01") + 1:2)
+  expect_equal(v$market, c((300 * -0.02 + 100 * 0) / 400, (200 * 0.04 + 200 * 0.01) / 400))
+  expect_equal(v$n_firms, c(2, 2))
+  e <- es_market_return(r[c("firm", "date", "ret")], weights = "equal")
+  expect_equal(e$market, c(0.02, -0.01, 0.025))
+  # es_build_factors uses the same market
+  ch <- data.frame(firm = c("A", "B"), formation_date = as.Date("2023-07-01"), size = c(2, 1))
+  expect_equal(es_build_factors(r, ch)$market, v$market)
+  expect_error(es_market_return(r[c("firm", "date", "ret")]), class = "eventstudyfin_error_missing_column")
+})
+
+test_that("es_rf_from_yield converts annual yields and carries them forward", {
+  y <- data.frame(date = as.Date(c("2024-01-05", "2024-01-02")), yield = c(5.1, 5))
+  expect_error(es_rf_from_yield(y), "look like percent")
+  rf <- es_rf_from_yield(y, percent = TRUE)
+  expect_equal(rf$date, as.Date(c("2024-01-02", "2024-01-05")))
+  expect_equal(rf$rf, (1 + c(0.05, 0.051))^(1 / 252) - 1)
+  expect_equal(es_rf_from_yield(y, percent = TRUE, compounding = "simple", periods = 12)$rf,
+               c(0.05, 0.051) / 12)
+  on <- es_rf_from_yield(y, percent = TRUE, periods = 250, dates = as.Date("2024-01-01") + 0:5)
+  expect_equal(on$rf, c(NA, rep((1.05)^(1 / 250) - 1, 3), rep((1.051)^(1 / 250) - 1, 2)))
+})

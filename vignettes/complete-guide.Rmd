@@ -1414,19 +1414,40 @@ Market features to handle:
   market; event time counts the index's trading days, so Tet drops out.
 * **Price limits.** Daily moves are capped at +/-7% (HOSE), +/-10% (HNX)
   and +/-15% (UPCoM); a large reaction spreads over several days, so test
-  `(0, 3)` as well as day 0.
+  `(0, 3)` as well as day 0, and count the events that closed at the limit
+  with `vn_limit_hits()` (below).
 * **Thin trading.** Missing returns stay missing and never shift the
   event clock; allow some with `max_missing_event` and fill them with the
   benchmark in BHARs (`es_bhar(missing = "benchmark")`).
 * **Ex-dates.** T+2 settlement matters for ex-dividend studies: use
   `ex_date` as the event date.
 
-**Risk-free rate.** A one-year government yield converted to a daily rate:
+**Risk-free rate.** A one-year government yield converted to a daily rate,
+with about 250 trading days a year:
 
 ```{r}
-yields <- vn_be("yields")
-rf_vn <- data.frame(date = as.Date(yields$date),
-                    rf = (1 + as.numeric(yields$yield_1y))^(1 / 250) - 1)
+rf_vn <- es_rf_from_yield(vn_be("yields"), yield = "yield_1y", periods = 250)
+```
+
+**Market capitalisation, a value-weighted market and price-limit hits.**
+Market capitalisation is the adjusted close times shares outstanding
+(split-adjusted to the latest count). `es_market_return()` turns it into a
+value-weighted market of the sample's own stocks, weighted by the previous
+day's capitalisation, an alternative to the VN-Index
+(`es_source_vn(vn_be, market = mkt_vw[c("date", "market")])`);
+`vn_limit_hits()` flags the days a stock closed at its limit.
+
+```{r}
+listings <- vn_be("listings")
+daily <- vn_prices(vn_be)
+daily$mktcap <- daily$adj_close *
+  as.numeric(listings$shares[match(daily$firm, listings$symbol)])
+mkt_vw <- es_market_return(daily)
+
+hits <- vn_limit_hits(daily, setNames(listings$exchange, listings$symbol))
+day0 <- merge(vn_d$events[c("firm", "event_date")], hits,
+              by.x = c("firm", "event_date"), by.y = c("firm", "date"))
+c(events = nrow(day0), limit_up_on_day_0 = sum(day0$limit_up))
 ```
 
 **Local factors.** US factors do not price Vietnamese stocks.
@@ -1436,11 +1457,6 @@ from end-of-June size and fiscal-year t-1 accounts over December market
 equity, with HOSE breakpoints (the analogue of NYSE breakpoints).
 
 ```{r}
-listings <- vn_be("listings")
-daily <- vn_prices(vn_be)
-daily$mktcap <- daily$adj_close *
-  as.numeric(listings$shares[match(daily$firm, listings$symbol)])
-
 month_end_cap <- function(month) {
   x <- daily[format(daily$date, "%m") == month, ]
   x <- x[order(x$firm, x$date), ]

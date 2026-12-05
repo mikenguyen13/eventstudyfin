@@ -73,7 +73,7 @@ and in the package:
 | Analyses | `es_compare()` (models x tests x windows), `es_cross_section()` (OLS/WLS, HC/clustered, Sefcik-Thompson), `es_split()`, `es_volume()`, `es_volatility()`, `es_value()` (money value created, across currencies and in constant prices) |
 | Robustness | `es_bootstrap()` (bootstrap-t, percentile, skewness-adjusted, wild cluster), `es_placebo()`, `es_sensitivity()`, `es_power()`, `es_pseudo_portfolio()` (Ikenberry); `es_match_controls()` (size/book-to-market matching); calendar time with value weights, WLS by portfolio size, firm-level loadings and Newey-West errors |
 | Reporting | `es_table()` (data frame, Markdown, HTML, LaTeX, gt), `es_attrition()`, `print()`, `summary()`; broom `tidy()`/`glance()`/`augment()`, so modelsummary, texreg and lmtest work; `autoplot()` and `fortify()` for ggplot2 |
-| Data sources | Vietnam (`es_source_vn()`); CRSP via DBI (legacy or CIZ format, daily or monthly, common-stock and exchange filters, delisting returns); Kenneth French factors; Yahoo; opt-in download cache (`es_cache_dir()`); local factors with `es_build_factors()` |
+| Data sources | Vietnam (`es_source_vn()`, price-limit flags `vn_limit_hits()`); CRSP via DBI (legacy or CIZ format, daily or monthly, common-stock and exchange filters, delisting returns); Kenneth French factors; Yahoo; opt-in download cache (`es_cache_dir()`); local factors, market and risk-free rate with `es_build_factors()`, `es_market_return()`, `es_rf_from_yield()` |
 | Validation | `es_simulate()`, `es_brown_warner()` size/power simulation; `es_simulate_panel()`, `es_causal_sim()` bias and coverage under factor-model misspecification |
 
 ## Design

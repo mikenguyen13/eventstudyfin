@@ -111,3 +111,18 @@ test_that("user-supplied events and factor tables pass through", {
   expect_error(es_source_vn(backend = "x"), class = "eventstudyfin_error_source")
   expect_error(vn_files(file.path(dir, "nope")), class = "eventstudyfin_error_source")
 })
+
+test_that("price-limit hits are flagged per exchange", {
+  p <- data.frame(firm = c("A", "A", "B", "B", "C"), date = as.Date("2024-01-02") + c(0, 1, 0, 1, 0),
+                  ret = c(0.068, -0.07, 0.068, 0.0999, 0.2))
+  h <- vn_limit_hits(p, c(A = "HOSE", B = "hnx"))
+  expect_equal(h$limit_up, c(TRUE, FALSE, FALSE, TRUE, NA))
+  expect_equal(h$limit_down, c(FALSE, TRUE, FALSE, FALSE, NA))
+  expect_equal(vn_limit_hits(p, "UPCOM")$limit_up, c(FALSE, FALSE, FALSE, FALSE, TRUE))
+  expect_equal(vn_limit_hits(p, "HOSE", tolerance = 0)$limit_up, c(FALSE, FALSE, FALSE, TRUE, TRUE))
+  expect_error(vn_limit_hits(p, c(A = "LSE")), "No price limit for exchange")
+  expect_error(vn_limit_hits(p, c("HOSE", "HNX")), "named by firm")
+  be <- vn_files(vn_example_files())
+  hits <- vn_limit_hits(vn_prices(be), "HOSE")
+  expect_gt(sum(hits$limit_up), 0)
+})

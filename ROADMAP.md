@@ -130,9 +130,10 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
 - [x] Opt-in caching of downloads (`cache = es_cache_dir()`); CRSP share
       and exchange code filters, monthly files and the CIZ format
       (`es_source_crsp(format = "ciz", frequency = "monthly")`).
-- [ ] Vietnam: price-limit-hit flags, a risk-free helper from bond yields,
-      a value-weighted market from shares outstanding (Dimson and
-      Scholes-Williams betas now ship as models).
+- [x] Vietnam: price-limit-hit flags (`vn_limit_hits()`), a risk-free rate
+      from bond yields (`es_rf_from_yield()`), a value-weighted market from
+      shares outstanding (`es_market_return()`); Dimson and Scholes-Williams
+      betas ship as models.
 - [ ] Compustat / IBES event-date adapters (earnings announcement dates
       with after-hours adjustment) in the same style.
 - [x] Adapter conformance test kit (`es_check_source()`) so third-party

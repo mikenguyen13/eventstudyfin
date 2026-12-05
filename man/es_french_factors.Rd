@@ -55,6 +55,8 @@ French, K. R. Data Library.
 Other data sources: 
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
+\code{\link{es_market_return}()},
+\code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},
 \code{\link{es_source_vn}()},
 \code{\link{es_source_yahoo}()},
@@ -62,6 +64,7 @@ Other data sources:
 \code{\link{vn_columns}()},
 \code{\link{vn_example_files}()},
 \code{\link{vn_index_symbols}()},
+\code{\link{vn_limit_hits}()},
 \code{\link{vn_prices}()}
 }
 \concept{data sources}
