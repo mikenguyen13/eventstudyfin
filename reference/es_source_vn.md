@@ -120,8 +120,10 @@ Other data sources:
 
 ``` r
 src <- es_source_vn(vn_files(vn_example_files()), event_codes = "DIV")
-d <- es_data(source = src, estimation_window = c(-120, -11),
-             event_window = c(-5, 10), min_estimation = 60)
+d <- es_data(
+  source = src, estimation_window = c(-120, -11),
+  event_window = c(-5, 10), min_estimation = 60
+)
 es_test(es_fit(d), test = c("t", "bmp"), window = c(0, 3))
 #> # A tibble: 2 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start

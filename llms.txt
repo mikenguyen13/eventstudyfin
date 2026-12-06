@@ -13,8 +13,8 @@ moved? For difference-in-differences style “event study” designs, see
 
 ``` r
 
-# install.packages("remotes")
-remotes::install_github("mikenguyen13/eventstudyfin")
+# install.packages("pak")
+pak::pak("mikenguyen13/eventstudyfin")
 ```
 
 ## Example

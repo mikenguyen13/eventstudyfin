@@ -2085,10 +2085,11 @@ N = number of events. Cells are test statistics. Stars: \* p \< 0.10,
 
 ``` r
 
-cat(es_table(main,
+latex <- es_table(main,
   test = c("t", "bmp", "corrado"), format = "latex",
   caption = "Cumulative abnormal returns"
-), sep = "\n")
+)
+cat(latex, sep = "\n")
 #> \begin{table}
 #> 
 #> \caption{\label{tab:unnamed-chunk-64}Cumulative abnormal returns}

@@ -82,9 +82,11 @@ Other outcome builders:
 ## Examples
 
 ``` r
-fc <- data.frame(firm = "A", analyst = c("x", "y", "x", "z"),
-                 date = as.Date(c("2024-01-02", "2024-01-05", "2024-01-10", "2024-01-10")),
-                 value = c(1.00, 1.20, 1.10, 0.90))
+fc <- data.frame(
+  firm = "A", analyst = c("x", "y", "x", "z"),
+  date = as.Date(c("2024-01-02", "2024-01-05", "2024-01-10", "2024-01-10")),
+  value = c(1.00, 1.20, 1.10, 0.90)
+)
 es_consensus(fc, dates = as.Date("2024-01-01") + 0:14)
 #> # A tibble: 14 × 10
 #>    firm  date       n_analysts  mean median     sd dispersion revision  n_up

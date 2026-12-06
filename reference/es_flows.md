@@ -88,9 +88,11 @@ Other outcome builders:
 ## Examples
 
 ``` r
-foreign <- data.frame(firm = "A", date = as.Date("2024-01-01") + 0:3,
-                      buy = c(100, 50, 0, 80), sell = c(20, 50, 10, 0),
-                      shares = 1e4)
+foreign <- data.frame(
+  firm = "A", date = as.Date("2024-01-01") + 0:3,
+  buy = c(100, 50, 0, 80), sell = c(20, 50, 10, 0),
+  shares = 1e4
+)
 es_flows(foreign, buy = "buy", sell = "sell", scale = "shares")
 #> # A tibble: 4 × 5
 #>   firm  date         net imbalance net_scaled
@@ -100,8 +102,10 @@ es_flows(foreign, buy = "buy", sell = "sell", scale = "shares")
 #> 3 A     2024-01-03   -10    -1         -0.001
 #> 4 A     2024-01-04    80     1          0.008
 
-funds <- data.frame(firm = "F1", date = as.Date("2024-01-31") + c(0, 29, 60),
-                    tna = c(100, 112, 110), ret = c(NA, 0.02, -0.03))
+funds <- data.frame(
+  firm = "F1", date = as.Date("2024-01-31") + c(0, 29, 60),
+  tna = c(100, 112, 110), ret = c(NA, 0.02, -0.03)
+)
 es_flows(funds, tna = "tna", ret = "ret")
 #> # A tibble: 3 × 4
 #>   firm  date       dollar_flow    flow

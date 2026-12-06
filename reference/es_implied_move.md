@@ -90,8 +90,10 @@ Other outcome builders:
 ## Examples
 
 ``` r
-iv <- data.frame(firm = "A", date = as.Date("2024-04-20"),
-                 iv1 = 0.60, tau1 = 5, iv2 = 0.40, tau2 = 25)
+iv <- data.frame(
+  firm = "A", date = as.Date("2024-04-20"),
+  iv1 = 0.60, tau1 = 5, iv2 = 0.40, tau2 = 25
+)
 es_implied_move(iv, "iv1", "tau1", "iv2", "tau2")
 #> # A tibble: 1 × 6
 #>   firm  date       event_var event_vol diffusive_vol ratio

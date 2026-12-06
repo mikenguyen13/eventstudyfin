@@ -44,9 +44,12 @@ published number or another implementation to check it against.
 
 - Follow the [tidyverse style guide](https://style.tidyverse.org). Run
   `styler::style_file()` on the files you changed and keep
-  `lintr::lint_package()` clean; the project’s settings are in `.lintr`
-  (lines up to 120 characters, and matrix notation from the papers such
-  as `X` or `XtX_inv` is allowed).
+  `lintr::lint_package()` clean (CI lints every pull request); the
+  project’s settings are in `.lintr` (lines up to 120 characters, and
+  matrix notation from the papers such as `X` or `XtX_inv` is allowed).
+  Rows of markdown tables in roxygen comments cannot wrap, so put a wide
+  table between `# nolint start: line_length_linter.` and
+  `# nolint end`.
 - Write succinct code. Comment why a step is there (a method choice, a
   citation, an edge case), not what the code already says.
 - Check arguments with the internal one-line helpers in `R/utils.R`,
