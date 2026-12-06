@@ -106,7 +106,7 @@
 <li><label><input type="checkbox" checked>Wild (cluster) bootstrap for CARs (<code>es_bootstrap(method = "wild")</code>).</label></li>
 <li><label><input type="checkbox" checked>Calendar-time portfolios: value weighting, HC and Newey-West standard errors.</label></li>
 <li><label><input type="checkbox" checked>Calendar-time WLS by portfolio size (<code>es_calendar_time(regression = "wls")</code>).</label></li>
-<li><label><input type="checkbox">Calendar-time regressions with time-varying factor loadings as the portfolio’s composition changes (Mitchell and Stafford 2000).</label></li>
+<li><label><input type="checkbox" checked>Calendar-time abnormal returns with each member’s own factor loadings, so the benchmark follows the portfolio’s composition (<code>es_calendar_time(loadings = "firm")</code>; Lyon, Barber and Tsai 1999).</label></li>
 <li><label><input type="checkbox" checked>Abnormal volume and volatility (<code><a href="reference/es_volume.html">es_volume()</a></code>, <code><a href="reference/es_volatility.html">es_volatility()</a></code>).</label></li>
 <li><label><input type="checkbox" checked>Characteristic-matched controls (<code><a href="reference/es_match_controls.html">es_match_controls()</a></code>: distance or Lyon-Barber-Tsai size/book-to-market rules, exact cells, point in time), reference-portfolio benchmarks per event (<code>es_data(market_by = )</code>), and the Ikenberry, Lakonishok and Vermaelen (1995) pseudo-portfolio bootstrap (<code><a href="reference/es_pseudo_portfolio.html">es_pseudo_portfolio()</a></code>).</label></li>
 <li><label><input type="checkbox" checked>BHAR without a fitted model (Barber and Lyon 1997): <code><a href="reference/es_aggregate.html">es_bhar()</a></code> on an <code>es_data</code> object, against the market or any reference-portfolio role, keeps events without an estimation window (IPOs).</label></li>
@@ -120,18 +120,18 @@
 <p>Core <code>Imports</code> stay minimal. Data access lives in adapters built on the v0.1 source interface (<code><a href="reference/es_source.html">es_source()</a></code>), shipped as separate packages or behind <code>Suggests</code>, so no vendor or connection code enters the estimation engine.</p>
 <ul class="task-list"><li><label><input type="checkbox" checked>Kenneth French factors (<code><a href="reference/es_french_factors.html">es_french_factors()</a></code>), CRSP via DBI with delisting returns (<code><a href="reference/es_source_crsp.html">es_source_crsp()</a></code>), Yahoo (<code><a href="reference/es_source_yahoo.html">es_source_yahoo()</a></code>).</label></li>
 <li><label><input type="checkbox" checked>Vietnam adapter for daily prices and corporate events from files or S3 storage (<code><a href="reference/es_source_vn.html">es_source_vn()</a></code>), and local Fama-French factors (<code><a href="reference/es_build_factors.html">es_build_factors()</a></code>).</label></li>
-<li><label><input type="checkbox">Caching of downloads; CRSP share and exchange code filters, monthly files and CIZ-format defaults.</label></li>
-<li><label><input type="checkbox">Vietnam: price-limit-hit flags, a risk-free helper from bond yields, a value-weighted market from shares outstanding (Dimson and Scholes-Williams betas now ship as models).</label></li>
-<li><label><input type="checkbox">Compustat / IBES event-date adapters (earnings announcement dates with after-hours adjustment) in the same style.</label></li>
+<li><label><input type="checkbox" checked>Opt-in caching of downloads (<code>cache = es_cache_dir()</code>); CRSP share and exchange code filters, monthly files and the CIZ format (<code>es_source_crsp(format = "ciz", frequency = "monthly")</code>).</label></li>
+<li><label><input type="checkbox" checked>Vietnam: price-limit-hit flags (<code><a href="reference/vn_limit_hits.html">vn_limit_hits()</a></code>), a risk-free rate from bond yields (<code><a href="reference/es_rf_from_yield.html">es_rf_from_yield()</a></code>), a value-weighted market from shares outstanding (<code><a href="reference/es_market_return.html">es_market_return()</a></code>); Dimson and Scholes-Williams betas ship as models.</label></li>
+<li><label><input type="checkbox" checked>Compustat / IBES earnings-announcement dates with after-hours adjustment (<code><a href="reference/es_events_earnings.html">es_events_ibes()</a></code>, <code><a href="reference/es_events_earnings.html">es_events_compustat()</a></code>).</label></li>
 <li><label><input type="checkbox" checked>Adapter conformance test kit (<code><a href="reference/es_check_source.html">es_check_source()</a></code>) so third-party adapters can verify they meet the input contract.</label></li>
 <li><label><input type="checkbox" checked>Trade-to-trade returns for thinly traded securities (Maynes and Rumsey 1993) and Scholes-Williams / Dimson betas.</label></li>
 </ul></div>
 <div class="section level2">
 <h2 id="v04-multi-country-and-multi-asset">v0.4: multi-country and multi-asset<a class="anchor" aria-label="anchor" href="#v04-multi-country-and-multi-asset"></a></h2>
 <ul class="task-list"><li><label><input type="checkbox" checked>Per-event market index (<code>es_data(market_by = )</code>).</label></li>
-<li><label><input type="checkbox">Multi-country studies: per-exchange trading calendars, local versus world market models, currency conversion, non-synchronous trading adjustments.</label></li>
-<li><label><input type="checkbox">Bond and CDS event studies (abnormal yield/spread changes).</label></li>
-<li><label><input type="checkbox">Multiple-event and multiple-firm-per-event (portfolio) designs.</label></li>
+<li><label><input type="checkbox" checked>Multi-country studies: per-exchange trading calendars (<code>market_by</code> or a list <code>calendar</code>), local versus world market models (<code>model = "world"</code>), currency conversion (<code><a href="reference/es_convert_currency.html">es_convert_currency()</a></code>), non-synchronous closes (<code><a href="reference/es_lag_returns.html">es_lag_returns()</a></code>).</label></li>
+<li><label><input type="checkbox" checked>Bond and CDS event studies: abnormal spread and yield changes (<code><a href="reference/es_spread_changes.html">es_spread_changes()</a></code>) against an index or rating benchmark.</label></li>
+<li><label><input type="checkbox" checked>Multiple-event and multiple-firm-per-event (portfolio) designs (<code><a href="reference/es_portfolio.html">es_portfolio()</a></code>: by event date, any event column, firm, or pooled).</label></li>
 </ul></div>
 <div class="section level2">
 <h2 id="v05-intraday-and-high-frequency-events">v0.5: intraday and high-frequency events<a class="anchor" aria-label="anchor" href="#v05-intraday-and-high-frequency-events"></a></h2>
@@ -142,10 +142,12 @@
 </ul></div>
 <div class="section level2">
 <h2 id="v10-stable-api">v1.0: stable API<a class="anchor" aria-label="anchor" href="#v10-stable-api"></a></h2>
-<ul class="task-list"><li><label><input type="checkbox">API freeze with deprecation policy (lifecycle).</label></li>
+<ul class="task-list"><li><label><input type="checkbox" checked>Deprecation policy with lifecycle stages and badges (CONTRIBUTING.md, “Changing exported functions”).</label></li>
+<li><label><input type="checkbox">API freeze at 1.0 (maintainer’s decision).</label></li>
 <li><label><input type="checkbox">CRAN release (maintainer’s decision).</label></li>
 <li><label><input type="checkbox">causalverse imports eventstudyfin and keeps a thin wrapper.</label></li>
-<li><label><input type="checkbox">Reproduce published tables where data are public, and archive reference outputs from other implementations.</label></li>
+<li><label><input type="checkbox" checked>Archive reference outputs from other implementations (estudy2, erer) and test against them.</label></li>
+<li><label><input type="checkbox">Reproduce published tables where data are public.</label></li>
 </ul></div>
 </div>
 

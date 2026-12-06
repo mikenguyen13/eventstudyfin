@@ -95,10 +95,10 @@ published number or another implementation to check it against.
 | Expected-return models | `models.R` (factor models, registry), `models_extra.R` (thin trading, GARCH), `causal.R` (control-firm models) |
 | Test statistics | `test_methods.R` (every statistic and the test registry), `diagnose.R` |
 | Measures and outputs | `aggregate.R` (AR, CAR, BHAR), `calendar_time.R`, `att.R` |
-| Analyses | `cross_section.R`, `split.R`, `volume.R`, `value.R`, `compare.R` |
+| Analyses | `cross_section.R`, `portfolio.R`, `split.R`, `volume.R`, `value.R`, `compare.R` |
 | Robustness | `robustness.R`, `matching.R`, `simulate.R`, `causal_sim.R` |
 | Reporting | `table.R`, `plot.R`, `methods.R`, `broom.R`, `attrition.R` |
-| Data | `contract.R` (input contract, source registry), `vn.R`, `us_sources.R`, `factors.R`, `returns.R` |
+| Data | `contract.R` (input contract, source registry), `vn.R`, `us_sources.R`, `earnings.R`, `international.R`, `credit.R`, `factors.R`, `returns.R` |
 | Internals | `utils.R` (conditions and argument checks), `regression.R` (least squares and covariance estimators) |
 
 ## Extending the package
@@ -135,13 +135,39 @@ Appendix C of
 [`vignette("complete-guide")`](https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.md)
 walks through each one.
 
+## Changing exported functions
+
+Users’ scripts should keep running, so an exported function or argument
+is never removed or renamed in one step. Use the
+[lifecycle](https://lifecycle.r-lib.org/articles/communicate.html)
+stages that tidyverse and r-lib packages use:
+
+1.  Add the replacement and keep the old name working.
+2.  Deprecate the old name: call
+    `lifecycle::deprecate_warn("<next version>", "es_old()", "es_new()")`
+    at its top and add `` `r lifecycle::badge("deprecated")` `` to its
+    description. For a renamed argument, give the old one the default
+    `deprecated()` and check it with
+    [`lifecycle::is_present()`](https://lifecycle.r-lib.org/reference/deprecated.html).
+3.  Turn the warning into
+    [`lifecycle::deprecate_stop()`](https://lifecycle.r-lib.org/reference/deprecate_soft.html)
+    one minor release later, and remove the code one minor release after
+    that.
+
+Test that the old call still works and warns with
+[`lifecycle::expect_deprecated()`](https://lifecycle.r-lib.org/reference/expect_deprecated.html).
+Mark new functions whose interface may still change with
+`` `r lifecycle::badge("experimental")` ``. Until 1.0 the whole package
+is experimental (see the README badge), but these steps still apply.
+
 ## Data
 
 Regenerate the datasets with `Rscript data-raw/datasets.R` (slow: it
-runs the Brown-Warner simulation) and the estudy2 reference fixture with
+runs the Brown-Warner simulation) and the reference fixtures with
 `Rscript data-raw/estudy2_reference.R` (needs estudy2 0.9.3 from the
-CRAN archive). Workflow diagrams are Graphviz sources in
-`data-raw/diagrams/`, rendered by `data-raw/diagrams.R`.
+CRAN archive) and `Rscript data-raw/erer_reference.R` (needs erer).
+Workflow diagrams are Graphviz sources in `data-raw/diagrams/`, rendered
+by `data-raw/diagrams.R`.
 
 ## Code of conduct
 

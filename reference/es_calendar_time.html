@@ -97,6 +97,7 @@ portfolio is a single time series.</p>
 <span>  min_firms <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  regression <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ols"</span>, <span class="st">"wls"</span><span class="op">)</span>,</span>
+<span>  loadings <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"constant"</span>, <span class="st">"firm"</span><span class="op">)</span>,</span>
 <span>  se <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"classical"</span>, <span class="st">"HC1"</span>, <span class="st">"HAC"</span><span class="op">)</span>,</span>
 <span>  lag <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -136,6 +137,12 @@ event column used as value weights.</p></dd>
 the number of firms in the portfolio).</p></dd>
 
 
+<dt id="arg-loadings">loadings<a class="anchor" aria-label="anchor" href="#arg-loadings"></a></dt>
+<dd><p><code>"constant"</code> (default: one regression of the portfolio
+return on the factors) or <code>"firm"</code> (each member's own pre-event
+loadings; see Details).</p></dd>
+
+
 <dt id="arg-se">se<a class="anchor" aria-label="anchor" href="#arg-se"></a></dt>
 <dd><p><code>"classical"</code> (default), <code>"HC1"</code> or <code>"HAC"</code> (Newey-West).</p></dd>
 
@@ -152,7 +159,9 @@ the number of firms in the portfolio).</p></dd>
 <code>portfolio</code> (tibble of daily portfolio returns and firm counts),
 <code>model</code>, <code>window</code>, <code>sigma</code>, <code>r_squared</code>, <code>n_days</code>, <code>n_events</code>,
 <code>excess</code> (whether returns were measured in excess of <code>rf</code>), <code>weights</code>,
-<code>se</code> and <code>lag</code>. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the cumulative abnormal portfolio
+<code>loadings</code>, <code>n_no_loadings</code> (events left out for lack of an estimation
+window), <code>se</code> and <code>lag</code>. With <code>loadings = "firm"</code>, <code>portfolio</code> also has
+the daily abnormal return <code>ar</code>, and <code>coef</code> has only <code>alpha</code>. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the cumulative abnormal portfolio
 return over calendar time.</p>
     </div>
     <div class="section level2">
@@ -192,6 +201,20 @@ residuals has variance \(\sigma^2/n_t\): days with thin portfolios no
 longer dominate the alpha (Fama 1998; Mitchell and Stafford 2000).
 Combine with <code>se = "HC1"</code> or <code>"HAC"</code> if the \(1/n_t\) variance model
 is only approximate, for example under cross-correlation.</p>
+<p><strong>Time-varying loadings.</strong> One regression gives the portfolio constant
+factor loadings, although its members, and so its exposures, change from
+day to day (Fama 1998; Mitchell and Stafford 2000). With
+<code>loadings = "firm"</code> each member keeps its own loadings, estimated by
+<code><a href="es_fit.html">es_fit()</a></code> on its estimation window: its abnormal return on day \(t\)
+is \(AR_{it} = R_{it} - R_{ft} - \hat b_i' f_t\), without the
+estimation-window intercept, so the portfolio's benchmark moves with its
+composition. The daily portfolio abnormal return is the (weighted) mean
+over current members, the calendar-time abnormal return of Jaffe (1974)
+and Mandelker (1974) and the mean monthly abnormal return of Lyon, Barber
+and Tsai (1999), and <code>alpha</code> is its time-series mean, tested with the
+same <code>regression</code>, <code>se</code> and <code>lag</code> choices. Events without an estimation
+window (IPOs) have no loadings and are left out; their number is
+reported.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -202,6 +225,11 @@ heteroskedasticity and autocorrelation consistent covariance matrix.
 finance. <em>Journal of Financial Economics</em>, 49(3), 283-306.</p>
 <p>Jaffe, J. F. (1974). Special information and insider trading. <em>Journal of
 Business</em>, 47(3), 410-428.</p>
+<p>Lyon, J. D., Barber, B. M., &amp; Tsai, C.-L. (1999). Improved methods for
+tests of long-run abnormal stock returns. <em>Journal of Finance</em>, 54(1),
+165-201.</p>
+<p>Mandelker, G. (1974). Risk and return: The case of merging firms.
+<em>Journal of Financial Economics</em>, 1(4), 303-335.</p>
 <p>Jensen, M. C. (1968). The performance of mutual funds in the period
 1945-1964. <em>Journal of Finance</em>, 23(2), 389-416.</p>
 <p>Mitchell, M. L., &amp; Stafford, E. (2000). Managerial decisions and long-term
@@ -237,6 +265,11 @@ stock price performance. <em>Journal of Business</em>, 73(3), 287-329.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_calendar_time&gt; Market model (excess returns), holding window (1,60), value (`mcap`)-weighted, OLS, HAC standard errors (5 lags)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.442</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Daily alpha = 0.00032 (t = 0.46, p = 0.647), excess returns</span>
+<span class="r-in"><span><span class="co"># each member's own pre-event beta instead of one portfolio beta</span></span></span>
+<span class="r-in"><span><span class="fu">es_calendar_time</span><span class="op">(</span><span class="va">d</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">60</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"market"</span>, loadings <span class="op">=</span> <span class="st">"firm"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_calendar_time&gt; Market model (excess returns), holding window (1,60), equal-weighted, firm loadings, OLS, classical standard errors</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   40 events, 307 portfolio days, mean 7.8 firms per day, 0 events without an estimation window left out</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Daily alpha = 0.00027 (t = 0.53, p = 0.594), excess returns</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

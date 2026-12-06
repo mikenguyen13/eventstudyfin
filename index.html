@@ -150,7 +150,7 @@
 </tr>
 <tr>
 <td>Models</td>
-<td>Factor models <code>"mean"</code>, <code>"market_adjusted"</code>, <code>"market"</code>, <code>"capm"</code>, <code>"ff3"</code>, <code>"carhart"</code>, <code>"ff5"</code>; thin trading <code>"scholes_williams"</code>, <code>"dimson"</code>, <code>"trade_to_trade"</code>; volatility <code>"garch"</code>, <code>"gjr_garch"</code>, <code>"egarch"</code>; control-firm models <code>"control"</code>, <code>"did"</code>, <code>"synth"</code> (optionally ridge weights that may be negative), <code>"sdid"</code>, <code>"gsynth"</code> (analytic or pseudo-treated variance) (Goldsmith-Pinkham and Lyu 2025); your own via <code><a href="reference/es_linear_model.html">es_linear_model()</a></code> / <code><a href="reference/es_model.html">es_model()</a></code>
+<td>Factor models <code>"mean"</code>, <code>"market_adjusted"</code>, <code>"market"</code>, <code>"capm"</code>, <code>"ff3"</code>, <code>"carhart"</code>, <code>"ff5"</code>; thin trading <code>"scholes_williams"</code>, <code>"dimson"</code>, <code>"trade_to_trade"</code>; multi-country <code>"world"</code> (home and world index); volatility <code>"garch"</code>, <code>"gjr_garch"</code>, <code>"egarch"</code>; control-firm models <code>"control"</code>, <code>"did"</code>, <code>"synth"</code> (optionally ridge weights that may be negative), <code>"sdid"</code>, <code>"gsynth"</code> (analytic or pseudo-treated variance) (Goldsmith-Pinkham and Lyu 2025); your own via <code><a href="reference/es_linear_model.html">es_linear_model()</a></code> / <code><a href="reference/es_model.html">es_model()</a></code>
 </td>
 </tr>
 <tr>
@@ -170,12 +170,12 @@
 <tr>
 <td>Analyses</td>
 <td>
-<code><a href="reference/es_compare.html">es_compare()</a></code> (models x tests x windows), <code><a href="reference/es_cross_section.html">es_cross_section()</a></code> (OLS/WLS, HC/clustered, Sefcik-Thompson), <code><a href="reference/es_split.html">es_split()</a></code>, <code><a href="reference/es_volume.html">es_volume()</a></code>, <code><a href="reference/es_volatility.html">es_volatility()</a></code>, <code><a href="reference/es_value.html">es_value()</a></code> (money value created, across currencies and in constant prices)</td>
+<code><a href="reference/es_compare.html">es_compare()</a></code> (models x tests x windows), <code><a href="reference/es_portfolio.html">es_portfolio()</a></code> (event portfolios by date, group or firm), <code><a href="reference/es_cross_section.html">es_cross_section()</a></code> (OLS/WLS, HC/clustered, Sefcik-Thompson), <code><a href="reference/es_split.html">es_split()</a></code>, <code><a href="reference/es_volume.html">es_volume()</a></code>, <code><a href="reference/es_volatility.html">es_volatility()</a></code>, <code><a href="reference/es_value.html">es_value()</a></code> (money value created, across currencies and in constant prices)</td>
 </tr>
 <tr>
 <td>Robustness</td>
 <td>
-<code><a href="reference/es_bootstrap.html">es_bootstrap()</a></code> (bootstrap-t, percentile, skewness-adjusted, wild cluster), <code><a href="reference/es_placebo.html">es_placebo()</a></code>, <code><a href="reference/es_sensitivity.html">es_sensitivity()</a></code>, <code><a href="reference/es_power.html">es_power()</a></code>, <code><a href="reference/es_pseudo_portfolio.html">es_pseudo_portfolio()</a></code> (Ikenberry); <code><a href="reference/es_match_controls.html">es_match_controls()</a></code> (size/book-to-market matching); calendar time with value weights, WLS by portfolio size and Newey-West errors</td>
+<code><a href="reference/es_bootstrap.html">es_bootstrap()</a></code> (bootstrap-t, percentile, skewness-adjusted, wild cluster), <code><a href="reference/es_placebo.html">es_placebo()</a></code>, <code><a href="reference/es_sensitivity.html">es_sensitivity()</a></code>, <code><a href="reference/es_power.html">es_power()</a></code>, <code><a href="reference/es_pseudo_portfolio.html">es_pseudo_portfolio()</a></code> (Ikenberry); <code><a href="reference/es_match_controls.html">es_match_controls()</a></code> (size/book-to-market matching); calendar time with value weights, WLS by portfolio size, firm-level loadings and Newey-West errors</td>
 </tr>
 <tr>
 <td>Reporting</td>
@@ -184,7 +184,7 @@
 </tr>
 <tr>
 <td>Data sources</td>
-<td>Vietnam (<code><a href="reference/es_source_vn.html">es_source_vn()</a></code>), CRSP via DBI, Kenneth French factors, Yahoo; local factors with <code><a href="reference/es_build_factors.html">es_build_factors()</a></code>
+<td>Multi-country samples (per-exchange calendars via <code>market_by</code>, <code><a href="reference/es_convert_currency.html">es_convert_currency()</a></code>, <code><a href="reference/es_lag_returns.html">es_lag_returns()</a></code>); Vietnam (<code><a href="reference/es_source_vn.html">es_source_vn()</a></code>, price-limit flags <code><a href="reference/vn_limit_hits.html">vn_limit_hits()</a></code>); CRSP via DBI (legacy or CIZ format, daily or monthly, common-stock and exchange filters, delisting returns); IBES and Compustat earnings dates (<code><a href="reference/es_events_earnings.html">es_events_ibes()</a></code>, <code><a href="reference/es_events_earnings.html">es_events_compustat()</a></code>); bond and CDS spread changes (<code><a href="reference/es_spread_changes.html">es_spread_changes()</a></code>); Kenneth French factors; Yahoo; opt-in download cache (<code><a href="reference/es_cache_dir.html">es_cache_dir()</a></code>); local factors, market and risk-free rate with <code><a href="reference/es_build_factors.html">es_build_factors()</a></code>, <code><a href="reference/es_market_return.html">es_market_return()</a></code>, <code><a href="reference/es_rf_from_yield.html">es_rf_from_yield()</a></code>
 </td>
 </tr>
 <tr>
@@ -208,7 +208,7 @@
 <li>
 <strong>Errors that say what to fix.</strong> Every error has class <code>eventstudyfin_error_&lt;type&gt;</code> and ends with an <code>i Fix:</code> line.</li>
 <li>
-<strong>Validated.</strong> Statistics are checked against hand computations, against the archived <code>estudy2</code> package (exact agreement except two documented convention differences), and by Brown-Warner size/power simulations. See <code><a href="articles/complete-guide.html">vignette("complete-guide")</a></code>, Appendix B.</li>
+<strong>Validated.</strong> Statistics are checked against hand computations, against the archived <code>estudy2</code> and the <code>erer</code> packages (exact agreement except documented convention differences), and by Brown-Warner size/power simulations. See <code><a href="articles/complete-guide.html">vignette("complete-guide")</a></code>, Appendix B.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -224,7 +224,7 @@
 <div class="section level2">
 <h2 id="roadmap">Roadmap<a class="anchor" aria-label="anchor" href="#roadmap"></a>
 </h2>
-<p>See <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/ROADMAP.md" class="external-link">ROADMAP.md</a>: time-varying calendar-time loadings, Compustat/IBES event dates, caching, multi-country calendars, bond and CDS events, and intraday market-hours windows.</p>
+<p>See <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/ROADMAP.md" class="external-link">ROADMAP.md</a>: replications of published tables and the v1.0 API freeze.</p>
 </div>
 <div class="section level2">
 <h2 id="contributing">Contributing<a class="anchor" aria-label="anchor" href="#contributing"></a>

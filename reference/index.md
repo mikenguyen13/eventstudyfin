@@ -52,6 +52,8 @@ constructors for your own.
 - [`es_model_rolling()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_tv.md)
   [`es_model_dcc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_tv.md)
   : Market models with time-varying beta
+- [`es_model_world()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_world.md)
+  : World market model
 - [`es_beta_path()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_beta_path.md)
   : Beta path of a time-varying market model
 - [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md)
@@ -148,6 +150,8 @@ the money value of events.
   : Cross-sectional regression of abnormal returns
 - [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)
   : Subsample analysis with difference tests
+- [`es_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_portfolio.md)
+  : Event portfolios: one return series per group of events
 - [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)
   : Abnormal trading volume
 - [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
@@ -272,13 +276,19 @@ figures.
 
 ## Data sources and factors
 
-Adapters for CRSP, Yahoo Finance and Vietnamese exchanges, Fama-French
-factors, and factors built from your own stock data.
+Adapters for CRSP, IBES and Compustat earnings dates, Yahoo Finance and
+Vietnamese exchanges; Fama-French factors and factors built from your
+own stock data; multi-country, currency and credit-spread helpers.
 
 - [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md)
   : CRSP data source via a DBI connection (e.g. WRDS)
+- [`es_events_ibes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md)
+  [`es_events_compustat()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md)
+  : Earnings announcement dates from IBES and Compustat
 - [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md)
   : Yahoo Finance data source (free)
+- [`es_cache_dir()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cache_dir.md)
+  : Cache folder for downloaded data
 - [`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md)
   : Vietnamese daily prices and corporate events as a data source
 - [`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
@@ -293,10 +303,22 @@ factors, and factors built from your own stock data.
   : Vietnamese market index symbols
 - [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md)
   : Synthetic Vietnamese example files
+- [`vn_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_limit_hits.md)
+  : Flag daily price-limit hits on Vietnamese exchanges
 - [`es_french_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_french_factors.md)
   : Fama-French factors from the Kenneth French data library
 - [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md)
   : Build Fama-French style factors from stock-level data
+- [`es_market_return()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_return.md)
+  : Market return built from stock returns
+- [`es_rf_from_yield()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_rf_from_yield.md)
+  : Risk-free rate from a bond yield
+- [`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md)
+  : Convert returns to another currency
+- [`es_lag_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_lag_returns.md)
+  : Lagged and leading returns for markets that close at different times
+- [`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md)
+  : Spread and yield changes for bond and CDS event studies
 - [`es_read_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read_arc.md)
   : Read EventStudyTools abnormal return calculator files
 - [`es_write_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_write_arc.md)

@@ -19,6 +19,7 @@ es_calendar_time(
   min_firms = 1L,
   weights = NULL,
   regression = c("ols", "wls"),
+  loadings = c("constant", "firm"),
   se = c("classical", "HC1", "HAC"),
   lag = NULL
 )
@@ -56,6 +57,12 @@ es_calendar_time(
   `"ols"` (default) or `"wls"` (weights proportional to the number of
   firms in the portfolio).
 
+- loadings:
+
+  `"constant"` (default: one regression of the portfolio return on the
+  factors) or `"firm"` (each member's own pre-event loadings; see
+  Details).
+
 - se:
 
   `"classical"` (default), `"HC1"` or `"HAC"` (Newey-West).
@@ -71,8 +78,10 @@ An object of class `es_calendar_time` with elements `coef` (tibble:
 `term`, `estimate`, `std_error`, `statistic`, `df`, `p_value`),
 `portfolio` (tibble of daily portfolio returns and firm counts),
 `model`, `window`, `sigma`, `r_squared`, `n_days`, `n_events`, `excess`
-(whether returns were measured in excess of `rf`), `weights`, `se` and
-`lag`.
+(whether returns were measured in excess of `rf`), `weights`,
+`loadings`, `n_no_loadings` (events left out for lack of an estimation
+window), `se` and `lag`. With `loadings = "firm"`, `portfolio` also has
+the daily abnormal return `ar`, and `coef` has only `alpha`.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 draws the cumulative abnormal portfolio return over calendar time.
 
@@ -122,6 +131,22 @@ dominate the alpha (Fama 1998; Mitchell and Stafford 2000). Combine with
 `se = "HC1"` or `"HAC"` if the \\1/n_t\\ variance model is only
 approximate, for example under cross-correlation.
 
+**Time-varying loadings.** One regression gives the portfolio constant
+factor loadings, although its members, and so its exposures, change from
+day to day (Fama 1998; Mitchell and Stafford 2000). With
+`loadings = "firm"` each member keeps its own loadings, estimated by
+[`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
+on its estimation window: its abnormal return on day \\t\\ is \\AR\_{it}
+= R\_{it} - R\_{ft} - \hat b_i' f_t\\, without the estimation-window
+intercept, so the portfolio's benchmark moves with its composition. The
+daily portfolio abnormal return is the (weighted) mean over current
+members, the calendar-time abnormal return of Jaffe (1974) and Mandelker
+(1974) and the mean monthly abnormal return of Lyon, Barber and Tsai
+(1999), and `alpha` is its time-series mean, tested with the same
+`regression`, `se` and `lag` choices. Events without an estimation
+window (IPOs) have no loadings and are left out; their number is
+reported.
+
 ## References
 
 Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite,
@@ -133,6 +158,13 @@ finance. *Journal of Financial Economics*, 49(3), 283-306.
 
 Jaffe, J. F. (1974). Special information and insider trading. *Journal
 of Business*, 47(3), 410-428.
+
+Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
+tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
+165-201.
+
+Mandelker, G. (1974). Risk and return: The case of merging firms.
+*Journal of Financial Economics*, 1(4), 303-335.
 
 Jensen, M. C. (1968). The performance of mutual funds in the period
 1945-1964. *Journal of Finance*, 23(2), 389-416.
@@ -171,4 +203,9 @@ es_calendar_time(d, window = c(1, 60), model = "market", weights = "mcap",
 #> <es_calendar_time> Market model (excess returns), holding window (1,60), value (`mcap`)-weighted, OLS, HAC standard errors (5 lags)
 #>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.442
 #>   Daily alpha = 0.00032 (t = 0.46, p = 0.647), excess returns
+# each member's own pre-event beta instead of one portfolio beta
+es_calendar_time(d, window = c(1, 60), model = "market", loadings = "firm")
+#> <es_calendar_time> Market model (excess returns), holding window (1,60), equal-weighted, firm loadings, OLS, classical standard errors
+#>   40 events, 307 portfolio days, mean 7.8 firms per day, 0 events without an estimation window left out
+#>   Daily alpha = 0.00027 (t = 0.53, p = 0.594), excess returns
 ```

@@ -122,7 +122,7 @@
 </td>
 </tr><tr><td>Analyses</td>
 <td>
-<code>cross_section.R</code>, <code>split.R</code>, <code>volume.R</code>, <code>value.R</code>, <code>compare.R</code>
+<code>cross_section.R</code>, <code>portfolio.R</code>, <code>split.R</code>, <code>volume.R</code>, <code>value.R</code>, <code>compare.R</code>
 </td>
 </tr><tr><td>Robustness</td>
 <td>
@@ -134,7 +134,7 @@
 </td>
 </tr><tr><td>Data</td>
 <td>
-<code>contract.R</code> (input contract, source registry), <code>vn.R</code>, <code>us_sources.R</code>, <code>factors.R</code>, <code>returns.R</code>
+<code>contract.R</code> (input contract, source registry), <code>vn.R</code>, <code>us_sources.R</code>, <code>earnings.R</code>, <code>international.R</code>, <code>credit.R</code>, <code>factors.R</code>, <code>returns.R</code>
 </td>
 </tr><tr><td>Internals</td>
 <td>
@@ -149,8 +149,16 @@
 </ul><p>Appendix C of <code><a href="articles/complete-guide.html">vignette("complete-guide")</a></code> walks through each one.</p>
 </div>
 <div class="section level2">
+<h2 id="changing-exported-functions">Changing exported functions<a class="anchor" aria-label="anchor" href="#changing-exported-functions"></a></h2>
+<p>Users’ scripts should keep running, so an exported function or argument is never removed or renamed in one step. Use the <a href="https://lifecycle.r-lib.org/articles/communicate.html" class="external-link">lifecycle</a> stages that tidyverse and r-lib packages use:</p>
+<ol style="list-style-type: decimal"><li>Add the replacement and keep the old name working.</li>
+<li>Deprecate the old name: call <code>lifecycle::deprecate_warn("&lt;next version&gt;", "es_old()", "es_new()")</code> at its top and add <code>`r lifecycle::badge("deprecated")`</code> to its description. For a renamed argument, give the old one the default <code>deprecated()</code> and check it with <code><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">lifecycle::is_present()</a></code>.</li>
+<li>Turn the warning into <code><a href="https://lifecycle.r-lib.org/reference/deprecate_soft.html" class="external-link">lifecycle::deprecate_stop()</a></code> one minor release later, and remove the code one minor release after that.</li>
+</ol><p>Test that the old call still works and warns with <code><a href="https://lifecycle.r-lib.org/reference/expect_deprecated.html" class="external-link">lifecycle::expect_deprecated()</a></code>. Mark new functions whose interface may still change with <code>`r lifecycle::badge("experimental")`</code>. Until 1.0 the whole package is experimental (see the README badge), but these steps still apply.</p>
+</div>
+<div class="section level2">
 <h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a></h2>
-<p>Regenerate the datasets with <code>Rscript data-raw/datasets.R</code> (slow: it runs the Brown-Warner simulation) and the estudy2 reference fixture with <code>Rscript data-raw/estudy2_reference.R</code> (needs estudy2 0.9.3 from the CRAN archive). Workflow diagrams are Graphviz sources in <code>data-raw/diagrams/</code>, rendered by <code>data-raw/diagrams.R</code>.</p>
+<p>Regenerate the datasets with <code>Rscript data-raw/datasets.R</code> (slow: it runs the Brown-Warner simulation) and the reference fixtures with <code>Rscript data-raw/estudy2_reference.R</code> (needs estudy2 0.9.3 from the CRAN archive) and <code>Rscript data-raw/erer_reference.R</code> (needs erer). Workflow diagrams are Graphviz sources in <code>data-raw/diagrams/</code>, rendered by <code>data-raw/diagrams.R</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="code-of-conduct">Code of conduct<a class="anchor" aria-label="anchor" href="#code-of-conduct"></a></h2>

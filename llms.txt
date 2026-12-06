@@ -66,14 +66,14 @@ package:
 | Step | Functions |
 |----|----|
 | Data | [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md): long-format validation, trading-calendar event time, estimation/event windows, thin trading, overlapping events, actionable errors, trade-to-trade intervals, per-event market index; [`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md) aligns intraday or any-frequency data |
-| Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; thin trading `"scholes_williams"`, `"dimson"`, `"trade_to_trade"`; volatility `"garch"`, `"gjr_garch"`, `"egarch"`; control-firm models `"control"`, `"did"`, `"synth"` (optionally ridge weights that may be negative), `"sdid"`, `"gsynth"` (analytic or pseudo-treated variance) (Goldsmith-Pinkham and Lyu 2025); your own via [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md) / [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md) |
+| Models | Factor models `"mean"`, `"market_adjusted"`, `"market"`, `"capm"`, `"ff3"`, `"carhart"`, `"ff5"`; thin trading `"scholes_williams"`, `"dimson"`, `"trade_to_trade"`; multi-country `"world"` (home and world index); volatility `"garch"`, `"gjr_garch"`, `"egarch"`; control-firm models `"control"`, `"did"`, `"synth"` (optionally ridge weights that may be negative), `"sdid"`, `"gsynth"` (analytic or pseudo-treated variance) (Goldsmith-Pinkham and Lyu 2025); your own via [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md) / [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md) |
 | Outputs | [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_aar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md), [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md) (also straight from [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md), keeping IPOs), [`es_calendar_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_calendar_time.md), [`es_att()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_att.md) (cohort ATT with placebo or event-date clustered inference) |
 | Tests | `"t"`, `"crude"`, `"patell"`, `"adj_patell"`, `"bmp"`, `"kp"`, `"corrado"`, `"cz_sign"`, `"sign"`, `"gen_sign"`, `"grank"`, `"wilcoxon"`, `"skew_adj_t"`, `"hall"`, `"permutation"`, `"cluster"`, `"dutta"`, `"date_portfolio"`; multiple-testing `p_adjust`; sup-t uniform bands; your own via [`es_test_method()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_method.md); [`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md) checks their assumptions on your sample and recommends the tests that survive |
 | Returns | Simple or log, raw or excess, built from prices ([`es_returns_from_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_returns_from_prices.md)), winsorizing/trimming, thin-trading screen |
-| Analyses | [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md) (models x tests x windows), [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md) (OLS/WLS, HC/clustered, Sefcik-Thompson), [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md), [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md), [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md), [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md) (money value created, across currencies and in constant prices) |
-| Robustness | [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md) (bootstrap-t, percentile, skewness-adjusted, wild cluster), [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md), [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md), [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md), [`es_pseudo_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pseudo_portfolio.md) (Ikenberry); [`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md) (size/book-to-market matching); calendar time with value weights, WLS by portfolio size and Newey-West errors |
+| Analyses | [`es_compare()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_compare.md) (models x tests x windows), [`es_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_portfolio.md) (event portfolios by date, group or firm), [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md) (OLS/WLS, HC/clustered, Sefcik-Thompson), [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md), [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md), [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md), [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md) (money value created, across currencies and in constant prices) |
+| Robustness | [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md) (bootstrap-t, percentile, skewness-adjusted, wild cluster), [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md), [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md), [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md), [`es_pseudo_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pseudo_portfolio.md) (Ikenberry); [`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md) (size/book-to-market matching); calendar time with value weights, WLS by portfolio size, firm-level loadings and Newey-West errors |
 | Reporting | [`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md) (data frame, Markdown, HTML, LaTeX, gt), [`es_attrition()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_attrition.md), [`print()`](https://rdrr.io/r/base/print.html), [`summary()`](https://rdrr.io/r/base/summary.html); broom [`tidy()`](https://generics.r-lib.org/reference/tidy.html)/[`glance()`](https://generics.r-lib.org/reference/glance.html)/[`augment()`](https://generics.r-lib.org/reference/augment.html), so modelsummary, texreg and lmtest work; [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) and `fortify()` for ggplot2 |
-| Data sources | Vietnam ([`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md)), CRSP via DBI, Kenneth French factors, Yahoo; local factors with [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md) |
+| Data sources | Multi-country samples (per-exchange calendars via `market_by`, [`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md), [`es_lag_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_lag_returns.md)); Vietnam ([`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md), price-limit flags [`vn_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_limit_hits.md)); CRSP via DBI (legacy or CIZ format, daily or monthly, common-stock and exchange filters, delisting returns); IBES and Compustat earnings dates ([`es_events_ibes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md), [`es_events_compustat()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md)); bond and CDS spread changes ([`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md)); Kenneth French factors; Yahoo; opt-in download cache ([`es_cache_dir()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cache_dir.md)); local factors, market and risk-free rate with [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md), [`es_market_return()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_return.md), [`es_rf_from_yield()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_rf_from_yield.md) |
 | Validation | [`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md), [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md) size/power simulation; [`es_simulate_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate_panel.md), [`es_causal_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_causal_sim.md) bias and coverage under factor-model misspecification |
 
 ## Design
@@ -99,9 +99,9 @@ package:
 - **Errors that say what to fix.** Every error has class
   `eventstudyfin_error_<type>` and ends with an `i Fix:` line.
 - **Validated.** Statistics are checked against hand computations,
-  against the archived `estudy2` package (exact agreement except two
-  documented convention differences), and by Brown-Warner size/power
-  simulations. See
+  against the archived `estudy2` and the `erer` packages (exact
+  agreement except documented convention differences), and by
+  Brown-Warner size/power simulations. See
   [`vignette("complete-guide")`](https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.md),
   Appendix B.
 
@@ -134,9 +134,7 @@ website](https://mikenguyen13.github.io/eventstudyfin/llms.txt).
 
 See
 [ROADMAP.md](https://github.com/mikenguyen13/eventstudyfin/blob/main/ROADMAP.md):
-time-varying calendar-time loadings, Compustat/IBES event dates,
-caching, multi-country calendars, bond and CDS events, and intraday
-market-hours windows.
+replications of published tables and the v1.0 API freeze.
 
 ## Contributing
 
@@ -216,6 +214,8 @@ constructors for your own.
 - [`es_model_rolling()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_tv.md)
   [`es_model_dcc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_tv.md)
   : Market models with time-varying beta
+- [`es_model_world()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_world.md)
+  : World market model
 - [`es_beta_path()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_beta_path.md)
   : Beta path of a time-varying market model
 - [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md)
@@ -312,6 +312,8 @@ the money value of events.
   : Cross-sectional regression of abnormal returns
 - [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)
   : Subsample analysis with difference tests
+- [`es_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_portfolio.md)
+  : Event portfolios: one return series per group of events
 - [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)
   : Abnormal trading volume
 - [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
@@ -436,13 +438,19 @@ figures.
 
 ## Data sources and factors
 
-Adapters for CRSP, Yahoo Finance and Vietnamese exchanges, Fama-French
-factors, and factors built from your own stock data.
+Adapters for CRSP, IBES and Compustat earnings dates, Yahoo Finance and
+Vietnamese exchanges; Fama-French factors and factors built from your
+own stock data; multi-country, currency and credit-spread helpers.
 
 - [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md)
   : CRSP data source via a DBI connection (e.g. WRDS)
+- [`es_events_ibes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md)
+  [`es_events_compustat()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md)
+  : Earnings announcement dates from IBES and Compustat
 - [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md)
   : Yahoo Finance data source (free)
+- [`es_cache_dir()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cache_dir.md)
+  : Cache folder for downloaded data
 - [`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md)
   : Vietnamese daily prices and corporate events as a data source
 - [`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)
@@ -457,10 +465,22 @@ factors, and factors built from your own stock data.
   : Vietnamese market index symbols
 - [`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md)
   : Synthetic Vietnamese example files
+- [`vn_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_limit_hits.md)
+  : Flag daily price-limit hits on Vietnamese exchanges
 - [`es_french_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_french_factors.md)
   : Fama-French factors from the Kenneth French data library
 - [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md)
   : Build Fama-French style factors from stock-level data
+- [`es_market_return()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_return.md)
+  : Market return built from stock returns
+- [`es_rf_from_yield()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_rf_from_yield.md)
+  : Risk-free rate from a bond yield
+- [`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md)
+  : Convert returns to another currency
+- [`es_lag_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_lag_returns.md)
+  : Lagged and leading returns for markets that close at different times
+- [`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md)
+  : Spread and yield changes for bond and CDS event studies
 - [`es_read_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read_arc.md)
   : Read EventStudyTools abnormal return calculator files
 - [`es_write_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_write_arc.md)

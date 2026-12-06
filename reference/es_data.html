@@ -206,7 +206,8 @@ event window.</p></dd>
 
 
 <dt id="arg-calendar">calendar<a class="anchor" aria-label="anchor" href="#arg-calendar"></a></dt>
-<dd><p>Optional vector of trading dates (calendar layout only).</p></dd>
+<dd><p>Optional vector of trading dates (calendar layout only), or
+with <code>market_by</code> a list of them named by its values, one per exchange.</p></dd>
 
 
 <dt id="arg-nontrading-event">nontrading_event<a class="anchor" aria-label="anchor" href="#arg-nontrading-event"></a></dt>
@@ -274,8 +275,10 @@ number of non-trading days. See <a href="es_models_extra.html">es_models_extra</
 <dd><p>Optional column of <code>events</code> naming, per event, the role
 to use as its market return, e.g. the home index in a multi-country
 sample: <code>factors = c(uk = "ftse", jp = "nikkei"), market_by = "index"</code>,
-with <code>index</code> taking values <code>"market"</code>, <code>"uk"</code> or <code>"jp"</code>. The trading
-calendar is shared, so supply <code>calendar</code> when exchanges differ.</p></dd>
+with <code>index</code> taking values <code>"market"</code>, <code>"uk"</code> or <code>"jp"</code>. Each event's
+time then counts the trading days of its own index (the dates it has a
+return), so a local holiday is not an event day; pass <code>calendar</code> as a
+list named by these values to use exchange calendars instead.</p></dd>
 
 
 <dt id="arg-winsorize-trim">winsorize, trim<a class="anchor" aria-label="anchor" href="#arg-winsorize-trim"></a></dt>
@@ -407,7 +410,8 @@ otherwise from <code>returns</code>); if no market column is given it is every d
 that appears in <code>returns</code>. Supply <code>calendar</code> to override, e.g. an
 exchange calendar. Firm returns missing on a calendar date are treated as
 missing (thin trading), not skipped, so a stock that did not trade does not
-shift its own event clock.</p>
+shift its own event clock. In multi-country samples with <code>market_by</code>, each
+event uses the calendar of its own index.</p>
     </div>
     <div class="section level2">
     <h2 id="defaults-and-their-sources">Defaults and their sources<a class="anchor" aria-label="anchor" href="#defaults-and-their-sources"></a></h2>

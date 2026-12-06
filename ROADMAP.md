@@ -141,8 +141,9 @@ errors.
 Calendar-time WLS by portfolio size
 (`es_calendar_time(regression = "wls")`).
 
-Calendar-time regressions with time-varying factor loadings as the
-portfolio’s composition changes (Mitchell and Stafford 2000).
+Calendar-time abnormal returns with each member’s own factor loadings,
+so the benchmark follows the portfolio’s composition
+(`es_calendar_time(loadings = "firm")`; Lyon, Barber and Tsai 1999).
 
 Abnormal volume and volatility
 ([`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md),
@@ -201,15 +202,21 @@ storage
 and local Fama-French factors
 ([`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md)).
 
-Caching of downloads; CRSP share and exchange code filters, monthly
-files and CIZ-format defaults.
+Opt-in caching of downloads (`cache = es_cache_dir()`); CRSP share and
+exchange code filters, monthly files and the CIZ format
+(`es_source_crsp(format = "ciz", frequency = "monthly")`).
 
-Vietnam: price-limit-hit flags, a risk-free helper from bond yields, a
-value-weighted market from shares outstanding (Dimson and
-Scholes-Williams betas now ship as models).
+Vietnam: price-limit-hit flags
+([`vn_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_limit_hits.md)),
+a risk-free rate from bond yields
+([`es_rf_from_yield()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_rf_from_yield.md)),
+a value-weighted market from shares outstanding
+([`es_market_return()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_return.md));
+Dimson and Scholes-Williams betas ship as models.
 
-Compustat / IBES event-date adapters (earnings announcement dates with
-after-hours adjustment) in the same style.
+Compustat / IBES earnings-announcement dates with after-hours adjustment
+([`es_events_ibes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md),
+[`es_events_compustat()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md)).
 
 Adapter conformance test kit
 ([`es_check_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_source.md))
@@ -222,13 +229,20 @@ Trade-to-trade returns for thinly traded securities (Maynes and Rumsey
 
 Per-event market index (`es_data(market_by = )`).
 
-Multi-country studies: per-exchange trading calendars, local versus
-world market models, currency conversion, non-synchronous trading
-adjustments.
+Multi-country studies: per-exchange trading calendars (`market_by` or a
+list `calendar`), local versus world market models (`model = "world"`),
+currency conversion
+([`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md)),
+non-synchronous closes
+([`es_lag_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_lag_returns.md)).
 
-Bond and CDS event studies (abnormal yield/spread changes).
+Bond and CDS event studies: abnormal spread and yield changes
+([`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md))
+against an index or rating benchmark.
 
-Multiple-event and multiple-firm-per-event (portfolio) designs.
+Multiple-event and multiple-firm-per-event (portfolio) designs
+([`es_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_portfolio.md):
+by event date, any event column, firm, or pooled).
 
 ## v0.5: intraday and high-frequency events
 
@@ -252,11 +266,16 @@ on squared returns or turnover against same-clock-time control days).
 
 ## v1.0: stable API
 
-API freeze with deprecation policy (lifecycle).
+Deprecation policy with lifecycle stages and badges (CONTRIBUTING.md,
+“Changing exported functions”).
+
+API freeze at 1.0 (maintainer’s decision).
 
 CRAN release (maintainer’s decision).
 
 causalverse imports eventstudyfin and keeps a thin wrapper.
 
-Reproduce published tables where data are public, and archive reference
-outputs from other implementations.
+Archive reference outputs from other implementations (estudy2, erer) and
+test against them.
+
+Reproduce published tables where data are public.

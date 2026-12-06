@@ -14,14 +14,14 @@ theory, every option and every analysis a paper needs, read
 
 library(eventstudyfin)
 library(ggplot2)
-theme_set(theme_minimal(base_size = 11))   # autoplot() uses your theme
+theme_set(theme_minimal(base_size = 11)) # autoplot() uses your theme
 ```
 
 ## 1. Your data: two tables
 
 ``` r
 
-head(sim_returns, 3)   # one row per firm and trading day
+head(sim_returns, 3) # one row per firm and trading day
 #> # A tibble: 3 × 10
 #>   firm  date            ret      mkt     rf      smb       hml      rmw      cma
 #>   <chr> <date>        <dbl>    <dbl>  <dbl>    <dbl>     <dbl>    <dbl>    <dbl>
@@ -29,7 +29,7 @@ head(sim_returns, 3)   # one row per firm and trading day
 #> 2 F001  2015-11-30  0.00525  0.00954 0.0001 0.00603   0.00107  -1.23e-4 -4.12e-3
 #> 3 F001  2015-12-01  0.00707 -0.00408 0.0001 0.000509 -0.000504  4.97e-5  6.14e-4
 #> # ℹ 1 more variable: umd <dbl>
-head(sim_events, 3)    # one row per event
+head(sim_events, 3) # one row per event
 #> # A tibble: 3 × 4
 #>   firm  event_date  size true_beta
 #>   <chr> <date>     <dbl>     <dbl>
@@ -47,8 +47,10 @@ head(sim_events, 3)    # one row per event
 
 ``` r
 
-es <- event_study(sim_returns, sim_events, market = "mkt",
-                  model = "market", window = c(-1, 1))
+es <- event_study(sim_returns, sim_events,
+  market = "mkt",
+  model = "market", window = c(-1, 1)
+)
 es
 #> <event_study> 40 events, Market model
 #>   Estimation (-250,-11), event window (-10,10)
@@ -86,9 +88,9 @@ thing without redoing the rest.
 
 ``` r
 
-d   <- es_data(sim_returns, sim_events, market = "mkt")  # build windows, check data
-fit <- es_fit(d, model = "market")                       # estimate normal returns
-es_test(fit, window = list(c(0, 0), c(-1, 1)))           # test abnormal returns
+d <- es_data(sim_returns, sim_events, market = "mkt") # build windows, check data
+fit <- es_fit(d, model = "market") # estimate normal returns
+es_test(fit, window = list(c(0, 0), c(-1, 1))) # test abnormal returns
 #> # A tibble: 14 × 16
 #>    test     window     n estimate statistic      p_value stars label     measure
 #>    <chr>    <chr>  <int>    <dbl>     <dbl>        <dbl> <chr> <chr>     <chr>  
@@ -114,7 +116,7 @@ es_test(fit, window = list(c(0, 0), c(-1, 1)))           # test abnormal returns
 
 ``` r
 
-es_car(fit, c(-1, 1))          # one CAR per event, with event columns attached
+es_car(fit, c(-1, 1)) # one CAR per event, with event columns attached
 #> # A tibble: 40 × 14
 #>    event_id  firm  window_start window_end n_days     car var_car sd_car    scar
 #>    <chr>     <chr>        <int>      <int>  <int>   <dbl>   <dbl>  <dbl>   <dbl>
@@ -131,7 +133,7 @@ es_car(fit, c(-1, 1))          # one CAR per event, with event columns attached
 #> # ℹ 30 more rows
 #> # ℹ 5 more variables: df <int>, n_estimation <int>, size <dbl>,
 #> #   true_beta <dbl>, p_value <dbl>
-es_aar(fit)                    # average abnormal return by day
+es_aar(fit) # average abnormal return by day
 #> # A tibble: 21 × 14
 #>    event_time     n       aar     sd      se      t p_value conf_low conf_high
 #>         <int> <int>     <dbl>  <dbl>   <dbl>  <dbl>   <dbl>    <dbl>     <dbl>

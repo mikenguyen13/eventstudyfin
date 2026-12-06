@@ -142,7 +142,8 @@ es_data(
 
 - calendar:
 
-  Optional vector of trading dates (calendar layout only).
+  Optional vector of trading dates (calendar layout only), or with
+  `market_by` a list of them named by its values, one per exchange.
 
 - nontrading_event:
 
@@ -212,8 +213,10 @@ es_data(
   Optional column of `events` naming, per event, the role to use as its
   market return, e.g. the home index in a multi-country sample:
   `factors = c(uk = "ftse", jp = "nikkei"), market_by = "index"`, with
-  `index` taking values `"market"`, `"uk"` or `"jp"`. The trading
-  calendar is shared, so supply `calendar` when exchanges differ.
+  `index` taking values `"market"`, `"uk"` or `"jp"`. Each event's time
+  then counts the trading days of its own index (the dates it has a
+  return), so a local holiday is not an event day; pass `calendar` as a
+  list named by these values to use exchange calendars instead.
 
 - winsorize, trim:
 
@@ -354,7 +357,8 @@ otherwise from `returns`); if no market column is given it is every date
 that appears in `returns`. Supply `calendar` to override, e.g. an
 exchange calendar. Firm returns missing on a calendar date are treated
 as missing (thin trading), not skipped, so a stock that did not trade
-does not shift its own event clock.
+does not shift its own event clock. In multi-country samples with
+`market_by`, each event uses the calendar of its own index.
 
 ## Defaults and their sources
 

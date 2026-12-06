@@ -157,7 +157,7 @@ if (requireNamespace("knitr", quietly = TRUE)) {
 }
 #> # Event study report
 #> 
-#> 2026-12-05
+#> 2026-12-06
 #> 
 #> ## Summary
 #> 

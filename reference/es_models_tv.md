@@ -125,6 +125,7 @@ Other models:
 [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md),
 [`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md),
 [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md),
+[`es_model_world()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_world.md),
 [`es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md),
 [`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md)
 
