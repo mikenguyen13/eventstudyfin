@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 518 600" role="img" aria-label="eventstudyfin logo">
+  <polygon points="259,9 509,153.5 509,446.5 259,591 9,446.5 9,153.5" fill="#0f2a44" stroke="#e3a72f" stroke-width="18" stroke-linejoin="round"/>
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <line x1="92" y1="352" x2="426" y2="352" stroke="#5d7891" stroke-width="6"/>
+    <line x1="259" y1="148" x2="259" y2="362" stroke="#8fb3d1" stroke-width="6" stroke-dasharray="14 12"/>
+    <polyline points="98,336 128,330 156,341 184,327 212,338 240,329 259,334 272,232 300,214 330,222 360,204 392,209 420,192" stroke="#e3a72f" stroke-width="16"/>
+  </g>
+  <circle cx="259" cy="334" r="13" fill="#ffffff"/>
+  <text x="259" y="452" text-anchor="middle" fill="#ffffff" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="58" font-weight="700" textLength="360" lengthAdjust="spacingAndGlyphs">eventstudyfin</text>
+</svg>

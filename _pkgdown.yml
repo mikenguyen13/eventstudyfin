@@ -1,22 +1,33 @@
 url: https://mikenguyen13.github.io/eventstudyfin/
 template:
   bootstrap: 5
+  light-switch: true
+  bslib:
+    primary: "#1d5f99"
+    navbar-bg: "#0f2a44"
+    base_font: {google: "Inter"}
+    heading_font: {google: "Inter"}
+    code_font: {google: "JetBrains Mono"}
 
 navbar:
   structure:
-    left: [intro, reference, articles]
-    right: [search, github]
+    left: [intro, guide, reference, roadmap, help]
+    right: [search, github, lightswitch]
   components:
     # Topics point into the complete guide, so readers browse by subject
-    # without the site growing back into many short articles.
-    articles:
-      text: Articles
+    # without the site growing back into many short articles. Guide and
+    # Reference open as two columns; extra.css starts the second column at
+    # an item's position, so update it when adding or removing items.
+    guide:
+      text: Guide
       menu:
+      - text: Start here
       - text: Quick start
         href: articles/eventstudyfin.html
-      - text: Complete guide
+      - text: Complete guide, one page
         href: articles/complete-guide.html
-      - text: -------
+      - text: Main results
+        href: articles/complete-guide.html#results
       - text: Design
       - text: Return definitions
         href: articles/complete-guide.html#return-definitions
@@ -26,7 +37,6 @@ navbar:
         href: articles/complete-guide.html#models
       - text: Test statistics
         href: articles/complete-guide.html#inference
-      - text: -------
       - text: Analyses
       - text: Dollar value created
         href: articles/complete-guide.html#dollar-value
@@ -38,7 +48,6 @@ navbar:
         href: articles/complete-guide.html#other-outcomes
       - text: Long horizons
         href: articles/complete-guide.html#long-horizon
-      - text: -------
       - text: Causal inference and robustness
       - text: Control-firm estimators
         href: articles/complete-guide.html#causal
@@ -46,18 +55,106 @@ navbar:
         href: articles/complete-guide.html#robustness
       - text: Power and sample size
         href: articles/complete-guide.html#power
-      - text: -------
       - text: Reporting and data
       - text: Tables and figures
         href: articles/complete-guide.html#reporting
-      - text: Data sources (US, Vietnam)
-        href: articles/complete-guide.html#data-sources
-      - text: -------
+      - text: US data (CRSP, Compustat, IBES)
+        href: articles/complete-guide.html#us-data
+      - text: Vietnam and multi-country samples
+        href: articles/complete-guide.html#vietnam
+      - text: Bonds and credit default swaps
+        href: articles/complete-guide.html#credit
       - text: Developers
       - text: How the package is validated
         href: articles/complete-guide.html#validation
       - text: Extending the package
         href: articles/complete-guide.html#extending
+    # Anchors are the slugs of the section titles under `reference:` below.
+    reference:
+      text: Reference
+      menu:
+      - text: All functions
+        href: reference/index.html
+      - text: Core workflow
+      - text: Pipeline
+        href: reference/index.html#pipeline
+      - text: Abnormal returns
+        href: reference/index.html#abnormal-returns
+      - text: Expected-return models
+        href: reference/index.html#expected-return-models
+      - text: Test statistics
+        href: reference/index.html#test-statistics
+      - text: Designs
+      - text: Control-firm (causal) models
+        href: reference/index.html#control-firm-causal-models
+      - text: Difference-in-differences and synthetic control
+        href: reference/index.html#panel-designs-difference-in-differences-and-synthetic-control
+      - text: Outcomes beyond returns
+        href: reference/index.html#outcomes-beyond-returns
+      - text: Analysis and inference
+      - text: Analyses
+        href: reference/index.html#analyses
+      - text: Robustness and inference
+        href: reference/index.html#robustness-and-inference
+      - text: Simulation
+        href: reference/index.html#simulation
+      - text: Output and data
+      - text: Comparison and publication tables
+        href: reference/index.html#comparison-and-publication-tables
+      - text: Reporting
+        href: reference/index.html#reporting
+      - text: Data sources and factors
+        href: reference/index.html#data-sources-and-factors
+      - text: Text and news
+        href: reference/index.html#text-and-news
+      - text: Datasets
+        href: reference/index.html#datasets
+      - text: Developers
+      - text: Contract, validators and registries
+        href: reference/index.html#for-developers
+    roadmap:
+      text: Roadmap
+      href: ROADMAP.html
+    help:
+      text: Help
+      menu:
+      - text: Get help
+      - text: Where to ask
+        icon: fa-life-ring
+        href: SUPPORT.html
+      - text: Report a bug
+        icon: fa-bug
+        href: https://github.com/mikenguyen13/eventstudyfin/issues/new?template=bug_report.yml
+      - text: Request a feature
+        icon: fa-lightbulb
+        href: https://github.com/mikenguyen13/eventstudyfin/issues/new?template=feature_request.yml
+      - text: Open issues
+        icon: fa-list-check
+        href: https://github.com/mikenguyen13/eventstudyfin/issues
+      - text: -------
+      - text: Contribute
+      - text: Contributing guide
+        icon: fa-code-pull-request
+        href: CONTRIBUTING.html
+      - text: Code of conduct
+        icon: fa-handshake
+        href: CODE_OF_CONDUCT.html
+      - text: -------
+      - text: Cite and license
+      - text: Cite eventstudyfin
+        icon: fa-quote-left
+        href: authors.html#citation
+      - text: Authors
+        icon: fa-user
+        href: authors.html
+      - text: License
+        icon: fa-scale-balanced
+        href: LICENSE.html
+      - text: -------
+      - text: Related
+      - text: causalverse, for DiD event studies
+        icon: fa-diagram-project
+        href: https://github.com/mikenguyen13/causalverse
 
 # Two documents only. Replications and worked cases, if added, go under
 # vignettes/articles/ in a separate "Case studies" section, never here.
