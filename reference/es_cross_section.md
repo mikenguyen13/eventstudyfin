@@ -182,7 +182,7 @@ cs
 #>  (Intercept) 0.03356  0.04535   0.74  0.464      
 #>  size        0.00104  0.00566   0.18  0.855      
 #>  true_beta   -0.02357 0.02158   -1.09 0.282      
-#>   R-squared 0.037, adjusted -0.015; largest VIF 1.0 (true_beta)
+#>   R-squared 0.037, adjusted -0.015; largest VIF 1.0 (size)
 autoplot(cs)
 
 es_cross_section(fit, car ~ size, weights = "wls", se = "HC3")
