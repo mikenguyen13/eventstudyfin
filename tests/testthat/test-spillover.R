@@ -65,3 +65,15 @@ test_that("market-wide events: dummy coefficients, cumulative effect and surpris
   expect_equal(es_market_event(gap, ev, "ret")$n_events, 12)
   expect_error(es_market_event(rbind(dat, dat), ev, "ret"), "one row per date")
 })
+
+test_that("market-event results print the cumulative effect and surprise slope", {
+  set.seed(4)
+  days <- seq(as.Date("2020-01-01"), by = "day", length.out = 300)
+  ev <- data.frame(event_date = days[seq(30, 280, by = 50)], surprise = rnorm(6))
+  dat <- data.frame(date = days, ret = rnorm(300, 0, 0.01))
+  me <- es_market_event(dat, ev, "ret", surprise = "surprise")
+  out <- capture.output(print(me))
+  expect_match(out[1], "<es_market_event> 6 events", fixed = TRUE)
+  expect_match(out[2], "ret: cumulative event effect", fixed = TRUE)
+  expect_match(out[3], "response to surprise", fixed = TRUE)
+})

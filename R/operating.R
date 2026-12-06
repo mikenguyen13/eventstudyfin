@@ -216,8 +216,8 @@ match_performance <- function(own, pool, tolerance, n_ind) {
 #' @export
 print.es_operating <- function(x, ...) {
   cat(sprintf(
-    "<es_operating> %s, %d events (%d without base-period data or controls), matched in period %+d\n",
-    x$outcome, x$n_events, x$n_dropped, x$base
+    "<es_operating> %s, %d event%s (%d without base-period data or controls), matched in period %+d\n",
+    x$outcome, x$n_events, plural(x$n_events), x$n_dropped, x$base
   ))
   s <- x$summary[x$summary$measure == "abnormal", ]
   cat("  Abnormal level by relative period (median, Wilcoxon p; mean, t p):\n")
