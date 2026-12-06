@@ -1,4 +1,4 @@
-# eventstudyfin
+# eventstudyfin <img src="man/figures/logo.svg" align="right" height="138" alt="eventstudyfin logo" />
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/mikenguyen13/eventstudyfin/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mikenguyen13/eventstudyfin/actions/workflows/R-CMD-check.yaml)
