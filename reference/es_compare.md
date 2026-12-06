@@ -119,10 +119,14 @@ Other reporting:
 ## Examples
 
 ``` r
-d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf",
-             factors = c(smb = "smb", hml = "hml"))
-cmp <- es_compare(d, models = c("market", "mean", "ff3"),
-                  test = c("t", "bmp", "corrado"))
+d <- es_data(sim_returns, sim_events,
+  market = "mkt", rf = "rf",
+  factors = c(smb = "smb", hml = "hml")
+)
+cmp <- es_compare(d,
+  models = c("market", "mean", "ff3"),
+  test = c("t", "bmp", "corrado")
+)
 cmp
 #> <es_compare> 3 models x 3 tests x 5 windows, 40 events (common sample)
 #>  Model  Window   N  CAAR (%) Median (%) % positive t       BMP t   Corrado z

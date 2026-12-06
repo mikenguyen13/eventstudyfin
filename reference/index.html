@@ -32,6 +32,7 @@
     <li><a class="dropdown-item" href="../articles/complete-guide.html#dollar-value">Dollar value created</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#heterogeneity">Cross-sectional heterogeneity</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#volume-volatility">Volume and volatility</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#other-outcomes">Liquidity, flows and other outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#long-horizon">Long horizons</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Causal inference and robustness</h6></li>
@@ -405,6 +406,99 @@
         </dt>
         <dd>Intraday event study: percentile test with a data-driven event window</dd>
       </dl></div><div class="section level2">
+      <h2 id="outcomes-beyond-returns">Outcomes beyond returns<a class="anchor" aria-label="anchor" href="#outcomes-beyond-returns"></a></h2>
+
+      <div class="section-desc"><p>The same pipeline on any firm-level outcome (spreads, illiquidity, order imbalance, flows, implied volatility, analyst coverage), the builders that compute those outcomes from raw data, and designs for accounting performance, related firms and market-wide events.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="es_outcome.html">es_outcome()</a></code>
+
+        </dt>
+        <dd>Abnormal outcomes: event studies of any firm-level variable</dd>
+
+        <dt>
+
+          <code><a href="es_liquidity.html">es_liquidity()</a></code>
+
+        </dt>
+        <dd>Daily liquidity measures</dd>
+
+        <dt>
+
+          <code><a href="es_microstructure.html">es_microstructure()</a></code>
+
+        </dt>
+        <dd>Daily market-quality measures from trade and quote data</dd>
+
+        <dt>
+
+          <code><a href="es_sign_trades.html">es_sign_trades()</a></code>
+
+        </dt>
+        <dd>Classify trades as buyer- or seller-initiated</dd>
+
+        <dt>
+
+          <code><a href="es_pin.html">es_pin()</a></code>
+
+        </dt>
+        <dd>Probability of informed trading (PIN)</dd>
+
+        <dt>
+
+          <code><a href="es_flows.html">es_flows()</a></code>
+
+        </dt>
+        <dd>Order and fund flow measures</dd>
+
+        <dt>
+
+          <code><a href="es_consensus.html">es_consensus()</a></code>
+
+        </dt>
+        <dd>Analyst consensus, dispersion and revisions</dd>
+
+        <dt>
+
+          <code><a href="es_bond_returns.html">es_bond_returns()</a></code>
+
+        </dt>
+        <dd>Bond returns and matched-portfolio benchmarks</dd>
+
+        <dt>
+
+          <code><a href="es_implied_move.html">es_implied_move()</a></code>
+
+        </dt>
+        <dd>Option-implied announcement move</dd>
+
+        <dt>
+
+          <code><a href="es_operating.html">es_operating()</a></code>
+
+        </dt>
+        <dd>Abnormal operating performance</dd>
+
+        <dt>
+
+          <code><a href="es_spillover.html">es_spillover()</a></code>
+
+        </dt>
+        <dd>Spillover portfolios: rivals, suppliers and customers</dd>
+
+        <dt>
+
+          <code><a href="es_market_event.html">es_market_event()</a></code>
+
+        </dt>
+        <dd>Market-wide event studies: announcement-day regressions</dd>
+      </dl></div><div class="section level2">
       <h2 id="robustness-and-inference">Robustness and inference<a class="anchor" aria-label="anchor" href="#robustness-and-inference"></a></h2>
 
       <div class="section-desc"><p>Bootstrap and placebo inference, estimation-window sensitivity, power and long-run pseudo-portfolios.</p></div>
@@ -532,7 +626,7 @@
 
         <dt>
 
-          <code><a href="es_tidiers.html">tidy(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_causal_sim&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_compare&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_diagnose&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_bootstrap&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_power&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_brown_warner&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_split&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_volatility&gt;</i>)</a></code>
+          <code><a href="es_tidiers.html">tidy(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_causal_sim&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_compare&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_diagnose&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_operating&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_bootstrap&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_power&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_brown_warner&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_market_event&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_split&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_volatility&gt;</i>)</a></code>
 
         </dt>
         <dd>Tidy and glance methods</dd>
@@ -553,7 +647,7 @@
 
         <dt>
 
-          <code><a href="es_autoplot.html">autoplot(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_compare&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_bacon&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_bootstrap&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_power&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_brown_warner&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_split&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_volatility&gt;</i>)</a></code>
+          <code><a href="es_autoplot.html">autoplot(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_compare&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_operating&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_bacon&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_bootstrap&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_power&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_brown_warner&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_market_event&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_split&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_volatility&gt;</i>)</a></code>
 
         </dt>
         <dd>Plot event-study results</dd>

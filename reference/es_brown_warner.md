@@ -109,8 +109,10 @@ Other simulation:
 
 ``` r
 # \donttest{
-bw <- es_brown_warner(n_sims = 20, abnormal = c(0, 0.01),
-                      test = c("t", "bmp", "corrado"), seed = 42)
+bw <- es_brown_warner(
+  n_sims = 20, abnormal = c(0, 0.01),
+  test = c("t", "bmp", "corrado"), seed = 42
+)
 bw
 #> <es_brown_warner> 20 replications x 50 events, model `market`, window (0,0), alpha = 0.05
 #> Rejection rates (size at AR=0, power otherwise):

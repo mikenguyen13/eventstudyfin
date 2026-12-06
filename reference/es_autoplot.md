@@ -27,6 +27,9 @@ autoplot(object, bars = NULL, ...)
 # S3 method for class 'es_pseudo'
 autoplot(object, ...)
 
+# S3 method for class 'es_operating'
+autoplot(object, ...)
+
 # S3 method for class 'es_panel'
 autoplot(object, ...)
 
@@ -73,6 +76,9 @@ autoplot(object, ...)
 autoplot(object, ...)
 
 # S3 method for class 'es_brown_warner'
+autoplot(object, ...)
+
+# S3 method for class 'es_market_event'
 autoplot(object, ...)
 
 # S3 method for class 'es_split'

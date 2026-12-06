@@ -81,8 +81,10 @@ median_model <- es_model(
   fit = function(data) {
     m <- stats::median(data$ret)
     e <- data$ret - m
-    list(coef = c(median = m), sigma = stats::sd(e), df = nrow(data) - 1,
-         residuals = e)
+    list(
+      coef = c(median = m), sigma = stats::sd(e), df = nrow(data) - 1,
+      residuals = e
+    )
   },
   predict = function(fitted, newdata) {
     rep(fitted$coef[["median"]], nrow(newdata))

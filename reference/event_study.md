@@ -121,8 +121,10 @@ Other pipeline:
 ## Examples
 
 ``` r
-es <- event_study(sim_returns, sim_events, market = "mkt",
-                  model = "market", window = c(-1, 1))
+es <- event_study(sim_returns, sim_events,
+  market = "mkt",
+  model = "market", window = c(-1, 1)
+)
 es
 #> <event_study> 40 events, Market model
 #>   Estimation (-250,-11), event window (-10,10)

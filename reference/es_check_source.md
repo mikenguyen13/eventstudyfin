@@ -65,9 +65,11 @@ Other contract:
 
 ``` r
 src <- es_source("demo", fetch = function(events = NULL, ...) {
-  list(returns = sim_returns[c("firm", "date", "ret")],
-       events = if (is.null(events)) sim_events else events,
-       market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt))
+  list(
+    returns = sim_returns[c("firm", "date", "ret")],
+    events = if (is.null(events)) sim_events else events,
+    market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt)
+  )
 })
 es_check_source(src)
 #> <es_source_check> 12 passed, 0 failed, 0 skipped

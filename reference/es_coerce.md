@@ -54,5 +54,6 @@ head(tibble::as_tibble(fit))
 #> 6 F001_20… F001          -5 2016-11-18 event   0.0232   2.65e-3  2.06e-2 2.51e-4
 #> # ℹ 3 more variables: market <dbl>, sar <dbl>, p_value <dbl>
 library(ggplot2)
-ggplot(fit, aes(event_time, caar)) + geom_line()
+ggplot(fit, aes(event_time, caar)) +
+  geom_line()
 ```

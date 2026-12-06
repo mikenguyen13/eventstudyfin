@@ -74,12 +74,16 @@ Other pipeline:
 ``` r
 set.seed(1)
 t0 <- as.POSIXct("2024-03-01 09:30", tz = "UTC")
-bars <- data.frame(firm = "A", time = t0 + 60 * (0:599),
-                   ret = rnorm(600, 0, 0.001), mkt = rnorm(600, 0, 0.0008))
+bars <- data.frame(
+  firm = "A", time = t0 + 60 * (0:599),
+  ret = rnorm(600, 0, 0.001), mkt = rnorm(600, 0, 0.0008)
+)
 ev <- data.frame(firm = "A", event_time = t0 + 60 * 450 + 20)
 al <- es_event_time(bars, ev, window = c(-400, 60))
-d <- es_data(al, event_time = "event_time", event_id = "event_id", market = "mkt",
-             estimation_window = c(-400, -31), event_window = c(-30, 60))
+d <- es_data(al,
+  event_time = "event_time", event_id = "event_id", market = "mkt",
+  estimation_window = c(-400, -31), event_window = c(-30, 60)
+)
 es_test(es_fit(d), window = c(0, 5))
 #> # A tibble: 7 × 16
 #>   test  window     n estimate statistic p_value stars label measure window_start

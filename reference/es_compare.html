@@ -42,6 +42,7 @@ parametric but not rank tests, says something about the evidence
     <li><a class="dropdown-item" href="../articles/complete-guide.html#dollar-value">Dollar value created</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#heterogeneity">Cross-sectional heterogeneity</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#volume-volatility">Volume and volatility</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#other-outcomes">Liquidity, flows and other outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#long-horizon">Long horizons</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Causal inference and robustness</h6></li>
@@ -180,10 +181,14 @@ studies. <em>Journal of Empirical Finance</em>, 18(5), 953-971.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_data.html">es_data</a></span><span class="op">(</span><span class="va">sim_returns</span>, <span class="va">sim_events</span>, market <span class="op">=</span> <span class="st">"mkt"</span>, rf <span class="op">=</span> <span class="st">"rf"</span>,</span></span>
-<span class="r-in"><span>             factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>smb <span class="op">=</span> <span class="st">"smb"</span>, hml <span class="op">=</span> <span class="st">"hml"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu">es_compare</span><span class="op">(</span><span class="va">d</span>, models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"market"</span>, <span class="st">"mean"</span>, <span class="st">"ff3"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>                  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"corrado"</span><span class="op">)</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_data.html">es_data</a></span><span class="op">(</span><span class="va">sim_returns</span>, <span class="va">sim_events</span>,</span></span>
+<span class="r-in"><span>  market <span class="op">=</span> <span class="st">"mkt"</span>, rf <span class="op">=</span> <span class="st">"rf"</span>,</span></span>
+<span class="r-in"><span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>smb <span class="op">=</span> <span class="st">"smb"</span>, hml <span class="op">=</span> <span class="st">"hml"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu">es_compare</span><span class="op">(</span><span class="va">d</span>,</span></span>
+<span class="r-in"><span>  models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"market"</span>, <span class="st">"mean"</span>, <span class="st">"ff3"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"corrado"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cmp</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_compare&gt; 3 models x 3 tests x 5 windows, 40 events (common sample)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Model  Window   N  CAAR (%) Median (%) % positive t       BMP t   Corrado z</span>

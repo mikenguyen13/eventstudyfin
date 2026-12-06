@@ -84,8 +84,10 @@ Other robustness:
 
 ``` r
 d <- es_data(sim_returns, sim_events, market = "mkt")
-s <- es_sensitivity(d, lengths = c(100, 200), gaps = c(0, 20),
-                    test = c("t", "bmp"), windows = list(c(-1, 1)))
+s <- es_sensitivity(d,
+  lengths = c(100, 200), gaps = c(0, 20),
+  test = c("t", "bmp"), windows = list(c(-1, 1))
+)
 es_table(s)
 #>  Model         Window N  CAAR (%) Median (%) % positive t       BMP t  
 #>  L=100, gap=0  (-1,1) 40 1.748    1.391      70.0       2.89*** 3.03***

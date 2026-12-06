@@ -94,10 +94,12 @@ of Financial Markets*, chapter 1. Princeton University Press.
 ## Examples
 
 ``` r
-p <- data.frame(firm = "A", date = as.Date("2024-01-01") + 0:4,
-                price = c(100, 102, 51, 52, 52),
-                dividend = c(0, 0, 0, 1, 0),
-                adjust = c(2, 2, 1, 1, 1))   # 2-for-1 split on day 3
+p <- data.frame(
+  firm = "A", date = as.Date("2024-01-01") + 0:4,
+  price = c(100, 102, 51, 52, 52),
+  dividend = c(0, 0, 0, 1, 0),
+  adjust = c(2, 2, 1, 1, 1)
+) # 2-for-1 split on day 3
 es_returns_from_prices(p, dividend = "dividend", adjust = "adjust")
 #>   firm       date price dividend adjust        ret
 #> 1    A 2024-01-01   100        0      2         NA

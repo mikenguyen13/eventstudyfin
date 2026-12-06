@@ -130,14 +130,17 @@ Other pipeline:
 ``` r
 ev <- sim_events[1:3, ]
 r <- sim_returns[sim_returns$firm %in% ev$firm, ]
-px <- data.frame(firm = r$firm, date = r$date,
-                 price = 100 * ave(1 + r$ret, r$firm, FUN = cumprod))
+px <- data.frame(
+  firm = r$firm, date = r$date,
+  price = 100 * ave(1 + r$ret, r$firm, FUN = cumprod)
+)
 mk <- unique(sim_returns[c("date", "mkt")])
 mk <- mk[order(mk$date), ]
 # one index without an id column: named "market"
 mk <- data.frame(date = mk$date, price = 50 * cumprod(1 + mk$mkt))
 paths <- es_write_arc(file.path(tempdir(), "est_upload"), ev, px, mk,
-                      event_window = c(-5, 5), overwrite = TRUE)
+  event_window = c(-5, 5), overwrite = TRUE
+)
 readLines(paths[["request"]])
 #> [1] "1;F001;market;25.11.2016;all;-5;5;-11;240"
 #> [2] "2;F002;market;05.02.2016;all;-5;5;-11;240"

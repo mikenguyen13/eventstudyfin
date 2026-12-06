@@ -160,8 +160,12 @@ estimator and a direct test for heteroskedasticity. *Econometrica*,
 Other analyses:
 [`es_intraday_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_returns.md),
 [`es_intraday_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_test.md),
+[`es_market_event()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_event.md),
 [`es_model_check()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_check.md),
+[`es_operating()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_operating.md),
+[`es_outcome()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_outcome.md),
 [`es_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_portfolio.md),
+[`es_spillover()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spillover.md),
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
 [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md),
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md),
@@ -178,7 +182,7 @@ cs
 #>  (Intercept) 0.03356  0.04535   0.74  0.464      
 #>  size        0.00104  0.00566   0.18  0.855      
 #>  true_beta   -0.02357 0.02158   -1.09 0.282      
-#>   R-squared 0.037, adjusted -0.015; largest VIF 1.0 (true_beta)
+#>   R-squared 0.037, adjusted -0.015; largest VIF 1.0 (size)
 autoplot(cs)
 
 es_cross_section(fit, car ~ size, weights = "wls", se = "HC3")

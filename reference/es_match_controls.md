@@ -98,8 +98,10 @@ Other causal:
 ``` r
 set.seed(1)
 firms <- unique(sim_returns$firm)
-chars <- data.frame(firm = firms, size = exp(rnorm(length(firms), 6)),
-                    btm = runif(length(firms)))
+chars <- data.frame(
+  firm = firms, size = exp(rnorm(length(firms), 6)),
+  btm = runif(length(firms))
+)
 d <- es_data(sim_returns, sim_events[1:5, ], market = "mkt")
 m <- es_match_controls(d, chars, vars = c("size", "btm"), n = 3)
 head(m)

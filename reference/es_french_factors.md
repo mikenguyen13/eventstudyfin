@@ -83,8 +83,12 @@ Other data sources:
 ``` r
 if (FALSE) { # \dontrun{
 ff <- es_french_factors(c("ff5_daily", "mom_daily"), cache = es_cache_dir())
-d <- es_data(my_returns, my_events, market_data = ff, market = "market",
-             rf = "rf", factors = c(smb = "smb", hml = "hml", rmw = "rmw",
-                                    cma = "cma", umd = "umd"))
+d <- es_data(my_returns, my_events,
+  market_data = ff, market = "market",
+  rf = "rf", factors = c(
+    smb = "smb", hml = "hml", rmw = "rmw",
+    cma = "cma", umd = "umd"
+  )
+)
 } # }
 ```

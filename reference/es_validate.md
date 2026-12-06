@@ -44,8 +44,10 @@ Other contract:
 
 ``` r
 es_validate(sim_events, "events")
-es_validate(data.frame(date = sim_factors$date, market = sim_factors$mkt),
-            "market_data")
+es_validate(
+  data.frame(date = sim_factors$date, market = sim_factors$mkt),
+  "market_data"
+)
 try(es_validate(data.frame(firm = "A", ret = 1.5), "returns"))
 #> Error in es_validate(data.frame(firm = "A", ret = 1.5), "returns") : 
 #>   Column `date` not found in `returns` (requested via `date`).

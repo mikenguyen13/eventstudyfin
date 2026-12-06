@@ -40,6 +40,7 @@ es_source(), without forking eventstudyfin."></head><body>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#dollar-value">Dollar value created</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#heterogeneity">Cross-sectional heterogeneity</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#volume-volatility">Volume and volatility</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#other-outcomes">Liquidity, flows and other outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#long-horizon">Long horizons</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Causal inference and robustness</h6></li>
@@ -169,10 +170,14 @@ user passes through <code>source_args</code>); eventstudyfin never stores them.<
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># A minimal adapter around in-memory tables</span></span></span>
 <span class="r-in"><span><span class="va">src</span> <span class="op">&lt;-</span> <span class="fu">es_source</span><span class="op">(</span><span class="st">"demo"</span>, fetch <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">events</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>returns <span class="op">=</span> <span class="va">sim_returns</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"date"</span>, <span class="st">"ret"</span><span class="op">)</span><span class="op">]</span>,</span></span>
-<span class="r-in"><span>       events <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">events</span><span class="op">)</span><span class="op">)</span> <span class="va">sim_events</span> <span class="kw">else</span> <span class="va">events</span>,</span></span>
-<span class="r-in"><span>       market_data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="va">sim_factors</span><span class="op">$</span><span class="va">date</span>,</span></span>
-<span class="r-in"><span>                                market <span class="op">=</span> <span class="va">sim_factors</span><span class="op">$</span><span class="va">mkt</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    returns <span class="op">=</span> <span class="va">sim_returns</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"date"</span>, <span class="st">"ret"</span><span class="op">)</span><span class="op">]</span>,</span></span>
+<span class="r-in"><span>    events <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">events</span><span class="op">)</span><span class="op">)</span> <span class="va">sim_events</span> <span class="kw">else</span> <span class="va">events</span>,</span></span>
+<span class="r-in"><span>    market_data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>      date <span class="op">=</span> <span class="va">sim_factors</span><span class="op">$</span><span class="va">date</span>,</span></span>
+<span class="r-in"><span>      market <span class="op">=</span> <span class="va">sim_factors</span><span class="op">$</span><span class="va">mkt</span></span></span>
+<span class="r-in"><span>    <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_data.html">es_data</a></span><span class="op">(</span>source <span class="op">=</span> <span class="va">src</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span></span></span>

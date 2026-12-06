@@ -302,7 +302,8 @@ e <- panel$year - first
 panel$y <- panel$unit / 10 + 0.2 * panel$year +
   ifelse(!is.na(e) & e >= 0, 1 + 0.5 * e, 0) + rnorm(nrow(panel))
 cs <- es_panel(panel, "unit", "year", "y", "first_treated",
-               method = "callaway_santanna", leads = 3, lags = 3)
+  method = "callaway_santanna", leads = 3, lags = 3
+)
 cs
 #> <es_panel> Callaway and Sant'Anna (2021); controls: never treated
 #>   60 units (15 never treated), 3 cohorts, 600 observations, balanced panel

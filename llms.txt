@@ -326,6 +326,38 @@ the money value of events.
   : Intraday event study: percentile test with a data-driven event
   window
 
+## Outcomes beyond returns
+
+The same pipeline on any firm-level outcome (spreads, illiquidity, order
+imbalance, flows, implied volatility, analyst coverage), the builders
+that compute those outcomes from raw data, and designs for accounting
+performance, related firms and market-wide events.
+
+- [`es_outcome()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_outcome.md)
+  : Abnormal outcomes: event studies of any firm-level variable
+- [`es_liquidity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_liquidity.md)
+  : Daily liquidity measures
+- [`es_microstructure()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_microstructure.md)
+  : Daily market-quality measures from trade and quote data
+- [`es_sign_trades()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sign_trades.md)
+  : Classify trades as buyer- or seller-initiated
+- [`es_pin()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pin.md)
+  : Probability of informed trading (PIN)
+- [`es_flows()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_flows.md)
+  : Order and fund flow measures
+- [`es_consensus()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_consensus.md)
+  : Analyst consensus, dispersion and revisions
+- [`es_bond_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bond_returns.md)
+  : Bond returns and matched-portfolio benchmarks
+- [`es_implied_move()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_implied_move.md)
+  : Option-implied announcement move
+- [`es_operating()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_operating.md)
+  : Abnormal operating performance
+- [`es_spillover()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spillover.md)
+  : Spillover portfolios: rivals, suppliers and customers
+- [`es_market_event()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_event.md)
+  : Market-wide event studies: announcement-day regressions
+
 ## Robustness and inference
 
 Bootstrap and placebo inference, estimation-window sensitivity, power
@@ -392,11 +424,13 @@ figures.
   [`glance(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_operating>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_panel>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_panel>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_bootstrap>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_power>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_brown_warner>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_market_event>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_split>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_value>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_value>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
@@ -421,6 +455,7 @@ figures.
   [`autoplot(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_intraday_test>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_pseudo>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_operating>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_panel>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_bacon>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
@@ -431,6 +466,7 @@ figures.
   [`autoplot(`*`<es_bootstrap>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_power>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_brown_warner>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_market_event>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_split>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_value>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_volatility>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)

@@ -44,6 +44,7 @@ power. Monte Carlo standard errors are
     <li><a class="dropdown-item" href="../articles/complete-guide.html#dollar-value">Dollar value created</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#heterogeneity">Cross-sectional heterogeneity</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#volume-volatility">Volume and volatility</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#other-outcomes">Liquidity, flows and other outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#long-horizon">Long horizons</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Causal inference and robustness</h6></li>
@@ -172,8 +173,10 @@ of event studies. <em>Journal of Financial Economics</em>, 14(1), 3-31.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="va">bw</span> <span class="op">&lt;-</span> <span class="fu">es_brown_warner</span><span class="op">(</span>n_sims <span class="op">=</span> <span class="fl">20</span>, abnormal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.01</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>                      test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"corrado"</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">bw</span> <span class="op">&lt;-</span> <span class="fu">es_brown_warner</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n_sims <span class="op">=</span> <span class="fl">20</span>, abnormal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.01</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"corrado"</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">42</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">bw</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_brown_warner&gt; 20 replications x 50 events, model `market`, window (0,0), alpha = 0.05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rejection rates (size at AR=0, power otherwise):</span>

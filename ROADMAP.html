@@ -32,6 +32,7 @@
     <li><a class="dropdown-item" href="articles/complete-guide.html#dollar-value">Dollar value created</a></li>
     <li><a class="dropdown-item" href="articles/complete-guide.html#heterogeneity">Cross-sectional heterogeneity</a></li>
     <li><a class="dropdown-item" href="articles/complete-guide.html#volume-volatility">Volume and volatility</a></li>
+    <li><a class="dropdown-item" href="articles/complete-guide.html#other-outcomes">Liquidity, flows and other outcomes</a></li>
     <li><a class="dropdown-item" href="articles/complete-guide.html#long-horizon">Long horizons</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Causal inference and robustness</h6></li>
@@ -139,6 +140,16 @@
 <li><label><input type="checkbox" checked>Intraday event windows (minute/second data) with timestamps and time zones, overnight gaps, and market-hours calendars (<code><a href="reference/es_intraday_returns.html">es_intraday_returns()</a></code>, <code><a href="reference/es_intraday_test.html">es_intraday_test()</a></code> with data-driven windows).</label></li>
 <li><label><input type="checkbox" checked>GARCH(1,1), GJR-GARCH and EGARCH variance models; <code><a href="reference/es_volatility.html">es_volatility()</a></code> on a GARCH fit gives conditional abnormal volatility.</label></li>
 <li><label><input type="checkbox" checked>Intraday volatility and volume measures (<code><a href="reference/es_intraday_test.html">es_intraday_test()</a></code> on squared returns or turnover against same-clock-time control days).</label></li>
+</ul></div>
+<div class="section level2">
+<h2 id="v06-outcomes-beyond-returns">v0.6: outcomes beyond returns<a class="anchor" aria-label="anchor" href="#v06-outcomes-beyond-returns"></a></h2>
+<ul class="task-list"><li><label><input type="checkbox" checked>Event studies of any firm-level outcome with the same windows, tests and plots (<code><a href="reference/es_outcome.html">es_outcome()</a></code>: log, asinh and first-difference transforms; mean, market, market-adjusted and zero normal models); <code><a href="reference/es_volume.html">es_volume()</a></code> is the turnover case.</label></li>
+<li><label><input type="checkbox" checked>Liquidity from daily data: closing quoted spread, Amihud, Corwin-Schultz, Abdi-Ranaldo, Roll, zero-return days, range volatility (<code><a href="reference/es_liquidity.html">es_liquidity()</a></code>).</label></li>
+<li><label><input type="checkbox" checked>Market quality from trades and quotes: Lee-Ready, EMO, quote and tick signing (<code><a href="reference/es_sign_trades.html">es_sign_trades()</a></code>); quoted, effective and realized spreads, price impact, depth, order imbalance by trade size, BJZZ retail order imbalance and Kyle’s lambda (<code><a href="reference/es_microstructure.html">es_microstructure()</a></code>); PIN (<code><a href="reference/es_pin.html">es_pin()</a></code>).</label></li>
+<li><label><input type="checkbox" checked>Flows: foreign, insider or institutional net buying and fund flows (<code><a href="reference/es_flows.html">es_flows()</a></code>); analyst coverage, dispersion and revisions (<code><a href="reference/es_consensus.html">es_consensus()</a></code>).</label></li>
+<li><label><input type="checkbox" checked>Bond returns against rating-maturity portfolios (Bessembinder, Kahle, Maxwell and Xu 2009; <code><a href="reference/es_bond_returns.html">es_bond_returns()</a></code>) and the option-implied announcement move (<code><a href="reference/es_implied_move.html">es_implied_move()</a></code>).</label></li>
+<li><label><input type="checkbox" checked>Abnormal operating performance against performance-matched controls (Barber and Lyon 1996; <code><a href="reference/es_operating.html">es_operating()</a></code>).</label></li>
+<li><label><input type="checkbox" checked>Spillovers to rivals, suppliers and customers (<code><a href="reference/es_spillover.html">es_spillover()</a></code>) and market-wide events by announcement-day regressions (<code><a href="reference/es_market_event.html">es_market_event()</a></code>).</label></li>
 </ul></div>
 <div class="section level2">
 <h2 id="v10-stable-api">v1.0: stable API<a class="anchor" aria-label="anchor" href="#v10-stable-api"></a></h2>

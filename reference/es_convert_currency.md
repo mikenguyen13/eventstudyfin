@@ -97,10 +97,14 @@ Other data sources:
 ## Examples
 
 ``` r
-r <- data.frame(firm = "7203.T", date = as.Date("2024-01-04") + 0:2, ret = c(0.01, 0, -0.02),
-                currency = "JPY")
-fx <- data.frame(date = as.Date("2024-01-03") + 0:3, currency = "JPY",
-                 rate = c(0.00700, 0.00707, 0.00700, 0.00700))
+r <- data.frame(
+  firm = "7203.T", date = as.Date("2024-01-04") + 0:2, ret = c(0.01, 0, -0.02),
+  currency = "JPY"
+)
+fx <- data.frame(
+  date = as.Date("2024-01-03") + 0:3, currency = "JPY",
+  rate = c(0.00700, 0.00707, 0.00700, 0.00700)
+)
 es_convert_currency(r, fx, firm = "firm")
 #>     firm       date         ret currency
 #> 1 7203.T 2024-01-04  0.02010000      JPY

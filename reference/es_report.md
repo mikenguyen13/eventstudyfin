@@ -177,7 +177,9 @@ es_report_section(es, "summary")
 #> 
 if (FALSE) { # \dontrun{
 # needs pandoc (and LaTeX for pdf)
-es_report(es, file.path(tempdir(), "report.html"), format = c("html", "docx", "pdf"),
-          author = "A. Researcher")
+es_report(es, file.path(tempdir(), "report.html"),
+  format = c("html", "docx", "pdf"),
+  author = "A. Researcher"
+)
 } # }
 ```

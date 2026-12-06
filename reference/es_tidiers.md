@@ -74,6 +74,9 @@ tidy(x, conf.int = FALSE, conf.level = 0.95, ...)
 # S3 method for class 'event_study'
 glance(x, ...)
 
+# S3 method for class 'es_operating'
+tidy(x, ...)
+
 # S3 method for class 'es_panel'
 tidy(x, conf.int = TRUE, conf.level = x$settings$conf, ...)
 
@@ -87,6 +90,9 @@ tidy(x, ...)
 tidy(x, ...)
 
 # S3 method for class 'es_brown_warner'
+tidy(x, ...)
+
+# S3 method for class 'es_market_event'
 tidy(x, ...)
 
 # S3 method for class 'es_split'

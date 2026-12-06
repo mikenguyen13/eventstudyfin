@@ -166,8 +166,10 @@ es_bootstrap(fit, window = list(c(0, 0), c(-1, 1)), n_boot = 499, seed = 1)
 #>  window n  clusters estimate statistic p_boot ci                
 #>  (0,0)  40 40       0.01659  5.91      0.002  [0.01146, 0.02245]
 #>  (-1,1) 40 40       0.01855  3.14      0.008  [0.00638, 0.03065]
-es_bootstrap(fit, window = c(0, 10), measure = "bhar", method = "skew_adj",
-             n_boot = 499, seed = 1)
+es_bootstrap(fit,
+  window = c(0, 10), measure = "bhar", method = "skew_adj",
+  n_boot = 499, seed = 1
+)
 #> <es_bootstrap> Skewness-adjusted bootstrap of the mean BHAR, 499 draws, resampling events
 #>  window n  clusters estimate statistic p_boot ci      
 #>  (0,10) 40 40       0.02742  2.05      0.064  [NA, NA]

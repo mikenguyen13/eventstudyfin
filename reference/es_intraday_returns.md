@@ -74,8 +74,12 @@ of Financial Markets*, chapter 1. Princeton University Press.
 Other analyses:
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md),
 [`es_intraday_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_test.md),
+[`es_market_event()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_event.md),
 [`es_model_check()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_check.md),
+[`es_operating()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_operating.md),
+[`es_outcome()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_outcome.md),
 [`es_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_portfolio.md),
+[`es_spillover()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spillover.md),
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
 [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md),
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md),
@@ -84,12 +88,18 @@ Other analyses:
 ## Examples
 
 ``` r
-p <- data.frame(firm = "A",
-                time = as.POSIXct(c("2024-03-01 15:58", "2024-03-01 15:59",
-                                    "2024-03-04 09:30", "2024-03-04 09:31"),
-                                  tz = "America/New_York"),
-                price = c(100, 101, 99, 99.5))
-es_intraday_returns(p)                    # first bar of each day is NA
+p <- data.frame(
+  firm = "A",
+  time = as.POSIXct(
+    c(
+      "2024-03-01 15:58", "2024-03-01 15:59",
+      "2024-03-04 09:30", "2024-03-04 09:31"
+    ),
+    tz = "America/New_York"
+  ),
+  price = c(100, 101, 99, 99.5)
+)
+es_intraday_returns(p) # first bar of each day is NA
 #> # A tibble: 4 × 4
 #>   firm  time                price      ret
 #>   <chr> <dttm>              <dbl>    <dbl>
@@ -97,7 +107,7 @@ es_intraday_returns(p)                    # first bar of each day is NA
 #> 2 A     2024-03-01 15:59:00 101    0.00995
 #> 3 A     2024-03-04 09:30:00  99   NA      
 #> 4 A     2024-03-04 09:31:00  99.5  0.00504
-es_intraday_returns(p, overnight = TRUE)  # keeps the close-to-open return
+es_intraday_returns(p, overnight = TRUE) # keeps the close-to-open return
 #> # A tibble: 4 × 4
 #>   firm  time                price      ret
 #>   <chr> <dttm>              <dbl>    <dbl>

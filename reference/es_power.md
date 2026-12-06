@@ -71,8 +71,10 @@ Other robustness:
 
 ``` r
 # \donttest{
-pw <- es_power(n_events = c(20, 50), abnormal = c(0, 0.005, 0.01),
-               n_sims = 20, test = c("t", "bmp"), seed = 1)
+pw <- es_power(
+  n_events = c(20, 50), abnormal = c(0, 0.005, 0.01),
+  n_sims = 20, test = c("t", "bmp"), seed = 1
+)
 pw
 #> <es_power> 20 replications per cell; rejection rates (size at AR=0)
 #>  n_events test  AR=0 AR=0.005 AR=0.01

@@ -107,10 +107,14 @@ Other robustness:
 
 ``` r
 # \donttest{
-d <- es_data(sim_returns, sim_events, market = "mkt",
-             estimation_window = c(-120, -11))
-pl <- es_placebo(d, n_sims = 20, abnormal = c(0, 0.01),
-                 test = c("t", "bmp"), seed = 1)
+d <- es_data(sim_returns, sim_events,
+  market = "mkt",
+  estimation_window = c(-120, -11)
+)
+pl <- es_placebo(d,
+  n_sims = 20, abnormal = c(0, 0.01),
+  test = c("t", "bmp"), seed = 1
+)
 pl
 #> <es_placebo> 20 placebo samples (same firms, random dates) x 40 events, model `market`, window (-1,1), alpha = 0.05
 #> Rejection rates (size at AR=0, power otherwise):

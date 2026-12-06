@@ -155,14 +155,18 @@ Other pipeline:
 # EST files for ten simulated events, with prices built from returns
 ev <- sim_events[1:10, ]
 r <- sim_returns[sim_returns$firm %in% ev$firm, ]
-px <- data.frame(firm = r$firm, date = r$date,
-                 price = 100 * ave(1 + r$ret, r$firm, FUN = cumprod))
+px <- data.frame(
+  firm = r$firm, date = r$date,
+  price = 100 * ave(1 + r$ret, r$firm, FUN = cumprod)
+)
 mk <- unique(sim_returns[c("date", "mkt")])
 mk <- mk[order(mk$date), ]
 mk <- data.frame(market_id = "SIM", date = mk$date, price = 50 * cumprod(1 + mk$mkt))
 dir <- file.path(tempdir(), "est")
-es_write_arc(dir, ev, px, mk, event_window = c(-5, 5),
-             estimation_window = c(-130, -11), overwrite = TRUE)
+es_write_arc(dir, ev, px, mk,
+  event_window = c(-5, 5),
+  estimation_window = c(-130, -11), overwrite = TRUE
+)
 
 arc <- es_read_arc(dir)
 arc$events

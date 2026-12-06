@@ -40,6 +40,7 @@ previous bar."></head><body>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#dollar-value">Dollar value created</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#heterogeneity">Cross-sectional heterogeneity</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#volume-volatility">Volume and volatility</a></li>
+    <li><a class="dropdown-item" href="../articles/complete-guide.html#other-outcomes">Liquidity, flows and other outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html#long-horizon">Long horizons</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Causal inference and robustness</h6></li>
@@ -147,8 +148,12 @@ of Financial Markets</em>, chapter 1. Princeton University Press.</p>
     <div class="dont-index"><p>Other analyses:
 <code><a href="es_cross_section.html">es_cross_section()</a></code>,
 <code><a href="es_intraday_test.html">es_intraday_test()</a></code>,
+<code><a href="es_market_event.html">es_market_event()</a></code>,
 <code><a href="es_model_check.html">es_model_check()</a></code>,
+<code><a href="es_operating.html">es_operating()</a></code>,
+<code><a href="es_outcome.html">es_outcome()</a></code>,
 <code><a href="es_portfolio.html">es_portfolio()</a></code>,
+<code><a href="es_spillover.html">es_spillover()</a></code>,
 <code><a href="es_split.html">es_split()</a></code>,
 <code><a href="es_value.html">es_value()</a></code>,
 <code><a href="es_volatility.html">es_volatility()</a></code>,
@@ -157,12 +162,18 @@ of Financial Markets</em>, chapter 1. Princeton University Press.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>firm <span class="op">=</span> <span class="st">"A"</span>,</span></span>
-<span class="r-in"><span>                time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2024-03-01 15:58"</span>, <span class="st">"2024-03-01 15:59"</span>,</span></span>
-<span class="r-in"><span>                                    <span class="st">"2024-03-04 09:30"</span>, <span class="st">"2024-03-04 09:31"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>                                  tz <span class="op">=</span> <span class="st">"America/New_York"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>                price <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">101</span>, <span class="fl">99</span>, <span class="fl">99.5</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">es_intraday_returns</span><span class="op">(</span><span class="va">p</span><span class="op">)</span>                    <span class="co"># first bar of each day is NA</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  firm <span class="op">=</span> <span class="st">"A"</span>,</span></span>
+<span class="r-in"><span>  time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>      <span class="st">"2024-03-01 15:58"</span>, <span class="st">"2024-03-01 15:59"</span>,</span></span>
+<span class="r-in"><span>      <span class="st">"2024-03-04 09:30"</span>, <span class="st">"2024-03-04 09:31"</span></span></span>
+<span class="r-in"><span>    <span class="op">)</span>,</span></span>
+<span class="r-in"><span>    tz <span class="op">=</span> <span class="st">"America/New_York"</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span>,</span></span>
+<span class="r-in"><span>  price <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">101</span>, <span class="fl">99</span>, <span class="fl">99.5</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">es_intraday_returns</span><span class="op">(</span><span class="va">p</span><span class="op">)</span> <span class="co"># first bar of each day is NA</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 4 × 4</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   firm  time                price      ret</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dttm&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
@@ -170,7 +181,7 @@ of Financial Markets</em>, chapter 1. Princeton University Press.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> A     2024-03-01 <span style="color: #949494;">15:59:00</span> 101    0.009<span style="text-decoration: underline;">95</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> A     2024-03-04 <span style="color: #949494;">09:30:00</span>  99   <span style="color: #BB0000;">NA</span>      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> A     2024-03-04 <span style="color: #949494;">09:31:00</span>  99.5  0.005<span style="text-decoration: underline;">04</span></span>
-<span class="r-in"><span><span class="fu">es_intraday_returns</span><span class="op">(</span><span class="va">p</span>, overnight <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>  <span class="co"># keeps the close-to-open return</span></span></span>
+<span class="r-in"><span><span class="fu">es_intraday_returns</span><span class="op">(</span><span class="va">p</span>, overnight <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="co"># keeps the close-to-open return</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 4 × 4</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   firm  time                price      ret</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dttm&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>

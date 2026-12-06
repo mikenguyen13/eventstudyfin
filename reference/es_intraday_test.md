@@ -223,8 +223,12 @@ intraday event studies. *European Accounting Review*, 28(3), 605-619.
 Other analyses:
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md),
 [`es_intraday_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_returns.md),
+[`es_market_event()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_event.md),
 [`es_model_check()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_check.md),
+[`es_operating()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_operating.md),
+[`es_outcome()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_outcome.md),
 [`es_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_portfolio.md),
+[`es_spillover()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spillover.md),
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
 [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md),
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md),
@@ -235,9 +239,11 @@ Other analyses:
 ``` r
 set.seed(1)
 g <- expand.grid(minute = 0:59, day = as.Date("2024-03-01") + 0:39)
-bars <- data.frame(firm = "A",
-                   time = as.POSIXct(paste(g$day, "10:00"), tz = "UTC") + 60 * g$minute,
-                   ret = rnorm(nrow(g), 0, 0.001))
+bars <- data.frame(
+  firm = "A",
+  time = as.POSIXct(paste(g$day, "10:00"), tz = "UTC") + 60 * g$minute,
+  ret = rnorm(nrow(g), 0, 0.001)
+)
 ev <- data.frame(firm = "A", event_time = as.POSIXct("2024-03-20 10:15", tz = "UTC"))
 # the price jumps 1% at the event and gives it back 8 bars later
 at <- match(ev$event_time + 60 * c(0, 8), bars$time)

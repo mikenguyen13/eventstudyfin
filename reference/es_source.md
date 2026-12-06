@@ -102,10 +102,14 @@ Other contract:
 ``` r
 # A minimal adapter around in-memory tables
 src <- es_source("demo", fetch = function(events = NULL, ...) {
-  list(returns = sim_returns[c("firm", "date", "ret")],
-       events = if (is.null(events)) sim_events else events,
-       market_data = data.frame(date = sim_factors$date,
-                                market = sim_factors$mkt))
+  list(
+    returns = sim_returns[c("firm", "date", "ret")],
+    events = if (is.null(events)) sim_events else events,
+    market_data = data.frame(
+      date = sim_factors$date,
+      market = sim_factors$mkt
+    )
+  )
 })
 d <- es_data(source = src)
 d

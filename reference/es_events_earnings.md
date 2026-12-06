@@ -130,9 +130,10 @@ Other data sources:
 ``` r
 if (FALSE) { # \dontrun{
 con <- DBI::dbConnect(RPostgres::Postgres(),
-                      host = "wrds-pgdata.wharton.upenn.edu", port = 9737,
-                      dbname = "wrds", sslmode = "require",
-                      user = Sys.getenv("WRDS_USER"))
+  host = "wrds-pgdata.wharton.upenn.edu", port = 9737,
+  dbname = "wrds", sslmode = "require",
+  user = Sys.getenv("WRDS_USER")
+)
 ev <- es_events_ibes(con, "2023-01-01", "2023-12-31", permno = c(14593, 10107))
 d <- es_data(events = ev, source = es_source_crsp(con), after_close = "16:00")
 es_test(es_fit(d), window = list(c(0, 1), c(-1, 1)))

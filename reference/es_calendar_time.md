@@ -198,8 +198,10 @@ tidy(ct)
 #> 2 beta_mktrf 1.06      0.0493      21.4     305 9.74e-63
 # value-weighted (size is log market cap in sim_events), Newey-West errors
 d$events$mcap <- exp(d$events$size)
-es_calendar_time(d, window = c(1, 60), model = "market", weights = "mcap",
-                 se = "HAC")
+es_calendar_time(d,
+  window = c(1, 60), model = "market", weights = "mcap",
+  se = "HAC"
+)
 #> <es_calendar_time> Market model (excess returns), holding window (1,60), value (`mcap`)-weighted, OLS, HAC standard errors (5 lags)
 #>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.442
 #>   Daily alpha = 0.00032 (t = 0.46, p = 0.647), excess returns

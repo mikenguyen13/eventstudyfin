@@ -140,8 +140,10 @@ cat(es_table(tt, format = "latex", caption = "Announcement returns"))
 #> \bottomrule
 #> \end{tabular}
 #> \end{table} \par\footnotesize N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
-es_table(list(OLS = es_cross_section(fit, car ~ size),
-              WLS = es_cross_section(fit, car ~ size, weights = "wls")))
+es_table(list(
+  OLS = es_cross_section(fit, car ~ size),
+  WLS = es_cross_section(fit, car ~ size, weights = "wls")
+))
 #>  Term        OLS    WLS    
 #>  (Intercept) 0.007  0.048  
 #>              (0.16) (1.45) 

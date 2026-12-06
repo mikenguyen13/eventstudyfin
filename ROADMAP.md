@@ -264,6 +264,49 @@ Intraday volatility and volume measures
 ([`es_intraday_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_test.md)
 on squared returns or turnover against same-clock-time control days).
 
+## v0.6: outcomes beyond returns
+
+Event studies of any firm-level outcome with the same windows, tests and
+plots
+([`es_outcome()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_outcome.md):
+log, asinh and first-difference transforms; mean, market,
+market-adjusted and zero normal models);
+[`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md)
+is the turnover case.
+
+Liquidity from daily data: closing quoted spread, Amihud,
+Corwin-Schultz, Abdi-Ranaldo, Roll, zero-return days, range volatility
+([`es_liquidity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_liquidity.md)).
+
+Market quality from trades and quotes: Lee-Ready, EMO, quote and tick
+signing
+([`es_sign_trades()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sign_trades.md));
+quoted, effective and realized spreads, price impact, depth, order
+imbalance by trade size, BJZZ retail order imbalance and Kyle’s lambda
+([`es_microstructure()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_microstructure.md));
+PIN
+([`es_pin()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pin.md)).
+
+Flows: foreign, insider or institutional net buying and fund flows
+([`es_flows()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_flows.md));
+analyst coverage, dispersion and revisions
+([`es_consensus()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_consensus.md)).
+
+Bond returns against rating-maturity portfolios (Bessembinder, Kahle,
+Maxwell and Xu 2009;
+[`es_bond_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bond_returns.md))
+and the option-implied announcement move
+([`es_implied_move()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_implied_move.md)).
+
+Abnormal operating performance against performance-matched controls
+(Barber and Lyon 1996;
+[`es_operating()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_operating.md)).
+
+Spillovers to rivals, suppliers and customers
+([`es_spillover()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spillover.md))
+and market-wide events by announcement-day regressions
+([`es_market_event()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_event.md)).
+
 ## v1.0: stable API
 
 Deprecation policy with lifecycle stages and badges (CONTRIBUTING.md,
