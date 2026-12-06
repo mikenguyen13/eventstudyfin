@@ -11,7 +11,7 @@ template:
 
 navbar:
   structure:
-    left: [intro, reference, articles, roadmap]
+    left: [intro, reference, articles]
     right: [search, github, lightswitch]
   components:
     articles:
@@ -21,9 +21,6 @@ navbar:
         href: articles/eventstudyfin.html
       - text: Complete guide
         href: articles/complete-guide.html
-    roadmap:
-      text: Roadmap
-      href: ROADMAP.html
 
 # Two documents only. Replications and worked cases, if added, go under
 # vignettes/articles/ in a separate "Case studies" section, never here.
