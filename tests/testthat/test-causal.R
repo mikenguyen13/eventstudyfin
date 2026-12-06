@@ -299,3 +299,16 @@ test_that("sum-to-one synth weights solve simplex least squares exactly (KKT)", 
     expect_true(all(g[!s] >= max(g[s]) - tol))
   }
 })
+
+test_that("es_att tidies its path and glances its settings", {
+  x <- panel_data(n_firms = 120, n_cohorts = 2)
+  a <- es_att(x$d, "control", inference = "cluster", window = c(0, 3))
+  p <- tidy(a, "path")
+  expect_equal(p$estimate, a$path$att)
+  expect_equal(p$term[p$event_time == 0], "ATT[0]")
+  expect_true(all(c("std.error", "conf.low", "conf.high") %in% names(p)))
+  g <- glance(a)
+  expect_equal(g$n_cohorts, 2)
+  expect_equal(g$catt, a$estimate$catt)
+  expect_equal(g$model, "control")
+})

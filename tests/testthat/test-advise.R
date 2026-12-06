@@ -195,3 +195,19 @@ test_that("the advisor contains no network code", {
   src <- unlist(lapply(fns, function(f) deparse(get(f, asNamespace("eventstudyfin")))))
   expect_false(any(grepl("httr|curl|url\\(|download\\.file|socketConnection|ellmer", src)))
 })
+
+test_that("every rule writes a finding and a recommendation once its check is flagged", {
+  ctx <- advice_context(study())
+  ctx$ck <- lapply(ctx$ck, function(k) {
+    k$flagged <- TRUE
+    k
+  })
+  fired <- Filter(Negate(is.null), lapply(advice_rules(), fire_rule, ctx = ctx))
+  ids <- vapply(fired, `[[`, "", "id")
+  expect_true(all(c("autocorrelation", "fat_tails", "skewness") %in% ids))
+  for (row in fired) {
+    expect_true(nzchar(row$finding) && !grepl("NA", row$finding, fixed = TRUE), label = row$id)
+    expect_true(nzchar(row$recommendation), label = row$id)
+    expect_true(row$severity %in% c("error", "warning", "info"), label = row$id)
+  }
+})

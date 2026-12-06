@@ -146,3 +146,11 @@ test_that("price-limit hits are flagged per exchange", {
   hits <- vn_limit_hits(vn_prices(be), "HOSE")
   expect_gt(sum(hits$limit_up), 0)
 })
+
+test_that("XLSX tables are read as text", {
+  skip_if_not_installed("writexl")
+  skip_if_not_installed("readxl")
+  f <- withr::local_tempfile(fileext = ".xlsx")
+  writexl::write_xlsx(data.frame(ticker = "S01", close = 10.5), f)
+  expect_equal(read_table_file(f), data.frame(ticker = "S01", close = "10.5"))
+})

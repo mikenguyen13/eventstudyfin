@@ -86,3 +86,21 @@ test_that("method registrations go through generics, ggplot2 and stats", {
   bare <- grep("^S3method\\((tidy|glance|augment|autoplot|fortify|coef|vcov|nobs)\\b", ns, value = TRUE)
   expect_length(bare, 0)
 })
+
+test_that("every object coerces to its natural table", {
+  expect_equal(tibble::as_tibble(es$data), tibble::as_tibble(es$data$panel))
+  expect_equal(tibble::as_tibble(es), es_ar(es$fit))
+  expect_equal(as.data.frame(fit), as.data.frame(es_ar(fit)))
+  expect_equal(as.data.frame(es), as.data.frame(es_ar(es$fit)))
+  expect_equal(ggplot2::fortify(es), es_aar(es$fit))
+  expect_equal(confint(cs, "size"), confint(cs)["size", , drop = FALSE])
+})
+
+test_that("glance counts the events and firms of an es_data sample", {
+  g <- glance(es$data)
+  ev <- es$data$events
+  expect_equal(g$nobs, nrow(es$data$panel))
+  expect_equal(c(g$n_events, g$n_kept + g$n_dropped), c(nrow(ev), nrow(ev)))
+  expect_equal(g$n_firms, length(unique(sim_returns$firm)))
+  expect_equal(g$event_window, "(-10,10)")
+})

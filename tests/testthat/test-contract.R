@@ -143,3 +143,12 @@ test_that("es_check_source passes a good adapter and pinpoints failures", {
   expect_true(all(res$status[-(1:2)] == "skip"))
   expect_error(es_check_source(down, strict = TRUE), class = "eventstudyfin_error_source")
 })
+
+test_that("es_check_source prints one line per check", {
+  down <- es_source("down", fetch = function(events = NULL, ...) stop("no connection"))
+  res <- es_check_source(down)
+  out <- capture.output(print(res))
+  expect_match(out[1], sprintf("1 passed, 1 failed, %d skipped", nrow(res) - 2), fixed = TRUE)
+  expect_match(out[3], "[FAIL] fetch() runs: no connection", fixed = TRUE)
+  expect_true(all(startsWith(trimws(out[-(1:3)]), "[skip]")))
+})

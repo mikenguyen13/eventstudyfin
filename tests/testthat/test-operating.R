@@ -75,3 +75,15 @@ test_that("event firms are not controls, and inputs are checked", {
     class = "eventstudyfin_error_no_events"
   )
 })
+
+test_that("print shows the abnormal path and how events were matched", {
+  o <- op_data()
+  op <- es_operating(o$acc, o$ev, "roa",
+    period = "year", event_period = "year",
+    industry = c("sic2", "sic1"), window = c(-1, 1)
+  )
+  out <- capture.output(print(op))
+  expect_match(out[1], "<es_operating> roa, 1 event (0 without", fixed = TRUE)
+  expect_length(grep("n=1", out, fixed = TRUE), 3)
+  expect_match(out[length(out)], "Matches: industry1 1", fixed = TRUE)
+})
