@@ -130,12 +130,6 @@ A compact, machine-readable API summary ships with the package:
 `system.file("llms.txt", package = "eventstudyfin")`, and [on the
 website](https://mikenguyen13.github.io/eventstudyfin/llms.txt).
 
-## Roadmap
-
-See
-[ROADMAP.md](https://github.com/mikenguyen13/eventstudyfin/blob/main/ROADMAP.md):
-replications of published tables and the v1.0 API freeze.
-
 ## Contributing
 
 Contributions are welcome, from typo fixes to new test statistics. The
