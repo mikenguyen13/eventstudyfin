@@ -34,5 +34,6 @@ works.
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 head(tibble::as_tibble(fit))
 library(ggplot2)
-ggplot(fit, aes(event_time, caar)) + geom_line()
+ggplot(fit, aes(event_time, caar)) +
+  geom_line()
 }

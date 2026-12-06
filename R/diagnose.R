@@ -103,7 +103,9 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   measure <- match_choice(measure, c("car", "bhar"), "measure")
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
   es_check(is.numeric(alpha) && length(alpha) == 1 && alpha > 0 && alpha < 0.5,
-           "`alpha` must be a single number between 0 and 0.5.", fix = "Use e.g. `alpha = 0.05`.")
+    "`alpha` must be a single number between 0 and 0.5.",
+    fix = "Use e.g. `alpha = 0.05`."
+  )
   w <- check_sub_window(window %||% default_window(fit$spec, measure), fit$spec)
   car <- measure == "car"
   tb <- if (car) car_table(fit, w) else es_bhar(fit, w, benchmark = benchmark)
@@ -113,28 +115,39 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   x <- x[ok]
   ids <- tb$event_id
   n <- length(x)
-  es_check(n >= 3, sprintf("es_diagnose() needs at least 3 events with a defined %s; there are %d.",
-                           toupper(measure), n),
-           type = "no_events", fix = "Use a window where more events have returns.")
+  es_check(n >= 3, sprintf(
+    "es_diagnose() needs at least 3 events with a defined %s; there are %d.",
+    toupper(measure), n
+  ),
+  type = "no_events", fix = "Use a window where more events have returns."
+  )
   L <- w[2] - w[1] + 1L
   size <- function(v) 2 * stats::pnorm(-stats::qnorm(1 - alpha / 2) / sqrt(pmax(v, 1e-12)))
   too_big <- function(s) is.finite(s) && s > 2 * alpha
   pct <- function(p) sprintf("%.0f%%", 100 * p)
   checks <- list()
   add <- function(check, statistic, value, size, flagged, affects, detail) {
-    checks[[length(checks) + 1L]] <<- list(check = check, statistic = statistic, value = value,
-                                           size = size, flagged = isTRUE(flagged),
-                                           affects = paste(affects, collapse = ", "),
-                                           detail = detail)
+    checks[[length(checks) + 1L]] <<- list(
+      check = check, statistic = statistic, value = value,
+      size = size, flagged = isTRUE(flagged),
+      affects = paste(affects, collapse = ", "),
+      detail = detail
+    )
   }
-  ignores_corr <- c("t", "patell", "bmp", "sign", "gen_sign", "skew_adj_t", "wilcoxon", "hall",
-                    "permutation", "pw")
+  ignores_corr <- c(
+    "t", "patell", "bmp", "sign", "gen_sign", "skew_adj_t", "wilcoxon", "hall",
+    "permutation", "pw"
+  )
   ignores_ev <- c("patell", "adj_patell", "crude", "corrado", "cz_sign", "date_portfolio")
   # sign-flip and signed-rank tests assume symmetry, so skewness breaks them too
-  mean_based <- c("t", "crude", "patell", "adj_patell", "bmp", "kp", "kp_overlap", "cluster", "dutta",
-                  "wilcoxon", "date_portfolio", "permutation", "pw")
-  normal_ref <- c("patell", "adj_patell", "corrado", "cz_sign", "sign", "gen_sign", "skew_adj_t",
-                  "wilcoxon", "hall", "date_portfolio", "grank_z")
+  mean_based <- c(
+    "t", "crude", "patell", "adj_patell", "bmp", "kp", "kp_overlap", "cluster", "dutta",
+    "wilcoxon", "date_portfolio", "permutation", "pw"
+  )
+  normal_ref <- c(
+    "patell", "adj_patell", "corrado", "cz_sign", "sign", "gen_sign", "skew_adj_t",
+    "wilcoxon", "hall", "date_portfolio", "grank_z"
+  )
 
   # Correlation matters only on days two event windows share.
   R <- residual_cor_matrix(fit, ids, min(30L, diff(fit$spec$estimation_window) + 1L))
@@ -143,30 +156,43 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   rho_w <- sum(R * O) / (n * (n - 1))
   v_corr <- (1 + (n - 1) * rho_w) / (1 - rho_w)
   s_corr <- size(v_corr)
-  add("correlation", "variance inflation", v_corr, s_corr, too_big(s_corr), ignores_corr,
-      sprintf("Event windows share calendar days and their residuals are correlated (mean %.3f over shared days)%s; tests that treat events as independent reject a true null %s of the time.",
-              rho_w, if (dated) "" else ", assuming every window overlaps (no dates)", pct(s_corr)))
+  add(
+    "correlation", "variance inflation", v_corr, s_corr, too_big(s_corr), ignores_corr,
+    sprintf(
+      "Event windows share calendar days and their residuals are correlated (mean %.3f over shared days)%s; tests that treat events as independent reject a true null %s of the time.",
+      rho_w, if (dated) "" else ", assuming every window overlaps (no dates)", pct(s_corr)
+    )
+  )
 
   if (car) {
     r_kp <- sum(R) / (n * (n - 1))
     k <- (1 + (n - 1) * r_kp) / (1 - r_kp)
     s_kp <- if (k > 0) size(v_corr / k) else NA_real_
-    add("kp_calibration", "KP / actual variance factor", k / v_corr, s_kp,
-        !is.finite(s_kp) || s_kp < alpha / 2 || s_kp > 2 * alpha, "kp",
-        sprintf("KP corrects for a mean correlation of %.3f across all pairs, against %.3f on the days windows actually share; the KP test rejects a true null %s of the time (\"kp_overlap\" uses the latter).",
-                r_kp, rho_w, if (is.finite(s_kp)) pct(s_kp) else "(undefined)"))
+    add(
+      "kp_calibration", "KP / actual variance factor", k / v_corr, s_kp,
+      !is.finite(s_kp) || s_kp < alpha / 2 || s_kp > 2 * alpha, "kp",
+      sprintf(
+        "KP corrects for a mean correlation of %.3f across all pairs, against %.3f on the days windows actually share; the KP test rejects a true null %s of the time (\"kp_overlap\" uses the latter).",
+        r_kp, rho_w, if (is.finite(s_kp)) pct(s_kp) else "(undefined)"
+      )
+    )
 
     v_ev <- stats::var(tb$scar) / mean(tb$df / (tb$df - 2))
     s_ev <- size(v_ev)
     # sq draws its null from estimation-window CARs, so event variance breaks it,
     # but its multi-day windows already carry any autocorrelation
-    add("event_variance", "SCAR variance ratio", v_ev, s_ev, too_big(s_ev), c(ignores_ev, "sq"),
-        sprintf("CARs vary %.2f times as much as the estimation window predicts; tests using the estimation-window variance reject a true null %s of the time.",
-                v_ev, pct(s_ev)))
+    add(
+      "event_variance", "SCAR variance ratio", v_ev, s_ev, too_big(s_ev), c(ignores_ev, "sq"),
+      sprintf(
+        "CARs vary %.2f times as much as the estimation window predicts; tests using the estimation-window variance reject a true null %s of the time.",
+        v_ev, pct(s_ev)
+      )
+    )
 
     if (L > 1) {
       est <- fit$ar[fit$ar$window == "estimation" & fit$ar$event_id %in% ids & !is.na(fit$ar$ar), ,
-                    drop = FALSE]
+        drop = FALSE
+      ]
       est <- est[order(est$event_id, est$event_time), , drop = FALSE]
       e <- est$ar - stats::ave(est$ar, est$event_id)
       nx <- nrow(est)
@@ -175,63 +201,95 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
       rho1 <- mean(num / tapply(e^2, factor(est$event_id, levels = ids), sum), na.rm = TRUE)
       v_ac <- 1 + 2 * sum((1 - seq_len(L - 1) / L) * rho1^seq_len(L - 1))
       s_ac <- size(v_ac)
-      add("autocorrelation", "residual lag-1 autocorrelation", rho1, s_ac, too_big(s_ac), ignores_ev,
-          sprintf("Residuals are autocorrelated (%.3f), so a %d-day variance built from daily variances is off by a factor %.2f; those tests reject a true null %s of the time.",
-                  rho1, L, v_ac, pct(s_ac)))
+      add(
+        "autocorrelation", "residual lag-1 autocorrelation", rho1, s_ac, too_big(s_ac), ignores_ev,
+        sprintf(
+          "Residuals are autocorrelated (%.3f), so a %d-day variance built from daily variances is off by a factor %.2f; those tests reject a true null %s of the time.",
+          rho1, L, v_ac, pct(s_ac)
+        )
+      )
     }
   }
 
   s <- stats::sd(x)
   g <- mean((x - mean(x))^3) / s^3
   kurt <- mean((x - mean(x))^4) / s^4 - 3
-  add("skewness", "skewness", g, NA_real_, abs(g) > 1, mean_based,
-      sprintf("%ss are %s (skewness %.2f); mean-based tests are biased. Use skew_adj_t, sign or rank tests, or es_bootstrap(method = \"skew_adj\").",
-              toupper(measure), if (g > 0) "right-skewed" else "left-skewed", g))
-  add("tails", "excess kurtosis", kurt, NA_real_, kurt > 3, "skew_adj_t",
-      sprintf("Fat tails (excess kurtosis %.1f): an outlier moves the mean and the sample skewness together, so skew_adj_t over-rejects.", kurt))
-  add("sample_size", "events", n, NA_real_, n < 30, normal_ref,
-      sprintf("Only %d events: tests with a normal reference distribution are approximate.", n))
+  add(
+    "skewness", "skewness", g, NA_real_, abs(g) > 1, mean_based,
+    sprintf(
+      "%ss are %s (skewness %.2f); mean-based tests are biased. Use skew_adj_t, sign or rank tests, or es_bootstrap(method = \"skew_adj\").",
+      toupper(measure), if (g > 0) "right-skewed" else "left-skewed", g
+    )
+  )
+  add(
+    "tails", "excess kurtosis", kurt, NA_real_, kurt > 3, "skew_adj_t",
+    sprintf("Fat tails (excess kurtosis %.1f): an outlier moves the mean and the sample skewness together, so skew_adj_t over-rejects.", kurt)
+  )
+  add(
+    "sample_size", "events", n, NA_real_, n < 30, normal_ref,
+    sprintf("Only %d events: tests with a normal reference distribution are approximate.", n)
+  )
 
   G <- length(unique(stats::na.omit(fit$events$trading_date[match(ids, fit$events$event_id)])))
-  add("event_dates", "distinct event dates", G, NA_real_, G < 20, "cluster",
-      sprintf("%d distinct event date%s: too few clusters for the event-date clustered test.", G, plural(G)))
+  add(
+    "event_dates", "distinct event dates", G, NA_real_, G < 20, "cluster",
+    sprintf("%d distinct event date%s: too few clusters for the event-date clustered test.", G, plural(G))
+  )
 
   if (is_return_outcome(fit$spec)) {
     r <- fit$ar[fit$ar$window == "estimation" & fit$ar$event_id %in% ids & !is.na(fit$ar$ret), ,
-                drop = FALSE]
+      drop = FALSE
+    ]
     zero <- mean(tapply(r$ret == 0, r$event_id, mean))
-    add("thin_trading", "share of zero returns", zero, NA_real_, zero > 0.1, character(),
-        sprintf("%s of estimation-window returns are zero: betas and residual variances are biased. Screen with es_data(max_zero_returns = ) or check sizes with es_placebo().",
-                pct(zero)))
+    add(
+      "thin_trading", "share of zero returns", zero, NA_real_, zero > 0.1, character(),
+      sprintf(
+        "%s of estimation-window returns are zero: betas and residual variances are biased. Screen with es_data(max_zero_returns = ) or check sizes with es_placebo().",
+        pct(zero)
+      )
+    )
   }
 
   checks <- tibble::as_tibble(do.call(rbind, lapply(checks, as.data.frame, stringsAsFactors = FALSE)))
   bad <- unlist(strsplit(checks$affects[checks$flagged], ", ", fixed = TRUE))
   avail <- names(Filter(function(f) measure %in% f()$measures, builtin_tests()))
-  structure(list(checks = checks, recommended = setdiff(avail, bad), n = n, window = w,
-                 measure = measure, alpha = alpha, model = fit$model$label),
-            class = "es_diagnose")
+  structure(
+    list(
+      checks = checks, recommended = setdiff(avail, bad), n = n, window = w,
+      measure = measure, alpha = alpha, model = fit$model$label
+    ),
+    class = "es_diagnose"
+  )
 }
 
 #' @export
 print.es_diagnose <- function(x, ...) {
   ck <- x$checks
-  cat(sprintf("<es_diagnose> %s, %s %s, %d events, checked for %g%% tests\n", x$model,
-              toupper(x$measure), window_label(x$window), x$n, 100 * x$alpha))
+  cat(sprintf(
+    "<es_diagnose> %s, %s %s, %d events, checked for %g%% tests\n", x$model,
+    toupper(x$measure), window_label(x$window), x$n, 100 * x$alpha
+  ))
   for (i in seq_len(nrow(ck))) {
     sz <- if (is.na(ck$size[i])) "" else sprintf("  size %.1f%%", 100 * ck$size[i])
     v <- ck$value[i]
-    cat(sprintf("  %s %-16s %-31s %8s%s\n", if (ck$flagged[i]) "!!" else "ok", ck$check[i],
-                ck$statistic[i], if (v == round(v) && abs(v) >= 1) sprintf("%.0f", v) else sprintf("%.3f", v),
-                sz))
+    cat(sprintf(
+      "  %s %-16s %-31s %8s%s\n", if (ck$flagged[i]) "!!" else "ok", ck$check[i],
+      ck$statistic[i], if (v == round(v) && abs(v) >= 1) sprintf("%.0f", v) else sprintf("%.3f", v),
+      sz
+    ))
     if (ck$flagged[i]) {
       cat(strwrap(ck$detail[i], indent = 6, exdent = 6, width = 90), sep = "\n")
       if (nzchar(ck$affects[i])) cat(sprintf("      Unreliable: %s\n", ck$affects[i]))
     }
   }
-  cat(if (length(x$recommended)) sprintf("Tests robust to every flagged problem: %s\n",
-                                         paste(x$recommended, collapse = ", "))
-      else "No built-in test is robust to every flagged problem; see es_bootstrap() or es_calendar_time().\n")
+  cat(if (length(x$recommended)) {
+    sprintf(
+      "Tests robust to every flagged problem: %s\n",
+      paste(x$recommended, collapse = ", ")
+    )
+  } else {
+    "No built-in test is robust to every flagged problem; see es_bootstrap() or es_calendar_time().\n"
+  })
   cat("Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.\n")
   invisible(x)
 }

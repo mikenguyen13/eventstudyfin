@@ -52,13 +52,19 @@ the next return \code{NA}. Bars absent from the data are not filled: the next
 return runs from the last bar present.
 }
 \examples{
-p <- data.frame(firm = "A",
-                time = as.POSIXct(c("2024-03-01 15:58", "2024-03-01 15:59",
-                                    "2024-03-04 09:30", "2024-03-04 09:31"),
-                                  tz = "America/New_York"),
-                price = c(100, 101, 99, 99.5))
-es_intraday_returns(p)                    # first bar of each day is NA
-es_intraday_returns(p, overnight = TRUE)  # keeps the close-to-open return
+p <- data.frame(
+  firm = "A",
+  time = as.POSIXct(
+    c(
+      "2024-03-01 15:58", "2024-03-01 15:59",
+      "2024-03-04 09:30", "2024-03-04 09:31"
+    ),
+    tz = "America/New_York"
+  ),
+  price = c(100, 101, 99, 99.5)
+)
+es_intraday_returns(p) # first bar of each day is NA
+es_intraday_returns(p, overnight = TRUE) # keeps the close-to-open return
 }
 \references{
 Barclay, M. J., & Litzenberger, R. H. (1988). Announcement effects of new
@@ -72,8 +78,12 @@ of Financial Markets}, chapter 1. Princeton University Press.
 Other analyses: 
 \code{\link{es_cross_section}()},
 \code{\link{es_intraday_test}()},
+\code{\link{es_market_event}()},
 \code{\link{es_model_check}()},
+\code{\link{es_operating}()},
+\code{\link{es_outcome}()},
 \code{\link{es_portfolio}()},
+\code{\link{es_spillover}()},
 \code{\link{es_split}()},
 \code{\link{es_value}()},
 \code{\link{es_volatility}()},

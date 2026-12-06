@@ -51,8 +51,10 @@ becomes the smaller of its current value and 80\% of \eqn{L}.
 }
 \examples{
 d <- es_data(sim_returns, sim_events, market = "mkt")
-s <- es_sensitivity(d, lengths = c(100, 200), gaps = c(0, 20),
-                    test = c("t", "bmp"), windows = list(c(-1, 1)))
+s <- es_sensitivity(d,
+  lengths = c(100, 200), gaps = c(0, 20),
+  test = c("t", "bmp"), windows = list(c(-1, 1))
+)
 es_table(s)
 }
 \references{

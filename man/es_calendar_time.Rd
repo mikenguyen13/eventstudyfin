@@ -130,8 +130,10 @@ autoplot(ct)
 tidy(ct)
 # value-weighted (size is log market cap in sim_events), Newey-West errors
 d$events$mcap <- exp(d$events$size)
-es_calendar_time(d, window = c(1, 60), model = "market", weights = "mcap",
-                 se = "HAC")
+es_calendar_time(d,
+  window = c(1, 60), model = "market", weights = "mcap",
+  se = "HAC"
+)
 # each member's own pre-event beta instead of one portfolio beta
 es_calendar_time(d, window = c(1, 60), model = "market", loadings = "firm")
 }

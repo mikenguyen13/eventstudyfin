@@ -100,8 +100,10 @@ returns <- expand.grid(firm = firms, date = dates, stringsAsFactors = FALSE)
 returns$ret <- rnorm(nrow(returns), 0.01, 0.08)
 returns$mktcap <- exp(rnorm(nrow(returns), 5, 1))
 july <- as.Date(c("2020-07-01", "2021-07-01", "2022-07-01"))
-chars <- expand.grid(firm = firms, formation_date = july,
-                     stringsAsFactors = FALSE)
+chars <- expand.grid(
+  firm = firms, formation_date = july,
+  stringsAsFactors = FALSE
+)
 chars$size <- exp(rnorm(nrow(chars), 5, 1))
 chars$bm <- exp(rnorm(nrow(chars)))
 f <- es_build_factors(returns, chars, bm = "bm")

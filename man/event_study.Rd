@@ -71,8 +71,10 @@ another model, or re-test the same fit with other windows, without
 rebuilding anything. The front door is for the common case.
 }
 \examples{
-es <- event_study(sim_returns, sim_events, market = "mkt",
-                  model = "market", window = c(-1, 1))
+es <- event_study(sim_returns, sim_events,
+  market = "mkt",
+  model = "market", window = c(-1, 1)
+)
 es
 summary(es)
 tidy(es)

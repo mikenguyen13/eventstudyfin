@@ -42,9 +42,11 @@ the first three fails, the rest are skipped.
 }
 \examples{
 src <- es_source("demo", fetch = function(events = NULL, ...) {
-  list(returns = sim_returns[c("firm", "date", "ret")],
-       events = if (is.null(events)) sim_events else events,
-       market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt))
+  list(
+    returns = sim_returns[c("firm", "date", "ret")],
+    events = if (is.null(events)) sim_events else events,
+    market_data = data.frame(date = sim_factors$date, market = sim_factors$mkt)
+  )
 })
 es_check_source(src)
 }

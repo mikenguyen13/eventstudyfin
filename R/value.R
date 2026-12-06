@@ -110,18 +110,22 @@
 #' @export
 #' @examples
 #' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt", quiet = TRUE))
-#' fit$events$mcap <- exp(fit$events$size) * 1e6   # size is log market value
+#' fit$events$mcap <- exp(fit$events$size) * 1e6 # size is log market value
 #' v <- es_value(fit, window = c(-1, 1), mcap = "mcap", currency = "USD")
 #' v
 #' tidy(v)
 #'
 #' # Market values in Vietnamese dong, reported in constant US dollars
 #' fx <- data.frame(date = as.Date("2015-01-01"), rate = 25000)
-#' cpi <- data.frame(date = as.Date(c("2015-01-01", "2024-01-01")),
-#'                   index = c(100, 130))
+#' cpi <- data.frame(
+#'   date = as.Date(c("2015-01-01", "2024-01-01")),
+#'   index = c(100, 130)
+#' )
 #' fit$events$mcap_vnd <- fit$events$mcap * 25000
-#' es_value(fit, window = c(-1, 1), mcap = "mcap_vnd", currency = "VND",
-#'          to = "USD", fx = fx, deflator = cpi)
+#' es_value(fit,
+#'   window = c(-1, 1), mcap = "mcap_vnd", currency = "VND",
+#'   to = "USD", fx = fx, deflator = cpi
+#' )
 es_value <- function(fit, window = c(-1L, 1L), mcap, measure = c("bhar", "car"),
                      benchmark = c("model", "market"), mcap_day = NULL,
                      currency = NULL, to = NULL, fx = NULL,
@@ -132,7 +136,8 @@ es_value <- function(fit, window = c(-1L, 1L), mcap, measure = c("bhar", "car"),
                      seed = NULL, quiet = FALSE) {
   check_fit(fit)
   es_check(is_return_outcome(fit$spec), sprintf("Money values need returns, not %s.", fit$spec$outcome),
-           fix = "Use an es_fit from es_fit(), not es_volume() or es_outcome().")
+    fix = "Use an es_fit from es_fit(), not es_volume() or es_outcome()."
+  )
   measure <- match_choice(measure, c("bhar", "car"), "measure")
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
   fx_quote <- match_choice(fx_quote, c("local_per_target", "target_per_local"), "fx_quote")
@@ -142,9 +147,13 @@ es_value <- function(fit, window = c(-1L, 1L), mcap, measure = c("bhar", "car"),
   mcap_day <- if (is.null(mcap_day)) window[1] - 1L else check_window(c(mcap_day, mcap_day), "mcap_day")[1]
   n_boot <- check_count(n_boot, "n_boot", min = 99)
   es_check(is.numeric(level) && length(level) == 1 && level > 0 && level < 1,
-           "`level` must be a single number between 0 and 1.", fix = "Use e.g. `level = 0.95`.")
+    "`level` must be a single number between 0 and 1.",
+    fix = "Use e.g. `level = 0.95`."
+  )
   es_check(is.numeric(trim) && length(trim) == 1 && trim >= 0 && trim < 0.5,
-           "`trim` must be a single number in [0, 0.5).", fix = "Use e.g. `trim = 0.05`.")
+    "`trim` must be a single number in [0, 0.5).",
+    fix = "Use e.g. `trim = 0.05`."
+  )
   check_string(to, "to", null_ok = TRUE)
   check_string(by, "by", null_ok = TRUE)
 
@@ -156,22 +165,29 @@ es_value <- function(fit, window = c(-1L, 1L), mcap, measure = c("bhar", "car"),
   value_date <- value_dates(fit, tb$event_id, mcap_day)
   mcap_local <- lookup_mcap(mcap, ev, value_date)
 
-  cur <- if (is.null(currency)) rep(NA_character_, nrow(ev)) else {
+  cur <- if (is.null(currency)) {
+    rep(NA_character_, nrow(ev))
+  } else {
     check_string(currency, "currency")
     if (currency %in% names(ev)) as.character(ev[[currency]]) else rep(currency, nrow(ev))
   }
   fx_rate <- convert_rate(cur, to, fx, fx_quote, value_date)
   es_check(!is.null(to) || length(unique(cur)) <= 1,
-           sprintf("Market values are in %d currencies (%s) and cannot be summed.",
-                   length(unique(cur)), fmt_vec(unique(cur))),
-           fix = "Give a reporting currency `to` and exchange rates `fx`.")
+    sprintf(
+      "Market values are in %d currencies (%s) and cannot be summed.",
+      length(unique(cur)), fmt_vec(unique(cur))
+    ),
+    fix = "Give a reporting currency `to` and exchange rates `fx`."
+  )
   price_factor <- if (is.null(deflator)) rep(1, nrow(ev)) else deflate_factor(deflator, base_date, value_date)
   base_date <- attr(price_factor, "base_date")
   price_factor <- as.vector(price_factor)
 
-  out <- data.frame(event_id = tb$event_id, firm = tb$firm, value_date = value_date,
-                    mcap_local = mcap_local, currency = cur, fx_rate = fx_rate,
-                    price_factor = price_factor, stringsAsFactors = FALSE)
+  out <- data.frame(
+    event_id = tb$event_id, firm = tb$firm, value_date = value_date,
+    mcap_local = mcap_local, currency = cur, fx_rate = fx_rate,
+    price_factor = price_factor, stringsAsFactors = FALSE
+  )
   out$mcap <- out$mcap_local * out$fx_rate * out$price_factor
   out$abnormal_return <- ar
   out$value <- out$abnormal_return * out$mcap
@@ -179,10 +195,15 @@ es_value <- function(fit, window = c(-1L, 1L), mcap, measure = c("bhar", "car"),
   out <- add_event_covariates(out, fit$events[c("event_id", setdiff(names(fit$events), names(out)))])
 
   bad <- is.na(out$value)
-  if (any(bad)) es_inform(sprintf("%d event%s without a market value or abnormal return left out: %s.",
-                                  sum(bad), plural(sum(bad)), fmt_vec(out$event_id[bad])), quiet)
+  if (any(bad)) {
+    es_inform(sprintf(
+      "%d event%s without a market value or abnormal return left out: %s.",
+      sum(bad), plural(sum(bad)), fmt_vec(out$event_id[bad])
+    ), quiet)
+  }
   es_check(any(!bad), "No event has both a market value and an abnormal return.",
-           fix = "Check `mcap`, `mcap_day` and the exchange rates.")
+    fix = "Check `mcap`, `mcap_day` and the exchange rates."
+  )
   use <- out[!bad, , drop = FALSE]
   cl <- if (cluster == "date") format(ev$trading_date[!bad]) else use$event_id
 
@@ -192,17 +213,25 @@ es_value <- function(fit, window = c(-1L, 1L), mcap, measure = c("bhar", "car"),
     groups <- c(groups, split(seq_len(nrow(use)), as.character(use[[by]])))
   }
   summary <- with_seed(seed, do.call(rbind, Map(function(g, ix) {
-    cbind(group = g, value_summary(use$value[ix], use$mcap[ix], use$abnormal_return[ix],
-                                   cl[ix], n_boot, level, trim, ci))
+    cbind(group = g, value_summary(
+      use$value[ix], use$mcap[ix], use$abnormal_return[ix],
+      cl[ix], n_boot, level, trim, ci
+    ))
   }, names(groups), groups)))
 
   unit <- to %||% unique(cur)[1]
-  structure(list(events = tibble::as_tibble(out), summary = tibble::as_tibble(summary),
-                 settings = list(window = window, measure = measure, benchmark = benchmark,
-                                 mcap_day = mcap_day, unit = unit, by = by,
-                                 base_date = base_date,
-                                 level = level, ci = ci, n_boot = n_boot, cluster = cluster, trim = trim)),
-            class = "es_value")
+  structure(
+    list(
+      events = tibble::as_tibble(out), summary = tibble::as_tibble(summary),
+      settings = list(
+        window = window, measure = measure, benchmark = benchmark,
+        mcap_day = mcap_day, unit = unit, by = by,
+        base_date = base_date,
+        level = level, ci = ci, n_boot = n_boot, cluster = cluster, trim = trim
+      )
+    ),
+    class = "es_value"
+  )
 }
 
 # Date of each event's market value: the latest event day <= mcap_day.
@@ -211,9 +240,12 @@ value_dates <- function(fit, ids, mcap_day) {
   ar <- ar[order(ar$event_id, -ar$event_time), , drop = FALSE]
   ar <- ar[!duplicated(ar$event_id), , drop = FALSE]
   d <- ar$date[match(ids, ar$event_id)]
-  es_check(!anyNA(d), sprintf("No trading day on or before event day %d for %s.", mcap_day,
-                              fmt_vec(ids[is.na(d)])),
-           fix = "Choose a later `mcap_day`.")
+  es_check(!anyNA(d), sprintf(
+    "No trading day on or before event day %d for %s.", mcap_day,
+    fmt_vec(ids[is.na(d)])
+  ),
+  fix = "Choose a later `mcap_day`."
+  )
   as.Date(d)
 }
 
@@ -240,8 +272,10 @@ lookup_mcap <- function(mcap, ev, value_date) {
   check_data_frame(mcap, "mcap")
   check_columns(mcap, c(firm = "firm", date = "date", mcap = "mcap"), "mcap")
   check_numeric_col(mcap$mcap, "mcap", "mcap")
-  last_on_or_before(as.character(ev$firm), value_date, as.character(mcap$firm),
-                    as_date_strict(mcap$date, "date", "mcap"), mcap$mcap)
+  last_on_or_before(
+    as.character(ev$firm), value_date, as.character(mcap$firm),
+    as_date_strict(mcap$date, "date", "mcap"), mcap$mcap
+  )
 }
 
 # Units of `to` per unit of each event's currency, on its value date.
@@ -251,34 +285,51 @@ convert_rate <- function(cur, to, fx, quote, value_date) {
     return(rep(1, length(cur)))
   }
   es_check(!anyNA(cur), "Converting to `to` needs the currency of every market value.",
-           fix = "Give `currency` as a code or an event column.")
+    fix = "Give `currency` as a code or an event column."
+  )
   rate <- rep(1, length(cur))
   need <- cur != to
-  if (!any(need)) return(rate)
-  es_check(!is.null(fx), sprintf("Exchange rates are needed to convert %s into %s.",
-                                 fmt_vec(unique(cur[need])), to),
-           fix = "Pass `fx` as a number or a data frame with `date` and `rate`.")
+  if (!any(need)) {
+    return(rate)
+  }
+  es_check(!is.null(fx), sprintf(
+    "Exchange rates are needed to convert %s into %s.",
+    fmt_vec(unique(cur[need])), to
+  ),
+  fix = "Pass `fx` as a number or a data frame with `date` and `rate`."
+  )
   if (is.numeric(fx)) {
     es_check(length(fx) == 1 && fx > 0 && length(unique(cur[need])) == 1,
-             "A numeric `fx` must be one positive rate for one local currency.",
-             fix = "With several currencies, pass a data frame with `date`, `currency` and `rate`.")
+      "A numeric `fx` must be one positive rate for one local currency.",
+      fix = "With several currencies, pass a data frame with `date`, `currency` and `rate`."
+    )
     raw <- rep(fx, sum(need))
   } else {
     check_data_frame(fx, "fx")
     check_columns(fx, c(date = "date", rate = "rate"), "fx")
     check_numeric_col(fx$rate, "rate", "fx")
-    fx_cur <- if ("currency" %in% names(fx)) as.character(fx$currency) else {
+    fx_cur <- if ("currency" %in% names(fx)) {
+      as.character(fx$currency)
+    } else {
       es_check(length(unique(cur[need])) == 1,
-               "`fx` has no `currency` column but market values are in several currencies.",
-               fix = "Add a `currency` column to `fx`.")
+        "`fx` has no `currency` column but market values are in several currencies.",
+        fix = "Add a `currency` column to `fx`."
+      )
       rep(unique(cur[need]), nrow(fx))
     }
-    raw <- last_on_or_before(cur[need], value_date[need], fx_cur,
-                             as_date_strict(fx$date, "date", "fx"), fx$rate)
-    es_check(!anyNA(raw), sprintf("No exchange rate on or before the market-value date for %s.",
-                                  fmt_vec(unique(paste(cur[need][is.na(raw)],
-                                                       value_date[need][is.na(raw)])))),
-             fix = "Extend `fx` back to the earliest market-value date.")
+    raw <- last_on_or_before(
+      cur[need], value_date[need], fx_cur,
+      as_date_strict(fx$date, "date", "fx"), fx$rate
+    )
+    es_check(!anyNA(raw), sprintf(
+      "No exchange rate on or before the market-value date for %s.",
+      fmt_vec(unique(paste(
+        cur[need][is.na(raw)],
+        value_date[need][is.na(raw)]
+      )))
+    ),
+    fix = "Extend `fx` back to the earliest market-value date."
+    )
   }
   rate[need] <- if (quote == "local_per_target") 1 / raw else raw
   rate
@@ -295,7 +346,8 @@ deflate_factor <- function(deflator, base_date, value_date) {
   i_t <- last_on_or_before(rep("all", length(value_date)), value_date, one, dd, idx)
   i_b <- last_on_or_before("all", base_date, one, dd, idx)
   es_check(!anyNA(i_t) && !is.na(i_b), "The price index does not cover every market-value date.",
-           fix = "Extend `deflator` back to the earliest market-value date.")
+    fix = "Extend `deflator` back to the earliest market-value date."
+  )
   structure(i_b / i_t, base_date = base_date)
 }
 
@@ -308,9 +360,13 @@ value_summary <- function(v, mcap, ar, cl, B, level, trim, ci) {
   se_mean <- if (G > 1) {
     s <- vapply(groups, function(ix) sum(v[ix] - mean(v)), 0)
     sqrt(G / (G - 1) * sum(s^2)) / n
-  } else NA_real_
+  } else {
+    NA_real_
+  }
   a <- (1 - level) / 2
-  lim <- if (G < 2) matrix(NA_real_, 2, 2) else if (ci == "t") {
+  lim <- if (G < 2) {
+    matrix(NA_real_, 2, 2)
+  } else if (ci == "t") {
     h <- stats::qt(1 - a, G - 1) * se_mean
     rbind(n * (mean(v) + c(-h, h)), mean(v) + c(-h, h))
   } else {
@@ -321,42 +377,59 @@ value_summary <- function(v, mcap, ar, cl, B, level, trim, ci) {
     t(apply(draws, 1, stats::quantile, probs = c(a, 1 - a), names = FALSE))
   }
   top <- sort(abs(v), decreasing = TRUE)
-  data.frame(n = n, n_clusters = G,
-             total = sum(v), total_se = n * se_mean, total_low = lim[1, 1], total_high = lim[1, 2],
-             mean = mean(v), mean_se = se_mean, mean_low = lim[2, 1], mean_high = lim[2, 2],
-             median = stats::median(v), trimmed_mean = mean(v, trim = trim),
-             share_positive = mean(v > 0),
-             top5_share = if (sum(top) > 0) sum(utils::head(top, 5)) / sum(top) else NA_real_,
-             ew_return = mean(ar), vw_return = sum(v) / sum(mcap), total_mcap = sum(mcap),
-             stringsAsFactors = FALSE)
+  data.frame(
+    n = n, n_clusters = G,
+    total = sum(v), total_se = n * se_mean, total_low = lim[1, 1], total_high = lim[1, 2],
+    mean = mean(v), mean_se = se_mean, mean_low = lim[2, 1], mean_high = lim[2, 2],
+    median = stats::median(v), trimmed_mean = mean(v, trim = trim),
+    share_positive = mean(v > 0),
+    top5_share = if (sum(top) > 0) sum(utils::head(top, 5)) / sum(top) else NA_real_,
+    ew_return = mean(ar), vw_return = sum(v) / sum(mcap), total_mcap = sum(mcap),
+    stringsAsFactors = FALSE
+  )
 }
 
 # 1234567 -> "1.23M"
 fmt_money <- function(x, digits = 3) {
   s <- c(1, 1e3, 1e6, 1e9, 1e12)
   k <- pmax(1, findInterval(abs(x), s))
-  ifelse(is.na(x), "NA", paste0(formatC(x / s[k], digits = digits, format = "fg"),
-                                c("", "K", "M", "B", "T")[k]))
+  ifelse(is.na(x), "NA", paste0(
+    formatC(x / s[k], digits = digits, format = "fg"),
+    c("", "K", "M", "B", "T")[k]
+  ))
 }
 
 #' @export
 print.es_value <- function(x, ...) {
   s <- x$settings
-  cat(sprintf("<es_value> %s%s x market value on day %d, in %s%s\n", toupper(s$measure),
-              window_label(s$window), s$mcap_day, if (is.na(s$unit)) "local units" else s$unit,
-              if (is.null(s$base_date)) "" else sprintf(" at %s prices", format(s$base_date))))
+  cat(sprintf(
+    "<es_value> %s%s x market value on day %d, in %s%s\n", toupper(s$measure),
+    window_label(s$window), s$mcap_day, if (is.na(s$unit)) "local units" else s$unit,
+    if (is.null(s$base_date)) "" else sprintf(" at %s prices", format(s$base_date))
+  ))
   m <- x$summary
-  print(data.frame(group = m$group, n = m$n, total = fmt_money(m$total),
-                   ci = sprintf("[%s, %s]", fmt_money(m$total_low), fmt_money(m$total_high)),
-                   mean = fmt_money(m$mean), median = fmt_money(m$median),
-                   top5 = sprintf("%.0f%%", 100 * m$top5_share),
-                   ew_ar = sprintf("%.2f%%", 100 * m$ew_return),
-                   vw_ar = sprintf("%.2f%%", 100 * m$vw_return)),
-        row.names = FALSE, right = FALSE)
-  cat(if (s$ci == "t") sprintf("  %.0f%% t intervals, standard errors clustered by %s.\n",
-                               100 * s$level, s$cluster)
-      else sprintf("  %.0f%% percentile bootstrap intervals, %d draws, resampling %ss.\n",
-                   100 * s$level, s$n_boot, s$cluster))
+  print(
+    data.frame(
+      group = m$group, n = m$n, total = fmt_money(m$total),
+      ci = sprintf("[%s, %s]", fmt_money(m$total_low), fmt_money(m$total_high)),
+      mean = fmt_money(m$mean), median = fmt_money(m$median),
+      top5 = sprintf("%.0f%%", 100 * m$top5_share),
+      ew_ar = sprintf("%.2f%%", 100 * m$ew_return),
+      vw_ar = sprintf("%.2f%%", 100 * m$vw_return)
+    ),
+    row.names = FALSE, right = FALSE
+  )
+  cat(if (s$ci == "t") {
+    sprintf(
+      "  %.0f%% t intervals, standard errors clustered by %s.\n",
+      100 * s$level, s$cluster
+    )
+  } else {
+    sprintf(
+      "  %.0f%% percentile bootstrap intervals, %d draws, resampling %ss.\n",
+      100 * s$level, s$n_boot, s$cluster
+    )
+  })
   invisible(x)
 }
 
@@ -365,16 +438,20 @@ print.es_value <- function(x, ...) {
 tidy.es_value <- function(x, ...) {
   m <- x$summary
   long <- do.call(rbind, lapply(c("total", "mean"), function(t) {
-    data.frame(group = m$group, term = t, estimate = m[[t]], std_error = m[[paste0(t, "_se")]],
-               conf_low = m[[paste0(t, "_low")]], conf_high = m[[paste0(t, "_high")]],
-               n = m$n, n_clusters = m$n_clusters, stringsAsFactors = FALSE)
+    data.frame(
+      group = m$group, term = t, estimate = m[[t]], std_error = m[[paste0(t, "_se")]],
+      conf_low = m[[paste0(t, "_low")]], conf_high = m[[paste0(t, "_high")]],
+      n = m$n, n_clusters = m$n_clusters, stringsAsFactors = FALSE
+    )
   }))
   long$statistic <- long$estimate / long$std_error
   long$p_value <- 2 * stats::pt(-abs(long$statistic), df = pmax(long$n_clusters - 1, 1))
   long$unit <- x$settings$unit
-  long <- long[order(match(long$group, m$group)), c("group", "term", "estimate", "std_error",
-                                                    "statistic", "p_value", "conf_low",
-                                                    "conf_high", "n", "n_clusters", "unit")]
+  long <- long[order(match(long$group, m$group)), c(
+    "group", "term", "estimate", "std_error",
+    "statistic", "p_value", "conf_low",
+    "conf_high", "n", "n_clusters", "unit"
+  )]
   as_broom(long)
 }
 
@@ -397,8 +474,12 @@ autoplot.es_value <- function(object, ...) {
     ggplot2::geom_step(colour = "#4C72B0", linewidth = 0.8) +
     ggplot2::facet_wrap(~group, scales = "free") +
     ggplot2::scale_y_continuous(labels = function(y) fmt_money(y)) +
-    ggplot2::labs(x = "Events, largest absolute value first",
-                  y = sprintf("Cumulative value (%s)",
-                              if (is.na(object$settings$unit)) "local units" else object$settings$unit),
-                  title = "How much of the total comes from the largest events")
+    ggplot2::labs(
+      x = "Events, largest absolute value first",
+      y = sprintf(
+        "Cumulative value (%s)",
+        if (is.na(object$settings$unit)) "local units" else object$settings$unit
+      ),
+      title = "How much of the total comes from the largest events"
+    )
 }

@@ -65,10 +65,14 @@ Turn the result into a publication table with \code{\link[=es_table]{es_table()}
 with \code{autoplot()}.
 }
 \examples{
-d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf",
-             factors = c(smb = "smb", hml = "hml"))
-cmp <- es_compare(d, models = c("market", "mean", "ff3"),
-                  test = c("t", "bmp", "corrado"))
+d <- es_data(sim_returns, sim_events,
+  market = "mkt", rf = "rf",
+  factors = c(smb = "smb", hml = "hml")
+)
+cmp <- es_compare(d,
+  models = c("market", "mean", "ff3"),
+  test = c("t", "bmp", "corrado")
+)
 cmp
 es_table(cmp)
 }

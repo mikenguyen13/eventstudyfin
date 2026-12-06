@@ -65,10 +65,12 @@ variance. Thin-trading rules in \code{\link[=es_data]{es_data()}} (\code{max_mis
 index return from index levels.
 }
 \examples{
-p <- data.frame(firm = "A", date = as.Date("2024-01-01") + 0:4,
-                price = c(100, 102, 51, 52, 52),
-                dividend = c(0, 0, 0, 1, 0),
-                adjust = c(2, 2, 1, 1, 1))   # 2-for-1 split on day 3
+p <- data.frame(
+  firm = "A", date = as.Date("2024-01-01") + 0:4,
+  price = c(100, 102, 51, 52, 52),
+  dividend = c(0, 0, 0, 1, 0),
+  adjust = c(2, 2, 1, 1, 1)
+) # 2-for-1 split on day 3
 es_returns_from_prices(p, dividend = "dividend", adjust = "adjust")
 }
 \references{

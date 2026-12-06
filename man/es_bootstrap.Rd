@@ -96,8 +96,10 @@ clustered by date (Cameron, Gelbach and Miller 2008).
 \examples{
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 es_bootstrap(fit, window = list(c(0, 0), c(-1, 1)), n_boot = 499, seed = 1)
-es_bootstrap(fit, window = c(0, 10), measure = "bhar", method = "skew_adj",
-             n_boot = 499, seed = 1)
+es_bootstrap(fit,
+  window = c(0, 10), measure = "bhar", method = "skew_adj",
+  n_boot = 499, seed = 1
+)
 }
 \references{
 Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based

@@ -104,8 +104,10 @@
 #' sim <- es_simulate(n_events = 30, volume = TRUE, abnormal_volume = 0.8, seed = 1)
 #' d <- es_data(sim$returns, sim$events, market = "mkt")
 #' # any firm-date column works; here the simulated turnover
-#' ao <- es_outcome(d, "turnover", data = sim$returns, transform = "log",
-#'                  constant = 1e-4, model = "market")
+#' ao <- es_outcome(d, "turnover",
+#'   data = sim$returns, transform = "log",
+#'   constant = 1e-4, model = "market"
+#' )
 #' es_test(ao, test = c("t", "corrado"), window = c(0, 1))
 es_outcome <- function(x, outcome, data = NULL, firm = "firm", date = "date",
                        transform = c("none", "log", "asinh", "diff"), constant = 0,
@@ -119,7 +121,8 @@ es_outcome <- function(x, outcome, data = NULL, firm = "firm", date = "date",
 # Shared by es_outcome() and es_volume(); `desc` names the outcome in the label.
 outcome_fit <- function(x, outcome, data, firm, date, tf, model, market, label, desc, quiet) {
   es_check(inherits(x, "es_data"), "`x` must be an es_data object.",
-           fix = "Create it with es_data(returns, events, ...), which fixes the events and windows.")
+    fix = "Create it with es_data(returns, events, ...), which fixes the events and windows."
+  )
   check_string(outcome, "outcome")
   if (!inherits(model, "es_model")) {
     model <- match_choice(model, c("mean", "market", "market_adjusted", "zero"), "model")
@@ -138,7 +141,8 @@ outcome_fit <- function(x, outcome, data, firm, date, tf, model, market, label, 
   check_columns(data, c(stats::setNames(keys, keys), outcome = outcome), "data")
   check_numeric_col(data[[outcome]], outcome, "outcome")
   es_check(by_event || calendar, "Firm-date outcome data need an es_data object with calendar dates.",
-           fix = "Give `data` the columns `event_id` and `event_time`, or build `x` from dates and events.")
+    fix = "Give `data` the columns `event_id` and `event_time`, or build `x` from dates and events."
+  )
 
   v <- outcome_series(data, keys, outcome, tf, by_event)
   p <- x$panel
@@ -151,8 +155,10 @@ outcome_fit <- function(x, outcome, data, firm, date, tf, model, market, label, 
   bad <- sum(!is.finite(p$ret) & !is.na(p$ret))
   p$ret[!is.finite(p$ret)] <- NA_real_
   if (bad) {
-    es_inform(sprintf("%d value%s of `%s` not finite after the transform, treated as missing.",
-                      bad, plural(bad), outcome), quiet)
+    es_inform(sprintf(
+      "%d value%s of `%s` not finite after the transform, treated as missing.",
+      bad, plural(bad), outcome
+    ), quiet)
   }
   if (is.character(model) && model %in% c("market", "market_adjusted")) {
     p$market <- outcome_market(x, p, data, firm, date, outcome, tf, market, by_event)
@@ -167,15 +173,20 @@ outcome_fit <- function(x, outcome, data, firm, date, tf, model, market, label, 
 
 # The transform as a function plus a label prefix for model labels.
 outcome_transform <- function(transform, constant) {
-  if (is.function(transform)) return(list(f = transform, label = "transformed ", diff = FALSE))
+  if (is.function(transform)) {
+    return(list(f = transform, label = "transformed ", diff = FALSE))
+  }
   transform <- match_choice(transform, c("none", "log", "asinh", "diff"), "transform")
   es_check(is.numeric(constant) && length(constant) == 1 && is.finite(constant) && constant >= 0,
-           "`constant` must be a non-negative number.", fix = "Use e.g. `constant = 1` for counts.")
+    "`constant` must be a non-negative number.",
+    fix = "Use e.g. `constant = 1` for counts."
+  )
   switch(transform,
-         none = list(f = identity, label = "", diff = FALSE),
-         log = list(f = function(v) log(v + constant), label = "log ", diff = FALSE),
-         asinh = list(f = asinh, label = "asinh ", diff = FALSE),
-         diff = list(f = identity, label = "change in ", diff = TRUE))
+    none = list(f = identity, label = "", diff = FALSE),
+    log = list(f = function(v) log(v + constant), label = "log ", diff = FALSE),
+    asinh = list(f = asinh, label = "asinh ", diff = FALSE),
+    diff = list(f = identity, label = "change in ", diff = TRUE)
+  )
 }
 
 # Transformed outcome for every row of `data`; differences are taken within
@@ -184,8 +195,12 @@ outcome_transform <- function(transform, constant) {
 outcome_series <- function(data, keys, outcome, tf, by_event) {
   v <- tf$f(data[[outcome]])
   es_check(is.numeric(v) && length(v) == nrow(data),
-           "`transform` must return one number per value.", fix = "Use a vectorised function such as log1p.")
-  if (!tf$diff) return(v)
+    "`transform` must return one number per value.",
+    fix = "Use a vectorised function such as log1p."
+  )
+  if (!tf$diff) {
+    return(v)
+  }
   g <- as.character(data[[keys[1]]])
   t <- if (by_event) data$event_time else as.numeric(as_date_strict(data[[keys[2]]], keys[2], "date"))
   o <- order(g, t)
@@ -200,11 +215,14 @@ outcome_series <- function(data, keys, outcome, tf, by_event) {
 
 outcome_market <- function(x, p, data, firm, date, outcome, tf, market, by_event) {
   es_check(identical(x$spec$layout, "calendar") && !by_event,
-           "Market models for outcomes need calendar dates.", type = "model",
-           fix = "Use model = \"mean\", or build `x` from dates and an `events` table.")
+    "Market models for outcomes need calendar dates.",
+    type = "model",
+    fix = "Use model = \"mean\", or build `x` from dates and an `events` table."
+  )
   if (is.numeric(market)) {
     es_check(length(market) == nrow(x$market), "`market` must be one value per date of `x$market`.",
-             fix = "Pass a column name of `data`, or NULL for the cross-sectional mean.")
+      fix = "Pass a column name of `data`, or NULL for the cross-sectional mean."
+    )
     m <- tf$f(market)
     if (tf$diff) m <- c(NA, diff(m))
     return(m[match(p$date, x$market$date)])
@@ -231,10 +249,15 @@ outcome_market <- function(x, p, data, firm, date, outcome, tf, market, by_event
 
 zero_model <- function() {
   es_model("zero",
-           fit = function(data) list(coef = numeric(0), sigma = sqrt(mean(data$ret^2)),
-                                     df = nrow(data), residuals = data$ret),
-           predict = function(fitted, newdata) rep(0, nrow(newdata)),
-           label = "Zero normal value", reference = "")
+    fit = function(data) {
+      list(
+        coef = numeric(0), sigma = sqrt(mean(data$ret^2)),
+        df = nrow(data), residuals = data$ret
+      )
+    },
+    predict = function(fitted, newdata) rep(0, nrow(newdata)),
+    label = "Zero normal value", reference = ""
+  )
 }
 
 # Buy-and-hold and money measures compound returns; other outcomes cannot.

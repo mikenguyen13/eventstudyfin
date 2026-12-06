@@ -25,8 +25,10 @@ panel <- expand.grid(unit = LETTERS[1:8], year = 2001:2015, stringsAsFactors = F
 load <- c(A = 1, setNames(seq(0.4, 1.6, length.out = 7), LETTERS[2:8]))
 trend <- cumsum(rnorm(15))
 panel$y <- 10 + load[panel$unit] * trend[panel$year - 2000] + rnorm(nrow(panel), 0, 0.2)
-sc <- es_synth(panel, "unit", "year", "y", treated = "A", treat_time = 2011,
-               inference = "none")
+sc <- es_synth(panel, "unit", "year", "y",
+  treated = "A", treat_time = 2011,
+  inference = "none"
+)
 loo <- es_synth_loo(sc)
 unique(loo$dropped)
 }

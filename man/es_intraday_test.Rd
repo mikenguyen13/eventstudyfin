@@ -168,9 +168,11 @@ For a parametric intraday study that counts bars across days, use
 \examples{
 set.seed(1)
 g <- expand.grid(minute = 0:59, day = as.Date("2024-03-01") + 0:39)
-bars <- data.frame(firm = "A",
-                   time = as.POSIXct(paste(g$day, "10:00"), tz = "UTC") + 60 * g$minute,
-                   ret = rnorm(nrow(g), 0, 0.001))
+bars <- data.frame(
+  firm = "A",
+  time = as.POSIXct(paste(g$day, "10:00"), tz = "UTC") + 60 * g$minute,
+  ret = rnorm(nrow(g), 0, 0.001)
+)
 ev <- data.frame(firm = "A", event_time = as.POSIXct("2024-03-20 10:15", tz = "UTC"))
 # the price jumps 1\% at the event and gives it back 8 bars later
 at <- match(ev$event_time + 60 * c(0, 8), bars$time)
@@ -200,8 +202,12 @@ intraday event studies. \emph{European Accounting Review}, 28(3), 605-619.
 Other analyses: 
 \code{\link{es_cross_section}()},
 \code{\link{es_intraday_returns}()},
+\code{\link{es_market_event}()},
 \code{\link{es_model_check}()},
+\code{\link{es_operating}()},
+\code{\link{es_outcome}()},
 \code{\link{es_portfolio}()},
+\code{\link{es_spillover}()},
 \code{\link{es_split}()},
 \code{\link{es_value}()},
 \code{\link{es_volatility}()},

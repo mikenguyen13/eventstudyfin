@@ -34,6 +34,8 @@ navbar:
         href: articles/complete-guide.html#heterogeneity
       - text: Volume and volatility
         href: articles/complete-guide.html#volume-volatility
+      - text: Liquidity, flows and other outcomes
+        href: articles/complete-guide.html#other-outcomes
       - text: Long horizons
         href: articles/complete-guide.html#long-horizon
       - text: -------
@@ -142,6 +144,25 @@ reference:
       - es_value
       - es_intraday_returns
       - es_intraday_test
+  - title: Outcomes beyond returns
+    desc: >
+      The same pipeline on any firm-level outcome (spreads, illiquidity,
+      order imbalance, flows, implied volatility, analyst coverage), the
+      builders that compute those outcomes from raw data, and designs for
+      accounting performance, related firms and market-wide events.
+    contents:
+      - es_outcome
+      - es_liquidity
+      - es_microstructure
+      - es_sign_trades
+      - es_pin
+      - es_flows
+      - es_consensus
+      - es_bond_returns
+      - es_implied_move
+      - es_operating
+      - es_spillover
+      - es_market_event
   - title: Robustness and inference
     desc: >
       Bootstrap and placebo inference, estimation-window sensitivity, power
