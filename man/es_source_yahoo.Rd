@@ -40,8 +40,10 @@ bias (delisted firms are missing) and occasional errors, so prefer CRSP.
 }
 \examples{
 \dontrun{
-ev <- data.frame(firm = c("AAPL", "MSFT"),
-                 event_date = as.Date(c("2023-08-03", "2023-07-25")))
+ev <- data.frame(
+  firm = c("AAPL", "MSFT"),
+  event_date = as.Date(c("2023-08-03", "2023-07-25"))
+)
 d <- es_data(events = ev, source = es_source_yahoo(cache = es_cache_dir()))
 }
 }

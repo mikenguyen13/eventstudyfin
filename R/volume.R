@@ -50,24 +50,34 @@
 #' @family analyses
 #' @export
 #' @examples
-#' sim <- es_simulate(n_events = 30, abnormal = 0.02, volume = TRUE,
-#'                    abnormal_volume = 0.8, seed = 1)
+#' sim <- es_simulate(
+#'   n_events = 30, abnormal = 0.02, volume = TRUE,
+#'   abnormal_volume = 0.8, seed = 1
+#' )
 #' d <- es_data(sim$returns, sim$events, market = "mkt", volume = "turnover")
 #' av <- es_volume(d, model = "market")
 #' es_test(av, test = c("t", "bmp", "corrado"), window = list(c(0, 0), c(-1, 1)))
 es_volume <- function(x, model = c("mean", "market"), constant = 0.000255,
                       market_volume = NULL, quiet = FALSE) {
   es_check(inherits(x, "es_data"), "`x` must be an es_data object.",
-           fix = "Create it with es_data(..., volume = \"<turnover column>\").")
+    fix = "Create it with es_data(..., volume = \"<turnover column>\")."
+  )
   es_check("volume" %in% names(x$panel), "`x` has no volume data.",
-           type = "missing_column", fix = "Rebuild it with es_data(..., volume = \"<turnover column>\").")
+    type = "missing_column", fix = "Rebuild it with es_data(..., volume = \"<turnover column>\")."
+  )
   model <- match_choice(model, c("mean", "market"), "model")
   es_check(is.numeric(constant) && length(constant) == 1 && constant > 0,
-           "`constant` must be a positive number.", fix = "Use the default 0.000255.")
-  es_check(is.null(market_volume) || length(market_volume) == nrow(x$market),
-           "`market_volume` must be one value per date of `x$market`.")
-  outcome_fit(x, "volume", NULL, "firm", "date", outcome_transform("log", constant), model,
-              market_volume, "volume", "log turnover", quiet)
+    "`constant` must be a positive number.",
+    fix = "Use the default 0.000255."
+  )
+  es_check(
+    is.null(market_volume) || length(market_volume) == nrow(x$market),
+    "`market_volume` must be one value per date of `x$market`."
+  )
+  outcome_fit(
+    x, "volume", NULL, "firm", "date", outcome_transform("log", constant), model,
+    market_volume, "volume", "log turnover", quiet
+  )
 }
 
 #' Abnormal volatility and event-induced variance
@@ -132,8 +142,10 @@ es_volume <- function(x, model = c("mean", "market"), constant = 0.000255,
 #' @family analyses
 #' @export
 #' @examples
-#' sim <- es_simulate(n_events = 40, event_variance = 3,
-#'                    abnormal_window = c(0, 1), seed = 2)
+#' sim <- es_simulate(
+#'   n_events = 40, event_variance = 3,
+#'   abnormal_window = c(0, 1), seed = 2
+#' )
 #' fit <- es_fit(es_data(sim$returns, sim$events, market = "mkt"))
 #' vol <- es_volatility(fit, window = c(0, 1))
 #' vol
@@ -148,44 +160,58 @@ es_volatility <- function(fit, window = NULL) {
     n <- nrow(a)
     d <- a$u - a$e
     stat <- mean(d) / (stats::sd(d) / sqrt(n))
-    data.frame(event_time = a$event_time[1], n = n, mean_u = mean(a$u), expected_u = mean(a$e),
-               abnormal_u = mean(d), statistic = stat, p_value = 2 * stats::pt(-abs(stat), n - 1),
-               cs_var_sar = stats::var(a$sar))
+    data.frame(
+      event_time = a$event_time[1], n = n, mean_u = mean(a$u), expected_u = mean(a$e),
+      abnormal_u = mean(d), statistic = stat, p_value = 2 * stats::pt(-abs(stat), n - 1),
+      cs_var_sar = stats::var(a$sar)
+    )
   }))
   inw <- ar[ar$event_time >= window[1] & ar$event_time <= window[2], , drop = FALSE]
   ev <- do.call(rbind, lapply(split(inw, factor(inw$event_id, levels = fit$params$event_id)), function(a) {
     j <- match(a$event_id[1], fit$params$event_id)
     L <- nrow(a)
     vr <- if (L > 1) stats::var(a$ar) / fit$params$sigma[j]^2 else NA_real_
-    data.frame(event_id = a$event_id[1], firm = a$firm[1], n_days = L, var_ratio = vr,
-               p_value = if (L > 1) stats::pf(vr, L - 1, fit$params$df[j], lower.tail = FALSE) else NA_real_,
-               stringsAsFactors = FALSE)
+    data.frame(
+      event_id = a$event_id[1], firm = a$firm[1], n_days = L, var_ratio = vr,
+      p_value = if (L > 1) stats::pf(vr, L - 1, fit$params$df[j], lower.tail = FALSE) else NA_real_,
+      stringsAsFactors = FALSE
+    )
   }))
   ev <- ev[!is.na(ev$event_id), , drop = FALSE]
   u <- stats::aggregate(cbind(u = inw$u - inw$e) ~ event_id, data = inw, FUN = mean)$u
   car <- car_table(fit, window)
   tu <- mean(u) / (stats::sd(u) / sqrt(length(u)))
-  summ <- tibble::tibble(window = window_label(window), n = length(u),
-                         mean_var_ratio = mean(ev$var_ratio, na.rm = TRUE),
-                         median_var_ratio = stats::median(ev$var_ratio, na.rm = TRUE),
-                         share_significant = mean(ev$p_value < 0.05, na.rm = TRUE),
-                         abnormal_u = mean(u), statistic = tu,
-                         p_value = 2 * stats::pt(-abs(tu), length(u) - 1),
-                         cs_var_scar = stats::var(car$scar, na.rm = TRUE))
+  summ <- tibble::tibble(
+    window = window_label(window), n = length(u),
+    mean_var_ratio = mean(ev$var_ratio, na.rm = TRUE),
+    median_var_ratio = stats::median(ev$var_ratio, na.rm = TRUE),
+    share_significant = mean(ev$p_value < 0.05, na.rm = TRUE),
+    abnormal_u = mean(u), statistic = tu,
+    p_value = 2 * stats::pt(-abs(tu), length(u) - 1),
+    cs_var_scar = stats::var(car$scar, na.rm = TRUE)
+  )
   rownames(daily) <- rownames(ev) <- NULL
-  structure(list(daily = tibble::as_tibble(daily), events = tibble::as_tibble(ev),
-                 summary = summ, window = window, model = fit$model$label),
-            class = "es_volatility")
+  structure(
+    list(
+      daily = tibble::as_tibble(daily), events = tibble::as_tibble(ev),
+      summary = summ, window = window, model = fit$model$label
+    ),
+    class = "es_volatility"
+  )
 }
 
 #' @export
 print.es_volatility <- function(x, ...) {
   s <- x$summary
   cat(sprintf("<es_volatility> %s, window %s, %d events\n", x$model, s$window, s$n))
-  cat(sprintf("  Variance ratio (event / estimation): mean %.2f, median %.2f; %.0f%% of events significant at 5%%\n",
-              s$mean_var_ratio, s$median_var_ratio, 100 * s$share_significant))
-  cat(sprintf("  Abnormal Beaver U over the window: %.3f (t = %.2f, p = %s)\n", s$abnormal_u,
-              s$statistic, format_p(s$p_value)))
+  cat(sprintf(
+    "  Variance ratio (event / estimation): mean %.2f, median %.2f; %.0f%% of events significant at 5%%\n",
+    s$mean_var_ratio, s$median_var_ratio, 100 * s$share_significant
+  ))
+  cat(sprintf(
+    "  Abnormal Beaver U over the window: %.3f (t = %.2f, p = %s)\n", s$abnormal_u,
+    s$statistic, format_p(s$p_value)
+  ))
   cat(sprintf("  Cross-sectional variance of SCAR (BMP variance ratio): %.2f\n", s$cs_var_scar))
   invisible(x)
 }
@@ -203,13 +229,17 @@ autoplot.es_volatility <- function(object, ...) {
   d$low <- d$mean_u - q * se
   d$high <- d$mean_u + q * se
   ggplot2::ggplot(d, ggplot2::aes(x = .data$event_time, y = .data$mean_u)) +
-    ggplot2::geom_hline(ggplot2::aes(yintercept = mean(.data$expected_u)), linetype = "dashed",
-                        colour = "grey40") +
+    ggplot2::geom_hline(ggplot2::aes(yintercept = mean(.data$expected_u)),
+      linetype = "dashed",
+      colour = "grey40"
+    ) +
     ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
     ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$low, ymax = .data$high), fill = "#4C72B0", alpha = 0.2) +
     ggplot2::geom_line(colour = "#4C72B0") +
     ggplot2::geom_point(colour = "#4C72B0") +
-    ggplot2::labs(x = "Trading day relative to event", y = "Mean squared SAR (Beaver U)",
-                  title = "Abnormal volatility around the event",
-                  subtitle = "Dashed line: expected value with no volatility effect")
+    ggplot2::labs(
+      x = "Trading day relative to event", y = "Mean squared SAR (Beaver U)",
+      title = "Abnormal volatility around the event",
+      subtitle = "Dashed line: expected value with no volatility effect"
+    )
 }

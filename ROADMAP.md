@@ -165,6 +165,32 @@ v0.1 source interface (`es_source()`), shipped as separate packages or behind
 - [x] Intraday volatility and volume measures (`es_intraday_test()` on
       squared returns or turnover against same-clock-time control days).
 
+## v0.6: outcomes beyond returns
+
+- [x] Event studies of any firm-level outcome with the same windows, tests
+      and plots (`es_outcome()`: log, asinh and first-difference
+      transforms; mean, market, market-adjusted and zero normal models);
+      `es_volume()` is the turnover case.
+- [x] Liquidity from daily data: closing quoted spread, Amihud,
+      Corwin-Schultz, Abdi-Ranaldo, Roll, zero-return days, range
+      volatility (`es_liquidity()`).
+- [x] Market quality from trades and quotes: Lee-Ready, EMO, quote and tick
+      signing (`es_sign_trades()`); quoted, effective and realized spreads,
+      price impact, depth, order imbalance by trade size, BJZZ retail order
+      imbalance and Kyle's lambda (`es_microstructure()`); PIN
+      (`es_pin()`).
+- [x] Flows: foreign, insider or institutional net buying and fund flows
+      (`es_flows()`); analyst coverage, dispersion and revisions
+      (`es_consensus()`).
+- [x] Bond returns against rating-maturity portfolios
+      (Bessembinder, Kahle, Maxwell and Xu 2009; `es_bond_returns()`) and
+      the option-implied announcement move (`es_implied_move()`).
+- [x] Abnormal operating performance against performance-matched controls
+      (Barber and Lyon 1996; `es_operating()`).
+- [x] Spillovers to rivals, suppliers and customers (`es_spillover()`) and
+      market-wide events by announcement-day regressions
+      (`es_market_event()`).
+
 ## v1.0: stable API
 
 - [x] Deprecation policy with lifecycle stages and badges

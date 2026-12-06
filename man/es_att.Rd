@@ -93,8 +93,10 @@ Undefined with one event date.
 
 \examples{
 sim <- es_simulate_panel(n_firms = 120, n_cohorts = 2, seed = 1)
-d <- es_data(sim$returns, sim$events, market = "mkt", event_window = c(-5, 5),
-             quiet = TRUE)
+d <- es_data(sim$returns, sim$events,
+  market = "mkt", event_window = c(-5, 5),
+  quiet = TRUE
+)
 att <- es_att(d, model = "synth", n_placebo = 20, seed = 1)
 att
 }

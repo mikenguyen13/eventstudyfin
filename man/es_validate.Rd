@@ -23,8 +23,10 @@ own tests; \code{\link[=es_data]{es_data()}} calls it on everything an \code{\li
 }
 \examples{
 es_validate(sim_events, "events")
-es_validate(data.frame(date = sim_factors$date, market = sim_factors$mkt),
-            "market_data")
+es_validate(
+  data.frame(date = sim_factors$date, market = sim_factors$mkt),
+  "market_data"
+)
 try(es_validate(data.frame(firm = "A", ret = 1.5), "returns"))
 }
 \seealso{

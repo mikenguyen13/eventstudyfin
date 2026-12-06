@@ -66,8 +66,10 @@ tt <- es_test(fit, test = c("t", "bmp", "corrado"), window = es_windows(fit))
 es_table(tt)
 es_table(tt, stat = "both", format = "markdown")
 cat(es_table(tt, format = "latex", caption = "Announcement returns"))
-es_table(list(OLS = es_cross_section(fit, car ~ size),
-              WLS = es_cross_section(fit, car ~ size, weights = "wls")))
+es_table(list(
+  OLS = es_cross_section(fit, car ~ size),
+  WLS = es_cross_section(fit, car ~ size, weights = "wls")
+))
 }
 \seealso{
 Other reporting: 

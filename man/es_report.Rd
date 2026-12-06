@@ -103,8 +103,10 @@ if (requireNamespace("knitr", quietly = TRUE)) {
 es_report_section(es, "summary")
 \dontrun{
 # needs pandoc (and LaTeX for pdf)
-es_report(es, file.path(tempdir(), "report.html"), format = c("html", "docx", "pdf"),
-          author = "A. Researcher")
+es_report(es, file.path(tempdir(), "report.html"),
+  format = c("html", "docx", "pdf"),
+  author = "A. Researcher"
+)
 }
 }
 \references{

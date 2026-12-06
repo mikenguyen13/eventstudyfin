@@ -310,8 +310,10 @@ d
 d_ff <- es_data(
   sim_returns[, c("firm", "date", "ret")], sim_events,
   market_data = sim_factors, market = "mkt", rf = "rf",
-  factors = c(smb = "smb", hml = "hml", rmw = "rmw", cma = "cma",
-              umd = "umd")
+  factors = c(
+    smb = "smb", hml = "hml", rmw = "rmw", cma = "cma",
+    umd = "umd"
+  )
 )
 
 # Data already in event time

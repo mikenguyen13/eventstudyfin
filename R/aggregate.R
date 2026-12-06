@@ -128,7 +128,8 @@ es_ar <- function(fit, window = NULL, estimation = FALSE) {
 event_rows <- function(fit, window) {
   ar <- fit$ar
   ar[ar$window == "event" & ar$event_time >= window[1] & ar$event_time <= window[2], ,
-     drop = FALSE]
+    drop = FALSE
+  ]
 }
 
 #' @rdname es_aggregate
@@ -158,17 +159,21 @@ es_aar <- function(fit, window = NULL, level = 0.95, band = c("pointwise", "unif
   if (band == "uniform") {
     n_boot <- check_count(n_boot, "n_boot", min = 99)
     id <- factor(ar$event_id)
-    crit <- with_seed(seed, sup_t_crit(list(tapply(ar$ar, list(id, day), sum), tapply(cum, list(id, day), sum)),
-                                      list(aar, caar), list(se, caar_se), level, n_boot))
+    crit <- with_seed(seed, sup_t_crit(
+      list(tapply(ar$ar, list(id, day), sum), tapply(cum, list(id, day), sum)),
+      list(aar, caar), list(se, caar_se), level, n_boot
+    ))
     q <- crit[1]
     qc <- crit[2]
   }
   t <- aar / se
-  tibble::tibble(event_time = as.integer(levels(day)), n = as.integer(n), aar = aar,
-                 sd = sd, se = se, t = t, p_value = 2 * stats::pt(-abs(t), df),
-                 conf_low = aar - q * se, conf_high = aar + q * se,
-                 caar = caar, caar_se = caar_se,
-                 caar_low = caar - qc * caar_se, caar_high = caar + qc * caar_se, band = band)
+  tibble::tibble(
+    event_time = as.integer(levels(day)), n = as.integer(n), aar = aar,
+    sd = sd, se = se, t = t, p_value = 2 * stats::pt(-abs(t), df),
+    conf_low = aar - q * se, conf_high = aar + q * se,
+    caar = caar, caar_se = caar_se,
+    caar_low = caar - qc * caar_se, caar_high = caar + qc * caar_se, band = band
+  )
 }
 
 # Sup-t critical values for paths of means: each event's deviation from the
@@ -184,7 +189,7 @@ sup_t_crit <- function(mats, means, ses, level, n_boot) {
     dev[is.na(dev)] <- 0
     # sqrt(n / (n - 1)) undoes the shrinkage of the multiplier variance
     r <- abs(sweep(xi %*% dev, 2, sqrt(n * (n - 1)) * ses[[k]], "/"))
-    r[, !is.finite(ses[[k]]) | ses[[k]] <= 0] <- NA   # days with one event or no spread
+    r[, !is.finite(ses[[k]]) | ses[[k]] <= 0] <- NA # days with one event or no spread
     tmax <- apply(r, 1, max, na.rm = TRUE)
     # read the normal-scale quantile on the t(N - 1) scale, as the pointwise band
     stats::qt(stats::pnorm(unname(stats::quantile(tmax, level, na.rm = TRUE))), max(N - 1, 1))
@@ -207,14 +212,20 @@ car_table <- function(fit, window) {
   out <- vapply(seq_along(ids), function(j) {
     r <- ar[rows[[j]], , drop = FALSE]
     t <- as.character(r$event_time[!is.na(r$ar)])
-    if (!length(t)) return(c(0, NA, NA))   # no observed return in the window
+    if (!length(t)) {
+      return(c(0, NA, NA))
+    } # no observed return in the window
     # var(CAR) = sigma^2 * 1' C 1 over the observed days (MacKinlay 1997, eq. 13)
-    c(length(t), sum(r$ar, na.rm = TRUE),
-      fit$params$sigma[j]^2 * sum(fit$cov[[ids[j]]][t, t, drop = FALSE]))
+    c(
+      length(t), sum(r$ar, na.rm = TRUE),
+      fit$params$sigma[j]^2 * sum(fit$cov[[ids[j]]][t, t, drop = FALSE])
+    )
   }, numeric(3))
-  res <- data.frame(event_id = ids, firm = fit$params$firm, window_start = window[1],
-                    window_end = window[2], n_days = as.integer(out[1, ]), car = out[2, ],
-                    var_car = out[3, ], stringsAsFactors = FALSE)
+  res <- data.frame(
+    event_id = ids, firm = fit$params$firm, window_start = window[1],
+    window_end = window[2], n_days = as.integer(out[1, ]), car = out[2, ],
+    var_car = out[3, ], stringsAsFactors = FALSE
+  )
   res$sd_car <- sqrt(res$var_car)
   res$scar <- res$car / res$sd_car
   res$df <- fit$params$df
@@ -233,12 +244,15 @@ es_bhar <- function(fit, window = NULL, benchmark = c("model", "market"),
   check_fit(fit)
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
   es_check(is_return_outcome(fit$spec), sprintf("Buy-and-hold measures do not apply to %s.", fit$spec$outcome),
-           fix = "Use es_car() or es_test(measure = \"car\") for the cumulative abnormal outcome.")
+    fix = "Use es_car() or es_test(measure = \"car\") for the cumulative abnormal outcome."
+  )
   window <- check_sub_window(window %||% default_window(fit$spec, "bhar"), fit$spec)
   ar <- event_rows(fit, window)
   es_check(benchmark == "model" || "market" %in% names(ar),
-           "`benchmark = \"market\"` needs the market role.", type = "missing_role",
-           fix = "Supply `market =` in es_data().")
+    "`benchmark = \"market\"` needs the market role.",
+    type = "missing_role",
+    fix = "Supply `market =` in es_data()."
+  )
   bench <- if (benchmark == "market") ar$market else ar$expected
   ret <- ar$ret
   # Missing returns (thin trading, delisting): reinvest in the benchmark
@@ -250,13 +264,17 @@ es_bhar <- function(fit, window = NULL, benchmark = c("model", "market"),
   rows <- split(seq_len(nrow(ar)), ar$event_id)[ids]
   out <- vapply(rows, function(ix) {
     ix <- ix[ok[ix]]
-    if (!length(ix)) return(c(0, NA, NA))
+    if (!length(ix)) {
+      return(c(0, NA, NA))
+    }
     c(length(ix), compound(ret[ix], lg), compound(bench[ix], lg))
   }, numeric(3))
-  res <- data.frame(event_id = ids, firm = fit$params$firm, window_start = window[1],
-                    window_end = window[2], n_days = as.integer(out[1, ]), bhr = out[2, ],
-                    benchmark_bhr = out[3, ], bhar = out[2, ] - out[3, ],
-                    stringsAsFactors = FALSE)
+  res <- data.frame(
+    event_id = ids, firm = fit$params$firm, window_start = window[1],
+    window_end = window[2], n_days = as.integer(out[1, ]), bhr = out[2, ],
+    benchmark_bhr = out[3, ], bhar = out[2, ] - out[3, ],
+    stringsAsFactors = FALSE
+  )
   tibble::as_tibble(add_event_covariates(res, fit$events))
 }
 
@@ -265,25 +283,34 @@ es_bhar <- function(fit, window = NULL, benchmark = c("model", "market"),
 # for estimation-window reasons are kept, as in es_calendar_time().
 bhar_from_data <- function(x, window, benchmark, missing) {
   es_check(identical(x$spec$layout, "calendar") && !is.null(x$returns),
-           "BHARs from es_data() need calendar dates.",
-           fix = "Build `x` with the calendar layout, or pass es_fit(x).")
+    "BHARs from es_data() need calendar dates.",
+    fix = "Build `x` with the calendar layout, or pass es_fit(x)."
+  )
   es_check(!identical(x$spec$return_type, "log"),
-           "BHARs from es_data() need simple returns, but `x` uses log returns.",
-           fix = "Rebuild `x` with es_data(..., return_type = \"simple\").")
+    "BHARs from es_data() need simple returns, but `x` uses log returns.",
+    fix = "Rebuild `x` with es_data(..., return_type = \"simple\")."
+  )
   check_string(benchmark, "benchmark")
   window <- check_window(window %||% default_window(x$spec, "bhar"), "window")
   roles <- setdiff(names(x$market), "date")
   ev <- x$events[!is.na(x$events$trading_date) & x$events$firm %in% x$returns$firm, , drop = FALSE]
-  es_check(nrow(ev) > 0, "No events with a known firm and trading date.", type = "no_events",
-           fix = "Check the `events` table against `returns`.")
+  es_check(nrow(ev) > 0, "No events with a known firm and trading date.",
+    type = "no_events",
+    fix = "Check the `events` table against `returns`."
+  )
   # benchmark = "market" follows es_data(market_by = ) when it was used
   role <- if (benchmark == "market" && !is.null(x$spec$market_by)) {
     as.character(ev[[x$spec$market_by]])
-  } else rep(benchmark, nrow(ev))
+  } else {
+    rep(benchmark, nrow(ev))
+  }
   bad <- setdiff(unique(role), roles)
-  es_check(!length(bad), sprintf("Benchmark %s %s not a market or factor role.", fmt_vec(bad),
-                                 if (length(bad) == 1) "is" else "are"),
-           type = "missing_role", fix = "Use \"market\" or a role supplied through `factors =`.")
+  es_check(!length(bad), sprintf(
+    "Benchmark %s %s not a market or factor role.", fmt_vec(bad),
+    if (length(bad) == 1) "is" else "are"
+  ),
+  type = "missing_role", fix = "Use \"market\" or a role supplied through `factors =`."
+  )
   cal <- x$calendar
   by_firm <- split(seq_len(nrow(x$returns)), x$returns$firm)
   out <- vapply(seq_len(nrow(ev)), function(i) {
@@ -294,13 +321,17 @@ bhar_from_data <- function(x, window, benchmark, missing) {
     bench <- x$market[[role[i]]][match(dates, x$market$date)]
     if (missing == "benchmark") ret <- ifelse(is.na(ret), bench, ret)
     ok <- !is.na(ret) & !is.na(bench)
-    if (!any(ok)) return(c(0, NA, NA))
+    if (!any(ok)) {
+      return(c(0, NA, NA))
+    }
     c(sum(ok), compound(ret[ok], FALSE), compound(bench[ok], FALSE))
   }, numeric(3))
-  res <- data.frame(event_id = ev$event_id, firm = ev$firm, window_start = window[1],
-                    window_end = window[2], n_days = as.integer(out[1, ]), bhr = out[2, ],
-                    benchmark_bhr = out[3, ], bhar = out[2, ] - out[3, ],
-                    stringsAsFactors = FALSE)
+  res <- data.frame(
+    event_id = ev$event_id, firm = ev$firm, window_start = window[1],
+    window_end = window[2], n_days = as.integer(out[1, ]), bhr = out[2, ],
+    benchmark_bhr = out[3, ], bhar = out[2, ] - out[3, ],
+    stringsAsFactors = FALSE
+  )
   tibble::as_tibble(add_event_covariates(res, ev))
 }
 
@@ -313,17 +344,23 @@ add_event_covariates <- function(res, events) {
 
 check_fit <- function(fit) {
   es_check(inherits(fit, "es_fit"), "`fit` must be an es_fit object.",
-           fix = "Create it with es_fit(es_data(...)).")
+    fix = "Create it with es_fit(es_data(...))."
+  )
 }
 
 check_sub_window <- function(window, spec, arg = "window") {
   window <- check_window(window, arg)
   ew <- spec$event_window
   es_check(window[1] >= ew[1] && window[2] <= ew[2],
-           sprintf("`%s = %s` is not inside the event window %s.", arg, window_label(window),
-                   window_label(ew)),
-           type = "window",
-           fix = sprintf("Choose a window within %s, or widen `event_window` in es_data() to c(%d, %d).",
-                         window_label(ew), min(ew[1], window[1]), max(ew[2], window[2])))
+    sprintf(
+      "`%s = %s` is not inside the event window %s.", arg, window_label(window),
+      window_label(ew)
+    ),
+    type = "window",
+    fix = sprintf(
+      "Choose a window within %s, or widen `event_window` in es_data() to c(%d, %d).",
+      window_label(ew), min(ew[1], window[1]), max(ew[2], window[2])
+    )
+  )
   window
 }
