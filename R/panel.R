@@ -1242,9 +1242,10 @@ es_bacon <- function(data, unit, time, outcome, treat_time) {
   Z <- panel_within(cbind(p$y, as.numeric(p$t >= p$g)), p$id, p$t)
   vd <- mean(Z[, 2]^2)
   twfe <- sum(Z[, 1] * Z[, 2]) / sum(Z[, 2]^2)
-  out <- list()
+  found <- new.env()
+  found$rows <- list()
   add <- function(type, treated, control, estimate, weight) {
-    out[[length(out) + 1]] <<- data.frame(
+    found$rows[[length(found$rows) + 1]] <- data.frame(
       type = type, treated = treated, control = control,
       estimate = estimate, weight = weight
     )
@@ -1278,7 +1279,7 @@ es_bacon <- function(data, unit, time, outcome, treat_time) {
       )
     }
   }
-  out <- tibble::as_tibble(do.call(rbind, out))
+  out <- tibble::as_tibble(do.call(rbind, found$rows))
   structure(out, twfe = twfe, class = c("es_bacon", class(out)))
 }
 

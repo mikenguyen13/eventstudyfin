@@ -125,9 +125,10 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   size <- function(v) 2 * stats::pnorm(-stats::qnorm(1 - alpha / 2) / sqrt(pmax(v, 1e-12)))
   too_big <- function(s) is.finite(s) && s > 2 * alpha
   pct <- function(p) sprintf("%.0f%%", 100 * p)
-  checks <- list()
+  found <- new.env()
+  found$checks <- list()
   add <- function(check, statistic, value, size, flagged, affects, detail) {
-    checks[[length(checks) + 1L]] <<- list(
+    found$checks[[length(found$checks) + 1L]] <- list(
       check = check, statistic = statistic, value = value,
       size = size, flagged = isTRUE(flagged),
       affects = paste(affects, collapse = ", "),
@@ -271,7 +272,7 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
     )
   }
 
-  checks <- tibble::as_tibble(do.call(rbind, lapply(checks, as.data.frame, stringsAsFactors = FALSE)))
+  checks <- tibble::as_tibble(do.call(rbind, lapply(found$checks, as.data.frame, stringsAsFactors = FALSE)))
   bad <- unlist(strsplit(checks$affects[checks$flagged], ", ", fixed = TRUE))
   avail <- names(Filter(function(f) measure %in% f()$measures, builtin_tests()))
   structure(

@@ -282,12 +282,13 @@ resolve_source <- function(source) registry_get("sources", source, "es_source", 
 #' es_check_source(src)
 es_check_source <- function(source, events = NULL, source_args = list(), strict = FALSE) {
   es_check(is.list(source_args), "`source_args` must be a list.", type = "source")
-  rows <- list()
-  failed <- FALSE
+  state <- new.env()
+  state$rows <- list()
+  state$failed <- FALSE
   # Run one check; the first three gate the rest, which need fetched tables.
   chk <- function(name, expr, gate = FALSE) {
-    if (failed) {
-      rows[[length(rows) + 1]] <<- c(name, "skip", "skipped after an earlier failure")
+    if (state$failed) {
+      state$rows[[length(state$rows) + 1]] <- c(name, "skip", "skipped after an earlier failure")
       return(invisible(NULL))
     }
     msg <- tryCatch(
@@ -297,8 +298,8 @@ es_check_source <- function(source, events = NULL, source_args = list(), strict 
       },
       error = function(e) conditionMessage(e)
     )
-    rows[[length(rows) + 1]] <<- c(name, if (nzchar(msg)) "fail" else "pass", msg)
-    if (gate && nzchar(msg)) failed <<- TRUE
+    state$rows[[length(state$rows) + 1]] <- c(name, if (nzchar(msg)) "fail" else "pass", msg)
+    if (gate && nzchar(msg)) state$failed <- TRUE
   }
   src <- NULL
   res <- NULL
@@ -376,7 +377,7 @@ es_check_source <- function(source, events = NULL, source_args = list(), strict 
     TRUE
   })
   out <- tibble::as_tibble(stats::setNames(
-    as.data.frame(do.call(rbind, rows), stringsAsFactors = FALSE),
+    as.data.frame(do.call(rbind, state$rows), stringsAsFactors = FALSE),
     c("check", "status", "message")
   ))
   class(out) <- c("es_source_check", class(out))
