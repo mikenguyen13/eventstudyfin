@@ -106,7 +106,7 @@ es_spillover <- function(returns, events, firm = "firm", date = "date", ret = "r
     if (!nrow(x)) next
     k <- as.character(as.numeric(x$date))
     sw <- rowsum(x$w, k)[, 1]
-    port[[i]] <- data.frame(firm = paste0(ev$event_id[i], "|related"), date = as.Date(as.numeric(names(sw))),
+    port[[i]] <- data.frame(firm = paste0(ev$event_id[i], "|related"), date = as.Date(as.numeric(names(sw)), origin = "1970-01-01"),
                             ret = rowsum(x$w * x$ret, k)[, 1] / sw,
                             n_firms = as.integer(rowsum(rep(1, nrow(x)), k)[, 1]), stringsAsFactors = FALSE)
   }
