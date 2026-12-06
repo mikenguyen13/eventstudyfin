@@ -57,8 +57,10 @@ volatility clustering already predicts (Savickas 2003). This is the
 abnormal volatility measure that eventstudytools.com calls AVyC.
 }
 \examples{
-sim <- es_simulate(n_events = 40, event_variance = 3,
-                   abnormal_window = c(0, 1), seed = 2)
+sim <- es_simulate(
+  n_events = 40, event_variance = 3,
+  abnormal_window = c(0, 1), seed = 2
+)
 fit <- es_fit(es_data(sim$returns, sim$events, market = "mkt"))
 vol <- es_volatility(fit, window = c(0, 1))
 vol

@@ -11,6 +11,7 @@
 #' variance (see [es_car()]), \eqn{df_i} residual degrees of freedom of the
 #' event's estimation regression, \eqn{T} the estimation-window length.
 #'
+# nolint start: line_length_linter.
 #' | name | statistic | null distribution | robust to |
 #' |---|---|---|---|
 #' | `"t"` | \eqn{\overline{CAR}/(s_{CAR}/\sqrt N)} | \eqn{t_{N-1}} | event-induced variance |
@@ -35,6 +36,7 @@
 #' | `"permutation"` | sign-flip permutation of the t statistic | exact (as normal z) | non-normality (symmetric) |
 #' | `"dutta"` | pooled mean abnormal standardised return, two-way (date, firm) clustered | \eqn{t_{G-1}} | cross-correlation, volatility clustering (long horizons) |
 #' | `"date_portfolio"` | \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date | \eqn{N(0,1)}; \eqn{t_{T-1}} for one date | cross-correlation of same-date events, heteroskedasticity across dates |
+# nolint end
 #'
 #' Details:
 #'
@@ -305,8 +307,8 @@ urank <- function(a) rank(a) / (length(a) + 1) - 0.5
 
 # Estimation-window residual rows of the events being tested.
 est_rows <- function(ctx) {
-  ctx$ar[ctx$ar$window == "estimation" & !is.na(ctx$ar$ar) &
-    ctx$ar$event_id %in% ctx$table$event_id, , drop = FALSE]
+  keep <- ctx$ar$window == "estimation" & !is.na(ctx$ar$ar) & ctx$ar$event_id %in% ctx$table$event_id
+  ctx$ar[keep, , drop = FALSE]
 }
 
 #' @rdname es_tests
@@ -383,9 +385,10 @@ es_test_kp <- function(overlap = FALSE) {
     # the adjustment needs 1 + (N - 1) r > 0 (positive-definite correlation)
     ok <- is.finite(r) && 1 + (n - 1) * r > 0
     if (!ok) {
-      es_warn(sprintf("Mean residual correlation %.4f is at or below -1/(N-1); the Kolari-Pynnonen adjustment is undefined, so the statistic is NA.", r),
-        type = "kp_undefined"
-      )
+      es_warn(sprintf(paste(
+        "Mean residual correlation %.4f is at or below -1/(N-1); the Kolari-Pynnonen",
+        "adjustment is undefined, so the statistic is NA."
+      ), r), type = "kp_undefined")
     }
     adj <- if (ok) sqrt((1 - r) / (1 + (n - 1) * r)) else NA_real_
     list(
@@ -494,7 +497,10 @@ residual_correlation <- function(fit, event_ids = fit$params$event_id, min_overl
     min_overlap <- check_count(min_overlap, "min_overlap", min = 2)
     if (min_overlap > est_len) {
       es_warn(sprintf(
-        "`min_overlap = %d` exceeds the estimation window length (%d), so every pair gets zero correlation and the KP test reduces to BMP.",
+        paste(
+          "`min_overlap = %d` exceeds the estimation window length (%d), so every pair gets zero",
+          "correlation and the KP test reduces to BMP."
+        ),
         min_overlap, est_len
       ), type = "min_overlap")
     }
@@ -506,8 +512,8 @@ residual_correlation <- function(fit, event_ids = fit$params$event_id, min_overl
 # shared by residual_correlation() and es_diagnose().
 residual_cor_matrix <- function(fit, event_ids, min_overlap, fun = stats::cor) {
   n <- length(event_ids)
-  est <- fit$ar[fit$ar$window == "estimation" & fit$ar$event_id %in% event_ids &
-    !is.na(fit$ar$ar), , drop = FALSE]
+  keep <- fit$ar$window == "estimation" & fit$ar$event_id %in% event_ids & !is.na(fit$ar$ar)
+  est <- fit$ar[keep, , drop = FALSE]
   # Correlation arises from shared calendar days, so align by date whenever
   # dates exist; relative days are the fallback (treated as fully clustered).
   use_date <- any(!is.na(est$date))
@@ -644,9 +650,9 @@ es_test_adj_patell <- function() {
     r <- residual_correlation(ctx$fit, tb$event_id)
     ok <- is.finite(r) && 1 + (n - 1) * r > 0
     if (!ok) {
-      es_warn(sprintf("Mean residual correlation %.4f is at or below -1/(N-1); the adjusted Patell statistic is NA.", r),
-        type = "kp_undefined"
-      )
+      es_warn(sprintf(
+        "Mean residual correlation %.4f is at or below -1/(N-1); the adjusted Patell statistic is NA.", r
+      ), type = "kp_undefined")
     }
     # Var(sum SCAR) grows by 1 + (N - 1) r under equicorrelation
     z <- sum(tb$scar) / sqrt(sum(tb$df / (tb$df - 2)))
@@ -747,9 +753,10 @@ es_test_permutation <- function(B = 9999L, seed = 1L) {
 es_test_dutta <- function() {
   es_test_method("dutta", function(ctx) {
     w <- ctx$window
-    a <- ctx$ar[ctx$ar$window == "event" & ctx$ar$event_id %in% ctx$table$event_id &
+    keep <- ctx$ar$window == "event" & ctx$ar$event_id %in% ctx$table$event_id &
       ctx$ar$event_time >= w[1] & ctx$ar$event_time <= w[2] &
-      !is.na(ctx$ar$ret) & !is.na(ctx$ar$expected), , drop = FALSE]
+      !is.na(ctx$ar$ret) & !is.na(ctx$ar$expected)
+    a <- ctx$ar[keep, , drop = FALSE]
     lg <- identical(ctx$fit$spec$return_type, "log")
     r <- if (lg) a$ret else log1p(a$ret)
     b <- if (lg) a$expected else log1p(a$expected)

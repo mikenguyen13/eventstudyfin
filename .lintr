@@ -10,4 +10,8 @@ linters: linters_with_defaults(
       )
     )
   )
+exclusions: list(
+    # testthat, the test helpers and the example datasets are attached only when tests run
+    "tests/testthat" = list(object_usage_linter = Inf)
+  )
 encoding: "UTF-8"

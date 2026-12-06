@@ -585,8 +585,8 @@ panel_wald <- function(b, V) {
 }
 
 panel_pretrend <- function(est, V, base = NA) {
-  k <- which(!is.na(est$rel_time) & est$rel_time < 0 & !est$rel_time %in% base &
-    !is.na(est$std_error))
+  pre <- !is.na(est$rel_time) & est$rel_time < 0 & !est$rel_time %in% base & !is.na(est$std_error)
+  k <- which(pre)
   panel_wald(est$estimate[k], V[k, k, drop = FALSE])
 }
 
@@ -787,8 +787,8 @@ panel_cs <- function(p, leads, lags, base, control, base_period, n_boot, conf) {
       pk <- pg[k]
       S <- sum(pk)
       th <- sum(pk * est) / S
-      return(list(est = th, IF = drop(IF %*% (pk / S) +
-        (H[, k, drop = FALSE] - rep(pk, each = N)) %*% (est - th) / S)))
+      adj <- (H[, k, drop = FALSE] - rep(pk, each = N)) %*% (est - th) / S
+      return(list(est = th, IF = drop(IF %*% (pk / S) + adj)))
     }
     list(est = sum(w * est), IF = drop(IF %*% w))
   }

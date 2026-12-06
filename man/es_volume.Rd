@@ -57,8 +57,10 @@ The result is an ordinary \code{es_fit}, so \code{\link[=es_aar]{es_aar()}}, \co
 abnormal log volume. Buy-and-hold measures do not apply.
 }
 \examples{
-sim <- es_simulate(n_events = 30, abnormal = 0.02, volume = TRUE,
-                   abnormal_volume = 0.8, seed = 1)
+sim <- es_simulate(
+  n_events = 30, abnormal = 0.02, volume = TRUE,
+  abnormal_volume = 0.8, seed = 1
+)
 d <- es_data(sim$returns, sim$events, market = "mkt", volume = "turnover")
 av <- es_volume(d, model = "market")
 es_test(av, test = c("t", "bmp", "corrado"), window = list(c(0, 0), c(-1, 1)))

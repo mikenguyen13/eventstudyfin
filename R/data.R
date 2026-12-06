@@ -328,10 +328,10 @@ es_data <- function(returns = NULL, events = NULL,
   event_window <- check_window(event_window, "event_window")
   min_estimation <- check_count(min_estimation, "min_estimation", min = 1)
   max_missing_event <- check_count(max_missing_event, "max_missing_event", min = 0)
+  hh_mm <- is.character(after_close) && length(after_close) == 1 &&
+    grepl("^([01][0-9]|2[0-3]):[0-5][0-9]$", after_close)
   es_check(
-    is.null(after_close) ||
-      (is.character(after_close) && length(after_close) == 1 &&
-        grepl("^([01][0-9]|2[0-3]):[0-5][0-9]$", after_close)),
+    is.null(after_close) || hh_mm,
     "`after_close` must be a time string \"HH:MM\" (24-hour), e.g. \"16:00\".",
     fix = "Use the exchange closing time in the event time zone."
   )
@@ -440,7 +440,10 @@ es_data <- function(returns = NULL, events = NULL,
   es_check(any(ev$status == "ok"),
     sprintf("No usable events: all %d were dropped (%s).", nrow(ev), summarise_reasons(ev)),
     type = "no_events",
-    fix = "Common fixes: longer return histories, a lower `min_estimation`, or matching firm ids and date formats between `returns` and `events`."
+    fix = paste(
+      "Common fixes: longer return histories, a lower `min_estimation`, or matching",
+      "firm ids and date formats between `returns` and `events`."
+    )
   )
   report_drops(ev, quiet)
 
@@ -550,7 +553,10 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   check_string(date, "date")
   check_string(event_date, "event_date")
   es_check(!is.null(events), "`events` is required for calendar-date data.",
-    fix = "Pass a data frame with columns `firm` and `event_date`, or set `event_time =` if `returns` is already in event time."
+    fix = paste(
+      "Pass a data frame with columns `firm` and `event_date`, or set `event_time =`",
+      "if `returns` is already in event time."
+    )
   )
   check_data_frame(events, "events")
   price_cols <- unlist(spec$columns[c("price", "dividend", "adjust")])
@@ -602,7 +608,17 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   # the market (dates with a market return), not from each firm's own rows;
   # otherwise a stock that did not trade would shift its own event clock.
   cals <- event_calendars(calendar, events, dtab, spec$market_by)
-  cal <- if (!is.null(cals)) sort(unique(do.call(c, unname(cals)))) else if (!is.null(calendar)) as_date_strict(calendar, "calendar", "calendar") else if ("market" %in% names(roles)) dtab$date[!is.na(dtab$market)] else if (length(roles)) dtab$date else r$date
+  cal <- if (!is.null(cals)) {
+    sort(unique(do.call(c, unname(cals))))
+  } else if (!is.null(calendar)) {
+    as_date_strict(calendar, "calendar", "calendar")
+  } else if ("market" %in% names(roles)) {
+    dtab$date[!is.na(dtab$market)]
+  } else if (length(roles)) {
+    dtab$date
+  } else {
+    r$date
+  }
   cal <- sort(unique(cal[!is.na(cal)]))
   es_check(length(cal) >= 2, "The trading calendar has fewer than two dates.",
     type = "calendar",

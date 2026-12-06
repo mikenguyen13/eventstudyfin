@@ -29,19 +29,15 @@ test_that("IBES announcements link to PERMNOs point in time, with ET times", {
   # the duplicate BBB row without a time loses to the one with a time
   expect_true(all(ev$time_known))
   expect_equal(ev$eps, c(1.1, 0.3, 1.2))
-  expect_equal(nrow(es_events_ibes(con, "2023-01-01", "2023-12-31",
-    actuals_table = "actu",
-    link_table = "link", max_score = 4
-  )), 4)
+  scored <- es_events_ibes(con, "2023-01-01", "2023-12-31", actuals_table = "actu", link_table = "link", max_score = 4)
+  expect_equal(nrow(scored), 4)
   ann <- es_events_ibes(con, "2023-01-01", "2023-12-31",
     period = "annual", actuals_table = "actu",
     link_table = "link"
   )
   expect_equal(ann$eps, 4.5)
-  expect_equal(es_events_ibes(con, "2023-01-01", "2023-12-31",
-    permno = 2, actuals_table = "actu",
-    link_table = "link"
-  )$firm, "2")
+  one <- es_events_ibes(con, "2023-01-01", "2023-12-31", permno = 2, actuals_table = "actu", link_table = "link")
+  expect_equal(one$firm, "2")
   expect_error(es_events_ibes(con, "2024-01-01", "2024-12-31", actuals_table = "actu", link_table = "link"),
     class = "eventstudyfin_error_no_events"
   )

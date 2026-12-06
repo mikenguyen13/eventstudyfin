@@ -111,7 +111,15 @@ date_matches <- function(text, pattern, format, order) {
     cl <- attr(s, "capture.length")
     g <- function(nm) substring(text[i], cs[, nm], cs[, nm] + cl[, nm] - 1L)
     nm <- colnames(cs)
-    mo <- if ("mon" %in% nm) match(substr(tolower(g("mon")), 1, 3), tolower(month.abb)) else if ("m" %in% nm) g("m") else if (order == "mdy") g("a") else g("b")
+    mo <- if ("mon" %in% nm) {
+      match(substr(tolower(g("mon")), 1, 3), tolower(month.abb))
+    } else if ("m" %in% nm) {
+      g("m")
+    } else if (order == "mdy") {
+      g("a")
+    } else {
+      g("b")
+    }
     dy <- if ("d" %in% nm) g("d") else if (order == "mdy") g("b") else g("a")
     data.frame(
       doc = i, match = substring(text[i], s, end), date = ymd_date(g("y"), mo, dy),

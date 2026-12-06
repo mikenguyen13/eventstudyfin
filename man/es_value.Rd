@@ -146,18 +146,22 @@ total about twice as often as it should.
 }
 \examples{
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt", quiet = TRUE))
-fit$events$mcap <- exp(fit$events$size) * 1e6   # size is log market value
+fit$events$mcap <- exp(fit$events$size) * 1e6 # size is log market value
 v <- es_value(fit, window = c(-1, 1), mcap = "mcap", currency = "USD")
 v
 tidy(v)
 
 # Market values in Vietnamese dong, reported in constant US dollars
 fx <- data.frame(date = as.Date("2015-01-01"), rate = 25000)
-cpi <- data.frame(date = as.Date(c("2015-01-01", "2024-01-01")),
-                  index = c(100, 130))
+cpi <- data.frame(
+  date = as.Date(c("2015-01-01", "2024-01-01")),
+  index = c(100, 130)
+)
 fit$events$mcap_vnd <- fit$events$mcap * 25000
-es_value(fit, window = c(-1, 1), mcap = "mcap_vnd", currency = "VND",
-         to = "USD", fx = fx, deflator = cpi)
+es_value(fit,
+  window = c(-1, 1), mcap = "mcap_vnd", currency = "VND",
+  to = "USD", fx = fx, deflator = cpi
+)
 }
 \references{
 Kogan, L., Papanikolaou, D., Seru, A., & Stoffman, N. (2017).

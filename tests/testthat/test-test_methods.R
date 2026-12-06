@@ -463,8 +463,8 @@ test_that("permutation test is reproducible and agrees with the t test", {
 })
 
 test_that("new tests are registered", {
-  expect_true(all(c("adj_patell", "cz_sign", "wilcoxon", "hall", "permutation") %in%
-    es_list_tests()$name))
+  added <- c("adj_patell", "cz_sign", "wilcoxon", "hall", "permutation")
+  expect_true(all(added %in% es_list_tests()$name))
 })
 
 test_that("grank_z is the Z behind the GRANK-T statistic", {
@@ -524,10 +524,11 @@ test_that("kp_overlap equals kp under full clustering and BMP without overlap", 
     n_events = 10, clustered = TRUE, cross_correlation = 0.2, pre_days = 140,
     post_days = 20, seed = 2
   )
-  fit <- es_fit(es_data(sim$returns, sim$events,
+  d <- es_data(sim$returns, sim$events,
     market = "mkt", estimation_window = c(-130, -11),
     event_window = c(-5, 5), quiet = TRUE
-  ), quiet = TRUE)
+  )
+  fit <- es_fit(d, quiet = TRUE)
   r <- es_test(fit, test = c("kp", "kp_overlap"), window = c(-1, 1))
   expect_equal(r$statistic[1], r$statistic[2], tolerance = 1e-10)
   # spread events: keep a subset whose test windows share no calendar day

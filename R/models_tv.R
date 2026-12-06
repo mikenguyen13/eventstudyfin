@@ -3,10 +3,12 @@
 #' Two market models whose beta changes over the estimation window, used like
 #' any other model (`es_fit(d, model = es_model_dcc())`):
 #'
+# nolint start: line_length_linter.
 #' | name | expected return | variance of AR | beta |
 #' |---|---|---|---|
 #' | `"rolling"` | \eqn{\alpha + \beta R_{mt}}, OLS on the `width` days nearest the event | \eqn{\sigma^2} of those days | constant |
 #' | `"dcc"` | \eqn{\mu_i + \beta_{T+k}(R_{mt} - \mu_m)} | forecast \eqn{h_{11,T+k}(1 - \rho_{T+k}^2)} | \eqn{H_{12,t}/H_{22,t}}, DCC-GARCH(1,1) |
+# nolint end
 #'
 #' **Rolling window.** The market model is fitted by OLS on the `width`
 #' trading days of the estimation window nearest the event (the last ones

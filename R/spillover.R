@@ -59,22 +59,32 @@ es_spillover <- function(returns, events, firm = "firm", date = "date", ret = "r
   for (a in c("firm", "date", "ret", "event_date")) check_string(get(a), a)
   for (a in c("event_id", "industry", "weight")) check_string(get(a), a, null_ok = TRUE)
   es_check(xor(is.null(industry), is.null(links)), "Supply exactly one of `industry` and `links`.",
-           fix = "Rivals: `industry = \"<column>\"`; suppliers or customers: `links = <data frame>`.")
+    fix = "Rivals: `industry = \"<column>\"`; suppliers or customers: `links = <data frame>`."
+  )
   check_columns(returns, c(firm = firm, date = date, ret = ret, industry = industry, weight = weight), "returns")
   check_columns(events, c(firm = firm, event_date = event_date, event_id = event_id), "events")
   check_numeric_col(returns[[ret]], ret, "ret")
   min_firms <- check_count(min_firms, "min_firms", min = 1)
 
-  r <- data.frame(firm = as.character(returns[[firm]]), date = as_date_strict(returns[[date]], date, "date"),
-                  ret = returns[[ret]], w = if (is.null(weight)) 1 else returns[[weight]],
-                  stringsAsFactors = FALSE)
-  ev <- data.frame(firm = as.character(events[[firm]]),
-                   event_date = as_date_strict(events[[event_date]], event_date, "event_date"),
-                   stringsAsFactors = FALSE)
-  ev$event_id <- if (is.null(event_id)) paste(ev$firm, format(ev$event_date), sep = "_") else
+  r <- data.frame(
+    firm = as.character(returns[[firm]]), date = as_date_strict(returns[[date]], date, "date"),
+    ret = returns[[ret]], w = if (is.null(weight)) 1 else returns[[weight]],
+    stringsAsFactors = FALSE
+  )
+  ev <- data.frame(
+    firm = as.character(events[[firm]]),
+    event_date = as_date_strict(events[[event_date]], event_date, "event_date"),
+    stringsAsFactors = FALSE
+  )
+  ev$event_id <- if (is.null(event_id)) {
+    paste(ev$firm, format(ev$event_date), sep = "_")
+  } else {
     as.character(events[[event_id]])
-  es_check(!anyDuplicated(ev$event_id), "Event ids must be unique.", type = "duplicate",
-           fix = "Remove duplicated events or supply a unique `event_id` column.")
+  }
+  es_check(!anyDuplicated(ev$event_id), "Event ids must be unique.",
+    type = "duplicate",
+    fix = "Remove duplicated events or supply a unique `event_id` column."
+  )
 
   related <- if (!is.null(links)) {
     check_data_frame(links, "links")
@@ -106,18 +116,24 @@ es_spillover <- function(returns, events, firm = "firm", date = "date", ret = "r
     if (!nrow(x)) next
     k <- as.character(as.numeric(x$date))
     sw <- rowsum(x$w, k)[, 1]
-    port[[i]] <- data.frame(firm = paste0(ev$event_id[i], "|related"), date = as.Date(as.numeric(names(sw))),
-                            ret = rowsum(x$w * x$ret, k)[, 1] / sw,
-                            n_firms = as.integer(rowsum(rep(1, nrow(x)), k)[, 1]), stringsAsFactors = FALSE)
+    port[[i]] <- data.frame(
+      firm = paste0(ev$event_id[i], "|related"), date = as.Date(as.numeric(names(sw))),
+      ret = rowsum(x$w * x$ret, k)[, 1] / sw,
+      n_firms = as.integer(rowsum(rep(1, nrow(x)), k)[, 1]), stringsAsFactors = FALSE
+    )
   }
   keep <- !vapply(port, is.null, logical(1))
-  es_check(any(keep), "No event has enough related firms with returns.", type = "no_events",
-           fix = "Check the industry codes or links, or lower `min_firms`.")
+  es_check(any(keep), "No event has enough related firms with returns.",
+    type = "no_events",
+    fix = "Check the industry codes or links, or lower `min_firms`."
+  )
   out_r <- do.call(rbind, port[keep])
   rownames(out_r) <- NULL
-  out_e <- data.frame(event_id = ev$event_id, firm = paste0(ev$event_id, "|related"),
-                      event_date = ev$event_date, event_firm = ev$firm, n_related = ev$n_related,
-                      stringsAsFactors = FALSE)[keep, , drop = FALSE]
+  out_e <- data.frame(
+    event_id = ev$event_id, firm = paste0(ev$event_id, "|related"),
+    event_date = ev$event_date, event_firm = ev$firm, n_related = ev$n_related,
+    stringsAsFactors = FALSE
+  )[keep, , drop = FALSE]
   rownames(out_e) <- NULL
   list(returns = tibble::as_tibble(out_r), events = tibble::as_tibble(out_e))
 }
@@ -212,8 +228,10 @@ es_market_event <- function(data, events, outcome, date = "date", event_date = "
   }
   check_columns(events, c(event_date = event_date, surprise = surprise), "events")
   dts <- as_date_strict(data[[date]], date, "date")
-  es_check(!anyDuplicated(dts), "`data` must have one row per date.", type = "duplicate",
-           fix = "Aggregate to one market-level observation per date.")
+  es_check(!anyDuplicated(dts), "`data` must have one row per date.",
+    type = "duplicate",
+    fix = "Aggregate to one market-level observation per date."
+  )
   o <- order(dts)
   data <- data[o, , drop = FALSE]
   dts <- dts[o]
@@ -238,14 +256,18 @@ es_market_event <- function(data, events, outcome, date = "date", event_date = "
     f <- ls_fit(cbind(`(Intercept)` = 1, D)[use, , drop = FALSE], data[[y]][use], se = se, lag = lag)
     tab <- coef_table(f)
     tab <- tab[-1, , drop = FALSE]
-    days[[y]] <- tibble::tibble(outcome = y, event_time = ks, estimate = tab$estimate, std_error = tab$std_error,
-                                statistic = tab$statistic, p_value = tab$p_value)
+    days[[y]] <- tibble::tibble(
+      outcome = y, event_time = ks, estimate = tab$estimate, std_error = tab$std_error,
+      statistic = tab$statistic, p_value = tab$p_value
+    )
     a <- c(0, rep(1, length(ks)))
     est <- sum(a * f$coef)
     s <- sqrt(drop(t(a) %*% f$vcov %*% a))
-    cum[[y]] <- tibble::tibble(outcome = y, window = window_label(window), estimate = est, std_error = s,
-                               statistic = est / s, p_value = 2 * stats::pt(-abs(est / s), f$df),
-                               n_events = length(idx))
+    cum[[y]] <- tibble::tibble(
+      outcome = y, window = window_label(window), estimate = est, std_error = s,
+      statistic = est / s, p_value = 2 * stats::pt(-abs(est / s), f$df),
+      n_events = length(idx)
+    )
     if (!is.null(surprise)) {
       cy <- vapply(idx, function(i) {
         at <- i + ks
@@ -254,14 +276,20 @@ es_market_event <- function(data, events, outcome, date = "date", event_date = "
       sv <- events[[surprise]]
       u <- !is.na(cy) & !is.na(sv)
       g <- ls_fit(cbind(`(Intercept)` = 1, surprise = sv[u]), cy[u], se = "HC1")
-      sur[[y]] <- cbind(outcome = y, coef_table(g)[c("term", "estimate", "std_error", "statistic", "p_value")],
-                        n_events = sum(u))
+      sur[[y]] <- cbind(
+        outcome = y, coef_table(g)[c("term", "estimate", "std_error", "statistic", "p_value")],
+        n_events = sum(u)
+      )
     }
   }
-  structure(list(days = do.call(rbind, days), cumulative = do.call(rbind, cum),
-                 surprise = if (length(sur)) tibble::as_tibble(do.call(rbind, sur)),
-                 n_events = length(idx), window = window, se = se),
-            class = "es_market_event")
+  structure(
+    list(
+      days = do.call(rbind, days), cumulative = do.call(rbind, cum),
+      surprise = if (length(sur)) tibble::as_tibble(do.call(rbind, sur)),
+      n_events = length(idx), window = window, se = se
+    ),
+    class = "es_market_event"
+  )
 }
 
 #' @export
@@ -269,12 +297,16 @@ print.es_market_event <- function(x, ...) {
   cat(sprintf("<es_market_event> %d events, window %s, %s errors\n", x$n_events, window_label(x$window), x$se))
   for (i in seq_len(nrow(x$cumulative))) {
     cm <- x$cumulative[i, ]
-    cat(sprintf("  %s: cumulative event effect %.5f (t = %.2f, p = %s)\n", cm$outcome, cm$estimate,
-                cm$statistic, format_p(cm$p_value)))
+    cat(sprintf(
+      "  %s: cumulative event effect %.5f (t = %.2f, p = %s)\n", cm$outcome, cm$estimate,
+      cm$statistic, format_p(cm$p_value)
+    ))
     if (!is.null(x$surprise)) {
       s <- x$surprise[x$surprise$outcome == cm$outcome & x$surprise$term == "surprise", ]
-      cat(sprintf("    response to surprise %.4f (t = %.2f, p = %s, %d events)\n", s$estimate, s$statistic,
-                  format_p(s$p_value), s$n_events))
+      cat(sprintf(
+        "    response to surprise %.4f (t = %.2f, p = %s, %d events)\n", s$estimate, s$statistic,
+        format_p(s$p_value), s$n_events
+      ))
     }
   }
   invisible(x)
@@ -293,7 +325,9 @@ autoplot.es_market_event <- function(object, ...) {
   ggplot2::ggplot(d, ggplot2::aes(x = .data$event_time, y = .data$estimate)) +
     ggplot2::geom_hline(yintercept = 0, linetype = "dashed", colour = "grey40") +
     ggplot2::geom_pointrange(ggplot2::aes(ymin = .data$low, ymax = .data$high), colour = "#4C72B0") +
-    ggplot2::facet_wrap(~ outcome, scales = "free_y") +
-    ggplot2::labs(x = "Trading day relative to event", y = "Extra mean outcome (95% CI)",
-                  title = "Market-wide event effects")
+    ggplot2::facet_wrap(~outcome, scales = "free_y") +
+    ggplot2::labs(
+      x = "Trading day relative to event", y = "Extra mean outcome (95% CI)",
+      title = "Market-wide event effects"
+    )
 }

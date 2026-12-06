@@ -326,10 +326,10 @@ test_that("post-event estimation windows are allowed", {
   f <- es_fit(d)
   expect_equal(nrow(f$params), 8)
   expect_true(all(f$ar$event_time[f$ar$window == "estimation"] >= 11))
-  expect_error(es_data(s$returns, s$events,
-    estimation_window = c(5, 140),
-    event_window = c(-5, 10)
-  ), class = "eventstudyfin_error_window")
+  expect_error(
+    es_data(s$returns, s$events, estimation_window = c(5, 140), event_window = c(-5, 10)),
+    class = "eventstudyfin_error_window"
+  )
 })
 
 test_that("es_data accepts bare column names as well as strings", {
@@ -375,10 +375,11 @@ test_that("per-event windows: each event is fitted on its own windows", {
   f <- es_fit(d, quiet = TRUE)
   car <- es_car(f, d$spec$event_window)
   for (i in seq_len(nrow(ev))) {
-    fi <- es_fit(es_data(sim$returns, ev[i, ],
+    di <- es_data(sim$returns, ev[i, ],
       market = "mkt", estimation_window = c(ev$es[i], ev$ee[i]),
       event_window = c(ev$vs[i], ev$ve[i]), min_estimation = 60, quiet = TRUE
-    ), quiet = TRUE)
+    )
+    fi <- es_fit(di, quiet = TRUE)
     expect_equal(f$params$beta_market[i], fi$params$beta_market)
     # the span of all event windows gives each event its own full window
     expect_equal(car$car[i], es_car(fi, c(ev$vs[i], ev$ve[i]))$car)
@@ -413,10 +414,13 @@ test_that("per-event windows are validated", {
   )
   ev$ee <- -11L
   ev$vs[2] <- 6L
-  expect_error(es_data(sim$returns, ev,
-    market = "mkt", estimation_window = c("es", "ee"),
-    event_window = c("vs", "ve"), quiet = TRUE
-  ), "start <= end")
+  expect_error(
+    es_data(sim$returns, ev,
+      market = "mkt", estimation_window = c("es", "ee"),
+      event_window = c("vs", "ve"), quiet = TRUE
+    ),
+    "start <= end"
+  )
   expect_error(es_data(sim$returns, ev, market = "mkt", estimation_window = c("es", "nope"), quiet = TRUE),
     class = "eventstudyfin_error_missing_column"
   )

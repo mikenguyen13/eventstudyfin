@@ -38,13 +38,17 @@
 #' @family outcome builders
 #' @export
 #' @examples
-#' foreign <- data.frame(firm = "A", date = as.Date("2024-01-01") + 0:3,
-#'                       buy = c(100, 50, 0, 80), sell = c(20, 50, 10, 0),
-#'                       shares = 1e4)
+#' foreign <- data.frame(
+#'   firm = "A", date = as.Date("2024-01-01") + 0:3,
+#'   buy = c(100, 50, 0, 80), sell = c(20, 50, 10, 0),
+#'   shares = 1e4
+#' )
 #' es_flows(foreign, buy = "buy", sell = "sell", scale = "shares")
 #'
-#' funds <- data.frame(firm = "F1", date = as.Date("2024-01-31") + c(0, 29, 60),
-#'                     tna = c(100, 112, 110), ret = c(NA, 0.02, -0.03))
+#' funds <- data.frame(
+#'   firm = "F1", date = as.Date("2024-01-31") + c(0, 29, 60),
+#'   tna = c(100, 112, 110), ret = c(NA, 0.02, -0.03)
+#' )
 #' es_flows(funds, tna = "tna", ret = "ret")
 es_flows <- function(data, firm = "firm", date = "date", buy = NULL, sell = NULL, scale = NULL,
                      tna = NULL, ret = NULL) {
@@ -58,13 +62,16 @@ es_flows <- function(data, firm = "firm", date = "date", buy = NULL, sell = NULL
   trade <- !is.null(buy) || !is.null(sell)
   fund <- !is.null(tna) || !is.null(ret)
   es_check(trade || fund, "Supply `buy` and `sell`, or `tna` and `ret`.",
-           fix = "Name the purchase and sale columns, or the fund's TNA and return columns.")
+    fix = "Name the purchase and sale columns, or the fund's TNA and return columns."
+  )
   es_check(!trade || (!is.null(buy) && !is.null(sell)), "`buy` and `sell` go together.")
   es_check(!fund || (!is.null(tna) && !is.null(ret)), "`tna` and `ret` go together.")
   es_check(is.null(scale) || trade, "`scale` applies to buy and sell flows.")
 
-  d <- data.frame(firm = as.character(data[[firm]]), date = as_date_strict(data[[date]], date, "date"),
-                  stringsAsFactors = FALSE)
+  d <- data.frame(
+    firm = as.character(data[[firm]]), date = as_date_strict(data[[date]], date, "date"),
+    stringsAsFactors = FALSE
+  )
   for (a in setdiff(names(cols), c("firm", "date"))) d[[a]] <- data[[cols[[a]]]]
   check_firm_dates(d, "data")
   d <- d[order(d$firm, d$date), , drop = FALSE]
@@ -121,9 +128,11 @@ es_flows <- function(data, firm = "firm", date = "date", buy = NULL, sell = NULL
 #' @family outcome builders
 #' @export
 #' @examples
-#' fc <- data.frame(firm = "A", analyst = c("x", "y", "x", "z"),
-#'                  date = as.Date(c("2024-01-02", "2024-01-05", "2024-01-10", "2024-01-10")),
-#'                  value = c(1.00, 1.20, 1.10, 0.90))
+#' fc <- data.frame(
+#'   firm = "A", analyst = c("x", "y", "x", "z"),
+#'   date = as.Date(c("2024-01-02", "2024-01-05", "2024-01-10", "2024-01-10")),
+#'   value = c(1.00, 1.20, 1.10, 0.90)
+#' )
 #' es_consensus(fc, dates = as.Date("2024-01-01") + 0:14)
 es_consensus <- function(forecasts, dates, firm = "firm", analyst = "analyst", date = "date",
                          value = "value", target = NULL, horizon = 90) {
@@ -136,10 +145,12 @@ es_consensus <- function(forecasts, dates, firm = "firm", analyst = "analyst", d
   check_numeric_col(forecasts[[value]], value, "value")
   horizon <- check_count(horizon, "horizon", min = 1)
   dates <- sort(unique(as_date_strict(dates, "dates", "dates")))
-  f <- data.frame(firm = as.character(forecasts[[firm]]), analyst = as.character(forecasts[[analyst]]),
-                  date = as_date_strict(forecasts[[date]], date, "date"), value = forecasts[[value]],
-                  target = if (is.null(target)) "" else as.character(forecasts[[target]]),
-                  stringsAsFactors = FALSE)
+  f <- data.frame(
+    firm = as.character(forecasts[[firm]]), analyst = as.character(forecasts[[analyst]]),
+    date = as_date_strict(forecasts[[date]], date, "date"), value = forecasts[[value]],
+    target = if (is.null(target)) "" else as.character(forecasts[[target]]),
+    stringsAsFactors = FALSE
+  )
   f <- f[!is.na(f$value) & !is.na(f$date), , drop = FALSE]
   es_check(nrow(f) > 0, "No forecasts with a date and a value.", type = "missing_value")
   f <- f[order(f$firm, f$target, f$analyst, f$date), , drop = FALSE]
@@ -149,18 +160,24 @@ es_consensus <- function(forecasts, dates, firm = "firm", analyst = "analyst", d
   groups <- split(f, list(f$firm, f$target), drop = TRUE)
   out <- lapply(groups, function(g) {
     dd <- dates[dates >= min(g$date) & dates <= max(g$date) + horizon]
-    if (!length(dd)) return(NULL)
+    if (!length(dd)) {
+      return(NULL)
+    }
     cp <- sort(unique(c(g$date, g$date + horizon)))
     st <- t(vapply(cp, function(t) {
       a <- g[g$date <= t, , drop = FALSE]
       a <- a[!duplicated(a$analyst, fromLast = TRUE), , drop = FALSE]
       v <- a$value[a$date > t - horizon]
-      c(length(v), if (length(v)) c(mean(v), stats::median(v)) else c(NA, NA),
-        if (length(v) > 1) stats::sd(v) else NA)
+      c(
+        length(v), if (length(v)) c(mean(v), stats::median(v)) else c(NA, NA),
+        if (length(v) > 1) stats::sd(v) else NA
+      )
     }, numeric(4)))
     k <- findInterval(as.numeric(dd), as.numeric(cp))
-    res <- data.frame(firm = g$firm[1], target = g$target[1], date = dd, n_analysts = st[k, 1],
-                      mean = st[k, 2], median = st[k, 3], sd = st[k, 4], stringsAsFactors = FALSE)
+    res <- data.frame(
+      firm = g$firm[1], target = g$target[1], date = dd, n_analysts = st[k, 1],
+      mean = st[k, 2], median = st[k, 3], sd = st[k, 4], stringsAsFactors = FALSE
+    )
     res$dispersion <- ifelse(!is.na(res$mean) & res$mean != 0, res$sd / abs(res$mean), NA_real_)
     res$revision <- c(NA, diff(res$mean))
     on <- findInterval(as.numeric(g$date) - 0.5, as.numeric(dd)) + 1L

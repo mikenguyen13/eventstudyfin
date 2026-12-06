@@ -11,6 +11,7 @@
 #' Estimators that build the counterfactual from control firms' realised
 #' returns difference those factors out.
 #'
+# nolint start: line_length_linter.
 #' | name | counterfactual \eqn{\hat R_{it}} | fitted on the estimation window |
 #' |---|---|---|
 #' | `"control"` | \eqn{\bar R_{Ct}} (mean of the controls) | nothing |
@@ -18,6 +19,7 @@
 #' | `"synth"` | \eqn{\sum_j w_j R_{jt}}, \eqn{w_j \ge 0} | \eqn{w} |
 #' | `"sdid"` | \eqn{\sum_j \omega_j R_{jt} + \sum_s \lambda_s (R_{is} - \sum_j \omega_j R_{js})} | \eqn{\omega, \lambda} |
 #' | `"gsynth"` | \eqn{\hat\alpha_i + \hat\lambda_i' \hat F_t} | \eqn{\hat F} from controls, \eqn{\hat\alpha_i, \hat\lambda_i} |
+# nolint end
 #'
 #' * **control**: difference in means against an equal-weighted portfolio
 #'   of the controls (or of the `n_match` controls whose estimation-window
@@ -551,8 +553,8 @@ nnls_fista <- function(A, b, pen = 0, max_iter = 20000L, tol = 1e-8) {
 
 # min ||b - A w||^2 + pen ||w||^2 over the simplex by Frank-Wolfe, following
 # synthdid::sc.weight.fw: 100 iterations, drop weights below max/4, then
-# iterate until the objective (scaled by 1/nrow(A)) falls by less than
-# min_decrease^2.
+# iterate until the objective (scaled by 1/nrow(A)) falls by less than the
+# square of min_decrease.
 simplex_ls <- function(A, b, pen = 0, min_decrease = 1e-5 * stats::sd(b),
                        max_iter = 10000L) {
   G <- crossprod(A)
@@ -567,9 +569,9 @@ simplex_ls <- function(A, b, pen = 0, min_decrease = 1e-5 * stats::sd(b),
       g <- Gw - h
       j <- which.min(g)
       gd <- g[j] - sum(g * w)
-      dGd <- G[j, j] - 2 * Gw[j] + sum(w * Gw)
-      if (gd >= 0 || dGd <= 0) break
-      s <- min(1, -gd / dGd)
+      dgd <- G[j, j] - 2 * Gw[j] + sum(w * Gw)
+      if (gd >= 0 || dgd <= 0) break
+      s <- min(1, -gd / dgd)
       w <- (1 - s) * w
       w[j] <- w[j] + s
       Gw <- (1 - s) * Gw + s * G[, j]

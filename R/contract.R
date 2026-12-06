@@ -364,7 +364,11 @@ es_check_source <- function(source, events = NULL, source_args = list(), strict 
       TRUE
     } else {
       extra <- setdiff(res$events$firm, events$firm)
-      if (length(extra)) sprintf("returned events for firms not asked for: %s", fmt_vec(utils::head(extra, 5))) else TRUE
+      if (length(extra)) {
+        sprintf("returned events for firms not asked for: %s", fmt_vec(utils::head(extra, 5)))
+      } else {
+        TRUE
+      }
     }
   })
   chk("es_data(source = ) builds", {

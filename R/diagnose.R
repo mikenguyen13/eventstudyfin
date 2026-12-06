@@ -159,7 +159,10 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   add(
     "correlation", "variance inflation", v_corr, s_corr, too_big(s_corr), ignores_corr,
     sprintf(
-      "Event windows share calendar days and their residuals are correlated (mean %.3f over shared days)%s; tests that treat events as independent reject a true null %s of the time.",
+      paste(
+        "Event windows share calendar days and their residuals are correlated (mean %.3f over shared days)%s;",
+        "tests that treat events as independent reject a true null %s of the time."
+      ),
       rho_w, if (dated) "" else ", assuming every window overlaps (no dates)", pct(s_corr)
     )
   )
@@ -172,7 +175,10 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
       "kp_calibration", "KP / actual variance factor", k / v_corr, s_kp,
       !is.finite(s_kp) || s_kp < alpha / 2 || s_kp > 2 * alpha, "kp",
       sprintf(
-        "KP corrects for a mean correlation of %.3f across all pairs, against %.3f on the days windows actually share; the KP test rejects a true null %s of the time (\"kp_overlap\" uses the latter).",
+        paste(
+          "KP corrects for a mean correlation of %.3f across all pairs, against %.3f on the days windows",
+          "actually share; the KP test rejects a true null %s of the time (\"kp_overlap\" uses the latter)."
+        ),
         r_kp, rho_w, if (is.finite(s_kp)) pct(s_kp) else "(undefined)"
       )
     )
@@ -184,7 +190,10 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
     add(
       "event_variance", "SCAR variance ratio", v_ev, s_ev, too_big(s_ev), c(ignores_ev, "sq"),
       sprintf(
-        "CARs vary %.2f times as much as the estimation window predicts; tests using the estimation-window variance reject a true null %s of the time.",
+        paste(
+          "CARs vary %.2f times as much as the estimation window predicts; tests using the",
+          "estimation-window variance reject a true null %s of the time."
+        ),
         v_ev, pct(s_ev)
       )
     )
@@ -204,7 +213,10 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
       add(
         "autocorrelation", "residual lag-1 autocorrelation", rho1, s_ac, too_big(s_ac), ignores_ev,
         sprintf(
-          "Residuals are autocorrelated (%.3f), so a %d-day variance built from daily variances is off by a factor %.2f; those tests reject a true null %s of the time.",
+          paste(
+            "Residuals are autocorrelated (%.3f), so a %d-day variance built from daily variances",
+            "is off by a factor %.2f; those tests reject a true null %s of the time."
+          ),
           rho1, L, v_ac, pct(s_ac)
         )
       )
@@ -217,13 +229,19 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   add(
     "skewness", "skewness", g, NA_real_, abs(g) > 1, mean_based,
     sprintf(
-      "%ss are %s (skewness %.2f); mean-based tests are biased. Use skew_adj_t, sign or rank tests, or es_bootstrap(method = \"skew_adj\").",
+      paste(
+        "%ss are %s (skewness %.2f); mean-based tests are biased.",
+        "Use skew_adj_t, sign or rank tests, or es_bootstrap(method = \"skew_adj\")."
+      ),
       toupper(measure), if (g > 0) "right-skewed" else "left-skewed", g
     )
   )
   add(
     "tails", "excess kurtosis", kurt, NA_real_, kurt > 3, "skew_adj_t",
-    sprintf("Fat tails (excess kurtosis %.1f): an outlier moves the mean and the sample skewness together, so skew_adj_t over-rejects.", kurt)
+    sprintf(paste(
+      "Fat tails (excess kurtosis %.1f): an outlier moves the mean and the sample skewness together,",
+      "so skew_adj_t over-rejects."
+    ), kurt)
   )
   add(
     "sample_size", "events", n, NA_real_, n < 30, normal_ref,
@@ -244,7 +262,10 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
     add(
       "thin_trading", "share of zero returns", zero, NA_real_, zero > 0.1, character(),
       sprintf(
-        "%s of estimation-window returns are zero: betas and residual variances are biased. Screen with es_data(max_zero_returns = ) or check sizes with es_placebo().",
+        paste(
+          "%s of estimation-window returns are zero: betas and residual variances are biased.",
+          "Screen with es_data(max_zero_returns = ) or check sizes with es_placebo()."
+        ),
         pct(zero)
       )
     )

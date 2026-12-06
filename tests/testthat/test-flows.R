@@ -1,14 +1,18 @@
 test_that("buy-sell imbalances and fund flows (known answers)", {
-  d <- data.frame(firm = c("A", "A", "B"), date = as.Date("2024-01-01") + c(1, 0, 0),
-                  buy = c(50, 100, 0), sell = c(50, 20, 0), shares = c(1e4, 1e4, 0))
+  d <- data.frame(
+    firm = c("A", "A", "B"), date = as.Date("2024-01-01") + c(1, 0, 0),
+    buy = c(50, 100, 0), sell = c(50, 20, 0), shares = c(1e4, 1e4, 0)
+  )
   f <- es_flows(d, buy = "buy", sell = "sell", scale = "shares")
   expect_equal(f$firm, c("A", "A", "B"))
   expect_equal(f$net, c(80, 0, 0))
   expect_equal(f$imbalance, c(80 / 120, 0, NA))
   expect_equal(f$net_scaled, c(0.008, 0, NA))
 
-  fd <- data.frame(firm = rep(c("F1", "F2"), each = 3), date = rep(as.Date("2024-01-31") + c(0, 29, 60), 2),
-                   tna = c(100, 112, 110, 50, 50, 40), ret = c(NA, 0.02, -0.03, NA, 0, 0))
+  fd <- data.frame(
+    firm = rep(c("F1", "F2"), each = 3), date = rep(as.Date("2024-01-31") + c(0, 29, 60), 2),
+    tna = c(100, 112, 110, 50, 50, 40), ret = c(NA, 0.02, -0.03, NA, 0, 0)
+  )
   g <- es_flows(fd, tna = "tna", ret = "ret")
   expect_equal(g$dollar_flow, c(NA, 112 - 102, 110 - 112 * 0.97, NA, 0, -10))
   expect_equal(g$flow, g$dollar_flow / c(NA, 100, 112, NA, 50, 50))
@@ -19,9 +23,11 @@ test_that("buy-sell imbalances and fund flows (known answers)", {
 })
 
 test_that("es_consensus: active forecasts, expiry, revisions and targets (known answers)", {
-  fc <- data.frame(firm = "A", analyst = c("x", "y", "x", "z"),
-                   date = as.Date(c("2024-01-02", "2024-01-05", "2024-01-10", "2024-01-10")),
-                   value = c(1.00, 1.20, 1.10, 0.90))
+  fc <- data.frame(
+    firm = "A", analyst = c("x", "y", "x", "z"),
+    date = as.Date(c("2024-01-02", "2024-01-05", "2024-01-10", "2024-01-10")),
+    value = c(1.00, 1.20, 1.10, 0.90)
+  )
   cs <- es_consensus(fc, dates = as.Date("2024-01-01") + 0:30, horizon = 10)
   at <- function(d) cs[cs$date == as.Date(d), ]
   expect_equal(cs$date[1], as.Date("2024-01-02"))

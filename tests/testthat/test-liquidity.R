@@ -1,23 +1,29 @@
 liq_prices <- function() {
-  data.frame(firm = "A", date = as.Date("2024-01-01") + 0:2,
-             ret = c(NA, 0.01, 0), close = c(10, 10.1, 10.1),
-             high = c(10.2, 10.3, 10.5), low = c(9.8, 9.9, 10.2),
-             bid = c(9.99, 10.08, 10.05), ask = c(10.01, 10.12, 10.15),
-             volume = c(1000, 2000, 0))
+  data.frame(
+    firm = "A", date = as.Date("2024-01-01") + 0:2,
+    ret = c(NA, 0.01, 0), close = c(10, 10.1, 10.1),
+    high = c(10.2, 10.3, 10.5), low = c(9.8, 9.9, 10.2),
+    bid = c(9.99, 10.08, 10.05), ask = c(10.01, 10.12, 10.15),
+    volume = c(1000, 2000, 0)
+  )
 }
 
 test_that("quoted spread, Amihud, zero returns and range (known answers)", {
   px <- liq_prices()
-  l <- es_liquidity(px, ret = "ret", close = "close", high = "high", low = "low", bid = "bid",
-                    ask = "ask", volume = "volume")
+  l <- es_liquidity(px,
+    ret = "ret", close = "close", high = "high", low = "low", bid = "bid",
+    ask = "ask", volume = "volume"
+  )
   expect_equal(l$quoted_spread, (px$ask - px$bid) / ((px$ask + px$bid) / 2))
   expect_equal(l$amihud, c(NA, 0.01 / (10.1 * 2000) * 1e6, NA))
   expect_equal(l$zero_return, c(NA, 0, 1))
   expect_equal(l$parkinson, log(px$high / px$low) / sqrt(4 * log(2)))
   # dollar volume supplied directly
   px$dv <- c(1, 4, 0)
-  expect_equal(es_liquidity(px, ret = "ret", dollar_volume = "dv", measures = "amihud")$amihud,
-               c(NA, 0.01 / 4 * 1e6, NA))
+  expect_equal(
+    es_liquidity(px, ret = "ret", dollar_volume = "dv", measures = "amihud")$amihud,
+    c(NA, 0.01 / 4 * 1e6, NA)
+  )
 })
 
 test_that("Corwin-Schultz with the overnight adjustment and Abdi-Ranaldo (known answers)", {
@@ -44,8 +50,10 @@ test_that("Roll spread over a rolling window, zero for positive autocovariance",
   set.seed(3)
   n <- 40
   r <- rnorm(n, 0, 0.01)
-  px <- data.frame(firm = rep(c("A", "B"), each = n), date = rep(as.Date("2024-01-01") + 0:(n - 1), 2),
-                   ret = c(r, cumsum(rnorm(n, 0, 0.01))))
+  px <- data.frame(
+    firm = rep(c("A", "B"), each = n), date = rep(as.Date("2024-01-01") + 0:(n - 1), 2),
+    ret = c(r, cumsum(rnorm(n, 0, 0.01)))
+  )
   l <- es_liquidity(px, ret = "ret", measures = "roll", roll_window = 10)
   a <- l[l$firm == "A", ]
   expect_true(all(is.na(a$roll[1:4])))

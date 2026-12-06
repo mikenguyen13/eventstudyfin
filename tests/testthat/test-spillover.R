@@ -11,8 +11,10 @@ test_that("rival portfolios: weighted means of related firms (known answers)", {
   s <- spill_data()
   out <- es_spillover(s$r, s$ev, industry = "industry", weight = "cap")
   r <- s$r
-  hand <- vapply(split(r[r$firm %in% c("B", "C"), ], r$date[r$firm %in% c("B", "C")]),
-                 function(z) sum(z$cap * z$ret) / sum(z$cap), 1)
+  hand <- vapply(
+    split(r[r$firm %in% c("B", "C"), ], r$date[r$firm %in% c("B", "C")]),
+    function(z) sum(z$cap * z$ret) / sum(z$cap), 1
+  )
   expect_equal(out$returns$ret, unname(hand))
   expect_equal(unique(out$returns$firm), "A_2024-01-03|related")
   expect_equal(out$events$n_related, 2)

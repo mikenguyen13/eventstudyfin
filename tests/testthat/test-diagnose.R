@@ -21,8 +21,8 @@ test_that("es_diagnose statistics match hand computations", {
 
   # correlation: r_ij from aligned estimation residuals, weighted by window overlap
   est <- fit$ar[fit$ar$window == "estimation", ]
-  evt <- fit$ar[fit$ar$window == "event" & fit$ar$event_time >= w[1] & fit$ar$event_time <= w[2] &
-    !is.na(fit$ar$ret), ]
+  in_window <- fit$ar$event_time >= w[1] & fit$ar$event_time <= w[2]
+  evt <- fit$ar[fit$ar$window == "event" & in_window & !is.na(fit$ar$ret), ]
   ids <- car$event_id
   num <- 0
   rsum <- 0

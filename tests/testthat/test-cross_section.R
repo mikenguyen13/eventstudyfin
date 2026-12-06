@@ -48,10 +48,7 @@ test_that("clustered standard errors match sandwich::vcovCL (one- and two-way)",
   two <- es_cross_section(f, car ~ size, se = "cluster", cluster = c("date", "industry"))
   expect_equal(
     two$coef$std_error,
-    unname(sqrt(diag(sandwich::vcovCL(m,
-      cluster = ~ date + industry, type = "HC1",
-      multi0 = FALSE
-    ))))
+    unname(sqrt(diag(sandwich::vcovCL(m, cluster = ~ date + industry, type = "HC1", multi0 = FALSE))))
   )
   expect_output(print(two), "by date and industry")
   expect_error(es_cross_section(f, car ~ size, se = "cluster", cluster = "nope"),
