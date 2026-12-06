@@ -59,9 +59,9 @@ test_that("lmtest::coeftest and modelsummary read the fits", {
   ct <- lmtest::coeftest(cs)
   expect_equal(unname(ct[, "Std. Error"]), tidy(cs)$std.error)
   skip_if_not_installed("modelsummary")
-  skip_if_not_installed("broom")  # modelsummary reads goodness of fit through broom
+  skip_if_not_installed("broom") # modelsummary reads goodness of fit through broom
   ms <- modelsummary::modelsummary(list(cs, es), output = "data.frame", gof_map = "nobs")
-  expect_true(any(grepl("^\\(", ms[[4]])))   # standard errors rendered in parentheses
+  expect_true(any(grepl("^\\(", ms[[4]]))) # standard errors rendered in parentheses
   expect_true("Num.Obs." %in% ms$term)
 })
 
@@ -70,7 +70,8 @@ test_that("augment, as_tibble and fortify bridge to dplyr and ggplot2", {
   expect_equal(au$.resid, au$ar)
   expect_s3_class(tibble::as_tibble(fit), "tbl_df")
   expect_equal(nrow(as.data.frame(es$data)), nrow(es$data$panel))
-  p <- ggplot2::ggplot(fit, ggplot2::aes(event_time, caar)) + ggplot2::geom_line()
+  p <- ggplot2::ggplot(fit, ggplot2::aes(event_time, caar)) +
+    ggplot2::geom_line()
   expect_s3_class(p, "ggplot")
   expect_equal(nrow(p$data), nrow(es_aar(fit)))
   expect_equal(tidy(es$data), es$data$events)

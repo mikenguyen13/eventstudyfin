@@ -426,6 +426,27 @@ With clustered, correlated events, every test that ignores correlation
 rejects 50% to 60% of the time, while `kp`, `crude`, `corrado` and `grank`
 stay near 5%.
 
+The oldest remedy for correlated events is the portfolio approach: pool the
+events that share a shock into one portfolio, whose estimation-window
+variance then includes their covariance (Jaffe 1974; Brown and Warner
+1980). `es_portfolio()` turns an `es_data` object into such portfolios,
+which every model and test accepts: one per event date (the default), one
+per value of any event column, such as an industry or the id of a
+regulation that hit several firms, one per firm for repeated events of the
+same firm, or a single pooled portfolio (`by = NULL`). Each portfolio's
+benchmark is the same average of its members' own market and factor
+returns. The price is power, since a test now has one observation per
+portfolio:
+
+```{r}
+d_ind <- es_portfolio(d, by = "industry")
+d_ind$events[c("event_id", "n_members")]
+es_test(es_fit(d_ind, "ff3"), test = c("t", "grank"), window = c(0, 1))
+```
+
+Good and bad news cancel inside each industry, so the pooled reaction is
+near zero here; section 7 splits the sample by the sign of the news.
+
 ```{r, fig.height = 6, fig.alt = "Rejection rates of each test against the injected abnormal return, one panel per scenario, with the 5% nominal size marked."}
 ggplot(bw_results, aes(abnormal, rejection_rate, colour = test)) +
   geom_hline(yintercept = 0.05, linetype = "dashed", colour = "grey40") +
@@ -1166,7 +1187,10 @@ Each day, all firms inside their holding period form one portfolio; the
 intercept of its factor regression is the average daily abnormal return,
 robust to cross-correlation by construction (Jaffe 1974; Mitchell and
 Stafford 2000). Report value-weighted results too (Fama 1998), and use
-Newey-West errors when holding periods overlap:
+Newey-West errors when holding periods overlap. One regression also holds
+the portfolio's factor loadings fixed while its members change;
+`loadings = "firm"` nets out each member's own pre-event loadings instead,
+the calendar-time abnormal return of Lyon, Barber and Tsai (1999):
 
 ```{r}
 d_long$events$mcap <- exp(d_long$events$size)   # size is log market cap here
@@ -1174,6 +1198,8 @@ ct <- list(
   "EW, OLS" = es_calendar_time(d_long, window = c(1, 250), model = "ff3"),
   "EW, Newey-West" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
                                       se = "HAC"),
+  "EW, firm loadings" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
+                                         loadings = "firm"),
   "VW, OLS" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
                                weights = "mcap"),
   "VW, Newey-West" = es_calendar_time(d_long, window = c(1, 250), model = "ff3",
@@ -1349,7 +1375,7 @@ These need a network connection or a subscription and are not run here.
 
 ```{r, eval = FALSE}
 # Factors from the Kenneth French data library (via frenchdata), in decimals
-ff <- es_french_factors(c("ff5_daily", "mom_daily"))
+ff <- es_french_factors(c("ff5_daily", "mom_daily"), cache = es_cache_dir())
 
 # CRSP through WRDS: you open the connection, so credentials stay with you
 con <- DBI::dbConnect(RPostgres::Postgres(),
@@ -1361,6 +1387,12 @@ us_events <- data.frame(firm = c(14593, 10107),                 # PERMNOs
 d_crsp <- es_data(events = us_events, source = es_source_crsp(con, factors = ff))
 es_test(es_fit(d_crsp, model = "carhart"), window = c(-1, 1))
 
+# Earnings announcements from IBES, timed in US Eastern time: those after
+# the 16:00 close move to the next trading day
+earn <- es_events_ibes(con, "2023-01-01", "2023-12-31", permno = c(14593, 10107))
+d_earn <- es_data(events = earn, source = es_source_crsp(con), after_close = "16:00")
+es_test(es_fit(d_earn), window = list(c(0, 1), c(-1, 1)))
+
 # Yahoo Finance (via quantmod), for teaching; survivorship-biased
 yh_events <- data.frame(firm = c("AAPL", "MSFT"),
                         event_date = as.Date(c("2023-08-03", "2023-07-25")))
@@ -1368,11 +1400,30 @@ es_test(es_fit(es_data(events = yh_events, source = es_source_yahoo())),
         window = c(-1, 1))
 ```
 
-The CRSP adapter reads `crsp.dsf`, `crsp.dsi` (`vwretd` as the market) and
-`crsp.dsedelist`, and compounds delisting returns into the last return
-(Shumway 1997). Point `stock_table`, `index_table` and `delist_table`
-elsewhere for the CIZ tables or a local copy. For control-firm estimators,
-include the whole CRSP common-stock universe.
+The CRSP adapter reads the legacy tables by default (`crsp.dsf`, `crsp.dsi`
+with `vwretd` as the market, `crsp.dsedelist`, `crsp.dsenames`) and
+compounds delisting returns into the last return (Shumway 1997). With
+`format = "ciz"` it reads the flat file format 2.0 that replaced them
+(`crsp.dsf_v2`, `crsp.stksecurityinfohist`), whose returns already include
+delisting returns; the market then comes from `factors`.
+`frequency = "monthly"` switches to the monthly files. By default an event
+is kept only if the security is ordinary common stock of a US company on
+NYSE, AMEX or NASDAQ at the event date, the usual sample screen; dropped
+events are counted in a message, and `common_stock = FALSE,
+exchanges = NULL` turns the screen off. Both `es_french_factors()` and
+`es_source_yahoo()` take `cache = es_cache_dir()` to keep downloads between
+sessions. For control-firm estimators, include the whole CRSP common-stock
+universe.
+
+Earnings announcements are the most studied events. `es_events_ibes()`
+returns IBES announcement dates with times, linked to PERMNOs through the
+WRDS IBES-CRSP link in force on the date; `es_events_compustat()` returns
+the Compustat report date `rdq`, linked through the CRSP-Compustat link
+table. A release after the close is news for the next session, so
+`after_close = "16:00"` moves it to the next trading day. IBES and
+Compustat disagree on some dates; DellaVigna and Pollet (2009) take the
+earlier of the two, and a `(0, 1)` window absorbs an announcement dated a
+day early.
 
 ## A.2 Vietnam {#vietnam}
 
@@ -1400,19 +1451,40 @@ Market features to handle:
   market; event time counts the index's trading days, so Tet drops out.
 * **Price limits.** Daily moves are capped at +/-7% (HOSE), +/-10% (HNX)
   and +/-15% (UPCoM); a large reaction spreads over several days, so test
-  `(0, 3)` as well as day 0.
+  `(0, 3)` as well as day 0, and count the events that closed at the limit
+  with `vn_limit_hits()` (below).
 * **Thin trading.** Missing returns stay missing and never shift the
   event clock; allow some with `max_missing_event` and fill them with the
   benchmark in BHARs (`es_bhar(missing = "benchmark")`).
 * **Ex-dates.** T+2 settlement matters for ex-dividend studies: use
   `ex_date` as the event date.
 
-**Risk-free rate.** A one-year government yield converted to a daily rate:
+**Risk-free rate.** A one-year government yield converted to a daily rate,
+with about 250 trading days a year:
 
 ```{r}
-yields <- vn_be("yields")
-rf_vn <- data.frame(date = as.Date(yields$date),
-                    rf = (1 + as.numeric(yields$yield_1y))^(1 / 250) - 1)
+rf_vn <- es_rf_from_yield(vn_be("yields"), yield = "yield_1y", periods = 250)
+```
+
+**Market capitalisation, a value-weighted market and price-limit hits.**
+Market capitalisation is the adjusted close times shares outstanding
+(split-adjusted to the latest count). `es_market_return()` turns it into a
+value-weighted market of the sample's own stocks, weighted by the previous
+day's capitalisation, an alternative to the VN-Index
+(`es_source_vn(vn_be, market = mkt_vw[c("date", "market")])`);
+`vn_limit_hits()` flags the days a stock closed at its limit.
+
+```{r}
+listings <- vn_be("listings")
+daily <- vn_prices(vn_be)
+daily$mktcap <- daily$adj_close *
+  as.numeric(listings$shares[match(daily$firm, listings$symbol)])
+mkt_vw <- es_market_return(daily)
+
+hits <- vn_limit_hits(daily, setNames(listings$exchange, listings$symbol))
+day0 <- merge(vn_d$events[c("firm", "event_date")], hits,
+              by.x = c("firm", "event_date"), by.y = c("firm", "date"))
+c(events = nrow(day0), limit_up_on_day_0 = sum(day0$limit_up))
 ```
 
 **Local factors.** US factors do not price Vietnamese stocks.
@@ -1422,11 +1494,6 @@ from end-of-June size and fiscal-year t-1 accounts over December market
 equity, with HOSE breakpoints (the analogue of NYSE breakpoints).
 
 ```{r}
-listings <- vn_be("listings")
-daily <- vn_prices(vn_be)
-daily$mktcap <- daily$adj_close *
-  as.numeric(listings$shares[match(daily$firm, listings$symbol)])
-
 month_end_cap <- function(month) {
   x <- daily[format(daily$date, "%m") == month, ]
   x <- x[order(x$firm, x$date), ]
@@ -1460,6 +1527,104 @@ es_test(es_fit(vn_d5, model = "ff5"), test = c("t", "bmp"), window = c(0, 3))
 
 Sixty synthetic firms show the mechanics; real studies use hundreds.
 
+## A.3 Multi-country samples {#multi-country}
+
+A sample of firms listed on several exchanges needs four decisions (Park
+2004; Campbell, Cowan and Salotti 2010):
+
+* **Local indices.** `market_by` names, per event, the role that is its
+  home index (`"market"` for the main one); `model = "market"` is then the
+  local market model.
+* **Local calendars.** With `market_by`, each event counts the trading days
+  of its own index, so a Tokyo holiday is neither an event day nor a missing
+  return for a Tokyo firm. Pass `calendar` as a list named by the index
+  values to use official exchange calendars instead.
+* **Currency.** Local returns against local indices keep exchange-rate noise
+  out of abnormal returns. For results in one currency, convert firm and
+  index returns first with `es_convert_currency()`.
+* **Closing times.** Tokyo closes before New York on the same date, so the
+  world index's day-t return reaches Tokyo prices on day t+1.
+  `es_lag_returns()` adds the previous session's return, and the world
+  market model (`model = "world"`, or `es_model_world()` with extra roles)
+  uses it next to the local index.
+
+```{r}
+set.seed(21)
+days <- seq(as.Date("2022-01-03"), by = "day", length.out = 600)
+days <- days[as.POSIXlt(days)$wday %in% 1:5]
+n_days <- length(days)
+md <- data.frame(date = days, world = rnorm(n_days, 0, 0.01))
+md$us <- 0.9 * md$world + rnorm(n_days, 0, 0.005)
+# Tokyo closes before New York: yesterday's world news shows up today
+md$jp <- 0.6 * c(0, head(md$world, -1)) + rnorm(n_days, 0, 0.008)
+md$jp[sort(sample(n_days, 12))] <- NA                     # Tokyo holidays
+md <- es_lag_returns(md, "world")
+
+mc_events <- data.frame(firm = c(sprintf("US%02d", 1:20), sprintf("JP%02d", 1:20)),
+                        event_date = sample(days[250:400], 40),
+                        home = rep(c("market", "jp"), each = 20))
+mc_returns <- do.call(rbind, lapply(seq_len(nrow(mc_events)), function(i) {
+  m <- if (mc_events$home[i] == "jp") md$jp else md$us
+  ret <- m + rnorm(n_days, 0, 0.015) + 0.02 * (days == mc_events$event_date[i])
+  data.frame(firm = mc_events$firm[i], date = days, ret = ret)[!is.na(m), ]
+}))
+
+d_mc <- es_data(mc_returns, mc_events, market_data = md, market = "us",
+                factors = c(jp = "jp", world = "world", world_lag1 = "world_lag1"),
+                market_by = "home", estimation_window = c(-200, -11), quiet = TRUE)
+fit_local <- es_fit(d_mc, model = "market")
+fit_world <- es_fit(d_mc, model = es_model_world(extra = "world_lag1"))
+res <- rbind(es_test(fit_local, test = "t", window = c(0, 0)),
+             es_test(fit_world, test = "t", window = c(0, 0)))
+cbind(model = c("local market", "world market"), res[c("n", "estimate", "statistic")])
+```
+
+Both models recover the 2% reaction here, because each firm loads only on
+its home index. The world model earns its place when firms also price
+global or currency news that their local index misses.
+
+## A.4 Bonds and credit default swaps {#credit}
+
+Credit markets react to the same news as stocks, often first. The outcome
+is a *change* in a spread or yield rather than a return: a downgrade
+widens a firm's CDS spread. `es_spread_changes()` turns spread levels into
+changes between consecutive quotes, in decimals, and the pipeline runs
+unchanged. With the change in a CDS index as the market, the
+market-adjusted model gives the abnormal spread change (Hull, Predescu and
+White 2004; Norden and Weber 2004), and a CAR is the cumulative abnormal
+change; multiply by 10,000 for basis points. Changes add up but do not
+compound, so report CARs rather than BHARs.
+
+```{r}
+set.seed(31)
+days <- seq(as.Date("2022-01-03"), by = "day", length.out = 400)
+cds_index <- data.frame(date = days, index = 80 + cumsum(rnorm(400, 0, 1)))
+names_cds <- sprintf("C%02d", 1:25)
+event_day <- sample(250:350, 25)
+cds <- do.call(rbind, lapply(seq_along(names_cds), function(i) {
+  widen <- 20 * (seq_along(days) == event_day[i])          # 20 bp on the news
+  chg <- diff(c(80, cds_index$index)) + rnorm(400, 0, 3) + widen
+  data.frame(firm = names_cds[i], date = days, spread = 200 + cumsum(chg))
+}))
+
+d_cds <- es_data(es_spread_changes(cds), data.frame(firm = names_cds, event_date = days[event_day]),
+                 ret = "spread_change", market = "index_change",
+                 market_data = es_spread_changes(cds_index, level = "index", firm = NULL),
+                 estimation_window = c(-200, -11), event_window = c(-5, 5), quiet = TRUE)
+cds_test <- es_test(es_fit(d_cds, model = "market_adjusted"), test = c("t", "grank"),
+                    window = list(c(0, 0), c(-5, -1)))
+transform(cds_test[c("test", "window", "statistic", "p_value")],
+          abnormal_bp = round(cds_test$estimate * 1e4, 1))
+```
+
+Bond *returns* work like stock returns once built from dirty prices
+(clean price plus accrued interest) with coupons as dividends,
+`es_returns_from_prices(price = "dirty", dividend = "coupon")`.
+Bessembinder, Kahle, Maxwell and Xu (2009) show that bond tests gain power
+when each bond is measured against a portfolio of bonds with the same
+rating and maturity: supply those portfolios as factor roles and pick each
+bond's with `market_by`.
+
 # Appendix B. How the package is validated {#validation}
 
 Three independent layers run in the test suite (`tests/testthat/`):
@@ -1470,7 +1635,7 @@ Three independent layers run in the test suite (`tests/testthat/`):
    the cross-sectional t against `t.test()`, every other test against its
    published formula, and the calendar-time alpha against `lm()` on the
    hand-built portfolio.
-2. **A reference implementation.** Against the archived **estudy2**
+2. **Reference implementations.** Against the archived **estudy2**
    (0.9.3) on a clustered sample, market-model parameters and the daily t,
    Brown-Warner, BMP, sign, generalized sign and Corrado statistics agree
    exactly. Two documented convention differences remain: Patell differs by
@@ -1478,6 +1643,11 @@ Three independent layers run in the test suite (`tests/testthat/`):
    regression standard error, as in Patell 1976), and the CAR rank test
    ranks over the whole event window (Corrado 1989; Cowan 1992) rather
    than the CAR window only.
+   Against **erer** (4.0) on staggered event dates, market-model
+   parameters, daily abnormal returns and CARs agree to \(10^{-12}\);
+   its CAR standard error \(\sqrt{L}\,\hat\sigma\) leaves out the
+   estimation-error term of MacKinlay's (1997) eq. 13, and rebuilt that
+   way its firm t and pooled z agree too.
 3. **Control-firm estimators.** `synth` matches `nnls` to \(10^{-6}\),
    `sdid` matches `synthdid::synthdid_estimate()` to \(10^{-5}\), and
    `gsynth` matches `gsynth::gsynth()` to \(10^{-8}\) for a single treated
@@ -1619,6 +1789,10 @@ Bernard, V. L., and Thomas, J. K. (1989). Post-earnings-announcement
 drift: Delayed price response or risk premium? *Journal of Accounting
 Research*, 27, 1-36.
 
+Bessembinder, H., Kahle, K. M., Maxwell, W. F., and Xu, D. (2009).
+Measuring abnormal bond performance. *Review of Financial Studies*,
+22(10), 4219-4258.
+
 Boehmer, E., Musumeci, J., and Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. *Journal of
 Financial Economics*, 30(2), 253-272.
@@ -1626,6 +1800,9 @@ Financial Economics*, 30(2), 253-272.
 Bradley, M., Desai, A., and Kim, E. H. (1988). Synergistic gains from
 corporate acquisitions and their division between the stockholders of
 target and acquiring firms. *Journal of Financial Economics*, 21(1), 3-40.
+
+Brown, S. J., and Warner, J. B. (1980). Measuring security price
+performance. *Journal of Financial Economics*, 8(3), 205-258.
 
 Brown, S. J., and Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. *Journal of Financial Economics*, 14(1), 3-31.
@@ -1638,6 +1815,9 @@ Cameron, A. C., Gelbach, J. B., and Miller, D. L. (2011). Robust inference
 with multiway clustering. *Journal of Business & Economic Statistics*,
 29(2), 238-249.
 
+Campbell, C. J., Cowan, A. R., and Salotti, V. (2010). Multi-country
+event-study methods. *Journal of Banking and Finance*, 34(12), 3078-3090.
+
 Campbell, C. J., and Wasley, C. E. (1996). Measuring abnormal daily trading
 volume for samples of NYSE/ASE and NASDAQ securities using parametric and
 nonparametric test statistics. *Review of Quantitative Finance and
@@ -1649,6 +1829,9 @@ performance in event studies. *Journal of Financial Economics*, 23(2),
 
 Cowan, A. R. (1992). Nonparametric event study tests. *Review of
 Quantitative Finance and Accounting*, 2(4), 343-358.
+
+DellaVigna, S., and Pollet, J. M. (2009). Investor inattention and Friday
+earnings announcements. *Journal of Finance*, 64(2), 709-749.
 
 Efron, B., and Tibshirani, R. J. (1993). *An Introduction to the
 Bootstrap*. Chapman & Hall.
@@ -1671,6 +1854,10 @@ Fisman, R. (2001). Estimating the value of political connections.
 
 Goldsmith-Pinkham, P., and Lyu, T. (2025). Causal inference in financial
 event studies. arXiv:2511.15123.
+
+Hull, J., Predescu, M., and White, A. (2004). The relationship between
+credit default swap spreads, bond yields, and credit rating announcements.
+*Journal of Banking and Finance*, 28(11), 2789-2811.
 
 Jaffe, J. F. (1974). Special information and insider trading. *Journal of
 Business*, 47(3), 410-428.
@@ -1732,6 +1919,13 @@ the gains from acquisitions. *Journal of Financial Economics*, 73(2),
 Moeller, S. B., Schlingemann, F. P., and Stulz, R. M. (2005). Wealth
 destruction on a massive scale? A study of acquiring-firm returns in the
 recent merger wave. *Journal of Finance*, 60(2), 757-782.
+
+Norden, L., and Weber, M. (2004). Informational efficiency of credit
+default swap and stock markets: The impact of credit rating
+announcements. *Journal of Banking and Finance*, 28(11), 2813-2843.
+
+Park, N. K. (2004). A guide to using event study methods in multi-country
+settings. *Strategic Management Journal*, 25(7), 655-668.
 
 Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
 price behavior. *Journal of Accounting Research*, 14(2), 246-276.

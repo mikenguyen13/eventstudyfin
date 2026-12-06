@@ -196,7 +196,7 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   add("event_dates", "distinct event dates", G, NA_real_, G < 20, "cluster",
       sprintf("%d distinct event date%s: too few clusters for the event-date clustered test.", G, plural(G)))
 
-  if (!identical(fit$spec$outcome, "volume")) {
+  if (is_return_outcome(fit$spec)) {
     r <- fit$ar[fit$ar$window == "estimation" & fit$ar$event_id %in% ids & !is.na(fit$ar$ret), ,
                 drop = FALSE]
     zero <- mean(tapply(r$ret == 0, r$event_id, mean))

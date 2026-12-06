@@ -24,4 +24,5 @@
 #'
 #' @keywords internal
 #' @importFrom ggplot2 .data
+#' @importFrom lifecycle deprecated
 "_PACKAGE"

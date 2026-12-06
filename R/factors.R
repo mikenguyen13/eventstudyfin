@@ -75,8 +75,10 @@
 #' returns$ret <- rnorm(nrow(returns), 0.01, 0.08)
 #' returns$mktcap <- exp(rnorm(nrow(returns), 5, 1))
 #' july <- as.Date(c("2020-07-01", "2021-07-01", "2022-07-01"))
-#' chars <- expand.grid(firm = firms, formation_date = july,
-#'                      stringsAsFactors = FALSE)
+#' chars <- expand.grid(
+#'   firm = firms, formation_date = july,
+#'   stringsAsFactors = FALSE
+#' )
 #' chars$size <- exp(rnorm(nrow(chars), 5, 1))
 #' chars$bm <- exp(rnorm(nrow(chars)))
 #' f <- es_build_factors(returns, chars, bm = "bm")
@@ -93,36 +95,40 @@ es_build_factors <- function(returns, characteristics, rf = NULL,
   check_data_frame(characteristics, "characteristics")
   check_columns(returns, c(firm = firm, date = date, ret = ret, mktcap = mktcap), "returns")
   chars <- c(bm = bm, op = op, inv = inv, mom = mom)
-  check_columns(characteristics, c(firm = firm, formation_date = formation_date, size = size,
-                                   chars, breakpoint_universe = breakpoint_universe),
-                "characteristics")
+  check_columns(
+    characteristics, c(
+      firm = firm, formation_date = formation_date, size = size,
+      chars, breakpoint_universe = breakpoint_universe
+    ),
+    "characteristics"
+  )
   es_check(is.numeric(breakpoints) && length(breakpoints) == 2 && all(diff(c(0, breakpoints, 1)) > 0),
-           "`breakpoints` must be two increasing percentiles strictly between 0 and 1.",
-           fix = "Use e.g. `breakpoints = c(0.3, 0.7)`.")
+    "`breakpoints` must be two increasing percentiles strictly between 0 and 1.",
+    fix = "Use e.g. `breakpoints = c(0.3, 0.7)`."
+  )
 
-  r <- data.frame(firm = as.character(returns[[firm]]),
-                  date = as_date_strict(returns[[date]], date, "date"),
-                  ret = returns[[ret]], mktcap = returns[[mktcap]], stringsAsFactors = FALSE)
+  r <- data.frame(
+    firm = as.character(returns[[firm]]),
+    date = as_date_strict(returns[[date]], date, "date"),
+    ret = returns[[ret]], mktcap = returns[[mktcap]], stringsAsFactors = FALSE
+  )
   check_numeric_col(r$ret, ret, "ret")
   check_return_scale(r$ret, ret, "ret")
   r <- r[order(r$firm, r$date), , drop = FALSE]
-  # value weight for date t: market cap at the firm's previous observation
-  r$w <- stats::ave(r$mktcap, r$firm, FUN = function(x) c(NA, x[-length(x)]))
-  r$w[!is.finite(r$w) | r$w <= 0] <- NA
+  r$w <- lagged_weight(r$mktcap, r$firm)
 
-  ch <- data.frame(firm = as.character(characteristics[[firm]]),
-                   fdate = as_date_strict(characteristics[[formation_date]], formation_date,
-                                          "formation_date"),
-                   size = characteristics[[size]], stringsAsFactors = FALSE)
+  ch <- data.frame(
+    firm = as.character(characteristics[[firm]]),
+    fdate = as_date_strict(
+      characteristics[[formation_date]], formation_date,
+      "formation_date"
+    ),
+    size = characteristics[[size]], stringsAsFactors = FALSE
+  )
   ch$bp <- if (is.null(breakpoint_universe)) TRUE else characteristics[[breakpoint_universe]] %in% TRUE
   for (k in names(chars)) ch[[k]] <- characteristics[[chars[[k]]]]
 
-  # Market factor: all stocks with a return and a lagged weight
-  ok <- !is.na(r$ret) & !is.na(r$w)
-  out <- data.frame(date = sort(unique(r$date[ok])))
-  key <- match(r$date, out$date)
-  out$n_firms <- as.vector(tapply(ok, key, sum))
-  out$market <- vw(r$ret, r$w, ok, key, nrow(out))
+  out <- market_index(r)
   if (!is.null(rf)) {
     check_columns(rf, c(date = "date", rf = "rf"), "rf")
     out$rf <- rf$rf[match(out$date, as_date_strict(rf$date, "date", "rf$date"))]
@@ -139,7 +145,9 @@ es_build_factors <- function(returns, characteristics, rf = NULL,
     out[[k_factor[[k]]]] <- if (k == "inv") lo - hi else hi - lo
     if (k != "mom") smb[[k]] <- rowMeans(p[c("S_L", "S_M", "S_H")]) - rowMeans(p[c("B_L", "B_M", "B_H")])
   }
-  out$smb <- if (length(smb)) rowMeans(do.call(cbind, smb)) else {
+  out$smb <- if (length(smb)) {
+    rowMeans(do.call(cbind, smb))
+  } else {
     p <- portfolio_returns(r, sort_groups(ch, NULL, size_breakpoint, breakpoints, sort), out$date)
     p$S - p$B
   }
@@ -148,6 +156,120 @@ es_build_factors <- function(returns, characteristics, rf = NULL,
 }
 
 k_factor <- c(bm = "hml", op = "rmw", inv = "cma", mom = "umd")
+
+# Value weight for date t: market cap at the firm's previous observation, so
+# no index uses information from t. Rows must be sorted by firm and date.
+lagged_weight <- function(mktcap, firm) {
+  w <- stats::ave(mktcap, firm, FUN = function(x) c(NA, x[-length(x)]))
+  w[!is.finite(w) | w <= 0] <- NA
+  w
+}
+
+# Weighted market return over all stocks with a return and a weight.
+market_index <- function(r) {
+  ok <- !is.na(r$ret) & !is.na(r$w)
+  out <- data.frame(date = sort(unique(r$date[ok])))
+  key <- match(r$date, out$date)
+  out$n_firms <- as.vector(tapply(ok, key, sum))
+  out$market <- vw(r$ret, r$w, ok, key, nrow(out))
+  out
+}
+
+#' Market return built from stock returns
+#'
+#' A market index from the stocks themselves: the value-weighted (default)
+#' or equal-weighted mean return across firms on each date. A firm's value
+#' weight on date t is its market capitalisation at its previous
+#' observation, so the index uses no information from t. Use it where no
+#' published index fits the sample, for example a Vietnamese market from
+#' adjusted closes times shares outstanding.
+#'
+#' @inheritParams es_build_factors
+#' @param weights `"value"` (default) or `"equal"`.
+#' @param firm,date,ret Column names.
+#' @param mktcap Column of market capitalisation; not needed with
+#'   `weights = "equal"`.
+#' @return A tibble with `date`, `n_firms` and `market`, ready for the
+#'   `market_data` argument of [es_data()].
+#' @family data sources
+#' @export
+#' @examples
+#' r <- expand.grid(firm = c("A", "B"), date = as.Date("2024-01-01") + 0:3)
+#' r$ret <- c(0.01, 0.03, -0.02, 0.00, 0.01, 0.01, 0.02, -0.01)
+#' r$mktcap <- ifelse(r$firm == "A", 300, 100)
+#' es_market_return(r)
+#' es_market_return(r, weights = "equal")
+es_market_return <- function(returns, weights = c("value", "equal"), firm = "firm", date = "date",
+                             ret = "ret", mktcap = "mktcap") {
+  weights <- match_choice(weights, c("value", "equal"), "weights")
+  value <- weights == "value"
+  check_data_frame(returns, "returns")
+  check_columns(returns, c(firm = firm, date = date, ret = ret, if (value) c(mktcap = mktcap)), "returns")
+  r <- data.frame(
+    firm = as.character(returns[[firm]]), date = as_date_strict(returns[[date]], date, "date"),
+    ret = returns[[ret]], stringsAsFactors = FALSE
+  )
+  check_numeric_col(r$ret, ret, "ret")
+  r$w <- if (value) returns[[mktcap]] else 1
+  r <- r[order(r$firm, r$date), , drop = FALSE]
+  if (value) r$w <- lagged_weight(r$w, r$firm)
+  tibble::as_tibble(market_index(r))
+}
+
+#' Risk-free rate from a bond yield
+#'
+#' Converts an annual yield, such as a one-year government bond or treasury
+#' bill yield, to the per-period risk-free rate that excess returns need:
+#' \eqn{(1 + y)^{1/n} - 1} for an annually compounded yield, or \eqn{y / n}
+#' for a simple (money-market) yield, with \eqn{n} periods per year. With
+#' `dates`, the latest yield on or before each date is used, so holidays and
+#' missing quotes leave no gaps.
+#'
+#' @param yields Data frame with a date column and a yield column.
+#' @param date,yield Column names.
+#' @param periods Periods per year: 252 trading days (default), about 250
+#'   for markets with more holidays such as Vietnam, 12 for monthly returns.
+#' @param compounding `"annual"` (default) or `"simple"`.
+#' @param percent Are yields in percent (`5` for 5%)? Default `FALSE`,
+#'   decimals.
+#' @param dates Optional dates to return the rate on, e.g. the trading days
+#'   of the return data.
+#' @return A tibble with `date` and `rf`, for `market_data` or `factors`
+#'   with `rf = "rf"` in [es_data()], or the `rf` argument of
+#'   [es_build_factors()].
+#' @family data sources
+#' @export
+#' @examples
+#' y <- data.frame(date = as.Date(c("2024-01-02", "2024-01-05")), yield = c(0.05, 0.051))
+#' es_rf_from_yield(y)
+#' es_rf_from_yield(y, dates = as.Date("2024-01-02") + 0:4)
+es_rf_from_yield <- function(yields, date = "date", yield = "yield", periods = 252,
+                             compounding = c("annual", "simple"), percent = FALSE, dates = NULL) {
+  compounding <- match_choice(compounding, c("annual", "simple"), "compounding")
+  check_data_frame(yields, "yields")
+  check_columns(yields, c(date = date, yield = yield), "yields")
+  es_check(is.numeric(periods) && length(periods) == 1 && periods >= 1,
+    "`periods` must be a number of periods per year.",
+    fix = "Use e.g. `periods = 252`."
+  )
+  es_check(isTRUE(percent) || isFALSE(percent), "`percent` must be TRUE or FALSE.")
+  y <- suppressWarnings(as.numeric(yields[[yield]])) / if (percent) 100 else 1
+  es_check(percent || all(y <= 1, na.rm = TRUE), sprintf("Yields in `%s` look like percent.", yield),
+    fix = "Set `percent = TRUE`."
+  )
+  d <- as_date_strict(yields[[date]], date, "date")
+  keep <- !is.na(d) & !is.na(y)
+  o <- order(d[keep])
+  d <- d[keep][o]
+  y <- y[keep][o]
+  rf <- if (compounding == "annual") (1 + y)^(1 / periods) - 1 else y / periods
+  if (is.null(dates)) {
+    return(tibble::tibble(date = d, rf = rf))
+  }
+  dates <- as_date_strict(dates, "dates", "dates")
+  i <- findInterval(as.numeric(dates), as.numeric(d))
+  tibble::tibble(date = dates, rf = rf[ifelse(i > 0, i, NA)])
+}
 
 # Value-weighted mean of x by group index `key` (1..n) over rows `ok`.
 vw <- function(x, w, ok, key, n) {
@@ -175,8 +297,11 @@ sort_groups <- function(ch, k, size_bp, bps, sort) {
       c("L", "M", "H")[findInterval(d[[k]][rows], b, left.open = TRUE) + 1]
     }
     c3 <- character(nrow(d))
-    if (sort == "independent") c3 <- cut_at(seq_len(nrow(d))) else
+    if (sort == "independent") {
+      c3 <- cut_at(seq_len(nrow(d)))
+    } else {
       for (sg in c("S", "B")) c3[s == sg] <- cut_at(which(s == sg))
+    }
     grp[ix] <- paste(s, c3, sep = "_")
   }
   data.frame(firm = ch$firm, fdate = ch$fdate, grp = grp, stringsAsFactors = FALSE)
@@ -192,6 +317,8 @@ portfolio_returns <- function(r, g, dates) {
   key <- match(r$date, dates)
   ok <- !is.na(lab) & !is.na(r$ret) & !is.na(r$w) & !is.na(key)
   labs <- if (any(grepl("_", g$grp))) as.vector(outer(c("S", "B"), c("L", "M", "H"), paste, sep = "_")) else c("S", "B")
-  as.data.frame(stats::setNames(lapply(labs, function(l) vw(r$ret, r$w, ok & lab == l, key, length(dates))),
-                                labs))
+  as.data.frame(stats::setNames(
+    lapply(labs, function(l) vw(r$ret, r$w, ok & lab == l, key, length(dates))),
+    labs
+  ))
 }

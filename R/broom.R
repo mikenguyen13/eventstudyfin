@@ -8,8 +8,10 @@
 # otherwise `conf.int = TRUE` adds Wald intervals from estimate, std.error
 # and df (normal when df is NA).
 as_broom <- function(tb, conf.int = FALSE, conf.level = 0.95) {
-  map <- c(std_error = "std.error", p_value = "p.value", conf_low = "conf.low",
-           conf_high = "conf.high")
+  map <- c(
+    std_error = "std.error", p_value = "p.value", conf_low = "conf.low",
+    conf_high = "conf.high"
+  )
   hit <- names(tb) %in% names(map)
   names(tb)[hit] <- map[names(tb)[hit]]
   tb$stars <- NULL
@@ -37,8 +39,9 @@ tidy_tests <- function(tb, conf.int = FALSE, conf.level = 0.95) {
 
 check_level <- function(level, arg = "level") {
   es_check(is.numeric(level) && length(level) == 1 && level > 0 && level < 1,
-           sprintf("`%s` must be a single number between 0 and 1.", arg),
-           fix = sprintf("Use e.g. `%s = 0.95`.", arg))
+    sprintf("`%s` must be a single number between 0 and 1.", arg),
+    fix = sprintf("Use e.g. `%s = 0.95`.", arg)
+  )
 }
 
 # Regression objects ----------------------------------------------------------
@@ -172,7 +175,8 @@ augment.es_fit <- function(x, data = NULL, ...) {
 #' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 #' head(tibble::as_tibble(fit))
 #' library(ggplot2)
-#' ggplot(fit, aes(event_time, caar)) + geom_line()
+#' ggplot(fit, aes(event_time, caar)) +
+#'   geom_line()
 NULL
 
 #' @rdname es_coerce
@@ -209,9 +213,11 @@ tidy.es_data <- function(x, ...) x$events
 #' @exportS3Method generics::glance
 glance.es_data <- function(x, ...) {
   ev <- x$events
-  tibble::tibble(nobs = nrow(x$panel), n_events = nrow(ev),
-                 n_kept = sum(ev$status != "dropped"), n_dropped = sum(ev$status == "dropped"),
-                 n_firms = length(unique(x$returns$firm)),
-                 estimation_window = window_label(x$spec$estimation_window),
-                 event_window = window_label(x$spec$event_window))
+  tibble::tibble(
+    nobs = nrow(x$panel), n_events = nrow(ev),
+    n_kept = sum(ev$status != "dropped"), n_dropped = sum(ev$status == "dropped"),
+    n_firms = length(unique(x$returns$firm)),
+    estimation_window = window_label(x$spec$estimation_window),
+    event_window = window_label(x$spec$event_window)
+  )
 }

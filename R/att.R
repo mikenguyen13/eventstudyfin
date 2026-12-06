@@ -70,20 +70,26 @@
 #' @export
 #' @examples
 #' sim <- es_simulate_panel(n_firms = 120, n_cohorts = 2, seed = 1)
-#' d <- es_data(sim$returns, sim$events, market = "mkt", event_window = c(-5, 5),
-#'              quiet = TRUE)
+#' d <- es_data(sim$returns, sim$events,
+#'   market = "mkt", event_window = c(-5, 5),
+#'   quiet = TRUE
+#' )
 #' att <- es_att(d, model = "synth", n_placebo = 20, seed = 1)
 #' att
 es_att <- function(x, model = "synth", window = NULL, level = c("cohort", "event"),
                    inference = c("placebo", "cluster", "none"), n_placebo = 100L,
                    conf = 0.95, seed = NULL) {
   es_check(inherits(x, "es_data"), "`x` must be an es_data object.",
-           fix = "Create it with es_data(returns, events, ...).")
+    fix = "Create it with es_data(returns, events, ...)."
+  )
   es_check(identical(x$spec$layout, "calendar"), "es_att() needs the calendar layout of es_data().",
-           fix = "Pass firm-date `returns` and an `events` table to es_data().")
+    fix = "Pass firm-date `returns` and an `events` table to es_data()."
+  )
   # cohorts pool events on one event-time grid
-  es_check(!isTRUE(x$spec$per_event), "es_att() needs one window pair for all events.", type = "window",
-           fix = "Build es_data() with `estimation_window` and `event_window` as c(start, end).")
+  es_check(!isTRUE(x$spec$per_event), "es_att() needs one window pair for all events.",
+    type = "window",
+    fix = "Build es_data() with `estimation_window` and `event_window` as c(start, end)."
+  )
   level <- match_choice(level, c("cohort", "event"), "level")
   inference <- match_choice(inference, c("placebo", "cluster", "none"), "inference")
   n_placebo <- check_count(n_placebo, "n_placebo", min = 2)
@@ -100,21 +106,26 @@ es_att <- function(x, model = "synth", window = NULL, level = c("cohort", "event
     days <- est$path$event_time
     errors <- character()
     draws <- with_seed(seed, t(vapply(seq_len(n_placebo), function(b) {
-      p <- tryCatch({
-        fake <- character()
-        fi <- integer()
-        for (s in names(cand)) {
-          # A firm may get two fake events only if their spans do not overlap.
-          near <- fake[abs(fi - cand[[s]]$i) <= cand[[s]]$gap]
-          pool <- setdiff(cand[[s]]$firms, near)
-          es_check(length(pool) >= cand[[s]]$n, "too few untreated firms left for a draw")
-          fake <- c(fake, pool[sample.int(length(pool), cand[[s]]$n)])
-          fi <- c(fi, rep(cand[[s]]$i, cand[[s]]$n))
-        }
-        fdates <- rep(as.Date(names(cand)), vapply(cand, `[[`, 1L, "n"))
-        att_fit(x, model, level, fake, fdates,
-                rbind(busy, data.frame(firm = fake, trading_date = fdates)))$path
-      }, error = function(e) conditionMessage(e))
+      p <- tryCatch(
+        {
+          fake <- character()
+          fi <- integer()
+          for (s in names(cand)) {
+            # A firm may get two fake events only if their spans do not overlap.
+            near <- fake[abs(fi - cand[[s]]$i) <= cand[[s]]$gap]
+            pool <- setdiff(cand[[s]]$firms, near)
+            es_check(length(pool) >= cand[[s]]$n, "too few untreated firms left for a draw")
+            fake <- c(fake, pool[sample.int(length(pool), cand[[s]]$n)])
+            fi <- c(fi, rep(cand[[s]]$i, cand[[s]]$n))
+          }
+          fdates <- rep(as.Date(names(cand)), vapply(cand, `[[`, 1L, "n"))
+          att_fit(
+            x, model, level, fake, fdates,
+            rbind(busy, data.frame(firm = fake, trading_date = fdates))
+          )$path
+        },
+        error = function(e) conditionMessage(e)
+      )
       if (is.character(p)) {
         errors <<- c(errors, p)
         return(rep(NA_real_, length(days)))
@@ -123,17 +134,27 @@ es_att <- function(x, model = "synth", window = NULL, level = c("cohort", "event
     }, numeric(length(days)))))
     colnames(draws) <- days
     if (length(errors)) {
-      es_warn(sprintf("%d of %d placebo draws could not be estimated (first error: %s).",
-                      length(errors), n_placebo, errors[1]))
+      es_warn(sprintf(
+        "%d of %d placebo draws could not be estimated (first error: %s).",
+        length(errors), n_placebo, errors[1]
+      ))
     }
   }
-  structure(c(att_summary(est, draws, window, inference, conf),
-              list(placebo = draws, fit = est$fit,
-                   settings = list(model = model$name, level = level, inference = inference,
-                                   n_placebo = n_placebo, conf = conf, window = window,
-                                   n_events = nrow(ev),
-                                   n_cohorts = length(unique(ev$trading_date))))),
-            class = "es_att")
+  structure(
+    c(
+      att_summary(est, draws, window, inference, conf),
+      list(
+        placebo = draws, fit = est$fit,
+        settings = list(
+          model = model$name, level = level, inference = inference,
+          n_placebo = n_placebo, conf = conf, window = window,
+          n_events = nrow(ev),
+          n_cohorts = length(unique(ev$trading_date))
+        )
+      )
+    ),
+    class = "es_att"
+  )
 }
 
 # Placebo candidates per cohort date: firms with no event of their own in the
@@ -148,15 +169,20 @@ placebo_candidates <- function(x, busy, dates) {
   n_s <- table(format(dates))
   cand <- lapply(names(n_s), function(s) {
     i <- match(as.numeric(as.Date(s)), cal)
-    list(firms = setdiff(firms, busy$firm[bi >= i + lo & bi <= i + hi]), n = as.integer(n_s[[s]]),
-         i = i, gap = hi - lo)
+    list(
+      firms = setdiff(firms, busy$firm[bi >= i + lo & bi <= i + hi]), n = as.integer(n_s[[s]]),
+      i = i, gap = hi - lo
+    )
   })
   names(cand) <- names(n_s)
   short <- vapply(cand, function(cc) length(cc$firms) < cc$n, logical(1))
   es_check(!any(short),
-           sprintf("Placebo inference needs, on each event date, at least as many untreated firms as treated ones; %s fall short.",
-                   fmt_vec(names(cand)[short])),
-           fix = "Add non-event firms to `returns`, or use `inference = \"cluster\"`.")
+    sprintf(
+      "Placebo inference needs, on each event date, at least as many untreated firms as treated ones; %s fall short.",
+      fmt_vec(names(cand)[short])
+    ),
+    fix = "Add non-event firms to `returns`, or use `inference = \"cluster\"`."
+  )
   cand
 }
 
@@ -171,13 +197,17 @@ att_fit <- function(x, model, level, firms, dates, busy) {
     ports <- do.call(rbind, lapply(names(members), function(k) {
       m <- r[r$firm %in% members[[k]], , drop = FALSE]
       v <- tapply(m$ret, as.numeric(m$date), mean, na.rm = TRUE)
-      data.frame(firm = paste0("cohort_", k),
-                 date = as.Date(as.numeric(names(v)), origin = "1970-01-01"),
-                 ret = as.vector(v), stringsAsFactors = FALSE)
+      data.frame(
+        firm = paste0("cohort_", k),
+        date = as.Date(as.numeric(names(v)), origin = "1970-01-01"),
+        ret = as.vector(v), stringsAsFactors = FALSE
+      )
     }))
     r <- rbind(r, ports)
-    events <- data.frame(firm = paste0("cohort_", names(members)),
-                         event_date = as.Date(names(members)), stringsAsFactors = FALSE)
+    events <- data.frame(
+      firm = paste0("cohort_", names(members)),
+      event_date = as.Date(names(members)), stringsAsFactors = FALSE
+    )
     n_s <- stats::setNames(lengths(members), events$firm)
   } else {
     events <- data.frame(firm = firms, event_date = dates, stringsAsFactors = FALSE)
@@ -193,8 +223,10 @@ att_fit <- function(x, model, level, firms, dates, busy) {
   A[cbind(match(ar$event_id, ids), match(ar$event_time, days))] <- ar$ar
   w <- if (is.null(n_s)) rep(1, length(ids)) else unname(n_s[fit$params$firm])
   att <- apply(A, 2, function(a) stats::weighted.mean(a, w, na.rm = TRUE))
-  list(path = data.frame(event_time = days, att = unname(att)), A = A, w = w,
-       cluster = format(fit$events$trading_date[match(ids, fit$events$event_id)]), fit = fit)
+  list(
+    path = data.frame(event_time = days, att = unname(att)), A = A, w = w,
+    cluster = format(fit$events$trading_date[match(ids, fit$events$event_id)]), fit = fit
+  )
 }
 
 # es_data() again with new returns/events but the original settings,
@@ -205,12 +237,13 @@ rebuild_data <- function(x, returns, events) {
   roles <- setdiff(names(md), "date")
   fac <- setdiff(roles, c("market", "rf"))
   es_data(returns, events,
-          market_data = if (length(roles)) md,
-          market = if ("market" %in% roles) "market", rf = if ("rf" %in% roles) "rf",
-          factors = if (length(fac)) stats::setNames(fac, fac),
-          estimation_window = sp$estimation_window, event_window = sp$event_window,
-          min_estimation = sp$min_estimation, max_missing_event = sp$max_missing_event,
-          calendar = x$calendar, overlap = sp$overlap, quiet = TRUE)
+    market_data = if (length(roles)) md,
+    market = if ("market" %in% roles) "market", rf = if ("rf" %in% roles) "rf",
+    factors = if (length(fac)) stats::setNames(fac, fac),
+    estimation_window = sp$estimation_window, event_window = sp$event_window,
+    min_estimation = sp$min_estimation, max_missing_event = sp$max_missing_event,
+    calendar = x$calendar, overlap = sp$overlap, quiet = TRUE
+  )
 }
 
 att_summary <- function(est, draws, window, inference, conf) {
@@ -249,20 +282,27 @@ att_summary <- function(est, draws, window, inference, conf) {
     pc <- cum(draws)[, sum(inw)]
     placebo_p <- mean(abs(pc) >= abs(catt), na.rm = TRUE)
   }
-  list(estimate = tibble::tibble(
-         window = window_label(window), catt = catt, se = se, statistic = stat,
-         p_value = if (inference == "cluster") 2 * stats::pt(-abs(stat), df) else 2 * stats::pnorm(-abs(stat)),
-         placebo_p = placebo_p, conf_low = catt - q * se, conf_high = catt + q * se,
-         n_events = sum(est$w), n_cohorts = length(unique(est$cluster)), inference = inference),
-       path = tibble::as_tibble(path[c("event_time", "att", "se", "conf_low", "conf_high",
-                                       "catt", "catt_se", "catt_low", "catt_high")]))
+  list(
+    estimate = tibble::tibble(
+      window = window_label(window), catt = catt, se = se, statistic = stat,
+      p_value = if (inference == "cluster") 2 * stats::pt(-abs(stat), df) else 2 * stats::pnorm(-abs(stat)),
+      placebo_p = placebo_p, conf_low = catt - q * se, conf_high = catt + q * se,
+      n_events = sum(est$w), n_cohorts = length(unique(est$cluster)), inference = inference
+    ),
+    path = tibble::as_tibble(path[c(
+      "event_time", "att", "se", "conf_low", "conf_high",
+      "catt", "catt_se", "catt_low", "catt_high"
+    )])
+  )
 }
 
 # Cluster-robust SE of a weighted mean (CR1, G / (G - 1) correction).
 cluster_se <- function(a, w, cl) {
   ok <- !is.na(a)
   G <- length(unique(cl[ok]))
-  if (G < 2) return(NA_real_)
+  if (G < 2) {
+    return(NA_real_)
+  }
   m <- sum(w[ok] * a[ok]) / sum(w[ok])
   s <- tapply(w[ok] * (a[ok] - m), cl[ok], sum)
   sqrt(G / (G - 1) * sum(s^2)) / sum(w[ok])
@@ -272,15 +312,21 @@ cluster_se <- function(a, w, cl) {
 print.es_att <- function(x, ...) {
   s <- x$settings
   e <- x$estimate
-  cat(sprintf("<es_att> %s, %s level: %d events in %d cohort%s\n", x$fit$model$label, s$level,
-              s$n_events, s$n_cohorts, plural(s$n_cohorts)))
+  cat(sprintf(
+    "<es_att> %s, %s level: %d events in %d cohort%s\n", x$fit$model$label, s$level,
+    s$n_events, s$n_cohorts, plural(s$n_cohorts)
+  ))
   cat(sprintf("  CATT%s = %.5f", e$window, e$catt))
   if (!is.na(e$se)) {
-    cat(sprintf(" (SE %.5f, p = %.4f; %.0f%% CI %.5f to %.5f)", e$se, e$p_value,
-                100 * s$conf, e$conf_low, e$conf_high))
+    cat(sprintf(
+      " (SE %.5f, p = %.4f; %.0f%% CI %.5f to %.5f)", e$se, e$p_value,
+      100 * s$conf, e$conf_low, e$conf_high
+    ))
   }
-  cat(sprintf("\n  Inference: %s%s\n", s$inference,
-              if (s$inference == "placebo") sprintf(" (%d draws, placebo p = %.3f)", s$n_placebo, e$placebo_p) else ""))
+  cat(sprintf(
+    "\n  Inference: %s%s\n", s$inference,
+    if (s$inference == "placebo") sprintf(" (%d draws, placebo p = %.3f)", s$n_placebo, e$placebo_p) else ""
+  ))
   cat("  Next: tidy(att), tidy(att, \"path\"), autoplot(att)\n")
   invisible(x)
 }
@@ -290,24 +336,30 @@ print.es_att <- function(x, ...) {
 tidy.es_att <- function(x, what = c("estimate", "path"), ...) {
   if (match_choice(what, c("estimate", "path"), "what") == "path") {
     p <- x$path
-    return(as_broom(tibble::tibble(term = sprintf("ATT[%d]", p$event_time), event_time = p$event_time,
-                                   estimate = p$att, std.error = p$se, conf.low = p$conf_low,
-                                   conf.high = p$conf_high, catt = p$catt, catt_se = p$catt_se)))
+    return(as_broom(tibble::tibble(
+      term = sprintf("ATT[%d]", p$event_time), event_time = p$event_time,
+      estimate = p$att, std.error = p$se, conf.low = p$conf_low,
+      conf.high = p$conf_high, catt = p$catt, catt_se = p$catt_se
+    )))
   }
   e <- x$estimate
-  as_broom(tibble::tibble(term = paste0("CATT", e$window), estimate = e$catt, std.error = e$se,
-                          statistic = e$statistic, p.value = e$p_value, conf.low = e$conf_low,
-                          conf.high = e$conf_high, placebo_p = e$placebo_p, nobs = e$n_events,
-                          n_cohorts = e$n_cohorts, inference = e$inference))
+  as_broom(tibble::tibble(
+    term = paste0("CATT", e$window), estimate = e$catt, std.error = e$se,
+    statistic = e$statistic, p.value = e$p_value, conf.low = e$conf_low,
+    conf.high = e$conf_high, placebo_p = e$placebo_p, nobs = e$n_events,
+    n_cohorts = e$n_cohorts, inference = e$inference
+  ))
 }
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::glance
 glance.es_att <- function(x, ...) {
   s <- x$settings
-  tibble::tibble(nobs = s$n_events, n_cohorts = s$n_cohorts, model = x$fit$model$name,
-                 level = s$level, inference = s$inference, catt = x$estimate$catt,
-                 p.value = x$estimate$p_value)
+  tibble::tibble(
+    nobs = s$n_events, n_cohorts = s$n_cohorts, model = x$fit$model$name,
+    level = s$level, inference = s$inference, catt = x$estimate$catt,
+    p.value = x$estimate$p_value
+  )
 }
 
 #' @rdname es_autoplot
@@ -320,10 +372,14 @@ autoplot.es_att <- function(object, cumulative = TRUE, ...) {
   ggplot2::ggplot(p, ggplot2::aes(.data$event_time, .data[[y[1]]])) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey60") +
     ggplot2::geom_ribbon(ggplot2::aes(ymin = .data[[y[2]]], ymax = .data[[y[3]]]),
-                         alpha = 0.2, na.rm = TRUE) +
-    ggplot2::geom_line() + ggplot2::geom_point(size = 1) +
-    ggplot2::labs(x = "Trading days relative to event",
-                  y = if (cumulative) "Cumulative ATT" else "ATT",
-                  title = sprintf("%s (%s level)", object$fit$model$label, object$settings$level),
-                  subtitle = sprintf("%s inference", object$settings$inference))
+      alpha = 0.2, na.rm = TRUE
+    ) +
+    ggplot2::geom_line() +
+    ggplot2::geom_point(size = 1) +
+    ggplot2::labs(
+      x = "Trading days relative to event",
+      y = if (cumulative) "Cumulative ATT" else "ATT",
+      title = sprintf("%s (%s level)", object$fit$model$label, object$settings$level),
+      subtitle = sprintf("%s inference", object$settings$inference)
+    )
 }

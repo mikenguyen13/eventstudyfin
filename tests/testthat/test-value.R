@@ -71,39 +71,54 @@ test_that("es_value: currency conversion at the rate on or before the value date
   dates <- es_value(f, window = c(0, 1), mcap = "mcap", n_boot = 199, seed = 1)$events$value_date
   cut <- sort(dates)[10]
   fx <- data.frame(date = c(min(dates) - 30, cut), rate = c(20000, 25000))
-  v <- es_value(f, window = c(0, 1), mcap = "mcap", currency = "VND", to = "USD", fx = fx,
-                n_boot = 199, seed = 1)
+  v <- es_value(f,
+    window = c(0, 1), mcap = "mcap", currency = "VND", to = "USD", fx = fx,
+    n_boot = 199, seed = 1
+  )
   rate <- ifelse(v$events$value_date >= cut, 25000, 20000)
   expect_equal(v$events$fx_rate, 1 / rate)
   expect_equal(v$events$mcap, v$events$mcap_local / rate)
   expect_identical(v$settings$unit, "USD")
   # the same rates quoted the other way round give the same values
   fx2 <- transform(fx, rate = 1 / rate)
-  v2 <- es_value(f, window = c(0, 1), mcap = "mcap", currency = "VND", to = "USD", fx = fx2,
-                 fx_quote = "target_per_local", n_boot = 199, seed = 1)
+  v2 <- es_value(f,
+    window = c(0, 1), mcap = "mcap", currency = "VND", to = "USD", fx = fx2,
+    fx_quote = "target_per_local", n_boot = 199, seed = 1
+  )
   expect_equal(v2$events$value, v$events$value)
   # a single number, and no conversion when the currency is already `to`
-  v3 <- es_value(f, window = c(0, 1), mcap = "mcap", currency = "VND", to = "USD", fx = 25000,
-                 n_boot = 199, seed = 1)
+  v3 <- es_value(f,
+    window = c(0, 1), mcap = "mcap", currency = "VND", to = "USD", fx = 25000,
+    n_boot = 199, seed = 1
+  )
   expect_equal(v3$events$fx_rate, rep(1 / 25000, nrow(v3$events)))
-  v4 <- es_value(f, window = c(0, 1), mcap = "mcap", currency = "USD", to = "USD",
-                 n_boot = 199, seed = 1)
+  v4 <- es_value(f,
+    window = c(0, 1), mcap = "mcap", currency = "USD", to = "USD",
+    n_boot = 199, seed = 1
+  )
   expect_equal(v4$events$fx_rate, rep(1, nrow(v4$events)))
 })
 
 test_that("es_value: mixed currencies from an event column", {
   f <- value_fit()
   f$events$ccy <- rep(c("VND", "EUR", "USD"), length.out = nrow(f$events))
-  fx <- data.frame(date = as.Date("2000-01-01"), currency = c("VND", "EUR"),
-                   rate = c(25000, 0.9))
-  v <- es_value(f, window = c(0, 1), mcap = "mcap", currency = "ccy", to = "USD", fx = fx,
-                n_boot = 199, seed = 1)
+  fx <- data.frame(
+    date = as.Date("2000-01-01"), currency = c("VND", "EUR"),
+    rate = c(25000, 0.9)
+  )
+  v <- es_value(f,
+    window = c(0, 1), mcap = "mcap", currency = "ccy", to = "USD", fx = fx,
+    n_boot = 199, seed = 1
+  )
   want <- c(VND = 1 / 25000, EUR = 1 / 0.9, USD = 1)[v$events$currency]
   expect_equal(v$events$fx_rate, unname(want))
   expect_error(es_value(f, window = c(0, 1), mcap = "mcap", currency = "ccy", n_boot = 199),
-               class = "eventstudyfin_error")
-  expect_error(es_value(f, window = c(0, 1), mcap = "mcap", currency = "ccy", to = "USD",
-                        fx = 25000, n_boot = 199), class = "eventstudyfin_error")
+    class = "eventstudyfin_error"
+  )
+  expect_error(es_value(f,
+    window = c(0, 1), mcap = "mcap", currency = "ccy", to = "USD",
+    fx = 25000, n_boot = 199
+  ), class = "eventstudyfin_error")
 })
 
 test_that("es_value: constant prices with a deflator", {
@@ -112,36 +127,47 @@ test_that("es_value: constant prices with a deflator", {
   v <- es_value(f, window = c(0, 1), mcap = "mcap", deflator = cpi, n_boot = 199, seed = 1)
   expect_equal(v$events$price_factor, rep(1.25, nrow(v$events)))
   expect_equal(v$settings$base_date, as.Date("2030-01-01"))
-  v2 <- es_value(f, window = c(0, 1), mcap = "mcap", deflator = cpi, base_date = "2000-06-01",
-                 n_boot = 199, seed = 1)
+  v2 <- es_value(f,
+    window = c(0, 1), mcap = "mcap", deflator = cpi, base_date = "2000-06-01",
+    n_boot = 199, seed = 1
+  )
   expect_equal(v2$events$price_factor, rep(1, nrow(v2$events)))
   late <- data.frame(date = as.Date("2030-01-01"), index = 100)
   expect_error(es_value(f, window = c(0, 1), mcap = "mcap", deflator = late, n_boot = 199),
-               class = "eventstudyfin_error")
+    class = "eventstudyfin_error"
+  )
 })
 
 test_that("es_value: groups, missing values, tidy shape and reproducibility", {
   f <- value_fit()
   f$events$big <- f$events$mcap > median(f$events$mcap)
   f$events$mcap[1] <- NA
-  expect_message(v <- es_value(f, window = c(0, 1), mcap = "mcap", by = "big", n_boot = 199,
-                               seed = 1), "left out")
+  expect_message(v <- es_value(f,
+    window = c(0, 1), mcap = "mcap", by = "big", n_boot = 199,
+    seed = 1
+  ), "left out")
   expect_equal(v$summary$group, c("All", "FALSE", "TRUE"))
   expect_equal(v$summary$n[1], nrow(f$params) - 1)
   td <- tidy(v)
-  expect_named(td, c("group", "term", "estimate", "std.error", "statistic", "p.value",
-                     "conf.low", "conf.high", "n", "n_clusters", "unit"))
+  expect_named(td, c(
+    "group", "term", "estimate", "std.error", "statistic", "p.value",
+    "conf.low", "conf.high", "n", "n_clusters", "unit"
+  ))
   expect_equal(nrow(td), 6)
   expect_equal(td$estimate[td$group == "All" & td$term == "total"], v$summary$total[1])
   expect_identical(glance(v), v$summary)
   set.seed(5)
   before <- runif(1)
   set.seed(5)
-  b1 <- es_value(f, window = c(0, 1), mcap = "mcap", by = "big", ci = "percentile",
-                 n_boot = 199, seed = 1, quiet = TRUE)
+  b1 <- es_value(f,
+    window = c(0, 1), mcap = "mcap", by = "big", ci = "percentile",
+    n_boot = 199, seed = 1, quiet = TRUE
+  )
   expect_equal(runif(1), before)
-  b2 <- es_value(f, window = c(0, 1), mcap = "mcap", by = "big", ci = "percentile",
-                 n_boot = 199, seed = 1, quiet = TRUE)
+  b2 <- es_value(f,
+    window = c(0, 1), mcap = "mcap", by = "big", ci = "percentile",
+    n_boot = 199, seed = 1, quiet = TRUE
+  )
   expect_equal(b2$summary, b1$summary)
   expect_output(print(v), "x market value on day -1")
   expect_s3_class(autoplot(v), "ggplot")
@@ -150,13 +176,16 @@ test_that("es_value: groups, missing values, tidy shape and reproducibility", {
 test_that("es_value: date clustering and input errors", {
   s <- small_sim(n = 24, seed = 2)
   s$events$event_date <- s$events$event_date[rep(1:6, 4)]
-  f <- es_fit(es_data(s$returns, s$events, market = "mkt", estimation_window = c(-130, -11),
-                      event_window = c(-5, 10), min_estimation = 60, quiet = TRUE))
+  f <- es_fit(es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  ))
   f$events$mcap <- 1e9
   v <- es_value(f, window = c(0, 0), mcap = "mcap", cluster = "date", n_boot = 199, seed = 1)
   expect_equal(v$summary$n_clusters, 6)
   expect_error(es_value(f, mcap = "nope"), class = "eventstudyfin_error")
   expect_error(es_value(f, mcap = "mcap", fx = 2), class = "eventstudyfin_error")
   expect_error(es_value(f, mcap = "mcap", currency = "VND", to = "USD"),
-               class = "eventstudyfin_error")
+    class = "eventstudyfin_error"
+  )
 })

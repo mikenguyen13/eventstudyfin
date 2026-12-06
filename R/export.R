@@ -62,17 +62,20 @@
 es_export <- function(x, file, format = NULL, tables = c("ar", "car", "aar", "tests", "models"),
                       digits = NULL) {
   es_check(inherits(x, c("event_study", "es_fit")), "`x` must be an event_study or es_fit object.",
-           fix = "Run event_study() or es_fit() first.")
+    fix = "Run event_study() or es_fit() first."
+  )
   check_file(file)
   format <- export_format(file, format)
   all_tables <- c("ar", "car", "aar", "tests", "models")
   es_check(is.character(tables) && length(tables) > 0 && all(tables %in% all_tables),
-           sprintf("`tables` must name tables among %s.", fmt_vec(all_tables)),
-           fix = "Use e.g. `tables = c(\"car\", \"tests\")`.")
+    sprintf("`tables` must name tables among %s.", fmt_vec(all_tables)),
+    fix = "Use e.g. `tables = c(\"car\", \"tests\")`."
+  )
   study <- inherits(x, "event_study")
   if (!study && missing(tables)) tables <- setdiff(tables, "tests")
   es_check(study || !"tests" %in% tables, "An es_fit holds no test results.",
-           fix = "Pass the event_study() result, or leave \"tests\" out of `tables`.")
+    fix = "Pass the event_study() result, or leave \"tests\" out of `tables`."
+  )
   if (!is.null(digits)) digits <- check_count(digits, "digits", min = 1)
 
   fit <- if (study) x$fit else x
@@ -80,17 +83,21 @@ es_export <- function(x, file, format = NULL, tables = c("ar", "car", "aar", "te
   tabs <- export_tables(x, fit, window, unique(tables))
   if (!is.null(digits)) tabs <- lapply(tabs, signif_df, digits)
   paths <- switch(format,
-                  csv = write_csv_tables(tabs, file),
-                  xlsx = write_xlsx_tables(tabs, file),
-                  write_doc_tables(tabs, file, format, fit, window, digits %||% 4L))
+    csv = write_csv_tables(tabs, file),
+    xlsx = write_xlsx_tables(tabs, file),
+    write_doc_tables(tabs, file, format, fit, window, digits %||% 4L)
+  )
   invisible(paths)
 }
 
 check_file <- function(file) {
   es_check(is.character(file) && length(file) == 1 && !is.na(file) && nzchar(file),
-           "`file` must be a single file path.", fix = "Use e.g. `file = \"results.xlsx\"`.")
+    "`file` must be a single file path.",
+    fix = "Use e.g. `file = \"results.xlsx\"`."
+  )
   es_check(dir.exists(dirname(file)), sprintf("Directory `%s` does not exist.", dirname(file)),
-           fix = "Create it first with dir.create(), or write elsewhere.")
+    fix = "Create it first with dir.create(), or write elsewhere."
+  )
 }
 
 # Lower-case extension of a path, "" if none.
@@ -104,12 +111,15 @@ file_stem <- function(file) sub("\\.[^./\\\\]*$", "", file)
 
 export_format <- function(file, format) {
   choices <- c("csv", "xlsx", "tex", "html", "md")
-  if (!is.null(format)) return(match_choice(format, choices, "format"))
+  if (!is.null(format)) {
+    return(match_choice(format, choices, "format"))
+  }
   ext <- file_ext(file)
   alias <- c(htm = "html", latex = "tex", markdown = "md")
   if (ext %in% names(alias)) ext <- alias[[ext]]
   es_check(ext %in% choices, sprintf("Cannot tell the format from the extension of `%s`.", basename(file)),
-           fix = "End `file` in .csv, .xlsx, .tex, .html or .md, or set `format`.")
+    fix = "End `file` in .csv, .xlsx, .tex, .html or .md, or set `format`."
+  )
   ext
 }
 
@@ -118,15 +128,19 @@ export_tables <- function(x, fit, window, tables) {
   make <- list(
     ar = function() {
       a <- es_ar(fit)
-      a[intersect(c("event_id", "firm", "date", "event_time", "ret", "expected", "ar", "var_ar", "sar"),
-                  names(a))]
+      a[intersect(
+        c("event_id", "firm", "date", "event_time", "ret", "expected", "ar", "var_ar", "sar"),
+        names(a)
+      )]
     },
     car = function() {
       cr <- if (study) x$car else es_car(fit, window)
       # SCAR is t(df) under the null (Patell 1976), so each event gets its own p-value
       cr$p_value <- 2 * stats::pt(-abs(cr$scar), cr$df)
-      key <- c("event_id", "firm", "window_start", "window_end", "n_days", "car", "var_car", "sd_car",
-               "scar", "p_value", "df")
+      key <- c(
+        "event_id", "firm", "window_start", "window_end", "n_days", "car", "var_car", "sd_car",
+        "scar", "p_value", "df"
+      )
       cr[c(key, setdiff(names(cr), key))]
     },
     aar = function() if (study) x$aar else es_aar(fit),
@@ -171,32 +185,45 @@ write_xlsx_tables <- function(tabs, file) {
   } else if (has_pkg("openxlsx")) {
     openxlsx::write.xlsx(tabs, file, overwrite = TRUE)
   } else {
-    es_abort("Excel output needs the writexl or openxlsx package.", type = "dependency",
-             fix = "install.packages(\"writexl\")")
+    es_abort("Excel output needs the writexl or openxlsx package.",
+      type = "dependency",
+      fix = "install.packages(\"writexl\")"
+    )
   }
   file
 }
 
 write_doc_tables <- function(tabs, file, format, fit, window, digits) {
   es_check(has_pkg("knitr"), sprintf("`format = \"%s\"` needs the knitr package.", format),
-           type = "dependency", fix = "install.packages(\"knitr\")")
+    type = "dependency", fix = "install.packages(\"knitr\")"
+  )
   what <- if (identical(tabs$tests$measure[1], "bhar")) "mean BHAR" else "CAAR"
-  captions <- c(ar = "Abnormal returns by event and relative day",
-                car = sprintf("Cumulative abnormal returns over %s by event", window_label(window)),
-                aar = "Average (AAR) and cumulative average (CAAR) abnormal returns by relative day",
-                tests = sprintf("Tests of the %s", what),
-                models = sprintf("Expected-return model by event: %s", fit$model$label))
-  esc <- switch(format, tex = escape_latex, html = escape_xml, md = escape_md)
+  captions <- c(
+    ar = "Abnormal returns by event and relative day",
+    car = sprintf("Cumulative abnormal returns over %s by event", window_label(window)),
+    aar = "Average (AAR) and cumulative average (CAAR) abnormal returns by relative day",
+    tests = sprintf("Tests of the %s", what),
+    models = sprintf("Expected-return model by event: %s", fit$model$label)
+  )
+  esc <- switch(format,
+    tex = escape_latex,
+    html = escape_xml,
+    md = escape_md
+  )
   body <- unlist(lapply(names(tabs), function(nm) {
     cap <- esc(captions[[nm]])
     k <- if (nm == "tests") {
-      es_table(tabs$tests, format = c(tex = "latex", html = "html", md = "markdown")[[format]],
-               caption = cap)
+      es_table(tabs$tests,
+        format = c(tex = "latex", html = "html", md = "markdown")[[format]],
+        caption = cap
+      )
     } else {
       tb <- signif_df(as.data.frame(tabs[[nm]]), digits)
       if (format == "tex") {
-        knitr::kable(tb, format = "latex", booktabs = TRUE, longtable = TRUE, caption = cap,
-                     row.names = FALSE)
+        knitr::kable(tb,
+          format = "latex", booktabs = TRUE, longtable = TRUE, caption = cap,
+          row.names = FALSE
+        )
       } else if (format == "html") {
         knitr::kable(tb, format = "html", caption = cap, row.names = FALSE)
       } else {
@@ -208,19 +235,22 @@ write_doc_tables <- function(tabs, file, format, fit, window, digits) {
     }
     c(as.character(k), "")
   }))
-  doc <- switch(
-    format,
-    tex = c("\\documentclass{article}", "\\usepackage{booktabs}", "\\usepackage{longtable}",
-            "\\usepackage[margin=2cm]{geometry}", "\\begin{document}", "", body, "\\end{document}"),
-    html = c("<!DOCTYPE html>", "<html>", "<head>", "<meta charset=\"utf-8\">",
-             "<title>Event study results</title>",
-             "<style>",
-             "body {font-family: sans-serif; max-width: 60em; margin: auto}",
-             "table {border-collapse: collapse; margin: 1em 0}",
-             "th, td {padding: 2px 8px; text-align: right; border-bottom: 1px solid #ddd}",
-             "caption {font-weight: bold; text-align: left}",
-             "</style>",
-             "</head>", "<body>", body, "</body>", "</html>"),
+  doc <- switch(format,
+    tex = c(
+      "\\documentclass{article}", "\\usepackage{booktabs}", "\\usepackage{longtable}",
+      "\\usepackage[margin=2cm]{geometry}", "\\begin{document}", "", body, "\\end{document}"
+    ),
+    html = c(
+      "<!DOCTYPE html>", "<html>", "<head>", "<meta charset=\"utf-8\">",
+      "<title>Event study results</title>",
+      "<style>",
+      "body {font-family: sans-serif; max-width: 60em; margin: auto}",
+      "table {border-collapse: collapse; margin: 1em 0}",
+      "th, td {padding: 2px 8px; text-align: right; border-bottom: 1px solid #ddd}",
+      "caption {font-weight: bold; text-align: left}",
+      "</style>",
+      "</head>", "<body>", body, "</body>", "</html>"
+    ),
     md = c("# Event study results", "", body)
   )
   writeLines(enc2utf8(doc), file, useBytes = TRUE)

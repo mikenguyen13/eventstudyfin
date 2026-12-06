@@ -33,7 +33,8 @@ test_that("daily test statistics match estudy2", {
   M <- 240
   ours <- do.call(rbind, lapply(-10:10, function(t) {
     r <- es_test(f, c("t", "crude", "bmp", "patell", "sign", "gen_sign", "corrado"),
-                 window = c(t, t))
+      window = c(t, t)
+    )
     stats::setNames(r$statistic, r$test)
   }))
   expect_equal(unname(ours[, "t"]), dp$t_test_stat, tolerance = 1e-10)
@@ -44,7 +45,8 @@ test_that("daily test statistics match estudy2", {
   expect_equal(unname(ours[, "corrado"]), dn$rank_stat, tolerance = 1e-10)
   # documented convention difference (see header)
   expect_equal(unname(ours[, "patell"]) * sqrt((M - 1) / (M - 2)), dp$pt_stat,
-               tolerance = 1e-10)
+    tolerance = 1e-10
+  )
 })
 
 test_that("CAR statistics match estudy2", {
@@ -52,8 +54,12 @@ test_that("CAR statistics match estudy2", {
   f <- es_fit(es_data(ref$returns, ref$events, market = "mkt", quiet = TRUE))
   bw <- ref$car_parametric$statistic[ref$car_parametric$name == "car_brown_warner_1985"]
   expect_equal(es_test(f, "crude", window = c(0, 1))$statistic, bw, tolerance = 1e-10)
-  f2 <- es_fit(es_data(ref$returns, ref$events, market = "mkt", event_window = c(0, 1),
-                       quiet = TRUE))
+  f2 <- es_fit(es_data(ref$returns, ref$events,
+    market = "mkt", event_window = c(0, 1),
+    quiet = TRUE
+  ))
   expect_equal(es_test(f2, "corrado", window = c(0, 1))$statistic,
-               ref$car_nonparametric$statistic, tolerance = 1e-10)
+    ref$car_nonparametric$statistic,
+    tolerance = 1e-10
+  )
 })

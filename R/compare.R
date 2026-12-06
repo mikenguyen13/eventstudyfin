@@ -51,10 +51,14 @@
 #' @family reporting
 #' @export
 #' @examples
-#' d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf",
-#'              factors = c(smb = "smb", hml = "hml"))
-#' cmp <- es_compare(d, models = c("market", "mean", "ff3"),
-#'                   test = c("t", "bmp", "corrado"))
+#' d <- es_data(sim_returns, sim_events,
+#'   market = "mkt", rf = "rf",
+#'   factors = c(smb = "smb", hml = "hml")
+#' )
+#' cmp <- es_compare(d,
+#'   models = c("market", "mean", "ff3"),
+#'   test = c("t", "bmp", "corrado")
+#' )
 #' cmp
 #' es_table(cmp)
 es_compare <- function(x, models = "market", test = NULL, windows = NULL,
@@ -64,42 +68,57 @@ es_compare <- function(x, models = "market", test = NULL, windows = NULL,
   fits <- if (inherits(x, "es_data")) {
     if (!is.list(models)) models <- as.list(models)
     m <- lapply(models, resolve_model)
-    stats::setNames(lapply(m, function(mm) es_fit(x, mm, quiet = quiet)),
-                    vapply(m, `[[`, "", "name"))
+    stats::setNames(
+      lapply(m, function(mm) es_fit(x, mm, quiet = quiet)),
+      vapply(m, `[[`, "", "name")
+    )
   } else if (inherits(x, "es_fit")) {
     stats::setNames(list(x), x$model$name)
   } else {
-    es_check(is.list(x) && length(x) && all(vapply(x, inherits, NA, "es_fit")) &&
-               !is.null(names(x)) && all(nzchar(names(x))),
-             "`x` must be an es_data, an es_fit or a named list of es_fit objects.",
-             fix = "Use e.g. es_compare(es_data(...), models = c(\"market\", \"ff3\")).")
+    es_check(
+      is.list(x) && length(x) && all(vapply(x, inherits, NA, "es_fit")) &&
+        !is.null(names(x)) && all(nzchar(names(x))),
+      "`x` must be an es_data, an es_fit or a named list of es_fit objects.",
+      fix = "Use e.g. es_compare(es_data(...), models = c(\"market\", \"ff3\"))."
+    )
     x
   }
   es_check(!anyDuplicated(names(fits)), "Model names must be unique.",
-           fix = "Name the list of fits, e.g. list(market = f1, market_long = f2).")
+    fix = "Name the list of fits, e.g. list(market = f1, market_long = f2)."
+  )
   ids <- Reduce(intersect, lapply(fits, function(f) f$params$event_id))
   if (common_events && length(fits) > 1) {
-    es_check(length(ids) > 0, "No event was fitted by every model.", type = "no_events",
-             fix = "Use `common_events = FALSE`, or check the factor data of the failing model.")
+    es_check(length(ids) > 0, "No event was fitted by every model.",
+      type = "no_events",
+      fix = "Use `common_events = FALSE`, or check the factor data of the failing model."
+    )
     fits <- lapply(fits, subset_fit, ids = ids)
   }
   spec <- fits[[1]]$spec
   windows <- windows %||% es_windows(spec$event_window, measure = measure)
   if (!is.list(windows)) windows <- list(windows)
   res <- do.call(rbind, Map(function(f, nm) {
-    cbind(model = nm, es_test(f, test = test, window = windows, measure = measure, ...),
-          stringsAsFactors = FALSE)
+    cbind(
+      model = nm, es_test(f, test = test, window = windows, measure = measure, ...),
+      stringsAsFactors = FALSE
+    )
   }, fits, names(fits)))
-  structure(list(results = tibble::as_tibble(res), fits = fits,
-                 events = fits[[1]]$events, measure = measure,
-                 common_events = common_events),
-            class = "es_compare")
+  structure(
+    list(
+      results = tibble::as_tibble(res), fits = fits,
+      events = fits[[1]]$events, measure = measure,
+      common_events = common_events
+    ),
+    class = "es_compare"
+  )
 }
 
 # Restrict a fit to the given event ids; other events are marked dropped.
 subset_fit <- function(fit, ids) {
   keep <- fit$params$event_id %in% ids
-  if (all(keep)) return(fit)
+  if (all(keep)) {
+    return(fit)
+  }
   drop <- fit$events$status == "ok" & !fit$events$event_id %in% ids
   fit$events$status[drop] <- "dropped"
   fit$events$reason[drop] <- "not fitted by every compared model"
@@ -151,11 +170,13 @@ es_windows <- function(event_window = c(-20L, 20L), set = c("short", "pre_post")
 #' @export
 print.es_compare <- function(x, ...) {
   r <- x$results
-  cat(sprintf("<es_compare> %d model%s x %d test%s x %d window%s, %d events (%s)\n",
-              length(x$fits), plural(length(x$fits)), length(unique(r$test)),
-              plural(length(unique(r$test))), length(unique(r$window)),
-              plural(length(unique(r$window))), nrow(x$fits[[1]]$params),
-              if (x$common_events) "common sample" else "each model's own sample"))
+  cat(sprintf(
+    "<es_compare> %d model%s x %d test%s x %d window%s, %d events (%s)\n",
+    length(x$fits), plural(length(x$fits)), length(unique(r$test)),
+    plural(length(unique(r$test))), length(unique(r$window)),
+    plural(length(unique(r$window))), nrow(x$fits[[1]]$params),
+    if (x$common_events) "common sample" else "each model's own sample"
+  ))
   print(es_table(x, digits = 2), row.names = FALSE, right = FALSE)
   cat("  Long format: tidy(x); publication table: es_table(x, format = \"latex\")\n")
   invisible(x)
@@ -175,12 +196,16 @@ autoplot.es_compare <- function(object, ...) {
   r$window <- factor(r$window, levels = unique(r$window))
   r$sig <- ifelse(r$p_value < 0.05, "p < 0.05", "p >= 0.05")
   lab <- if (object$measure == "bhar") "Mean BHAR" else "CAAR"
-  ggplot2::ggplot(r, ggplot2::aes(x = .data$window, y = .data$estimate, colour = .data$model,
-                                  shape = .data$sig)) +
+  ggplot2::ggplot(r, ggplot2::aes(
+    x = .data$window, y = .data$estimate, colour = .data$model,
+    shape = .data$sig
+  )) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey50") +
     ggplot2::geom_point(size = 2.6, position = ggplot2::position_dodge(width = 0.5)) +
     ggplot2::scale_shape_manual(values = c("p < 0.05" = 16, "p >= 0.05" = 1)) +
-    ggplot2::labs(x = "Window", y = lab, colour = "Model",
-                  shape = sprintf("Test `%s`", first),
-                  title = sprintf("%s by model and window", lab))
+    ggplot2::labs(
+      x = "Window", y = lab, colour = "Model",
+      shape = sprintf("Test `%s`", first),
+      title = sprintf("%s by model and window", lab)
+    )
 }

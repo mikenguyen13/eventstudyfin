@@ -1,13 +1,17 @@
 study <- function(n = 12, seed = 1, ...) {
   sim <- small_sim(n = n, seed = seed)
-  event_study(sim$returns, sim$events, market = "mkt", estimation_window = c(-130, -11),
-              event_window = c(-5, 10), min_estimation = 60, quiet = TRUE, ...)
+  event_study(sim$returns, sim$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE, ...
+  )
 }
 
 # Test names in the "es_test(fit, test = c(...))" hint of a recommendation.
 suggested <- function(rec) {
   m <- regmatches(rec, regexpr("test = c\\([^)]*\\)", rec))
-  if (!length(m)) return(character())
+  if (!length(m)) {
+    return(character())
+  }
   eval(parse(text = sub("^test = ", "", m)))
 }
 
@@ -17,8 +21,10 @@ test_that("es_advise fires rules on flagged checks, with the numbers behind them
   dg <- attr(adv, "diagnose")
   expect_s3_class(adv, c("es_advice", "tbl_df"))
   expect_s3_class(dg, "es_diagnose")
-  expect_equal(names(adv), c("id", "category", "severity", "check", "size", "finding",
-                             "recommendation", "reference"))
+  expect_equal(names(adv), c(
+    "id", "category", "severity", "check", "size", "finding",
+    "recommendation", "reference"
+  ))
   expect_equal(adv$id, c("few_events", "few_event_dates", "check_size"))
   few <- adv[adv$id == "few_events", ]
   expect_equal(few$check, "sample_size")
@@ -33,10 +39,14 @@ test_that("es_advise fires rules on flagged checks, with the numbers behind them
 })
 
 test_that("advice only names tests that survive every flagged problem", {
-  sim <- es_simulate(n_events = 30, clustered = TRUE, cross_correlation = 0.4, seed = 2,
-                     pre_days = 140, post_days = 25)
-  d <- es_data(sim$returns, sim$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  sim <- es_simulate(
+    n_events = 30, clustered = TRUE, cross_correlation = 0.4, seed = 2,
+    pre_days = 140, post_days = 25
+  )
+  d <- es_data(sim$returns, sim$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
   f <- es_fit(d, model = "mean")
   adv <- es_advise(f)
   dg <- attr(adv, "diagnose")
@@ -46,7 +56,8 @@ test_that("advice only names tests that survive every flagged problem", {
   expect_equal(cc$severity, "error")
   expect_equal(cc$size, dg$checks$size[dg$checks$check == "correlation"])
   expect_match(cc$finding, sprintf("inflated %.2f times", dg$checks$value[dg$checks$check == "correlation"]),
-               fixed = TRUE)
+    fixed = TRUE
+  )
   for (r in adv$recommendation) expect_true(all(suggested(r) %in% dg$recommended))
   expect_true("constant_mean" %in% adv$id)
   sev <- match(adv$severity, c("error", "warning", "info"))
@@ -67,15 +78,19 @@ test_that("model and sample rules read the fit", {
   sim$returns$ret <- stats::rnorm(nrow(sim$returns), 0, 0.02)
   zero <- sample(nrow(sim$returns), round(0.2 * nrow(sim$returns)))
   sim$returns$ret[zero] <- 0
-  d <- es_data(sim$returns, sim$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  d <- es_data(sim$returns, sim$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
   f <- es_fit(d)
   adv <- es_advise(f)
   expect_true(all(c("thin_trading", "low_r_squared") %in% adv$id))
   expect_equal(adv$severity[adv$id == "thin_trading"], "warning")
   expect_match(adv$recommendation[adv$id == "thin_trading"], "scholes_williams", fixed = TRUE)
   expect_match(adv$finding[adv$id == "low_r_squared"],
-               sprintf("median R-squared %.3f", stats::median(model_stats(f)$r_squared)), fixed = TRUE)
+    sprintf("median R-squared %.3f", stats::median(model_stats(f)$r_squared)),
+    fixed = TRUE
+  )
 
   sw <- es_advise(es_fit(d, model = "scholes_williams"))
   expect_equal(sw$severity[sw$id == "thin_trading"], "info")
@@ -85,7 +100,9 @@ test_that("model and sample rules read the fit", {
   f$events$reason[1] <- "insufficient estimation data for model `market` (50 < min_estimation = 60)"
   drop <- es_advise(f)
   expect_match(drop$finding[drop$id == "dropped_events"],
-               "1 of 8 events (12%) were dropped, most often for: insufficient estimation data", fixed = TRUE)
+    "1 of 8 events (12%) were dropped, most often for: insufficient estimation data",
+    fixed = TRUE
+  )
 })
 
 test_that("es_advise takes es_fit, es_diagnose and es_diagnose() arguments", {
@@ -95,7 +112,7 @@ test_that("es_advise takes es_fit, es_diagnose and es_diagnose() arguments", {
   expect_match(bh$finding[bh$id == "bhar"], "BHAR over (0,10)", fixed = TRUE)
   m <- es_fit(small_data(n = 12), model = "mean")
   from_dg <- es_advise(es_diagnose(m))
-  expect_false("constant_mean" %in% from_dg$id)    # fit rules need the fit
+  expect_false("constant_mean" %in% from_dg$id) # fit rules need the fit
   expect_true("constant_mean" %in% es_advise(m)$id)
   expect_error(es_advise(f$params), "event_study, es_fit or es_diagnose")
 })
@@ -122,14 +139,21 @@ test_that("an llm interpretation keeps grounded sentences and drops the rest", {
   seen <- NULL
   llm <- function(prompt) {
     seen <<- prompt
-    paste0("The SCAR variance ratio is ", v, " and correlation gives a size of ", s, ". ",
-           "The skewness is 42.5! Only 12 events (from 2015), so p < .05 is hard to reach at 5%.")
+    paste0(
+      "The SCAR variance ratio is ", v, " and correlation gives a size of ", s, ". ",
+      "The skewness is 42.5! Only 12 events (from 2015), so p < .05 is hard to reach at 5%."
+    )
   }
   expect_warning(adv <- es_advise(es, llm = llm), "Dropped 1 sentence",
-                 class = "eventstudyfin_warning_llm")
-  expect_equal(attr(adv, "interpretation"),
-               paste0("The SCAR variance ratio is ", v, " and correlation gives a size of ", s, ". ",
-                      "Only 12 events (from 2015), so p < .05 is hard to reach at 5%."))
+    class = "eventstudyfin_warning_llm"
+  )
+  expect_equal(
+    attr(adv, "interpretation"),
+    paste0(
+      "The SCAR variance ratio is ", v, " and correlation gives a size of ", s, ". ",
+      "Only 12 events (from 2015), so p < .05 is hard to reach at 5%."
+    )
+  )
   expect_equal(attr(adv, "llm")$dropped, "The skewness is 42.5!")
   expect_identical(attr(adv, "llm")$prompt, seen)
   expect_match(seen, "Diagnostic checks", fixed = TRUE)
@@ -141,7 +165,8 @@ test_that("llm failures fall back to the offline advice", {
   es <- study()
   offline <- es_advise(es)
   expect_warning(adv <- es_advise(es, llm = function(prompt) stop("no network")), "no network",
-                 class = "eventstudyfin_warning_llm")
+    class = "eventstudyfin_warning_llm"
+  )
   expect_null(attr(adv, "interpretation"))
   expect_equal(tidy(adv), tidy(offline))
   expect_warning(es_advise(es, llm = function(prompt) 42), "did not return a string")
@@ -163,8 +188,10 @@ test_that("numbers are parsed with the precision they are written to", {
 })
 
 test_that("the advisor contains no network code", {
-  fns <- c("es_advise", "advice_context", "interpret_advice", "advice_prompt", "ground_reply",
-           "grounding_values", "parse_numbers", "fire_rule", "recommend_tests")
+  fns <- c(
+    "es_advise", "advice_context", "interpret_advice", "advice_prompt", "ground_reply",
+    "grounding_values", "parse_numbers", "fire_rule", "recommend_tests"
+  )
   src <- unlist(lapply(fns, function(f) deparse(get(f, asNamespace("eventstudyfin")))))
   expect_false(any(grepl("httr|curl|url\\(|download\\.file|socketConnection|ellmer", src)))
 })

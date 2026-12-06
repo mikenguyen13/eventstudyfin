@@ -24,8 +24,10 @@ jobs:
           # the Monte Carlo size studies (tests/testthat/test-size.R) run here only
           - {os: ubuntu-latest,  r: 'release', slow-tests: 'true'}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
-          # minimum supported R (ggplot2 -> S7 requires R >= 4.2)
-          - {os: ubuntu-latest,  r: '4.2'}
+          # minimum supported R (ggplot2 -> S7 requires R >= 4.2), with hard
+          # dependencies only: some suggested packages now need a newer R
+          # (DIDmultiplegtDYN -> car -> Matrix needs R >= 4.4)
+          - {os: ubuntu-latest,  r: '4.2', deps: '"hard"'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -35,6 +37,7 @@ jobs:
       _R_CHECK_CRAN_INCOMING_: false
       _R_CHECK_SYSTEM_CLOCK_: false
       EVENTSTUDYFIN_SLOW_TESTS: ${{ matrix.config.slow-tests || 'false' }}
+      _R_CHECK_FORCE_SUGGESTS_: ${{ matrix.config.deps && 'false' || 'true' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -49,11 +52,14 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          dependencies: ${{ matrix.config.deps || '"all"' }}
+          extra-packages: >-
+            any::rcmdcheck${{ matrix.config.deps && ', any::testthat, any::withr, any::knitr, any::rmarkdown' || '' }}
           needs: check
 
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
-          error-on: '"note"'
+          # without the suggested packages R CMD check notes their absence
+          error-on: ${{ matrix.config.deps && '"warning"' || '"note"' }}

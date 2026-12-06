@@ -131,8 +131,8 @@ es_value <- function(fit, window = c(-1L, 1L), mcap, measure = c("bhar", "car"),
                      cluster = c("event", "date"), level = 0.95, trim = 0.05,
                      seed = NULL, quiet = FALSE) {
   check_fit(fit)
-  es_check(!identical(fit$spec$outcome, "volume"), "Money values need returns, not volume.",
-           fix = "Use an es_fit from es_fit(), not es_volume().")
+  es_check(is_return_outcome(fit$spec), sprintf("Money values need returns, not %s.", fit$spec$outcome),
+           fix = "Use an es_fit from es_fit(), not es_volume() or es_outcome().")
   measure <- match_choice(measure, c("bhar", "car"), "measure")
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
   fx_quote <- match_choice(fx_quote, c("local_per_target", "target_per_local"), "fx_quote")

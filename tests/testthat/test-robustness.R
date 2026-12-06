@@ -24,8 +24,10 @@ test_that("es_bootstrap: estimate, standard errors and p-values (known answers)"
 test_that("date-clustered bootstrap uses the clustered standard error", {
   s <- small_sim(n = 24, seed = 2)
   s$events$event_date <- s$events$event_date[rep(1:6, 4)]
-  d <- es_data(s$returns, s$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+  d <- es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
   f <- es_fit(d)
   car <- es_car(f, c(0, 0))
   cl <- format(f$events$trading_date[match(car$event_id, f$events$event_id)])
@@ -38,8 +40,10 @@ test_that("date-clustered bootstrap uses the clustered standard error", {
 
 test_that("skewness-adjusted bootstrap matches the skew_adj_t statistic", {
   f <- es_fit(rob_data())
-  b <- es_bootstrap(f, window = c(0, 5), measure = "bhar", method = "skew_adj",
-                    n_boot = 199, seed = 4)
+  b <- es_bootstrap(f,
+    window = c(0, 5), measure = "bhar", method = "skew_adj",
+    n_boot = 199, seed = 4
+  )
   ref <- es_test(f, test = "skew_adj_t", window = c(0, 5), measure = "bhar")
   expect_equal(b$result$statistic, ref$statistic)
   expect_true(is.na(b$result$conf_low))
@@ -55,12 +59,40 @@ test_that("rebuild_es_data reproduces the original study", {
   expect_equal(es_car(es_fit(d2), c(-1, 1))$car, es_car(es_fit(d), c(-1, 1))$car)
 })
 
+test_that("rebuilt multi-country samples keep each event's index and calendar", {
+  set.seed(9)
+  days <- seq(as.Date("2021-01-04"), by = "day", length.out = 480)
+  days <- days[as.POSIXlt(days)$wday %in% 1:5]
+  md <- data.frame(
+    date = days, mkt = stats::rnorm(length(days), 0, 0.01),
+    nikkei = stats::rnorm(length(days), 0, 0.01)
+  )
+  md$nikkei[c(295, 302)] <- NA
+  r <- data.frame(
+    firm = rep(c("US1", "JP1"), each = length(days)), date = days,
+    ret = stats::rnorm(2 * length(days), 0, 0.02)
+  )
+  r$ret[r$firm == "JP1" & is.na(md$nikkei[match(r$date, md$date)])] <- NA
+  ev <- data.frame(firm = c("US1", "JP1"), event_date = days[300], home = c("market", "jp"))
+  d <- es_data(r, ev,
+    market_data = md, market = "mkt", factors = c(jp = "nikkei"), market_by = "home",
+    estimation_window = c(-200, -11), event_window = c(-10, 10), quiet = TRUE
+  )
+  ev2 <- d$events[c("event_id", "firm", "event_date", "home")]
+  expect_equal(rebuild_es_data(d, ev2)$panel, d$panel)
+  expect_s3_class(es_placebo(d, n_sims = 3, seed = 1, test = "t", window = c(0, 0)), "es_placebo")
+})
+
 test_that("es_placebo: injected abnormal returns shift placebo CARs exactly", {
   s <- es_simulate(n_events = 10, seed = 6, pre_days = 140, post_days = 120)
-  d <- es_data(s$returns, s$events, market = "mkt", estimation_window = c(-130, -11),
-               event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
-  pl <- es_placebo(d, n_sims = 4, abnormal = c(0, 0.02), test = "t", window = c(-1, 1),
-                   seed = 9)
+  d <- es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
+  pl <- es_placebo(d,
+    n_sims = 4, abnormal = c(0, 0.02), test = "t", window = c(-1, 1),
+    seed = 9
+  )
   r <- pl$raw
   diff <- r$estimate[r$abnormal == 0.02] - r$estimate[r$abnormal == 0]
   expect_equal(diff, rep(0.02, 4))
@@ -68,14 +100,18 @@ test_that("es_placebo: injected abnormal returns shift placebo CARs exactly", {
   expect_true(all(c("empirical_p") %in% names(pl$actual)))
   expect_s3_class(pl, "es_brown_warner")
   expect_output(print(pl), "placebo samples")
-  expect_error(es_placebo(es_data(sim_event_time, event_time = "event_time", market = "mkt",
-                                  quiet = TRUE)), "calendar layout")
+  expect_error(es_placebo(es_data(sim_event_time,
+    event_time = "event_time", market = "mkt",
+    quiet = TRUE
+  )), "calendar layout")
 })
 
 test_that("es_sensitivity reproduces the base specification", {
   d <- rob_data()
-  s <- es_sensitivity(d, lengths = c(80, 120), gaps = c(0, 5), test = "t",
-                      windows = list(c(-1, 1)), common_events = FALSE)
+  s <- es_sensitivity(d,
+    lengths = c(80, 120), gaps = c(0, 5), test = "t",
+    windows = list(c(-1, 1)), common_events = FALSE
+  )
   expect_equal(unique(tidy(s)$model), c("L=80, gap=0", "L=120, gap=0", "L=80, gap=5", "L=120, gap=5"))
   # (-130, -11) with event window (-5, 10) is L = 120, gap = 5
   base <- es_test(es_fit(d), test = "t", window = c(-1, 1))
@@ -84,8 +120,10 @@ test_that("es_sensitivity reproduces the base specification", {
 })
 
 test_that("es_power stacks Brown-Warner summaries by sample size", {
-  pw <- es_power(n_events = c(5, 8), abnormal = c(0, 0.02), n_sims = 2, test = "t",
-                 estimation_window = c(-120, -11), seed = 1)
+  pw <- es_power(
+    n_events = c(5, 8), abnormal = c(0, 0.02), n_sims = 2, test = "t",
+    estimation_window = c(-120, -11), seed = 1
+  )
   expect_equal(sort(unique(pw$summary$n_events)), c(5L, 8L))
   expect_equal(nrow(pw$summary), 4)
   expect_output(print(pw), "AR=0.02")
@@ -113,8 +151,10 @@ test_that("calendar time: value weights and HC/HAC errors (known answers)", {
   hc <- es_calendar_time(d, window = c(1, 30), model = "market", se = "HC1")
   expect_equal(hc$coef$std_error, unname(sqrt(diag(sandwich::vcovHC(m, type = "HC1")))))
   hac <- es_calendar_time(d, window = c(1, 30), model = "market", se = "HAC", lag = 5)
-  expect_equal(hac$coef$std_error,
-               unname(sqrt(diag(sandwich::NeweyWest(m, lag = 5, prewhite = FALSE, adjust = TRUE)))))
+  expect_equal(
+    hac$coef$std_error,
+    unname(sqrt(diag(sandwich::NeweyWest(m, lag = 5, prewhite = FALSE, adjust = TRUE))))
+  )
   expect_output(print(hac), "HAC standard errors \\(5 lags\\)")
   d$events$bad <- -1
   expect_error(es_calendar_time(d, model = "market", weights = "bad"), "positive")
@@ -124,8 +164,10 @@ test_that("wild bootstrap imposes the null and is reproducible", {
   d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf", quiet = TRUE)
   f <- es_fit(d, quiet = TRUE)
   b <- es_bootstrap(f, window = c(-1, 1), method = "wild", cluster = "date", n_boot = 499, seed = 2)
-  expect_identical(b, es_bootstrap(f, window = c(-1, 1), method = "wild", cluster = "date",
-                                   n_boot = 499, seed = 2))
+  expect_identical(b, es_bootstrap(f,
+    window = c(-1, 1), method = "wild", cluster = "date",
+    n_boot = 499, seed = 2
+  ))
   t <- es_bootstrap(f, window = c(-1, 1), method = "t", cluster = "date", n_boot = 499, seed = 2)
   expect_equal(b$result$statistic, t$result$statistic)
   expect_lt(abs(mean(b$draws[[1]])), 0.2)
@@ -144,8 +186,10 @@ test_that("wild bootstrap prints and supports Mammen weights", {
   expect_true(b$result$p_value > 0 && b$result$p_value <= 1)
   b2 <- es_bootstrap(fit, method = "wild", weights = "mammen", n_boot = 199, seed = 1)
   expect_identical(b$result, b2$result)
-  expect_false(identical(es_bootstrap(fit, method = "wild", weights = "rademacher", n_boot = 199,
-                                      seed = 1)$result$p_value, b$result$p_value + 1))
+  expect_false(identical(es_bootstrap(fit,
+    method = "wild", weights = "rademacher", n_boot = 199,
+    seed = 1
+  )$result$p_value, b$result$p_value + 1))
   expect_error(es_bootstrap(fit, method = "wild", weights = "normal"), "not a valid option")
 })
 
@@ -166,4 +210,3 @@ test_that("es_mde solves the noncentral-t power equation", {
   expect_equal(mm$sd, sqrt(mean(es_car(fit, window = c(-1, 1))$var_car)))
   expect_gte(es_mde(fit, correlation = TRUE)$mde, 0)
 })
-

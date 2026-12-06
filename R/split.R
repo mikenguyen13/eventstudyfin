@@ -66,21 +66,28 @@ es_split <- function(fit, by, groups = 3L, compare = NULL, test = c("t", "bmp"),
     es_check(length(br) > 2, sprintf("`%s` has too few distinct values to split.", by))
     if (length(br) - 1 < groups) {
       es_warn(sprintf("`%s` has tied quantiles; using %d groups instead of %d.", by, length(br) - 1, groups),
-              type = "groups")
+        type = "groups"
+      )
     }
     cut(v, br, include.lowest = TRUE, labels = paste0("Q", seq_len(length(br) - 1)))
-  } else factor(v)
+  } else {
+    factor(v)
+  }
   lev <- levels(droplevels(g))
   es_check(length(lev) >= 2, sprintf("`%s` defines fewer than two groups.", by))
   compare <- compare %||% lev[c(length(lev), 1)]
-  es_check(length(compare) == 2 && all(compare %in% lev),
-           sprintf("`compare` must name two groups of %s.", fmt_vec(lev)))
+  es_check(
+    length(compare) == 2 && all(compare %in% lev),
+    sprintf("`compare` must name two groups of %s.", fmt_vec(lev))
+  )
   windows <- resolve_windows(window %||% default_window(fit$spec, measure), fit$spec)
   ids <- split(ev$event_id, g)
   fits <- lapply(stats::setNames(lev, lev), function(l) subset_fit(fit, ids[[l]]))
   res <- do.call(rbind, lapply(lev, function(l) {
-    cbind(group = l, es_test(fits[[l]], test = test, window = windows,
-                             measure = measure, ...), stringsAsFactors = FALSE)
+    cbind(group = l, es_test(fits[[l]],
+      test = test, window = windows,
+      measure = measure, ...
+    ), stringsAsFactors = FALSE)
   }))
   diff <- do.call(rbind, lapply(windows, function(w) {
     tb <- if (measure == "car") car_table(fit, w) else es_bhar(fit, w)
@@ -93,32 +100,45 @@ es_split <- function(fit, by, groups = 3L, compare = NULL, test = c("t", "bmp"),
     keep <- !is.na(y) & !is.na(gg)
     kw <- stats::kruskal.test(y[keep], droplevels(gg[keep]))
     an <- stats::oneway.test(y ~ g, data.frame(y = y[keep], g = droplevels(gg[keep])))
-    data.frame(window = window_label(w), comparison = paste(compare, collapse = " - "),
-               difference = mean(a) - mean(b), t_statistic = unname(wt$statistic),
-               t_df = unname(wt$parameter), t_p_value = wt$p.value,
-               w_statistic = unname(wx$statistic), w_p_value = wx$p.value,
-               kw_p_value = kw$p.value, anova_p_value = an$p.value, stringsAsFactors = FALSE)
+    data.frame(
+      window = window_label(w), comparison = paste(compare, collapse = " - "),
+      difference = mean(a) - mean(b), t_statistic = unname(wt$statistic),
+      t_df = unname(wt$parameter), t_p_value = wt$p.value,
+      w_statistic = unname(wx$statistic), w_p_value = wx$p.value,
+      kw_p_value = kw$p.value, anova_p_value = an$p.value, stringsAsFactors = FALSE
+    )
   }))
-  structure(list(results = tibble::as_tibble(res), difference = tibble::as_tibble(diff),
-                 groups = tibble::tibble(event_id = ev$event_id, group = as.character(g)),
-                 fits = fits, by = by, measure = measure),
-            class = "es_split")
+  structure(
+    list(
+      results = tibble::as_tibble(res), difference = tibble::as_tibble(diff),
+      groups = tibble::tibble(event_id = ev$event_id, group = as.character(g)),
+      fits = fits, by = by, measure = measure
+    ),
+    class = "es_split"
+  )
 }
 
 #' @export
 print.es_split <- function(x, ...) {
-  cat(sprintf("<es_split> %s by `%s`: %s\n", toupper(x$measure), x$by,
-              paste(sprintf("%s (%d)", names(table(x$groups$group)), as.integer(table(x$groups$group))),
-                    collapse = ", ")))
+  cat(sprintf(
+    "<es_split> %s by `%s`: %s\n", toupper(x$measure), x$by,
+    paste(sprintf("%s (%d)", names(table(x$groups$group)), as.integer(table(x$groups$group))),
+      collapse = ", "
+    )
+  ))
   print(es_table(x, digits = 2), row.names = FALSE, right = FALSE)
   d <- x$difference
   cat("Difference tests:\n")
-  print(data.frame(window = d$window, comparison = d$comparison,
-                   difference = sprintf("%.4f", d$difference),
-                   welch_t = sprintf("%.2f", d$t_statistic), p = format_p(d$t_p_value),
-                   wilcoxon_p = format_p(d$w_p_value), kruskal_p = format_p(d$kw_p_value),
-                   welch_anova_p = format_p(d$anova_p_value)),
-        row.names = FALSE, right = FALSE)
+  print(
+    data.frame(
+      window = d$window, comparison = d$comparison,
+      difference = sprintf("%.4f", d$difference),
+      welch_t = sprintf("%.2f", d$t_statistic), p = format_p(d$t_p_value),
+      wilcoxon_p = format_p(d$w_p_value), kruskal_p = format_p(d$kw_p_value),
+      welch_anova_p = format_p(d$anova_p_value)
+    ),
+    row.names = FALSE, right = FALSE
+  )
   invisible(x)
 }
 
@@ -131,16 +151,23 @@ tidy.es_split <- function(x, conf.int = FALSE, conf.level = 0.95, ...) {
 #' @rdname es_autoplot
 #' @exportS3Method ggplot2::autoplot
 autoplot.es_split <- function(object, window = NULL, level = 0.95, ...) {
-  a <- do.call(rbind, Map(function(f, g) cbind(group = g, es_aar(f, window = window, level = level)),
-                          object$fits, names(object$fits)))
+  a <- do.call(rbind, Map(
+    function(f, g) cbind(group = g, es_aar(f, window = window, level = level)),
+    object$fits, names(object$fits)
+  ))
   a$group <- factor(a$group, levels = names(object$fits))
-  ggplot2::ggplot(a, ggplot2::aes(x = .data$event_time, y = .data$caar, colour = .data$group,
-                                  fill = .data$group)) +
+  ggplot2::ggplot(a, ggplot2::aes(
+    x = .data$event_time, y = .data$caar, colour = .data$group,
+    fill = .data$group
+  )) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey50") +
     ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
     ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$caar_low, ymax = .data$caar_high),
-                         alpha = 0.12, colour = NA) +
+      alpha = 0.12, colour = NA
+    ) +
     ggplot2::geom_line(linewidth = 0.8) +
-    ggplot2::labs(x = "Trading day relative to event", y = "CAAR", colour = object$by,
-                  fill = object$by, title = sprintf("CAAR by %s", object$by))
+    ggplot2::labs(
+      x = "Trading day relative to event", y = "CAAR", colour = object$by,
+      fill = object$by, title = sprintf("CAAR by %s", object$by)
+    )
 }

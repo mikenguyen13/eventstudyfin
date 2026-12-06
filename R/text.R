@@ -44,8 +44,9 @@ es_find_dates <- function(text, formats = c("iso", "dot", "slash", "month_day", 
   doc_id <- check_doc_id(doc_id, text)
   pats <- date_patterns()
   es_check(is.character(formats) && length(formats) > 0 && all(formats %in% names(pats)),
-           sprintf("`formats` must be one or more of %s.", fmt_vec(names(pats))),
-           fix = "Use e.g. `formats = c(\"iso\", \"month_day\")`.")
+    sprintf("`formats` must be one or more of %s.", fmt_vec(names(pats))),
+    fix = "Use e.g. `formats = c(\"iso\", \"month_day\")`."
+  )
   order <- match_choice(order, c("mdy", "dmy"), "order")
   h <- do.call(rbind, lapply(unique(formats), function(f) date_matches(text, pats[[f]], f, order)))
   h <- h[!is.na(h$date), , drop = FALSE]
@@ -64,26 +65,36 @@ es_find_dates <- function(text, formats = c("iso", "dot", "slash", "month_day", 
     }
   }
   h <- h[keep, , drop = FALSE]
-  tibble::tibble(doc_id = doc_id[h$doc], match = h$match, date = h$date,
-                 start = h$start, end = h$end, format = h$format)
+  tibble::tibble(
+    doc_id = doc_id[h$doc], match = h$match, date = h$date,
+    start = h$start, end = h$end, format = h$format
+  )
 }
 
 # One regular expression per format, with named groups y, m (number) or
 # mon (name), d, and for slash dates a, b.
 date_patterns <- function() {
-  wd <- paste0("(?:\\b(?i:monday|tuesday|wednesday|thursday|friday|saturday|sunday|",
-               "mon|tues|tue|wed|thurs|thur|thu|fri|sat|sun)\\b\\.?,?\\s+)?")
+  wd <- paste0(
+    "(?:\\b(?i:monday|tuesday|wednesday|thursday|friday|saturday|sunday|",
+    "mon|tues|tue|wed|thurs|thur|thu|fri|sat|sun)\\b\\.?,?\\s+)?"
+  )
   # full names first, so "March" is not cut to "Mar"
-  months <- c(tolower(month.name), "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sept", "sep",
-              "oct", "nov", "dec")
+  months <- c(
+    tolower(month.name), "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sept", "sep",
+    "oct", "nov", "dec"
+  )
   mon <- paste0("\\b(?<mon>(?i:", paste(months, collapse = "|"), "))\\b\\.?")
   ord <- "(?i:st|nd|rd|th)?"
-  p <- c(iso = "(?<![\\d.\\-/])(?<y>\\d{4})-(?<m>\\d{1,2})-(?<d>\\d{1,2})(?!\\d)",
-         dot = "(?<![\\d.])(?<d>\\d{1,2})\\.(?<m>\\d{1,2})\\.(?<y>\\d{4})(?!\\d)",
-         slash = "(?<![\\d/])(?<a>\\d{1,2})/(?<b>\\d{1,2})/(?<y>\\d{4})(?![\\d/])",
-         month_day = paste0(mon, "\\s+(?<d>\\d{1,2})", ord, "\\b,?\\s+(?<y>\\d{4})(?!\\d)"),
-         day_month = paste0("(?<![\\d.])(?<d>\\d{1,2})", ord, "(?:\\s+(?i:of\\s+)?|-)", mon,
-                            "(?:,?\\s+|-)(?<y>\\d{4})(?!\\d)"))
+  p <- c(
+    iso = "(?<![\\d.\\-/])(?<y>\\d{4})-(?<m>\\d{1,2})-(?<d>\\d{1,2})(?!\\d)",
+    dot = "(?<![\\d.])(?<d>\\d{1,2})\\.(?<m>\\d{1,2})\\.(?<y>\\d{4})(?!\\d)",
+    slash = "(?<![\\d/])(?<a>\\d{1,2})/(?<b>\\d{1,2})/(?<y>\\d{4})(?![\\d/])",
+    month_day = paste0(mon, "\\s+(?<d>\\d{1,2})", ord, "\\b,?\\s+(?<y>\\d{4})(?!\\d)"),
+    day_month = paste0(
+      "(?<![\\d.])(?<d>\\d{1,2})", ord, "(?:\\s+(?i:of\\s+)?|-)", mon,
+      "(?:,?\\s+|-)(?<y>\\d{4})(?!\\d)"
+    )
+  )
   stats::setNames(paste0(wd, p), names(p))
 }
 
@@ -92,24 +103,29 @@ date_matches <- function(text, pattern, format, order) {
   m <- gregexpr(pattern, text, perl = TRUE)
   rows <- lapply(seq_along(m), function(i) {
     s <- m[[i]]
-    if (is.na(s[1]) || s[1] == -1L) return(NULL)
+    if (is.na(s[1]) || s[1] == -1L) {
+      return(NULL)
+    }
     end <- s + attr(s, "match.length") - 1L
     cs <- attr(s, "capture.start")
     cl <- attr(s, "capture.length")
     g <- function(nm) substring(text[i], cs[, nm], cs[, nm] + cl[, nm] - 1L)
     nm <- colnames(cs)
-    mo <- if ("mon" %in% nm) match(substr(tolower(g("mon")), 1, 3), tolower(month.abb)) else
-      if ("m" %in% nm) g("m") else if (order == "mdy") g("a") else g("b")
+    mo <- if ("mon" %in% nm) match(substr(tolower(g("mon")), 1, 3), tolower(month.abb)) else if ("m" %in% nm) g("m") else if (order == "mdy") g("a") else g("b")
     dy <- if ("d" %in% nm) g("d") else if (order == "mdy") g("b") else g("a")
-    data.frame(doc = i, match = substring(text[i], s, end), date = ymd_date(g("y"), mo, dy),
-               start = as.integer(s), end = as.integer(end), format = format,
-               stringsAsFactors = FALSE)
+    data.frame(
+      doc = i, match = substring(text[i], s, end), date = ymd_date(g("y"), mo, dy),
+      start = as.integer(s), end = as.integer(end), format = format,
+      stringsAsFactors = FALSE
+    )
   })
   out <- do.call(rbind, rows)
   if (is.null(out)) {
-    out <- data.frame(doc = integer(), match = character(), date = as.Date(character()),
-                      start = integer(), end = integer(), format = character(),
-                      stringsAsFactors = FALSE)
+    out <- data.frame(
+      doc = integer(), match = character(), date = as.Date(character()),
+      start = integer(), end = integer(), format = character(),
+      stringsAsFactors = FALSE
+    )
   }
   out
 }
@@ -220,14 +236,23 @@ es_content_analysis <- function(text, dictionary, doc_id = NULL, ignore_case = T
   # each distinct word pattern is matched against the corpus once
   pats <- unique(unlist(lapply(parsed, `[[`, "sides")))
   hit <- lapply(stats::setNames(pats, pats), function(p) {
-    if (grepl("*", p, fixed = TRUE)) grepl(paste0("^", gsub("*", ".*", p, fixed = TRUE), "$"), words, perl = TRUE) else
+    if (grepl("*", p, fixed = TRUE)) {
+      grepl(paste0("^", gsub("*", ".*", p, fixed = TRUE), "$"), words, perl = TRUE)
+    } else {
       words == p
+    }
   })
-  by_term <- matrix(vapply(parsed, count_term, numeric(length(text)), hit = hit, doc = doc,
-                           n_docs = length(text), ordered = ordered),
-                    nrow = length(text))
-  counts <- vapply(dict, function(t) rowSums(by_term[, match(unique(t), terms), drop = FALSE]),
-                   numeric(length(text)))
+  by_term <- matrix(
+    vapply(parsed, count_term, numeric(length(text)),
+      hit = hit, doc = doc,
+      n_docs = length(text), ordered = ordered
+    ),
+    nrow = length(text)
+  )
+  counts <- vapply(
+    dict, function(t) rowSums(by_term[, match(unique(t), terms), drop = FALSE]),
+    numeric(length(text))
+  )
   counts <- matrix(counts, nrow = length(text), dimnames = list(NULL, names(dict)))
   share <- counts / ifelse(n_words > 0, n_words, NA)
   colnames(share) <- paste0(names(dict), "_share")
@@ -255,26 +280,32 @@ parse_term <- function(term, ignore_case) {
   lo <- hi <- NA_integer_
   sides <- t0
   if (grepl("[{}]", t0)) {
-    es_check(grepl(rx, t0), sprintf("Malformed proximity term `%s`.", term), type = "dictionary",
-             fix = "Write `word1{min,max}word2`, e.g. `income{1,7}increase*`, with one pair of braces.")
+    es_check(grepl(rx, t0), sprintf("Malformed proximity term `%s`.", term),
+      type = "dictionary",
+      fix = "Write `word1{min,max}word2`, e.g. `income{1,7}increase*`, with one pair of braces."
+    )
     p <- regmatches(t0, regexec(rx, t0))[[1]]
     sides <- p[c(2, 5)]
     lo <- as.integer(p[3])
     hi <- as.integer(p[4])
     es_check(lo >= 1 && hi >= lo,
-             sprintf("In `%s`, the distance bounds must satisfy 1 <= min <= max.", term),
-             type = "dictionary",
-             fix = "Distances count words from one part to the other; adjacent words are 1 apart.")
+      sprintf("In `%s`, the distance bounds must satisfy 1 <= min <= max.", term),
+      type = "dictionary",
+      fix = "Distances count words from one part to the other; adjacent words are 1 apart."
+    )
   }
   parts <- text_tokens(sides, wildcard = TRUE)
   es_check(all(lengths(parts) > 0), sprintf("Term `%s` has a part without words.", term),
-           type = "dictionary", fix = "Use letters or digits on both sides of `{min,max}`.")
+    type = "dictionary", fix = "Use letters or digits on both sides of `{min,max}`."
+  )
   list(sides = parts, lo = lo, hi = hi)
 }
 
 count_term <- function(term, hit, doc, n_docs, ordered) {
   st <- lapply(term$sides, function(s) phrase_starts(hit[s], doc))
-  if (length(st) == 1) return(as.numeric(tabulate(doc[st[[1]]], nbins = n_docs)))
+  if (length(st) == 1) {
+    return(as.numeric(tabulate(doc[st[[1]]], nbins = n_docs)))
+  }
   k <- lengths(term$sides)
   a_all <- which(st[[1]])
   b_all <- which(st[[2]])
@@ -313,36 +344,49 @@ check_dictionary <- function(dictionary) {
   }
   nm <- names(dictionary)
   es_check(is.list(dictionary) && length(dictionary) > 0 && !is.null(nm) && !anyNA(nm) && all(nzchar(nm)),
-           "`dictionary` must be a named list of character vectors, one per category.",
-           type = "dictionary",
-           fix = "Use e.g. `list(positive = c(\"gain*\", \"profit*\"), negative = \"loss*\")`.")
-  es_check(!anyDuplicated(nm), sprintf("Category names must be unique; %s repeat.",
-                                       fmt_vec(unique(nm[duplicated(nm)]))), type = "dictionary")
+    "`dictionary` must be a named list of character vectors, one per category.",
+    type = "dictionary",
+    fix = "Use e.g. `list(positive = c(\"gain*\", \"profit*\"), negative = \"loss*\")`."
+  )
+  es_check(!anyDuplicated(nm), sprintf(
+    "Category names must be unique; %s repeat.",
+    fmt_vec(unique(nm[duplicated(nm)]))
+  ), type = "dictionary")
   ok <- vapply(dictionary, function(t) {
     is.character(t) && length(t) > 0 && !anyNA(t) && all(nzchar(trimws(t)))
   }, TRUE)
-  es_check(all(ok), sprintf("Categor%s %s must be non-empty character vectors of terms.",
-                            if (sum(!ok) == 1) "y" else "ies", fmt_vec(nm[!ok])),
-           type = "dictionary", fix = "Drop empty categories and missing terms.")
+  es_check(all(ok), sprintf(
+    "Categor%s %s must be non-empty character vectors of terms.",
+    if (sum(!ok) == 1) "y" else "ies", fmt_vec(nm[!ok])
+  ),
+  type = "dictionary", fix = "Drop empty categories and missing terms."
+  )
   clash <- intersect(nm, c("doc_id", "n_words", paste0(nm, "_share")))
-  es_check(!length(clash), sprintf("Category name%s %s clash%s with output columns.", plural(length(clash)),
-                                   fmt_vec(clash), if (length(clash) == 1) "es" else ""),
-           type = "dictionary", fix = "Rename the categories.")
+  es_check(!length(clash), sprintf(
+    "Category name%s %s clash%s with output columns.", plural(length(clash)),
+    fmt_vec(clash), if (length(clash) == 1) "es" else ""
+  ),
+  type = "dictionary", fix = "Rename the categories."
+  )
   dictionary
 }
 
 check_text <- function(text) {
   if (is.factor(text)) text <- as.character(text)
   es_check(is.character(text) && length(text) > 0, "`text` must be a character vector of documents.",
-           fix = "Pass one string per document, e.g. a column of news texts.")
+    fix = "Pass one string per document, e.g. a column of news texts."
+  )
   text
 }
 
 check_doc_id <- function(doc_id, text) {
-  if (is.null(doc_id)) return(names(text) %||% seq_along(text))
+  if (is.null(doc_id)) {
+    return(names(text) %||% seq_along(text))
+  }
   es_check(length(doc_id) == length(text) && is.atomic(doc_id),
-           sprintf("`doc_id` must have one id per document (%d), not %d.", length(text), length(doc_id)),
-           fix = "Pass e.g. the id column of the data frame the texts come from.")
+    sprintf("`doc_id` must have one id per document (%d), not %d.", length(text), length(doc_id)),
+    fix = "Pass e.g. the id column of the data frame the texts come from."
+  )
   doc_id
 }
 
@@ -426,33 +470,46 @@ es_surprise <- function(actual, expected, scale = NULL,
   method <- match_choice(method, c("raw", "scaled", "standardized"), "method")
   es_check(is.numeric(actual) && length(actual) > 0, "`actual` must be a numeric vector.")
   n <- length(actual)
-  es_check(is.numeric(expected) && length(expected) %in% c(1, n),
-           sprintf("`expected` must be numeric, one value or one per `actual` (%d).", n))
+  es_check(
+    is.numeric(expected) && length(expected) %in% c(1, n),
+    sprintf("`expected` must be numeric, one value or one per `actual` (%d).", n)
+  )
   es_check(is.null(by) || (length(by) == n && !anyNA(by)),
-           sprintf("`by` must have one non-missing value per surprise (%d).", n),
-           fix = "Pass e.g. the fiscal quarter of each announcement.")
+    sprintf("`by` must have one non-missing value per surprise (%d).", n),
+    fix = "Pass e.g. the fiscal quarter of each announcement."
+  )
   s <- actual - expected
   if (method == "raw") {
     es_check(is.null(scale), "`scale` is not used with `method = \"raw\"`.",
-             fix = "Use `method = \"scaled\"` or `\"standardized\"`, or drop `scale`.")
+      fix = "Use `method = \"scaled\"` or `\"standardized\"`, or drop `scale`."
+    )
   } else if (method == "scaled") {
     es_check(!is.null(scale), "`method = \"scaled\"` needs `scale`.",
-             fix = "Pass e.g. the share price, abs(expected) or analyst dispersion.")
+      fix = "Pass e.g. the share price, abs(expected) or analyst dispersion."
+    )
   }
   if (!is.null(scale)) {
-    es_check(is.numeric(scale) && length(scale) %in% c(1, n),
-             sprintf("`scale` must be numeric, one value or one per surprise (%d).", n))
+    es_check(
+      is.numeric(scale) && length(scale) %in% c(1, n),
+      sprintf("`scale` must be numeric, one value or one per surprise (%d).", n)
+    )
     es_check(all(scale >= 0, na.rm = TRUE), "`scale` has negative values.",
-             fix = "Use a positive deflator, e.g. abs(expected) rather than expected.")
+      fix = "Use a positive deflator, e.g. abs(expected) rather than expected."
+    )
     den <- rep_len(scale, n)
   } else if (method == "standardized") {
     den <- stats::ave(s, if (is.null(by)) rep(1L, n) else by,
-                      FUN = function(z) stats::sd(z, na.rm = TRUE))
+      FUN = function(z) stats::sd(z, na.rm = TRUE)
+    )
   }
   if (method != "raw") {
     zero <- !is.na(s) & (is.na(den) | den == 0)
-    if (any(zero)) es_warn(sprintf("%d surprise%s set to NA: zero or missing scale.",
-                                   sum(zero), plural(sum(zero))))
+    if (any(zero)) {
+      es_warn(sprintf(
+        "%d surprise%s set to NA: zero or missing scale.",
+        sum(zero), plural(sum(zero))
+      ))
+    }
     s <- ifelse(zero, NA_real_, s / den)
   }
   out <- tibble::tibble(surprise = s)
@@ -463,15 +520,20 @@ es_surprise <- function(actual, expected, scale = NULL,
 surprise_groups <- function(s, groups, band, by) {
   if (identical(groups, "sign")) {
     es_check(is.numeric(band) && length(band) == 1 && !is.na(band) && band >= 0,
-             "`band` must be a single non-negative number.", fix = "Use e.g. `band = 0.01`.")
+      "`band` must be a single non-negative number.",
+      fix = "Use e.g. `band = 0.01`."
+    )
     lab <- ifelse(s < -band, "negative", ifelse(s > band, "positive", "neutral"))
     return(factor(lab, levels = c("negative", "neutral", "positive")))
   }
   es_check(is.numeric(groups), "`groups` must be a number of quantile groups or \"sign\".",
-           fix = "Use e.g. `groups = 10` (deciles) or `groups = \"sign\"`.")
+    fix = "Use e.g. `groups = 10` (deciles) or `groups = \"sign\"`."
+  )
   k <- check_count(groups, "groups", min = 2)
   bin <- function(z) {
-    if (all(is.na(z))) return(rep(NA_integer_, length(z)))
+    if (all(is.na(z))) {
+      return(rep(NA_integer_, length(z)))
+    }
     q <- stats::quantile(z, seq_len(k - 1) / k, na.rm = TRUE, names = FALSE)
     findInterval(z, q, left.open = TRUE) + 1L
   }

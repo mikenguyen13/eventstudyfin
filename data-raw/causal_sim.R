@@ -20,10 +20,16 @@ if (identical(args[1], "combine")) {
 } else {
   scen <- args[1]
   inference <- args[2]
-  s <- do.call(es_causal_sim, c(list(n_sims = n_sims, n_firms = 500, inference = inference,
-                                     n_placebo = 20, seed = match(scen, names(scenarios))),
-                                scenarios[[scen]]))
+  s <- do.call(es_causal_sim, c(
+    list(
+      n_sims = n_sims, n_firms = 500, inference = inference,
+      n_placebo = 20, seed = match(scen, names(scenarios))
+    ),
+    scenarios[[scen]]
+  ))
   dir.create(out_dir, showWarnings = FALSE)
-  saveRDS(cbind(scenario = scen, inference = inference, s$summary),
-          file.path(out_dir, sprintf("%s_%s.rds", gsub(" ", "_", scen), inference)))
+  saveRDS(
+    cbind(scenario = scen, inference = inference, s$summary),
+    file.path(out_dir, sprintf("%s_%s.rds", gsub(" ", "_", scen), inference))
+  )
 }

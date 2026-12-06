@@ -81,6 +81,7 @@ Other analyses:
 \code{\link{es_intraday_returns}()},
 \code{\link{es_intraday_test}()},
 \code{\link{es_model_check}()},
+\code{\link{es_portfolio}()},
 \code{\link{es_value}()},
 \code{\link{es_volatility}()},
 \code{\link{es_volume}()}

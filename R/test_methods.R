@@ -271,13 +271,21 @@ NULL
 es_test_method <- function(name, fn, measures = "car", label = name,
                            reference = "") {
   check_string(name, "name")
-  es_check(is.function(fn), "`fn` must be a function(ctx).", type = "test",
-           fix = "See ?es_test_method for the context object passed to `fn`.")
+  es_check(is.function(fn), "`fn` must be a function(ctx).",
+    type = "test",
+    fix = "See ?es_test_method for the context object passed to `fn`."
+  )
   es_check(length(measures) && all(measures %in% c("car", "bhar")),
-           "`measures` must be \"car\", \"bhar\" or both.", type = "test")
-  structure(list(name = name, label = label, fn = fn, measures = measures,
-                 reference = reference),
-            class = "es_test_method")
+    "`measures` must be \"car\", \"bhar\" or both.",
+    type = "test"
+  )
+  structure(
+    list(
+      name = name, label = label, fn = fn, measures = measures,
+      reference = reference
+    ),
+    class = "es_test_method"
+  )
 }
 
 #' @export
@@ -298,7 +306,7 @@ urank <- function(a) rank(a) / (length(a) + 1) - 0.5
 # Estimation-window residual rows of the events being tested.
 est_rows <- function(ctx) {
   ctx$ar[ctx$ar$window == "estimation" & !is.na(ctx$ar$ar) &
-           ctx$ar$event_id %in% ctx$table$event_id, , drop = FALSE]
+    ctx$ar$event_id %in% ctx$table$event_id, , drop = FALSE]
 }
 
 #' @rdname es_tests
@@ -306,10 +314,14 @@ est_rows <- function(ctx) {
 es_test_t <- function() {
   es_test_method("t", function(ctx) {
     x <- ctx$values
-    list(statistic = mean(x) / (stats::sd(x) / sqrt(length(x))), distribution = "t",
-         df = length(x) - 1)
-  }, measures = c("car", "bhar"), label = "Cross-sectional t",
-  reference = "Brown and Warner (1985)")
+    list(
+      statistic = mean(x) / (stats::sd(x) / sqrt(length(x))), distribution = "t",
+      df = length(x) - 1
+    )
+  },
+  measures = c("car", "bhar"), label = "Cross-sectional t",
+  reference = "Brown and Warner (1985)"
+  )
 }
 
 #' @rdname es_tests
@@ -318,10 +330,14 @@ es_test_crude <- function() {
   es_test_method("crude", function(ctx) {
     # time-series SD of the estimation-window average residual
     aar <- tapply(ctx$ar$ar[ctx$ar$window == "estimation"],
-                  ctx$ar$event_time[ctx$ar$window == "estimation"], mean, na.rm = TRUE)
+      ctx$ar$event_time[ctx$ar$window == "estimation"], mean,
+      na.rm = TRUE
+    )
     L <- diff(ctx$window) + 1
-    list(statistic = mean(ctx$values) / (sqrt(L) * stats::sd(aar, na.rm = TRUE)),
-         distribution = "t", df = sum(!is.na(aar)) - 1)
+    list(
+      statistic = mean(ctx$values) / (sqrt(L) * stats::sd(aar, na.rm = TRUE)),
+      distribution = "t", df = sum(!is.na(aar)) - 1
+    )
   }, label = "Crude dependence adjustment", reference = "Brown and Warner (1980, 1985)")
 }
 
@@ -331,7 +347,8 @@ es_test_patell <- function() {
   es_test_method("patell", function(ctx) {
     tb <- ctx$table
     es_check(all(tb$df > 2), "Patell test needs more than 2 residual degrees of freedom per event.",
-             type = "test", fix = "Increase `min_estimation`.")
+      type = "test", fix = "Increase `min_estimation`."
+    )
     # each SCAR is t(df) under H0, with variance df / (df - 2)
     list(statistic = sum(tb$scar) / sqrt(sum(tb$df / (tb$df - 2))), distribution = "normal")
   }, label = "Patell standardised residual", reference = "Patell (1976)")
@@ -367,13 +384,18 @@ es_test_kp <- function(overlap = FALSE) {
     ok <- is.finite(r) && 1 + (n - 1) * r > 0
     if (!ok) {
       es_warn(sprintf("Mean residual correlation %.4f is at or below -1/(N-1); the Kolari-Pynnonen adjustment is undefined, so the statistic is NA.", r),
-              type = "kp_undefined")
+        type = "kp_undefined"
+      )
     }
     adj <- if (ok) sqrt((1 - r) / (1 + (n - 1) * r)) else NA_real_
-    list(statistic = bmp_stat(ctx$table$scar) * adj, distribution = "t", df = n - 1,
-         extra = list(mean_correlation = r))
-  }, label = if (overlap) "Kolari-Pape-Pynnonen overlap-adjusted BMP" else "Kolari-Pynnonen adjusted BMP",
-  reference = if (overlap) "Kolari, Pape and Pynnonen (2018)" else "Kolari and Pynnonen (2010)")
+    list(
+      statistic = bmp_stat(ctx$table$scar) * adj, distribution = "t", df = n - 1,
+      extra = list(mean_correlation = r)
+    )
+  },
+  label = if (overlap) "Kolari-Pape-Pynnonen overlap-adjusted BMP" else "Kolari-Pynnonen adjusted BMP",
+  reference = if (overlap) "Kolari, Pape and Pynnonen (2018)" else "Kolari and Pynnonen (2010)"
+  )
 }
 
 # Calendar days two events' test windows share, tau_ij / sqrt(L_i L_j): the
@@ -418,20 +440,25 @@ es_test_sq <- function() {
     obs <- matrix(FALSE, length(days), nrow(ctx$table))
     obs[cbind(match(est$event_time, days), match(est$event_id, ctx$table$event_id))] <- TRUE
     S <- length(days) - L + 1L
-    es_check(S >= 19, sprintf("The sample-quantile test needs at least 19 %d-day windows in the estimation period; there are %d.",
-                              L, max(S, 0L)),
-             type = "test", fix = "Lengthen the estimation window or shorten the test window.")
+    es_check(S >= 19, sprintf(
+      "The sample-quantile test needs at least 19 %d-day windows in the estimation period; there are %d.",
+      L, max(S, 0L)
+    ),
+    type = "test", fix = "Lengthen the estimation window or shorten the test window."
+    )
     roll <- function(m) {
       cs <- rbind(0, apply(m, 2, cumsum))
       cs[L + seq_len(S), , drop = FALSE] - cs[seq_len(S), , drop = FALSE]
     }
     car <- roll(A)
-    car[roll(obs) < L] <- NA   # only complete windows
+    car[roll(obs) < L] <- NA # only complete windows
     ref <- rowMeans(car, na.rm = TRUE)
     ref <- ref[is.finite(ref)]
     p_up <- (1 + sum(ref >= mean(ctx$values))) / (1 + length(ref))
-    list(statistic = stats::qnorm(1 - p_up), distribution = "normal",
-         extra = list(n_windows = length(ref)))
+    list(
+      statistic = stats::qnorm(1 - p_up), distribution = "normal",
+      extra = list(n_windows = length(ref))
+    )
   }, label = "Sample-quantile", reference = "Gelbach, Helland and Klick (2013)")
 }
 
@@ -457,15 +484,19 @@ es_test_sq <- function() {
 residual_correlation <- function(fit, event_ids = fit$params$event_id, min_overlap = NULL) {
   check_fit(fit)
   n <- length(event_ids)
-  if (n < 2) return(0)
+  if (n < 2) {
+    return(0)
+  }
   est_len <- diff(fit$spec$estimation_window) + 1L
   if (is.null(min_overlap)) {
     min_overlap <- min(30L, est_len)
   } else {
     min_overlap <- check_count(min_overlap, "min_overlap", min = 2)
     if (min_overlap > est_len) {
-      es_warn(sprintf("`min_overlap = %d` exceeds the estimation window length (%d), so every pair gets zero correlation and the KP test reduces to BMP.",
-                      min_overlap, est_len), type = "min_overlap")
+      es_warn(sprintf(
+        "`min_overlap = %d` exceeds the estimation window length (%d), so every pair gets zero correlation and the KP test reduces to BMP.",
+        min_overlap, est_len
+      ), type = "min_overlap")
     }
   }
   sum(residual_cor_matrix(fit, event_ids, min_overlap)) / (n * (n - 1))
@@ -476,7 +507,7 @@ residual_correlation <- function(fit, event_ids = fit$params$event_id, min_overl
 residual_cor_matrix <- function(fit, event_ids, min_overlap, fun = stats::cor) {
   n <- length(event_ids)
   est <- fit$ar[fit$ar$window == "estimation" & fit$ar$event_id %in% event_ids &
-                  !is.na(fit$ar$ar), , drop = FALSE]
+    !is.na(fit$ar$ar), , drop = FALSE]
   # Correlation arises from shared calendar days, so align by date whenever
   # dates exist; relative days are the fallback (treated as fully clustered).
   use_date <- any(!is.na(est$date))
@@ -500,7 +531,7 @@ es_test_corrado <- function() {
     U <- stats::ave(ar$ar, ar$event_id, FUN = urank)
     Ubar <- tapply(U, ar$event_time, mean)
     Nt <- tapply(U, ar$event_time, length)
-    S <- sqrt(mean((Nt / nrow(ctx$table)) * Ubar^2))   # N_t / N weights thin days
+    S <- sqrt(mean((Nt / nrow(ctx$table)) * Ubar^2)) # N_t / N weights thin days
     t <- as.integer(names(Ubar))
     inw <- t >= ctx$window[1] & t <= ctx$window[2]
     list(statistic = sum(Ubar[inw]) / (sqrt(sum(inw)) * S), distribution = "normal")
@@ -524,8 +555,10 @@ es_test_gen_sign <- function() {
     # null share of positive returns, from each event's estimation window
     p <- mean(tapply(est$ar > 0, est$event_id, mean))
     n <- length(ctx$values)
-    list(statistic = (sum(ctx$values > 0) - n * p) / sqrt(n * p * (1 - p)),
-         distribution = "normal", extra = list(p_hat = p))
+    list(
+      statistic = (sum(ctx$values > 0) - n * p) / sqrt(n * p * (1 - p)),
+      distribution = "normal", extra = list(p_hat = p)
+    )
   }, label = "Generalized sign", reference = "Cowan (1992)")
 }
 
@@ -542,19 +575,27 @@ es_test_grank <- function(type = c("t", "z")) {
     # The CAR enters as one extra "day" (re-standardised SCAR) ranked with the
     # estimation-window standardised residuals; day0 is a placeholder label.
     day0 <- max(est$event_time, ctx$fit$spec$event_window) + 1L
-    g <- data.frame(id = c(est$event_id, tb$event_id),
-                    t = c(est$event_time, rep(day0, n)),
-                    x = c(est$sar, tb$scar / stats::sd(tb$scar)))
+    g <- data.frame(
+      id = c(est$event_id, tb$event_id),
+      t = c(est$event_time, rep(day0, n)),
+      x = c(est$sar, tb$scar / stats::sd(tb$scar))
+    )
     U <- stats::ave(g$x, g$id, FUN = urank)
     Ubar <- tapply(U, g$t, mean)
     Nt <- tapply(U, g$t, length)
     Tn <- length(Ubar)
     Z <- Ubar[[as.character(day0)]] / sqrt(sum((Nt / n) * Ubar^2) / Tn)
-    if (type == "z") return(list(statistic = Z, distribution = "normal"))
-    list(statistic = Z * sqrt((Tn - 2) / (Tn - 1 - Z^2)), distribution = "t",
-         df = Tn - 2, extra = list(z = Z))
-  }, label = if (type == "z") "Kolari-Pynnonen generalized rank (Z)" else "Kolari-Pynnonen generalized rank",
-  reference = "Kolari and Pynnonen (2011)")
+    if (type == "z") {
+      return(list(statistic = Z, distribution = "normal"))
+    }
+    list(
+      statistic = Z * sqrt((Tn - 2) / (Tn - 1 - Z^2)), distribution = "t",
+      df = Tn - 2, extra = list(z = Z)
+    )
+  },
+  label = if (type == "z") "Kolari-Pynnonen generalized rank (Z)" else "Kolari-Pynnonen generalized rank",
+  reference = "Kolari and Pynnonen (2011)"
+  )
 }
 
 #' @rdname es_tests
@@ -564,11 +605,15 @@ es_test_skew_adj_t <- function() {
     x <- ctx$values
     n <- length(x)
     S <- mean(x) / stats::sd(x)
-    g <- mean((x - mean(x))^3) / stats::sd(x)^3   # sample skewness
-    list(statistic = sqrt(n) * (S + g * S^2 / 3 + g / (6 * n)), distribution = "normal",
-         extra = list(skewness = g))
-  }, measures = c("car", "bhar"), label = "Skewness-adjusted t",
-  reference = "Johnson (1978); Lyon, Barber and Tsai (1999)")
+    g <- mean((x - mean(x))^3) / stats::sd(x)^3 # sample skewness
+    list(
+      statistic = sqrt(n) * (S + g * S^2 / 3 + g / (6 * n)), distribution = "normal",
+      extra = list(skewness = g)
+    )
+  },
+  measures = c("car", "bhar"), label = "Skewness-adjusted t",
+  reference = "Johnson (1978); Lyon, Barber and Tsai (1999)"
+  )
 }
 
 #' @rdname es_tests
@@ -581,8 +626,10 @@ es_test_cluster <- function() {
     if (G < 2) es_warn("The event-date clustered test needs at least two event dates; it is NA.")
     se <- cluster_se(ctx$values, rep(1, length(cl)), cl)
     list(statistic = mean(ctx$values) / se, distribution = "t", df = max(G - 1, 1))
-  }, measures = c("car", "bhar"), label = "Event-date clustered t",
-  reference = "Goldsmith-Pinkham and Lyu (2025)")
+  },
+  measures = c("car", "bhar"), label = "Event-date clustered t",
+  reference = "Goldsmith-Pinkham and Lyu (2025)"
+  )
 }
 
 #' @rdname es_tests
@@ -591,18 +638,22 @@ es_test_adj_patell <- function() {
   es_test_method("adj_patell", function(ctx) {
     tb <- ctx$table
     es_check(all(tb$df > 2), "Patell test needs more than 2 residual degrees of freedom per event.",
-             type = "test", fix = "Increase `min_estimation`.")
+      type = "test", fix = "Increase `min_estimation`."
+    )
     n <- nrow(tb)
     r <- residual_correlation(ctx$fit, tb$event_id)
     ok <- is.finite(r) && 1 + (n - 1) * r > 0
     if (!ok) {
       es_warn(sprintf("Mean residual correlation %.4f is at or below -1/(N-1); the adjusted Patell statistic is NA.", r),
-              type = "kp_undefined")
+        type = "kp_undefined"
+      )
     }
     # Var(sum SCAR) grows by 1 + (N - 1) r under equicorrelation
     z <- sum(tb$scar) / sqrt(sum(tb$df / (tb$df - 2)))
-    list(statistic = if (ok) z / sqrt(1 + (n - 1) * r) else NA_real_, distribution = "normal",
-         extra = list(mean_correlation = r))
+    list(
+      statistic = if (ok) z / sqrt(1 + (n - 1) * r) else NA_real_, distribution = "normal",
+      extra = list(mean_correlation = r)
+    )
   }, label = "Kolari-Pynnonen adjusted Patell", reference = "Kolari and Pynnonen (2010)")
 }
 
@@ -616,10 +667,14 @@ es_test_wilcoxon <- function() {
     ties <- table(r)
     # normal approximation with the tie correction, as wilcox.test(correct = FALSE)
     v <- n * (n + 1) * (2 * n + 1) / 24 - sum(ties^3 - ties) / 48
-    list(statistic = (sum(r[x > 0]) - n * (n + 1) / 4) / sqrt(v), distribution = "normal",
-         n = n, estimate = stats::median(ctx$values))
-  }, measures = c("car", "bhar"), label = "Wilcoxon signed-rank",
-  reference = "Wilcoxon (1945)")
+    list(
+      statistic = (sum(r[x > 0]) - n * (n + 1) / 4) / sqrt(v), distribution = "normal",
+      n = n, estimate = stats::median(ctx$values)
+    )
+  },
+  measures = c("car", "bhar"), label = "Wilcoxon signed-rank",
+  reference = "Wilcoxon (1945)"
+  )
 }
 
 #' @rdname es_tests
@@ -647,10 +702,14 @@ es_test_hall <- function() {
     S <- mean(x) / stats::sd(x)
     g <- n / ((n - 1) * (n - 2)) * sum((x - mean(x))^3) / stats::sd(x)^3
     # the cubic term makes Hall's transformation monotone in S, unlike Johnson's
-    list(statistic = sqrt(n) * (S + g * S^2 / 3 + g^2 * S^3 / 27 + g / (6 * n)),
-         distribution = "normal", extra = list(skewness = g))
-  }, measures = c("car", "bhar"), label = "Hall skewness-corrected t",
-  reference = "Hall (1992)")
+    list(
+      statistic = sqrt(n) * (S + g * S^2 / 3 + g^2 * S^3 / 27 + g / (6 * n)),
+      distribution = "normal", extra = list(skewness = g)
+    )
+  },
+  measures = c("car", "bhar"), label = "Hall skewness-corrected t",
+  reference = "Hall (1992)"
+  )
 }
 
 #' @rdname es_tests
@@ -673,10 +732,14 @@ es_test_permutation <- function(B = 9999L, seed = 1L) {
     })))
     p_up <- (1 + sum(draws >= obs)) / (B + 1)
     # report as a normal-equivalent z so es_test() can apply any alternative
-    list(statistic = stats::qnorm(1 - p_up), distribution = "normal",
-         extra = list(t = obs, draws = B))
-  }, measures = c("car", "bhar"), label = "Sign-flip permutation t",
-  reference = "Fisher (1935); Romano (1990)")
+    list(
+      statistic = stats::qnorm(1 - p_up), distribution = "normal",
+      extra = list(t = obs, draws = B)
+    )
+  },
+  measures = c("car", "bhar"), label = "Sign-flip permutation t",
+  reference = "Fisher (1935); Romano (1990)"
+  )
 }
 
 #' @rdname es_tests
@@ -685,8 +748,8 @@ es_test_dutta <- function() {
   es_test_method("dutta", function(ctx) {
     w <- ctx$window
     a <- ctx$ar[ctx$ar$window == "event" & ctx$ar$event_id %in% ctx$table$event_id &
-                  ctx$ar$event_time >= w[1] & ctx$ar$event_time <= w[2] &
-                  !is.na(ctx$ar$ret) & !is.na(ctx$ar$expected), , drop = FALSE]
+      ctx$ar$event_time >= w[1] & ctx$ar$event_time <= w[2] &
+      !is.na(ctx$ar$ret) & !is.na(ctx$ar$expected), , drop = FALSE]
     lg <- identical(ctx$fit$spec$return_type, "log")
     r <- if (lg) a$ret else log1p(a$ret)
     b <- if (lg) a$expected else log1p(a$expected)
@@ -698,11 +761,16 @@ es_test_dutta <- function() {
     asr <- scale(r) - scale(b)
     day <- if ("date" %in% names(a) && !anyNA(a$date)) format(a$date) else a$event_time
     f <- ls_fit(matrix(1, length(asr), 1, dimnames = list(NULL, "(Intercept)")), asr,
-                se = "cluster", cluster = data.frame(day, a$firm))
-    list(statistic = f$coef[[1]] / sqrt(f$vcov[1, 1]), distribution = "t", df = max(f$df, 1),
-         estimate = mean(asr))
-  }, measures = c("car", "bhar"), label = "Dutta-Knif-Kolari-Pynnonen ASR",
-  reference = "Dutta, Knif, Kolari and Pynnonen (2018)")
+      se = "cluster", cluster = data.frame(day, a$firm)
+    )
+    list(
+      statistic = f$coef[[1]] / sqrt(f$vcov[1, 1]), distribution = "t", df = max(f$df, 1),
+      estimate = mean(asr)
+    )
+  },
+  measures = c("car", "bhar"), label = "Dutta-Knif-Kolari-Pynnonen ASR",
+  reference = "Dutta, Knif, Kolari and Pynnonen (2018)"
+  )
 }
 
 es_test_date_portfolio <- function() {
@@ -710,7 +778,8 @@ es_test_date_portfolio <- function() {
     ev <- ctx$fit$events
     g <- ev$trading_date[match(ctx$table$event_id, ev$event_id)]
     es_check(!is.null(g) && !anyNA(g), "The date_portfolio test needs the trading date of every event.",
-             type = "test", fix = "Use the calendar layout of es_data(), or another test such as \"crude\".")
+      type = "test", fix = "Use the calendar layout of es_data(), or another test such as \"crude\"."
+    )
     g <- format(g)
     est <- ctx$ar[ctx$ar$window == "estimation", , drop = FALSE]
     L <- diff(ctx$window) + 1
@@ -719,30 +788,39 @@ es_test_date_portfolio <- function() {
     per <- vapply(split(seq_along(ctx$values), g), function(ix) {
       a <- est[est$event_id %in% ctx$table$event_id[ix], , drop = FALSE]
       p <- tapply(a$ar, a$event_time, mean, na.rm = TRUE)
-      c(scar = mean(ctx$values[ix]) / (sqrt(L) * stats::sd(p, na.rm = TRUE)),
-        df = sum(!is.na(p)) - 1)
+      c(
+        scar = mean(ctx$values[ix]) / (sqrt(L) * stats::sd(p, na.rm = TRUE)),
+        df = sum(!is.na(p)) - 1
+      )
     }, numeric(2))
     if (ncol(per) == 1) {
       return(list(statistic = per[["scar", 1]], distribution = "t", df = per[["df", 1]]))
     }
     df <- per["df", ]
     es_check(all(df > 2), "Each event-date portfolio needs more than 3 estimation days.",
-             type = "test", fix = "Increase `min_estimation`.")
-    list(statistic = sum(per["scar", ]) / sqrt(sum(df / (df - 2))), distribution = "normal",
-         extra = list(n_dates = ncol(per)))
-  }, label = "Event-date portfolios (crude dependence by date)",
-  reference = "Jaffe (1974); Brown and Warner (1980)")
+      type = "test", fix = "Increase `min_estimation`."
+    )
+    list(
+      statistic = sum(per["scar", ]) / sqrt(sum(df / (df - 2))), distribution = "normal",
+      extra = list(n_dates = ncol(per))
+    )
+  },
+  label = "Event-date portfolios (crude dependence by date)",
+  reference = "Jaffe (1974); Brown and Warner (1980)"
+  )
 }
 
 builtin_tests <- function() {
-  list(t = es_test_t, crude = es_test_crude, patell = es_test_patell, cluster = es_test_cluster,
-       bmp = es_test_bmp, kp = es_test_kp, adj_patell = es_test_adj_patell,
-       corrado = es_test_corrado, cz_sign = es_test_cz_sign, sign = es_test_sign,
-       gen_sign = es_test_gen_sign, grank = es_test_grank, wilcoxon = es_test_wilcoxon,
-       skew_adj_t = es_test_skew_adj_t, hall = es_test_hall, permutation = es_test_permutation,
-       dutta = es_test_dutta, date_portfolio = es_test_date_portfolio,
-       kp_overlap = function() es_test_kp(overlap = TRUE), pw = es_test_pw, sq = es_test_sq,
-       grank_z = function() es_test_grank("z"))
+  list(
+    t = es_test_t, crude = es_test_crude, patell = es_test_patell, cluster = es_test_cluster,
+    bmp = es_test_bmp, kp = es_test_kp, adj_patell = es_test_adj_patell,
+    corrado = es_test_corrado, cz_sign = es_test_cz_sign, sign = es_test_sign,
+    gen_sign = es_test_gen_sign, grank = es_test_grank, wilcoxon = es_test_wilcoxon,
+    skew_adj_t = es_test_skew_adj_t, hall = es_test_hall, permutation = es_test_permutation,
+    dutta = es_test_dutta, date_portfolio = es_test_date_portfolio,
+    kp_overlap = function() es_test_kp(overlap = TRUE), pw = es_test_pw, sq = es_test_sq,
+    grank_z = function() es_test_grank("z")
+  )
 }
 
 #' Default test batteries
@@ -775,7 +853,8 @@ es_default_tests <- function(measure = "car") {
 #' @export
 es_register_test <- function(test, overwrite = FALSE) {
   registry_add("tests", test, "es_test_method", builtin_tests(), overwrite,
-               fix = "Create one with es_test_method().")
+    fix = "Create one with es_test_method()."
+  )
 }
 
 #' List available tests

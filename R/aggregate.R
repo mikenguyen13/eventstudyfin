@@ -232,8 +232,8 @@ es_bhar <- function(fit, window = NULL, benchmark = c("model", "market"),
   }
   check_fit(fit)
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
-  es_check(!identical(fit$spec$outcome, "volume"), "Buy-and-hold measures do not apply to volume.",
-           fix = "Use es_car() or es_test(measure = \"car\") for cumulative abnormal volume.")
+  es_check(is_return_outcome(fit$spec), sprintf("Buy-and-hold measures do not apply to %s.", fit$spec$outcome),
+           fix = "Use es_car() or es_test(measure = \"car\") for the cumulative abnormal outcome.")
   window <- check_sub_window(window %||% default_window(fit$spec, "bhar"), fit$spec)
   ar <- event_rows(fit, window)
   es_check(benchmark == "model" || "market" %in% names(ar),

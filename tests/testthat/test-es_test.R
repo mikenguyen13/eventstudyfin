@@ -1,7 +1,9 @@
 test_that("several events of one firm are tested per event, not per firm", {
   et_data <- function(et) {
-    es_data(et, event_time = "event_time", event_id = "event_id", market = "mkt",
-            estimation_window = c(-250, -11), event_window = c(-10, 10), quiet = TRUE)
+    es_data(et,
+      event_time = "event_time", event_id = "event_id", market = "mkt",
+      estimation_window = c(-250, -11), event_window = c(-10, 10), quiet = TRUE
+    )
   }
   tests <- c("t", "patell", "bmp", "kp", "corrado", "gen_sign", "grank")
   # EventStudy (sipemu) issue #7 joined event-level inputs on firm, so N grew
@@ -57,8 +59,10 @@ test_that("window = 'daily' and 'cumulative' expand the event window", {
   fit <- es_fit(small_data(), quiet = TRUE)
   daily <- es_test(fit, test = "t", window = "daily")
   expect_equal(nrow(daily), 16)
-  expect_equal(daily$statistic[daily$window_start == 0],
-               es_test(fit, test = "t", window = c(0, 0))$statistic)
+  expect_equal(
+    daily$statistic[daily$window_start == 0],
+    es_test(fit, test = "t", window = c(0, 0))$statistic
+  )
   cum <- es_test(fit, test = "bmp", window = "cumulative")
   expect_equal(cum$window_start, rep(-5L, 16))
   expect_equal(cum$statistic[16], es_test(fit, test = "bmp", window = c(-5, 10))$statistic)
