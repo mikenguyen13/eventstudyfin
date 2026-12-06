@@ -213,10 +213,8 @@ test_that("Callaway-Sant'Anna multiplier bootstrap gives standard errors and uni
   before <- .Random.seed
   b <- fit_panel(d, "callaway_santanna", leads = 3, lags = 3, n_boot = 999, seed = 1)
   expect_identical(.Random.seed, before)
-  expect_identical(fit_panel(d, "callaway_santanna",
-    leads = 3, lags = 3, n_boot = 999,
-    seed = 1
-  )$estimates, b$estimates)
+  again <- fit_panel(d, "callaway_santanna", leads = 3, lags = 3, n_boot = 999, seed = 1)
+  expect_identical(again$estimates, b$estimates)
   expect_equal(b$estimates$estimate, a$estimates$estimate)
   expect_equal(b$estimates$std_error, a$estimates$std_error, tolerance = 0.15)
   half <- b$estimates$band_high - b$estimates$estimate

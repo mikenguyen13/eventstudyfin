@@ -3,12 +3,14 @@
 #' Models beyond OLS factor models, used like any other (`es_fit(d, model =
 #' "garch")`):
 #'
+# nolint start: line_length_linter.
 #' | name | expected return | variance of AR | use when |
 #' |---|---|---|---|
 #' | `"scholes_williams"` | \eqn{\alpha + \beta^{SW} R_{mt}} | \eqn{\sigma^2} | non-synchronous trading biases OLS betas |
 #' | `"dimson"` | \eqn{\alpha + (\sum_{k=-K}^{K}\beta_k) R_{mt}} | \eqn{\sigma^2} | as above, `K` leads and lags |
 #' | `"trade_to_trade"` | \eqn{n_t\alpha + \beta R_{mt}^{(n_t)}} | \eqn{n_t\sigma^2} | thinly traded stocks (returns span \eqn{n_t} days) |
 #' | `"garch"`, `"gjr_garch"`, `"egarch"` | \eqn{\alpha + \beta R_{mt}} | conditional \eqn{h_t} forecast | volatility clustering |
+# nolint end
 #'
 #' **Scholes and Williams (1977)**:
 #' \eqn{\beta^{SW} = (\beta^- + \beta^0 + \beta^+)/(1 + 2\rho_m)}, the

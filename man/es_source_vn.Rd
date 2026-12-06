@@ -68,8 +68,10 @@ dates; thin trading on UPCoM shows up as missing returns, which
 }
 \examples{
 src <- es_source_vn(vn_files(vn_example_files()), event_codes = "DIV")
-d <- es_data(source = src, estimation_window = c(-120, -11),
-             event_window = c(-5, 10), min_estimation = 60)
+d <- es_data(
+  source = src, estimation_window = c(-120, -11),
+  event_window = c(-5, 10), min_estimation = 60
+)
 es_test(es_fit(d), test = c("t", "bmp"), window = c(0, 3))
 }
 \seealso{

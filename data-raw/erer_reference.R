@@ -7,7 +7,6 @@
 # before a symmetric event window of +/- `event.win` days, one event date per
 # firm, so the simulated events are spread over the calendar.
 pkgload::load_all(".")
-library(erer)
 
 sim <- es_simulate(
   n_events = 20, abnormal = 0.01, abnormal_window = c(0, 1),
@@ -26,7 +25,7 @@ mk <- unique(as.data.frame(returns[c("date", "mkt")]))
 wide <- merge(wide, mk, by = "date")
 wide <- wide[order(wide$date), ]
 
-fit <- evReturn(wide,
+fit <- erer::evReturn(wide,
   firm = events$firm, event.date = events$event_date, y.date = "date",
   index = "mkt", event.win = 5, est.win = 200, digits = 12
 )

@@ -127,10 +127,10 @@ test_that("market_by gives each event its own index", {
     fu$params$beta_market
   )
   ev$home[1] <- "jp"
-  expect_error(es_data(r, ev,
-    market = "mkt", factors = c(uk = "idx2"), market_by = "home",
-    quiet = TRUE
-  ), class = "eventstudyfin_error_missing_role")
+  expect_error(
+    es_data(r, ev, market = "mkt", factors = c(uk = "idx2"), market_by = "home", quiet = TRUE),
+    class = "eventstudyfin_error_missing_role"
+  )
 })
 
 test_that("new models are registered", {

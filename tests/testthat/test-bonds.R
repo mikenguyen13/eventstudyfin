@@ -26,8 +26,10 @@ test_that("bond returns, matched benchmarks and issuer aggregation (known answer
   # C is alone in its cell (no benchmark); d1 trades only on d0 + 2, so c1's last
   # return spans two dates of the calendar
   expect_false("C" %in% br$issuer)
-  with_own <- es_bond_returns(b, accrued = "accrued", coupon = "coupon", amount = "amount",
-                              exclude_issuer = FALSE, max_gap = 2)
+  with_own <- es_bond_returns(b,
+    accrued = "accrued", coupon = "coupon", amount = "amount",
+    exclude_issuer = FALSE, max_gap = 2
+  )
   cc <- with_own[with_own$issuer == "C", ]
   expect_equal(cc$ret, c(91 / 90 - 1, 92 / 91 - 1))
   expect_equal(cc$abnormal, c(0, 0))
@@ -44,8 +46,10 @@ test_that("bond abnormal returns run through the pipeline", {
   b$price <- 100 + ave(rnorm(nrow(b), 0, 0.1), b$bond, FUN = cumsum)
   br <- es_bond_returns(b)
   ev <- data.frame(issuer = c("i1", "i2"), event_date = days[100])
-  d <- es_data(br, ev, firm = "issuer", estimation_window = c(-80, -11), event_window = c(-5, 5),
-               min_estimation = 50, quiet = TRUE)
+  d <- es_data(br, ev,
+    firm = "issuer", estimation_window = c(-80, -11), event_window = c(-5, 5),
+    min_estimation = 50, quiet = TRUE
+  )
   f <- es_outcome(d, "abnormal", data = br, firm = "issuer", model = "zero")
   expect_equal(nrow(f$params), 2)
   row <- f$ar[f$ar$event_time == 0, ][1, ]
@@ -53,8 +57,10 @@ test_that("bond abnormal returns run through the pipeline", {
 })
 
 test_that("implied announcement move from the volatility term structure (known answer)", {
-  iv <- data.frame(firm = c("A", "B"), date = as.Date("2024-04-20"), iv1 = c(0.60, 0.30), tau1 = c(5, 5),
-                   iv2 = c(0.40, 0.40), tau2 = c(25, 25), straddle = c(4, 3), spot = c(100, 50))
+  iv <- data.frame(
+    firm = c("A", "B"), date = as.Date("2024-04-20"), iv1 = c(0.60, 0.30), tau1 = c(5, 5),
+    iv2 = c(0.40, 0.40), tau2 = c(25, 25), straddle = c(4, 3), spot = c(100, 50)
+  )
   m <- es_implied_move(iv, "iv1", "tau1", "iv2", "tau2", straddle = "straddle", spot = "spot")
   v1 <- 0.36 * 5 / 252
   v2 <- 0.16 * 25 / 252

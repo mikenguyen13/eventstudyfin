@@ -156,8 +156,9 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   )
   have <- setdiff(names(x$market), "date")
   # Jensen's alpha: run the market model in excess returns when rf exists
-  if (identical(model$linear$regressors, "market") && !model$linear$excess &&
-    is.null(model$linear$offset) && all(c("rf", "mktrf") %in% have)) {
+  jensen <- identical(model$linear$regressors, "market") && !model$linear$excess &&
+    is.null(model$linear$offset) && all(c("rf", "mktrf") %in% have)
+  if (jensen) {
     model <- es_linear_model("market_excess",
       regressors = "mktrf", excess = TRUE,
       label = "Market model (excess returns)",
@@ -337,8 +338,8 @@ glance.es_calendar_time <- function(x, ...) {
 autoplot.es_calendar_time <- function(object, ...) {
   lin <- object$model$linear
   p <- object$portfolio
-  p <- p[p$n_firms >= (object$min_firms %||% 1L) &
-    stats::complete.cases(p[c("ret", object$model$requires)]), , drop = FALSE]
+  keep <- p$n_firms >= (object$min_firms %||% 1L) & stats::complete.cases(p[c("ret", object$model$requires)])
+  p <- p[keep, , drop = FALSE]
   # Abnormal portfolio return = alpha + residual; its running sum drifts at slope alpha
   p$cum <- cumsum(if (identical(object$loadings, "firm")) {
     p$ar

@@ -14,7 +14,11 @@
 #' d <- es_data(sim_returns, sim_events, market = "mkt", max_zero_returns = 0.01)
 #' es_attrition(d)
 es_attrition <- function(x) {
-  ev <- if (inherits(x, "event_study")) x$fit$events else if (inherits(x, "es_compare")) x$events else if (inherits(x, c("es_data", "es_fit"))) x$events else NULL
+  ev <- if (inherits(x, "event_study")) {
+    x$fit$events
+  } else if (inherits(x, c("es_compare", "es_data", "es_fit"))) {
+    x$events
+  }
   es_check(!is.null(ev), "`x` must be an es_data, es_fit, event_study or es_compare object.")
   why <- sub(" \\(.*$", "", ev$reason[ev$status == "dropped"])
   # Order reasons as the rules run: es_data() screens, then es_fit(), then comparisons

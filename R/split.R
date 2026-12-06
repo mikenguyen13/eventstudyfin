@@ -84,10 +84,8 @@ es_split <- function(fit, by, groups = 3L, compare = NULL, test = c("t", "bmp"),
   ids <- split(ev$event_id, g)
   fits <- lapply(stats::setNames(lev, lev), function(l) subset_fit(fit, ids[[l]]))
   res <- do.call(rbind, lapply(lev, function(l) {
-    cbind(group = l, es_test(fits[[l]],
-      test = test, window = windows,
-      measure = measure, ...
-    ), stringsAsFactors = FALSE)
+    tested <- es_test(fits[[l]], test = test, window = windows, measure = measure, ...)
+    cbind(group = l, tested, stringsAsFactors = FALSE)
   }))
   diff <- do.call(rbind, lapply(windows, function(w) {
     tb <- if (measure == "car") car_table(fit, w) else es_bhar(fit, w)

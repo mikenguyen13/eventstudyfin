@@ -1,8 +1,8 @@
 # Build reference output from the archived CRAN package estudy2 (0.9.3) for
 # tests/testthat/test-reference-estudy2.R. estudy2 is not a dependency; this
-# script only needs it once. Install from the CRAN archive with
-#   remotes::install_version("estudy2", "0.9.3")
-# then run from the package root:  Rscript data-raw/estudy2_reference.R
+# script only needs it once. Install estudy2 0.9.3 from the CRAN archive
+# (remotes::install_version() does this), then run from the package root:
+#   Rscript data-raw/estudy2_reference.R
 #
 # estudy2 tests a common calendar event date, so the simulated sample is fully
 # clustered (all events on the same date).

@@ -1,9 +1,13 @@
 outcome_data <- function() {
-  sim <- es_simulate(n_events = 15, abnormal_volume = 0.7, volume = TRUE, seed = 4,
-                     pre_days = 140, post_days = 25)
-  list(sim = sim, d = es_data(sim$returns, sim$events, market = "mkt", volume = "turnover",
-                              estimation_window = c(-130, -11), event_window = c(-5, 10),
-                              min_estimation = 60, quiet = TRUE))
+  sim <- es_simulate(
+    n_events = 15, abnormal_volume = 0.7, volume = TRUE, seed = 4,
+    pre_days = 140, post_days = 25
+  )
+  list(sim = sim, d = es_data(sim$returns, sim$events,
+    market = "mkt", volume = "turnover",
+    estimation_window = c(-130, -11), event_window = c(-5, 10),
+    min_estimation = 60, quiet = TRUE
+  ))
 }
 
 test_that("es_outcome on log turnover reproduces es_volume", {
@@ -72,8 +76,9 @@ test_that("event-time outcome data, guards and refusals", {
   expect_error(es_value(f), "need returns, not turnover")
 
   d_et <- es_data(data.frame(firm = p$firm, event_time = p$event_time, ret = p$ret, mkt = p$market),
-                  event_time = "event_time", market = "mkt", estimation_window = c(-130, -11),
-                  event_window = c(-5, 10), min_estimation = 60, quiet = TRUE)
+    event_time = "event_time", market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
   expect_error(es_outcome(d_et, "turnover", data = o$sim$returns), "calendar dates")
   et$event_id <- p$firm
   expect_error(es_outcome(d_et, "spread", data = et, model = "market"), class = "eventstudyfin_error_model")

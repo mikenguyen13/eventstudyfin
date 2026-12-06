@@ -90,8 +90,10 @@ acc$roa <- 0.05 + rnorm(nrow(acc), 0, 0.02)
 ev <- data.frame(firm = firms[1:15], year = 2015)
 hit <- acc$firm \%in\% ev$firm & acc$year >= 2015
 acc$roa[hit] <- acc$roa[hit] - 0.02
-op <- es_operating(acc, ev, "roa", period = "year", event_period = "year",
-                   industry = "sic2")
+op <- es_operating(acc, ev, "roa",
+  period = "year", event_period = "year",
+  industry = "sic2"
+)
 op
 }
 \references{

@@ -54,13 +54,17 @@ or \code{"zero"} with \code{transform = "none"} in \code{\link[=es_outcome]{es_o
 dollar flows are heavy-tailed, so use \code{transform = "asinh"}.
 }
 \examples{
-foreign <- data.frame(firm = "A", date = as.Date("2024-01-01") + 0:3,
-                      buy = c(100, 50, 0, 80), sell = c(20, 50, 10, 0),
-                      shares = 1e4)
+foreign <- data.frame(
+  firm = "A", date = as.Date("2024-01-01") + 0:3,
+  buy = c(100, 50, 0, 80), sell = c(20, 50, 10, 0),
+  shares = 1e4
+)
 es_flows(foreign, buy = "buy", sell = "sell", scale = "shares")
 
-funds <- data.frame(firm = "F1", date = as.Date("2024-01-31") + c(0, 29, 60),
-                    tna = c(100, 112, 110), ret = c(NA, 0.02, -0.03))
+funds <- data.frame(
+  firm = "F1", date = as.Date("2024-01-31") + c(0, 29, 60),
+  tna = c(100, 112, 110), ret = c(NA, 0.02, -0.03)
+)
 es_flows(funds, tna = "tna", ret = "ret")
 }
 \references{

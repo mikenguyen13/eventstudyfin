@@ -5,9 +5,13 @@ linters: linters_with_defaults(
       regexes = c(
         # matrix and statistic notation from the papers: X, XtX_inv, Fhat, Tn
         math = "^[A-Z][A-Za-z0-9]*(_[a-z0-9]+)*$",
-        # argument names fixed by broom and base generics
-        generic = "^(conf[.]int|conf[.]level|row[.]names)$"
+        # names fixed by base R, broom and base generics
+        generic = "^(conf[.]int|conf[.]level|row[.]names|[.]Random[.]seed)$"
       )
     )
+  )
+exclusions: list(
+    # testthat, the test helpers and the example datasets are attached only when tests run
+    "tests/testthat" = list(object_usage_linter = Inf)
   )
 encoding: "UTF-8"

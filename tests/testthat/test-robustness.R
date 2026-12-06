@@ -100,10 +100,8 @@ test_that("es_placebo: injected abnormal returns shift placebo CARs exactly", {
   expect_true(all(c("empirical_p") %in% names(pl$actual)))
   expect_s3_class(pl, "es_brown_warner")
   expect_output(print(pl), "placebo samples")
-  expect_error(es_placebo(es_data(sim_event_time,
-    event_time = "event_time", market = "mkt",
-    quiet = TRUE
-  )), "calendar layout")
+  et <- es_data(sim_event_time, event_time = "event_time", market = "mkt", quiet = TRUE)
+  expect_error(es_placebo(et), "calendar layout")
 })
 
 test_that("es_sensitivity reproduces the base specification", {
@@ -186,10 +184,8 @@ test_that("wild bootstrap prints and supports Mammen weights", {
   expect_true(b$result$p_value > 0 && b$result$p_value <= 1)
   b2 <- es_bootstrap(fit, method = "wild", weights = "mammen", n_boot = 199, seed = 1)
   expect_identical(b$result, b2$result)
-  expect_false(identical(es_bootstrap(fit,
-    method = "wild", weights = "rademacher", n_boot = 199,
-    seed = 1
-  )$result$p_value, b$result$p_value + 1))
+  b3 <- es_bootstrap(fit, method = "wild", weights = "rademacher", n_boot = 199, seed = 1)
+  expect_false(identical(b3$result$p_value, b$result$p_value + 1))
   expect_error(es_bootstrap(fit, method = "wild", weights = "normal"), "not a valid option")
 })
 

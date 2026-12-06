@@ -50,9 +50,11 @@ the number of analysts raising or cutting their own forecast that day
 (forecasts dated between two output dates count on the next one).
 }
 \examples{
-fc <- data.frame(firm = "A", analyst = c("x", "y", "x", "z"),
-                 date = as.Date(c("2024-01-02", "2024-01-05", "2024-01-10", "2024-01-10")),
-                 value = c(1.00, 1.20, 1.10, 0.90))
+fc <- data.frame(
+  firm = "A", analyst = c("x", "y", "x", "z"),
+  date = as.Date(c("2024-01-02", "2024-01-05", "2024-01-10", "2024-01-10")),
+  value = c(1.00, 1.20, 1.10, 0.90)
+)
 es_consensus(fc, dates = as.Date("2024-01-01") + 0:14)
 }
 \references{

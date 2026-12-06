@@ -132,10 +132,8 @@ es_report <- function(x, file = "event_study_report.html", format = c("html", "p
 
 #' @rdname es_report
 #' @export
-es_report_section <- function(x, section = c(
-                                "summary", "design", "results", "diagnostics",
-                                "robustness", "references"
-                              ),
+es_report_section <- function(x,
+                              section = c("summary", "design", "results", "diagnostics", "robustness", "references"),
                               format = NULL, advice = TRUE, ...) {
   x <- report_study(x)
   section <- check_sections(section)

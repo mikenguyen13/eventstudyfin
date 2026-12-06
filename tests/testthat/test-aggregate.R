@@ -50,8 +50,7 @@ test_that("calendar-time portfolio alpha equals lm() on the portfolio", {
     event_window = c(-5, 20), min_estimation = 60, quiet = TRUE
   )
   ct <- es_calendar_time(d, window = c(1, 20), model = "ff3")
-  p <- d$panel[d$panel$window == "event" & d$panel$event_time >= 1 &
-    d$panel$event_time <= 20, ]
+  p <- d$panel[d$panel$window == "event" & d$panel$event_time >= 1 & d$panel$event_time <= 20, ]
   port <- aggregate(ret ~ date, data = p, FUN = mean)
   fac <- unique(p[c("date", "rf", "mktrf", "smb", "hml")])
   port <- merge(port, fac, by = "date")
@@ -156,8 +155,8 @@ test_that("BHAR straight from es_data() matches the fitted path and keeps IPOs",
   expect_equal(b$bhar[match(a$event_id, b$event_id)], a$bhar)
   ipo <- as.data.frame(sim_events[1, ])
   ipo$firm <- "IPO"
-  r <- as.data.frame(sim_returns[sim_returns$firm == sim_events$firm[1] &
-    sim_returns$date >= ipo$event_date, ])
+  keep <- sim_returns$firm == sim_events$firm[1] & sim_returns$date >= ipo$event_date
+  r <- as.data.frame(sim_returns[keep, ])
   r$firm <- "IPO"
   d2 <- es_data(rbind(as.data.frame(sim_returns), r), rbind(as.data.frame(sim_events), ipo),
     market = "mkt", quiet = TRUE

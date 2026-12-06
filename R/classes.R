@@ -5,6 +5,7 @@
 #' they are never removed, renamed or changed in type (new fields may be
 #' added). Fields not listed are internal and may change.
 #'
+# nolint start: line_length_linter.
 #' | class | created by | stable fields |
 #' |---|---|---|
 #' | `es_data` | [es_data()] | `panel`, `events`, `spec`, `calendar` |
@@ -15,6 +16,7 @@
 #' | `es_model` | [es_model()], [es_linear_model()] | `name`, `label`, `fit`, `predict`, `requires`, `forecast_cov`, `reference` |
 #' | `es_test_method` | [es_test_method()] | `name`, `label`, `fn`, `measures`, `reference` |
 #' | `es_source` | [es_source()] | `name`, `label`, `fetch`, `description`, `version`, `contract` |
+# nolint end
 #'
 #' Column sets of the tibbles (`panel`, `ar`, `params`, ...) are documented
 #' on the functions that create them; columns are only ever added.

@@ -389,7 +389,7 @@ value_summary <- function(v, mcap, ar, cl, B, level, trim, ci) {
   )
 }
 
-# 1234567 -> "1.23M"
+# Compact labels: 1234567 becomes 1.23M.
 fmt_money <- function(x, digits = 3) {
   s <- c(1, 1e3, 1e6, 1e9, 1e12)
   k <- pmax(1, findInterval(abs(x), s))

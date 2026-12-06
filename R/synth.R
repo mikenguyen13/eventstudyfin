@@ -208,8 +208,7 @@ es_synth <- function(data, unit, time, outcome, treated, treat_time, predictors 
   v_method <- match_choice(v, c("optimize", "equal", "regression"), "v")
   inference <- match_choice(inference, c("placebo", "none"), "inference")
   es_check(
-    is.null(pre_filter) || (is.numeric(pre_filter) && length(pre_filter) == 1 &&
-      isTRUE(pre_filter > 0)),
+    is.null(pre_filter) || (is.numeric(pre_filter) && length(pre_filter) == 1 && isTRUE(pre_filter > 0)),
     "`pre_filter` must be NULL or a positive number.",
     fix = "Use e.g. `pre_filter = 5`, or NULL to keep every placebo."
   )
@@ -479,8 +478,8 @@ v_search <- function(X0, x1, Z0, z1, v0) {
       return(numeric(k))
     }
     u <- rowSums(Mi)
-    dU <- -(Mi %*% t(QS)) * rep(drop(QS %*% u), each = length(u))
-    dw <- (dU - u %o% colSums(dU) / sum(u)) / sum(u)
+    du <- -(Mi %*% t(QS)) * rep(drop(QS %*% u), each = length(u))
+    dw <- (du - u %o% colSums(du) / sum(u)) / sum(u)
     dv <- drop(crossprod(dw, crossprod(Z0[, a$S, drop = FALSE], a$r))) * -2 / length(a$r)
     a$v * (dv - sum(a$v * dv))
   }

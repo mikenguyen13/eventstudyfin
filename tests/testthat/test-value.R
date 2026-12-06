@@ -115,10 +115,10 @@ test_that("es_value: mixed currencies from an event column", {
   expect_error(es_value(f, window = c(0, 1), mcap = "mcap", currency = "ccy", n_boot = 199),
     class = "eventstudyfin_error"
   )
-  expect_error(es_value(f,
-    window = c(0, 1), mcap = "mcap", currency = "ccy", to = "USD",
-    fx = 25000, n_boot = 199
-  ), class = "eventstudyfin_error")
+  expect_error(
+    es_value(f, window = c(0, 1), mcap = "mcap", currency = "ccy", to = "USD", fx = 25000, n_boot = 199),
+    class = "eventstudyfin_error"
+  )
 })
 
 test_that("es_value: constant prices with a deflator", {
@@ -142,10 +142,10 @@ test_that("es_value: groups, missing values, tidy shape and reproducibility", {
   f <- value_fit()
   f$events$big <- f$events$mcap > median(f$events$mcap)
   f$events$mcap[1] <- NA
-  expect_message(v <- es_value(f,
-    window = c(0, 1), mcap = "mcap", by = "big", n_boot = 199,
-    seed = 1
-  ), "left out")
+  expect_message(
+    v <- es_value(f, window = c(0, 1), mcap = "mcap", by = "big", n_boot = 199, seed = 1),
+    "left out"
+  )
   expect_equal(v$summary$group, c("All", "FALSE", "TRUE"))
   expect_equal(v$summary$n[1], nrow(f$params) - 1)
   td <- tidy(v)

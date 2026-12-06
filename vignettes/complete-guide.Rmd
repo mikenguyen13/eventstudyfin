@@ -1439,10 +1439,11 @@ es_table(main,
 ```
 
 ```{r}
-cat(es_table(main,
+latex <- es_table(main,
   test = c("t", "bmp", "corrado"), format = "latex",
   caption = "Cumulative abnormal returns"
-), sep = "\n")
+)
+cat(latex, sep = "\n")
 ```
 
 ```{r, eval = requireNamespace("gt", quietly = TRUE)}

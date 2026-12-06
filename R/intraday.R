@@ -337,7 +337,10 @@ es_intraday_test <- function(data, events, firm = "firm", time = "time", value =
     )
     es_check(any(ok), msg,
       type = "no_events",
-      fix = "Check that events fall in trading hours of days in `data`, that each firm has control days, and that `init_window` bars fit before the close."
+      fix = paste(
+        "Check that events fall in trading hours of days in `data`, that each firm has control days,",
+        "and that `init_window` bars fit before the close."
+      )
     )
     es_warn(msg, type = "not_tested")
   }

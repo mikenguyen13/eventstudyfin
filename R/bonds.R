@@ -70,20 +70,26 @@ es_bond_returns <- function(data, bond = "bond", issuer = "issuer", date = "date
     check_numeric_col(data[[cols[[a]]]], cols[[a]], a)
   }
   es_check(is.numeric(maturity_breaks) && length(maturity_breaks) >= 2 && !is.unsorted(maturity_breaks),
-           "`maturity_breaks` must be increasing numbers.", fix = "Use e.g. c(0, 3, 7, Inf).")
+    "`maturity_breaks` must be increasing numbers.",
+    fix = "Use e.g. c(0, 3, 7, Inf)."
+  )
   max_gap <- check_count(max_gap, "max_gap", min = 1)
 
-  d <- data.frame(bond = as.character(data[[bond]]), issuer = as.character(data[[issuer]]),
-                  date = as_date_strict(data[[date]], date, "date"),
-                  dirty = data[[price]] + (if (is.null(accrued)) 0 else data[[accrued]]),
-                  coupon = if (is.null(coupon)) 0 else data[[coupon]],
-                  cell = paste(data[[rating]], cut(data[[maturity]], maturity_breaks)),
-                  w = if (is.null(amount)) 1 else data[[amount]], stringsAsFactors = FALSE)
+  d <- data.frame(
+    bond = as.character(data[[bond]]), issuer = as.character(data[[issuer]]),
+    date = as_date_strict(data[[date]], date, "date"),
+    dirty = data[[price]] + (if (is.null(accrued)) 0 else data[[accrued]]),
+    coupon = if (is.null(coupon)) 0 else data[[coupon]],
+    cell = paste(data[[rating]], cut(data[[maturity]], maturity_breaks)),
+    w = if (is.null(amount)) 1 else data[[amount]], stringsAsFactors = FALSE
+  )
   d$coupon[is.na(d$coupon)] <- 0
   d <- d[!is.na(d$dirty) & !is.na(d$date), , drop = FALSE]
   dup <- duplicated(d[c("bond", "date")])
-  es_check(!any(dup), sprintf("`data` has %d duplicated bond-date rows.", sum(dup)), type = "duplicate",
-           fix = "Keep one price per bond and date (e.g. the last trade or the volume-weighted price).")
+  es_check(!any(dup), sprintf("`data` has %d duplicated bond-date rows.", sum(dup)),
+    type = "duplicate",
+    fix = "Keep one price per bond and date (e.g. the last trade or the volume-weighted price)."
+  )
   d <- d[order(d$bond, d$date), , drop = FALSE]
   cal <- sort(unique(d$date))
   day <- match(d$date, cal)
@@ -107,11 +113,13 @@ es_bond_returns <- function(data, bond = "bond", issuer = "issuer", date = "date
   key <- paste(d$issuer, as.numeric(d$date), sep = "\r")[use]
   du <- d[use, , drop = FALSE]
   sw <- rowsum(du$w, key, reorder = FALSE)[, 1]
-  out <- data.frame(issuer = du$issuer[!duplicated(key)], date = du$date[!duplicated(key)],
-                    ret = rowsum(du$w * du$ret, key, reorder = FALSE)[, 1] / sw,
-                    benchmark = rowsum(du$w * du$benchmark, key, reorder = FALSE)[, 1] / sw,
-                    n_bonds = as.integer(rowsum(rep(1, nrow(du)), key, reorder = FALSE)[, 1]),
-                    stringsAsFactors = FALSE)
+  out <- data.frame(
+    issuer = du$issuer[!duplicated(key)], date = du$date[!duplicated(key)],
+    ret = rowsum(du$w * du$ret, key, reorder = FALSE)[, 1] / sw,
+    benchmark = rowsum(du$w * du$benchmark, key, reorder = FALSE)[, 1] / sw,
+    n_bonds = as.integer(rowsum(rep(1, nrow(du)), key, reorder = FALSE)[, 1]),
+    stringsAsFactors = FALSE
+  )
   out$abnormal <- out$ret - out$benchmark
   out <- out[order(out$issuer, out$date), c("issuer", "date", "ret", "benchmark", "abnormal", "n_bonds")]
   rownames(out) <- NULL
@@ -161,8 +169,10 @@ es_bond_returns <- function(data, bond = "bond", issuer = "issuer", date = "date
 #' @family outcome builders
 #' @export
 #' @examples
-#' iv <- data.frame(firm = "A", date = as.Date("2024-04-20"),
-#'                  iv1 = 0.60, tau1 = 5, iv2 = 0.40, tau2 = 25)
+#' iv <- data.frame(
+#'   firm = "A", date = as.Date("2024-04-20"),
+#'   iv1 = 0.60, tau1 = 5, iv2 = 0.40, tau2 = 25
+#' )
 #' es_implied_move(iv, "iv1", "tau1", "iv2", "tau2")
 es_implied_move <- function(data, iv1, tau1, iv2, tau2, firm = "firm", date = "date",
                             straddle = NULL, spot = NULL, days_per_year = 252) {
@@ -175,15 +185,19 @@ es_implied_move <- function(data, iv1, tau1, iv2, tau2, firm = "firm", date = "d
   for (a in names(cols)) check_numeric_col(data[[cols[[a]]]], cols[[a]], a)
   t1 <- data[[tau1]]
   t2 <- data[[tau2]]
-  es_check(all(t1 >= 1 & t2 > t1, na.rm = TRUE), "Expiries must satisfy 1 <= tau1 < tau2.", type = "column_type",
-           fix = "Use the two nearest expiries after the event, in trading days.")
+  es_check(all(t1 >= 1 & t2 > t1, na.rm = TRUE), "Expiries must satisfy 1 <= tau1 < tau2.",
+    type = "column_type",
+    fix = "Use the two nearest expiries after the event, in trading days."
+  )
   v1 <- data[[iv1]]^2 * t1 / days_per_year
   v2 <- data[[iv2]]^2 * t2 / days_per_year
   vd <- (v2 - v1) / (t2 - t1)
   ve <- v1 - vd * (t1 - 1)
-  out <- data.frame(firm = as.character(data[[firm]]), date = as_date_strict(data[[date]], date, "date"),
-                    event_var = ve, event_vol = ifelse(ve > 0, sqrt(pmax(ve, 0)), NA_real_),
-                    diffusive_vol = ifelse(vd > 0, sqrt(pmax(vd, 0)), NA_real_), stringsAsFactors = FALSE)
+  out <- data.frame(
+    firm = as.character(data[[firm]]), date = as_date_strict(data[[date]], date, "date"),
+    event_var = ve, event_vol = ifelse(ve > 0, sqrt(pmax(ve, 0)), NA_real_),
+    diffusive_vol = ifelse(vd > 0, sqrt(pmax(vd, 0)), NA_real_), stringsAsFactors = FALSE
+  )
   out$ratio <- out$event_vol / out$diffusive_vol
   if (!is.null(straddle)) out$straddle_move <- data[[straddle]] / data[[spot]]
   tibble::as_tibble(out)

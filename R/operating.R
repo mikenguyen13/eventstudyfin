@@ -67,8 +67,10 @@
 #' ev <- data.frame(firm = firms[1:15], year = 2015)
 #' hit <- acc$firm %in% ev$firm & acc$year >= 2015
 #' acc$roa[hit] <- acc$roa[hit] - 0.02
-#' op <- es_operating(acc, ev, "roa", period = "year", event_period = "year",
-#'                    industry = "sic2")
+#' op <- es_operating(acc, ev, "roa",
+#'   period = "year", event_period = "year",
+#'   industry = "sic2"
+#' )
 #' op
 es_operating <- function(data, events, outcome, firm = "firm", period = "period",
                          event_period = "event_period", industry = NULL, base = -1L,
@@ -76,30 +78,43 @@ es_operating <- function(data, events, outcome, firm = "firm", period = "period"
   check_data_frame(data, "data")
   check_data_frame(events, "events")
   for (a in c("outcome", "firm", "period", "event_period")) check_string(get(a), a)
-  check_columns(data, c(firm = firm, period = period, outcome = outcome,
-                        arg_cols(industry, "industry")), "data")
+  check_columns(data, c(
+    firm = firm, period = period, outcome = outcome,
+    arg_cols(industry, "industry")
+  ), "data")
   check_columns(events, c(firm = firm, event_period = event_period), "events")
   check_numeric_col(data[[outcome]], outcome, "outcome")
   window <- check_window(window, "window")
   es_check(is.numeric(base) && length(base) == 1 && base == round(base), "`base` must be a whole number.",
-           fix = "Use e.g. -1 for the last period before the event.")
+    fix = "Use e.g. -1 for the last period before the event."
+  )
   es_check(is.numeric(tolerance) && length(tolerance) == 1 && tolerance > 0,
-           "`tolerance` must be a positive proportion.", fix = "Use e.g. 0.1 for 90-110%.")
+    "`tolerance` must be a positive proportion.",
+    fix = "Use e.g. 0.1 for 90-110%."
+  )
   for (p in list(data[[period]], events[[event_period]])) {
     es_check(is.numeric(p) && all(p == round(p), na.rm = TRUE),
-             "Periods must be whole numbers (fiscal year or a running quarter index).", type = "column_type",
-             fix = "Convert dates to years, or quarters to year * 4 + quarter.")
+      "Periods must be whole numbers (fiscal year or a running quarter index).",
+      type = "column_type",
+      fix = "Convert dates to years, or quarters to year * 4 + quarter."
+    )
   }
 
-  d <- data.frame(firm = as.character(data[[firm]]), period = data[[period]], value = data[[outcome]],
-                  stringsAsFactors = FALSE)
+  d <- data.frame(
+    firm = as.character(data[[firm]]), period = data[[period]], value = data[[outcome]],
+    stringsAsFactors = FALSE
+  )
   for (j in seq_along(industry)) d[[paste0("ind", j)]] <- as.character(data[[industry[j]]])
   check_firm_period(d)
-  ev <- data.frame(firm = as.character(events[[firm]]), period = events[[event_period]],
-                   stringsAsFactors = FALSE)
+  ev <- data.frame(
+    firm = as.character(events[[firm]]), period = events[[event_period]],
+    stringsAsFactors = FALSE
+  )
   ev$event_id <- paste(ev$firm, ev$period, sep = "_")
-  es_check(!anyDuplicated(ev$event_id), "`events` has duplicated firm-period events.", type = "duplicate",
-           fix = "Keep one event per firm and period.")
+  es_check(!anyDuplicated(ev$event_id), "`events` has duplicated firm-period events.",
+    type = "duplicate",
+    fix = "Keep one event per firm and period."
+  )
   val <- function(f, p) d$value[match(paste(f, p), paste(d$firm, d$period))]
 
   rows <- lapply(seq_len(nrow(ev)), function(i) {
@@ -107,13 +122,17 @@ es_operating <- function(data, events, outcome, firm = "firm", period = "period"
     p0 <- ev$period[i] + base
     b <- d[d$period == p0 & !is.na(d$value), , drop = FALSE]
     own <- b[b$firm == f, , drop = FALSE]
-    if (!nrow(own)) return(NULL)
+    if (!nrow(own)) {
+      return(NULL)
+    }
     pool <- b[b$firm != f, , drop = FALSE]
     if (exclude_events) {
       near <- ev$firm[abs(ev$period - ev$period[i]) <= max(abs(window))]
       pool <- pool[!pool$firm %in% near, , drop = FALSE]
     }
-    if (!nrow(pool)) return(NULL)
+    if (!nrow(pool)) {
+      return(NULL)
+    }
     m <- match_performance(own, pool, tolerance, length(industry))
     ks <- seq(window[1], window[2])
     y <- val(f, ev$period[i] + ks)
@@ -123,14 +142,18 @@ es_operating <- function(data, events, outcome, firm = "firm", period = "period"
       ybc <- val(m$firms, p0)
       c(stats::median(yc, na.rm = TRUE), sum(!is.na(yc)), stats::median(yc - ybc, na.rm = TRUE))
     }, numeric(3))
-    data.frame(event_id = ev$event_id[i], firm = f, rel_period = ks, value = y, control = stats_k[1, ],
-               n_controls = as.integer(stats_k[2, ]),
-               abnormal = y - stats_k[1, ], abnormal_change = (y - yb) - stats_k[3, ], match = m$level,
-               stringsAsFactors = FALSE)
+    data.frame(
+      event_id = ev$event_id[i], firm = f, rel_period = ks, value = y, control = stats_k[1, ],
+      n_controls = as.integer(stats_k[2, ]),
+      abnormal = y - stats_k[1, ], abnormal_change = (y - yb) - stats_k[3, ], match = m$level,
+      stringsAsFactors = FALSE
+    )
   })
   kept <- !vapply(rows, is.null, logical(1))
-  es_check(any(kept), "No event has base-period performance and candidate controls.", type = "no_events",
-           fix = "Check that `base` periods exist in `data` for the event firms.")
+  es_check(any(kept), "No event has base-period performance and candidate controls.",
+    type = "no_events",
+    fix = "Check that `base` periods exist in `data` for the event firms."
+  )
   res <- do.call(rbind, rows[kept])
   rownames(res) <- NULL
   summ <- do.call(rbind, lapply(c("abnormal", "abnormal_change"), function(v) {
@@ -140,27 +163,36 @@ es_operating <- function(data, events, outcome, firm = "firm", period = "period"
       t <- if (n > 1) mean(x) / (stats::sd(x) / sqrt(n)) else NA_real_
       np <- sum(x > 0)
       nz <- sum(x != 0)
-      data.frame(n = n, mean = if (n) mean(x) else NA_real_, t = t,
-                 p_t = if (n > 1) 2 * stats::pt(-abs(t), n - 1) else NA_real_,
-                 median = if (n) stats::median(x) else NA_real_,
-                 p_wilcoxon = if (n > 1) suppressWarnings(stats::wilcox.test(x, exact = FALSE)$p.value) else NA_real_,
-                 share_positive = if (n) np / n else NA_real_,
-                 p_sign = if (nz) stats::binom.test(np, nz)$p.value else NA_real_)
+      data.frame(
+        n = n, mean = if (n) mean(x) else NA_real_, t = t,
+        p_t = if (n > 1) 2 * stats::pt(-abs(t), n - 1) else NA_real_,
+        median = if (n) stats::median(x) else NA_real_,
+        p_wilcoxon = if (n > 1) suppressWarnings(stats::wilcox.test(x, exact = FALSE)$p.value) else NA_real_,
+        share_positive = if (n) np / n else NA_real_,
+        p_sign = if (nz) stats::binom.test(np, nz)$p.value else NA_real_
+      )
     }))
   }))
   ks <- sort(unique(res$rel_period))
   summ <- cbind(measure = rep(c("abnormal", "abnormal_change"), each = length(ks)), rel_period = ks, summ)
   rownames(summ) <- NULL
-  structure(list(events = tibble::as_tibble(res), summary = tibble::as_tibble(summ), outcome = outcome,
-                 base = base, n_events = sum(kept), n_dropped = sum(!kept)),
-            class = "es_operating")
+  structure(
+    list(
+      events = tibble::as_tibble(res), summary = tibble::as_tibble(summ), outcome = outcome,
+      base = base, n_events = sum(kept), n_dropped = sum(!kept)
+    ),
+    class = "es_operating"
+  )
 }
 
 check_firm_period <- function(d) {
   dup <- duplicated(d[c("firm", "period")])
-  es_check(!any(dup), sprintf("`data` has %d duplicated firm-period rows, e.g. firm `%s` in %s.", sum(dup),
-                              d$firm[dup][1], d$period[dup][1]),
-           type = "duplicate", fix = "Keep one row per firm and period.")
+  es_check(!any(dup), sprintf(
+    "`data` has %d duplicated firm-period rows, e.g. firm `%s` in %s.", sum(dup),
+    d$firm[dup][1], d$period[dup][1]
+  ),
+  type = "duplicate", fix = "Keep one row per firm and period."
+  )
 }
 
 # Barber and Lyon (1996) performance-matched controls, falling back from
@@ -170,22 +202,30 @@ match_performance <- function(own, pool, tolerance, n_ind) {
   for (j in seq_len(n_ind)) {
     col <- paste0("ind", j)
     hit <- close & !is.na(pool[[col]]) & pool[[col]] == own[[col]]
-    if (any(hit)) return(list(firms = pool$firm[hit], level = paste0("industry", j)))
+    if (any(hit)) {
+      return(list(firms = pool$firm[hit], level = paste0("industry", j)))
+    }
   }
-  if (any(close)) return(list(firms = pool$firm[close], level = "performance"))
+  if (any(close)) {
+    return(list(firms = pool$firm[close], level = "performance"))
+  }
   cand <- if (n_ind && any(same <- !is.na(pool$ind1) & pool$ind1 == own$ind1)) pool[same, , drop = FALSE] else pool
   list(firms = cand$firm[which.min(abs(cand$value - own$value))], level = "closest")
 }
 
 #' @export
 print.es_operating <- function(x, ...) {
-  cat(sprintf("<es_operating> %s, %d events (%d without base-period data or controls), matched in period %+d\n",
-              x$outcome, x$n_events, x$n_dropped, x$base))
+  cat(sprintf(
+    "<es_operating> %s, %d events (%d without base-period data or controls), matched in period %+d\n",
+    x$outcome, x$n_events, x$n_dropped, x$base
+  ))
   s <- x$summary[x$summary$measure == "abnormal", ]
   cat("  Abnormal level by relative period (median, Wilcoxon p; mean, t p):\n")
   for (i in seq_len(nrow(s))) {
-    cat(sprintf("    %+3d  n=%-4d median %9.4f (p %s)   mean %9.4f (p %s)\n", s$rel_period[i], s$n[i], s$median[i],
-                format_p(s$p_wilcoxon[i]), s$mean[i], format_p(s$p_t[i])))
+    cat(sprintf(
+      "    %+3d  n=%-4d median %9.4f (p %s)   mean %9.4f (p %s)\n", s$rel_period[i], s$n[i], s$median[i],
+      format_p(s$p_wilcoxon[i]), s$mean[i], format_p(s$p_t[i])
+    ))
   }
   tab <- table(x$events$match[!duplicated(x$events$event_id)])
   cat(sprintf("  Matches: %s\n", paste(sprintf("%s %d", names(tab), tab), collapse = ", ")))
@@ -205,7 +245,9 @@ autoplot.es_operating <- function(object, ...) {
     ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
     ggplot2::geom_line() +
     ggplot2::geom_point() +
-    ggplot2::labs(x = "Period relative to event", y = sprintf("Median abnormal %s", object$outcome),
-                  colour = NULL, title = "Abnormal operating performance",
-                  subtitle = "Controls matched on base-period performance (Barber and Lyon 1996)")
+    ggplot2::labs(
+      x = "Period relative to event", y = sprintf("Median abnormal %s", object$outcome),
+      colour = NULL, title = "Abnormal operating performance",
+      subtitle = "Controls matched on base-period performance (Barber and Lyon 1996)"
+    )
 }

@@ -56,8 +56,10 @@ crush after), pass the IV column to \code{\link[=es_outcome]{es_outcome()}} with
 \code{transform = "log"}.
 }
 \examples{
-iv <- data.frame(firm = "A", date = as.Date("2024-04-20"),
-                 iv1 = 0.60, tau1 = 5, iv2 = 0.40, tau2 = 25)
+iv <- data.frame(
+  firm = "A", date = as.Date("2024-04-20"),
+  iv1 = 0.60, tau1 = 5, iv2 = 0.40, tau2 = 25
+)
 es_implied_move(iv, "iv1", "tau1", "iv2", "tau2")
 }
 \references{
