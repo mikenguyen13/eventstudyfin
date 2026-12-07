@@ -1,7 +1,5 @@
 #' Response of market prices to announcement news
 #'
-#' `r lifecycle::badge("experimental")`
-#'
 #' Market-wide announcement studies regress the move of an asset over the
 #' announcement window on a measure of the news by OLS, as the `surprise`
 #' regression of [es_market_event()] does. That slope is biased when other

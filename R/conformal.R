@@ -1,7 +1,5 @@
 #' Conformal inference for event and synthetic-control effects
 #'
-#' `r lifecycle::badge("experimental")`
-#'
 #' The exact and robust conformal inference of Chernozhukov, Wuthrich and
 #' Zhu (2021) for one treated unit: an event firm, the equal-weighted
 #' portfolio of the event firms that share an event date, or the treated
