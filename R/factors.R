@@ -177,20 +177,50 @@ market_index <- function(r) {
 
 #' Market return built from stock returns
 #'
-#' A market index from the stocks themselves: the value-weighted (default)
-#' or equal-weighted mean return across firms on each date. A firm's value
-#' weight on date t is its market capitalisation at its previous
-#' observation, so the index uses no information from t. Use it where no
-#' published index fits the sample, for example a Vietnamese market from
-#' adjusted closes times shares outstanding.
+#' A market index from the stocks themselves: the value-weighted (default),
+#' equal-weighted or capped value-weighted mean return across firms on each
+#' date. A firm's value weight on date t is its market capitalisation at its
+#' previous observation, so the index uses no information from t. Use it
+#' where no published index fits the sample, for example a Vietnamese market
+#' from adjusted closes times shares outstanding.
+#'
+#' **Capped weights.** In a concentrated market one or two firms can drive a
+#' value-weighted index. `weights = "capped"` starts from the value weights
+#' of the firms in the index on each date, holds every weight above `cap` at
+#' `cap` and spreads the excess over the other firms in proportion to their
+#' value weights, repeating until no weight exceeds `cap`. The result is
+#' \eqn{w_i = \min(c, \lambda v_i)}, with \eqn{c} = `cap`, value weights
+#' \eqn{v_i} and \eqn{\lambda} set so the weights sum to one, reached in at
+#' most as many rounds as there are firms. On a date with fewer than
+#' \eqn{1/c} firms no weights can respect the cap, so that date is
+#' equal-weighted (no weights have a smaller largest weight), with a
+#' warning. The cap is imposed afresh on every date, as if the index were
+#' rebalanced daily. Weights that drift between periodic reviews are not
+#' modelled.
+#'
+#' **Free float.** `float` names a column of free-float factors, the share of
+#' a firm's shares that trade freely. The factor multiplies market
+#' capitalisation and the product is lagged, so the weight on date t is
+#' market capitalisation times free float at the firm's previous
+#' observation. A factor of zero or `NA` leaves the firm out on its next
+#' date, as a missing market capitalisation does.
 #'
 #' @inheritParams es_build_factors
-#' @param weights `"value"` (default) or `"equal"`.
+#' @param weights `"value"` (default), `"equal"` or `"capped"` (value weights
+#'   with no firm above `cap`).
 #' @param firm,date,ret Column names.
 #' @param mktcap Column of market capitalisation; not needed with
 #'   `weights = "equal"`.
+#' @param cap For `weights = "capped"`: the largest weight any firm may
+#'   have, strictly between 0 and 1, e.g. `0.1` for 10 percent.
+#' @param float Optional column of free-float factors between 0 and 1 that
+#'   multiply `mktcap`, for `"value"` or `"capped"` weights.
 #' @return A tibble with `date`, `n_firms` and `market`, ready for the
-#'   `market_data` argument of [es_data()].
+#'   `market_data` argument of [es_data()]. With `weights = "capped"` it also
+#'   has `n_capped`, the number of firms held at the cap (all of them on an
+#'   equal-weighted date), and the attribute `"weights"`, a tibble with each
+#'   firm's index weight on each date (`date`, `firm`, `weight`) for
+#'   auditing the index.
 #' @family data sources
 #' @export
 #' @examples
@@ -199,21 +229,85 @@ market_index <- function(r) {
 #' r$mktcap <- ifelse(r$firm == "A", 300, 100)
 #' es_market_return(r)
 #' es_market_return(r, weights = "equal")
-es_market_return <- function(returns, weights = c("value", "equal"), firm = "firm", date = "date",
-                             ret = "ret", mktcap = "mktcap") {
-  weights <- match_choice(weights, c("value", "equal"), "weights")
-  value <- weights == "value"
+#' # A holds 75% of the market, so cap every firm at 60%
+#' m <- es_market_return(r, weights = "capped", cap = 0.6)
+#' m
+#' attr(m, "weights")
+#' # only 40% of A's shares trade freely
+#' r$float <- ifelse(r$firm == "A", 0.4, 1)
+#' es_market_return(r, float = "float")
+es_market_return <- function(returns, weights = c("value", "equal", "capped"), firm = "firm", date = "date",
+                             ret = "ret", mktcap = "mktcap", cap = NULL, float = NULL) {
+  weights <- match_choice(weights, c("value", "equal", "capped"), "weights")
+  value <- weights != "equal"
+  capped <- weights == "capped"
+  es_check(capped || is.null(cap), "`cap` is only used with `weights = \"capped\"`.",
+    fix = "Set `weights = \"capped\"` or drop `cap`."
+  )
+  es_check(!capped || (is.numeric(cap) && length(cap) == 1 && cap > 0 && cap < 1),
+    "`weights = \"capped\"` needs `cap`, one weight limit strictly between 0 and 1.",
+    fix = "Use e.g. `cap = 0.1` for at most 10 percent per firm."
+  )
+  es_check(value || is.null(float), "`float` adjusts market capitalisation, so it needs value or capped weights.",
+    fix = "Drop `float` or use `weights = \"value\"`."
+  )
   check_data_frame(returns, "returns")
-  check_columns(returns, c(firm = firm, date = date, ret = ret, if (value) c(mktcap = mktcap)), "returns")
+  check_columns(returns, c(firm = firm, date = date, ret = ret, if (value) c(mktcap = mktcap), float = float), "returns")
   r <- data.frame(
     firm = as.character(returns[[firm]]), date = as_date_strict(returns[[date]], date, "date"),
     ret = returns[[ret]], stringsAsFactors = FALSE
   )
   check_numeric_col(r$ret, ret, "ret")
   r$w <- if (value) returns[[mktcap]] else 1
+  if (!is.null(float)) {
+    check_numeric_col(returns[[float]], float, "float")
+    es_check(all(returns[[float]] >= 0 & returns[[float]] <= 1, na.rm = TRUE),
+      sprintf("Column `%s` (`float`) must hold free-float factors between 0 and 1.", float),
+      fix = "Divide percentages by 100."
+    )
+    r$w <- r$w * returns[[float]]
+  }
   r <- r[order(r$firm, r$date), , drop = FALSE]
   if (value) r$w <- lagged_weight(r$w, r$firm)
-  tibble::as_tibble(market_index(r))
+  if (!capped) {
+    return(tibble::as_tibble(market_index(r)))
+  }
+  ok <- !is.na(r$ret) & !is.na(r$w)
+  w <- rep(NA_real_, nrow(r))
+  for (i in split(which(ok), r$date[ok])) w[i] <- cap_weights(r$w[i], cap)
+  r$w <- w
+  out <- market_index(r)
+  out$n_capped <- as.vector(tapply(w[ok] >= cap, match(r$date[ok], out$date), sum))
+  thin <- out$n_firms * cap < 1
+  if (any(thin)) {
+    es_warn(sprintf(
+      "The cap cannot hold on %d date%s with fewer than 1/cap = %g firms, so %s equal-weighted: %s.",
+      sum(thin), plural(sum(thin)), 1 / cap, if (sum(thin) == 1) "it is" else "they are", fmt_vec(out$date[thin], 3)
+    ))
+  }
+  o <- which(ok)[order(r$date[ok], r$firm[ok])]
+  out <- tibble::as_tibble(out)
+  attr(out, "weights") <- tibble::tibble(date = r$date[o], firm = r$firm[o], weight = w[o])
+  out
+}
+
+# Weights min(cap, lambda * v) summing to one: hold weights above `cap` at
+# `cap` and rescale the rest pro rata. Lambda only rises as weights are held,
+# so a held weight never falls back below the cap and the loop ends within
+# length(v) rounds. Below 1/cap firms equal weights come closest to the cap.
+cap_weights <- function(v, cap) {
+  n <- length(v)
+  if (n * cap < 1) {
+    return(rep(1 / n, n))
+  }
+  w <- v / sum(v)
+  held <- logical(n)
+  while (any(over <- !held & w > cap)) {
+    held <- held | over
+    w[held] <- cap
+    w[!held] <- v[!held] / sum(v[!held]) * (1 - sum(held) * cap)
+  }
+  w
 }
 
 #' Risk-free rate from a bond yield

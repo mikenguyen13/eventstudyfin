@@ -91,3 +91,67 @@ test_that("es_portfolio rejects bad groups and weights", {
   d2$events$sector <- c(NA, rep("a", 11))
   expect_error(es_portfolio(d2, by = "sector"), class = "eventstudyfin_error_missing_value")
 })
+
+# Two firms in event time: A has weight 1 and B weight 3. B misses day -4 and day 1.
+hand_portfolio_data <- function(...) {
+  r <- data.frame(
+    firm = rep(c("A", "B"), each = 6), event_time = rep(c(-5, -4, -3, -1, 0, 1), 2),
+    ret = c(0.01, 0.02, 0.03, 0.10, -0.05, 0.02, -0.01, NA, 0.05, 0, 0.20, NA),
+    mkt = rep(c(0.001, 0.002, 0.003, 0.004, 0.005, 0.006), 2)
+  )
+  d <- es_data(r,
+    event_time = "event_time", market = "mkt", estimation_window = c(-5, -3),
+    event_window = c(-1, 1), min_estimation = 2, max_missing_event = 1, quiet = TRUE, ...
+  )
+  d$events$cap <- c(1, 3)
+  d
+}
+
+test_that("buy-and-hold weights drift with each member's return and restart in each window", {
+  d <- hand_portfolio_data()
+  fx <- es_portfolio(d, by = NULL, weights = "cap")
+  bh <- es_portfolio(d, by = NULL, weights = "cap", rebalance = "buy_hold")
+  expect_equal(fx$panel$ret, c(-0.005, 0.02, 0.045, 0.025, 0.1375, 0.02))
+  # estimation window: day -3 weights 1 * 1.01 * 1.02 and 3 * 0.99 (B's missing day -4 counts as 0)
+  # event window restarts at 1 and 3: day 0 weights 1.1 and 3, day 1 B is gone
+  w3 <- c(1.01 * 1.02, 3 * 0.99)
+  expect_equal(
+    bh$panel$ret,
+    c(-0.005, 0.02, sum(w3 * c(0.03, 0.05)) / sum(w3), 0.025, (1.1 * -0.05 + 3 * 0.20) / 4.1, 0.02),
+    tolerance = 1e-12
+  )
+  # the benchmark is averaged with the same weights
+  expect_equal(bh$panel$market[5], (1.1 * 0.005 + 3 * 0.005) / 4.1, tolerance = 1e-12)
+  expect_equal(bh$members$weight, c(0.25, 0.75))
+  expect_equal(bh$spec$portfolio$rebalance, "buy_hold")
+  expect_equal(fx$spec$portfolio$rebalance, "fixed")
+  # log returns compound as exp(r)
+  lg <- es_portfolio(hand_portfolio_data(return_type = "log"), by = NULL, weights = "cap", rebalance = "buy_hold")
+  expect_equal(lg$panel$ret[5], (1.1 * log(0.95) + 3 * log(1.2)) / 4.1, tolerance = 1e-12)
+})
+
+test_that("buy-and-hold equal weights match an independent loop and feed es_fit()", {
+  d <- clustered_data(missing = TRUE)
+  p <- es_portfolio(d, rebalance = "buy_hold")
+  g <- d$panel[d$panel$firm %in% sprintf("F%02d", 1:6), ]
+  g <- g[order(g$event_id, g$event_time), ]
+  g$w <- NA
+  for (e in unique(g$event_id)) {
+    for (win in c("estimation", "event")) {
+      j <- which(g$event_id == e & g$window == win)
+      v <- 1
+      for (k in j) {
+        g$w[k] <- v
+        if (!is.na(g$ret[k])) v <- v * (1 + g$ret[k])
+      }
+    }
+  }
+  ok <- !is.na(g$ret)
+  ref <- as.vector(tapply((g$w * g$ret)[ok], g$event_time[ok], sum) / tapply(g$w[ok], g$event_time[ok], sum))
+  got <- p$panel[p$panel$event_id == p$events$event_id[1], ]
+  expect_equal(got$ret, ref, tolerance = 1e-12)
+  # equal weights stay equal on each window's first day
+  expect_equal(got$ret[got$event_time == -5], mean(g$ret[g$event_time == -5]))
+  expect_s3_class(es_fit(p), "es_fit")
+  expect_error(es_portfolio(d, rebalance = "monthly"), class = "eventstudyfin_error_input")
+})

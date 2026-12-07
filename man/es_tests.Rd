@@ -145,10 +145,14 @@ Details:
 \itemize{
 \item \strong{t} (cross-sectional): uses only the cross-section of CARs, so it is
 robust to event-induced variance but not to cross-sectional correlation.
+With \code{es_test(weights = )} it is the \code{"pw"} statistic with the user's
+weights in place of precision weights.
 \item \strong{crude}: Brown and Warner's (1980, 1985) crude dependence adjustment;
 \eqn{s_{AAR}} is the time-series standard deviation of the average
 residual over the estimation window, so it absorbs cross-sectional
-correlation when events share calendar dates.
+correlation when events share calendar dates. With weights, the
+average residual is that of the weighted portfolio of the tested
+events, over the members with a residual that day.
 \item \strong{patell}: Patell (1976) standardised-residual test; each
 \eqn{SCAR_i} is \eqn{t_{df_i}} under the null with variance
 \eqn{df_i/(df_i-2)}.
@@ -232,7 +236,9 @@ stationary, so the estimation window must be long relative to \eqn{L}.
 the event's trading date (\eqn{G} dates), so events on the same date,
 which share market and omitted-factor shocks, are not treated as
 independent; Goldsmith-Pinkham and Lyu (2025, Remark 2) recommend
-clustering on event timing. \code{NA} (with a warning) for one date.
+clustering on event timing. \code{NA} (with a warning) for one date. With
+weights it tests the weighted mean, as \code{sandwich::vcovCL()} on a
+weighted intercept-only regression.
 \item \strong{skew_adj_t}: Johnson (1978) skewness-adjusted t as used for BHAR by
 Lyon, Barber and Tsai (1999); \eqn{S = \bar x / s_x},
 \eqn{\hat\gamma} the sample skewness. Their bootstrapped version is
@@ -312,6 +318,11 @@ it is not offered twice.
 
 A jackknife test is not offered: the jackknife standard error of a mean
 equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is the \code{"t"} test.
+
+Only \code{"t"}, \code{"crude"} and \code{"cluster"} accept \code{es_test(weights = )}, the
+tests whose statistic is a CAAR over its standard error. \code{"pw"},
+\code{"egls"} and \code{"egls_z"} already weight by precision, and the rank, sign
+and standardised tests have no agreed weighted form.
 }
 \examples{
 es_list_tests()

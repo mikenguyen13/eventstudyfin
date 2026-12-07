@@ -627,3 +627,269 @@ test_that("stacked validates its window and arguments", {
   expect_error(fit_panel(d, "stacked", leads = 2, base = -3), "outside the event window")
   expect_equal(fit_panel(d, "stacked", leads = 1, lags = 1)$settings$control, "notyet")
 })
+
+# Sampling weights and covariates ----------------------------------------------
+
+# sim_staggered() plus a unit covariate x1 that shifts adoption and trends, a
+# time-varying covariate x2 and unit sampling weights w.
+sim_covariates <- function(n = 300, periods = 1:8, cohorts = c(3, 5, 6, Inf), seed = 1) {
+  withr::with_seed(seed, {
+    x1 <- rnorm(n)
+    s <- cbind(0, outer(x1, seq(0.6, -0.4, length.out = length(cohorts) - 1)))
+    g <- apply(exp(s), 1, function(q) sample(cohorts, 1, prob = q))
+    d <- expand.grid(t = periods, id = seq_len(n))[c("id", "t")]
+    d$first <- ifelse(is.finite(g), g, 0)[d$id]
+    d$x1 <- x1[d$id]
+    d$x2 <- rnorm(nrow(d)) + 0.3 * d$x1
+    d$x1t <- d$x1 * d$t
+    d$w <- runif(n, 0.5, 2)[d$id]
+    e <- d$t - g[d$id]
+    d$y <- rnorm(n)[d$id] + cumsum(rnorm(length(periods)))[match(d$t, periods)] + 0.5 * d$x1t +
+      0.4 * d$x2 + ifelse(e >= 0, 1 + e * g[d$id] / 3, 0) + rnorm(nrow(d))
+    d
+  })
+}
+
+test_that("unit weights of one reproduce the unweighted estimates", {
+  d <- sim_covariates(n = 120, seed = 2)
+  d$one <- 1
+  for (m in c(panel_methods, "stacked")) {
+    a <- fit_panel(d, m, leads = 2, lags = 2, n_boot = 0)
+    b <- fit_panel(d, m, leads = 2, lags = 2, n_boot = 0, weights = "one")
+    expect_equal(b$estimates, a$estimates, tolerance = 1e-10, info = m)
+    expect_equal(b$att, a$att, tolerance = 1e-10, info = m)
+  }
+  # rescaling the weights changes nothing
+  d$w10 <- 10 * d$w
+  for (m in c(panel_methods, "stacked")) {
+    a <- fit_panel(d, m, leads = 2, lags = 2, n_boot = 0, weights = "w")
+    b <- fit_panel(d, m, leads = 2, lags = 2, n_boot = 0, weights = "w10")
+    expect_equal(b$estimates, a$estimates, tolerance = 1e-10, info = m)
+  }
+})
+
+test_that("weighted Callaway-Sant'Anna with covariates matches did (dr, ipw, reg)", {
+  skip_if_not_installed("did")
+  d <- sim_covariates()
+  specs <- expand.grid(
+    est = c("dr", "ipw", "reg"), ctrl = c("never", "notyet"), bp = c("varying", "universal"),
+    stringsAsFactors = FALSE
+  )
+  specs <- specs[specs$ctrl == "never" & specs$bp == "varying" | specs$ctrl == "notyet" & specs$bp == "universal", ]
+  # time-varying covariates come from the earlier period of each comparison,
+  # which is not the base period for pre-treatment cells under "universal"
+  n0 <- nrow(specs)
+  specs <- rbind(specs, data.frame(
+    est = c("dr", "ipw", "reg", "dr", "ipw"), ctrl = c("never", "never", "notyet", "notyet", "notyet"),
+    bp = c("universal", "universal", "universal", "varying", "varying")
+  ))
+  for (r in seq_len(nrow(specs))) {
+    s <- specs[r, ]
+    form <- if (r > n0) ~ x1 + x2 else ~x1
+    info <- paste(s$est, s$ctrl, s$bp, deparse(form))
+    x <- fit_panel(d, "callaway_santanna",
+      control = s$ctrl, base_period = s$bp, leads = 10, lags = 10,
+      weights = "w", covariates = form, est_method = s$est
+    )
+    a <- suppressWarnings(suppressMessages(did::att_gt(
+      "y", "t", "id", "first",
+      xformla = form, data = d, weightsname = "w", est_method = s$est, bstrap = FALSE, cband = FALSE,
+      control_group = if (s$ctrl == "never") "nevertreated" else "notyettreated", base_period = s$bp
+    )))
+    gt <- x$details$att_gt
+    i <- match(paste(a$group, a$t), paste(gt$cohort, gt$time))
+    expect_false(anyNA(i), info = info)
+    # did fits the logit with fastglm, converged to about 1e-8
+    expect_equal(gt$estimate[i], a$att, tolerance = 1e-6, info = info)
+    ok <- !is.na(gt$std_error[i])
+    expect_equal(gt$std_error[i][ok], a$se[ok], tolerance = 1e-6, info = info)
+    agg <- x$details$aggregations
+    for (ty in c("dynamic", "calendar", "group", "simple")) {
+      g <- suppressWarnings(did::aggte(a, type = ty, bstrap = FALSE, cband = FALSE))
+      ov <- agg$overall[agg$overall$type == ty, ]
+      expect_equal(ov$estimate, g$overall.att, tolerance = 1e-6, info = paste(info, ty))
+      if (ty != "group") expect_equal(ov$std_error, g$overall.se, tolerance = 1e-6, info = paste(info, ty))
+      if (ty == "simple") next
+      expect_equal(agg[[ty]]$estimate, g$att.egt, tolerance = 1e-6, info = paste(info, ty))
+      expect_equal(agg[[ty]]$std_error, g$se.egt, tolerance = 1e-6, info = paste(info, ty))
+    }
+  }
+  # the three estimators differ with covariates and coincide without them
+  fits <- lapply(c("dr", "ipw", "reg"), function(m) {
+    fit_panel(d, "callaway_santanna", leads = 2, lags = 2, covariates = ~x1, est_method = m)$estimates$estimate
+  })
+  expect_gt(max(abs(fits[[1]] - fits[[2]])), 1e-3)
+  fits <- lapply(c("dr", "ipw", "reg"), function(m) {
+    fit_panel(d, "callaway_santanna", leads = 2, lags = 2, weights = "w", est_method = m)$estimates
+  })
+  expect_identical(fits[[1]], fits[[2]])
+  expect_identical(fits[[1]], fits[[3]])
+})
+
+test_that("weighted doubly robust multiplier bootstrap agrees with the analytic standard errors", {
+  d <- sim_covariates(n = 300, seed = 3)
+  args <- list(leads = 3, lags = 3, weights = "w", covariates = ~x1)
+  a <- do.call(fit_panel, c(list(d, "callaway_santanna"), args))
+  b <- do.call(fit_panel, c(list(d, "callaway_santanna"), args, n_boot = 2000, seed = 1))
+  expect_equal(b$estimates$estimate, a$estimates$estimate)
+  expect_equal(b$estimates$std_error, a$estimates$std_error, tolerance = 0.1)
+  expect_true(all(b$estimates$band_high - b$estimates$estimate > a$estimates$conf_high - a$estimates$estimate))
+})
+
+test_that("weighted regressions with covariates match fixest, clustered standard errors included", {
+  skip_if_not_installed("fixest")
+  d <- sim_covariates(n = 200, seed = 2)
+  d$D <- as.numeric(d$first > 0 & d$t >= d$first)
+  d$state <- (d$id - 1) %/% 5
+  for (cl in c("id", "state")) {
+    clu <- if (cl == "id") NULL else "state"
+    cf <- stats::as.formula(paste0("~", cl))
+    # x1 is constant within units: absorbed and dropped, as fixest does
+    x <- fit_panel(d, "twfe", weights = "w", covariates = c("x1", "x2", "x1t"), cluster = clu)
+    m <- fixest::feols(y ~ D + x1 + x2 + x1t | id + t, d, weights = ~w, cluster = cf, notes = FALSE)
+    expect_equal(x$att$estimate, stats::coef(m)[["D"]], tolerance = 1e-10, info = cl)
+    expect_equal(x$att$std_error, fixest::se(m)[["D"]], tolerance = 1e-8, info = cl)
+
+    d$rel <- ifelse(d$first > 0, d$t - d$first, -1000)
+    w <- d[d$rel == -1000 | (d$rel >= -3 & d$rel <= 3), ]
+    m <- fixest::feols(y ~ i(rel, ref = c(-1, -1000)) + x2 + x1t | id + t, w,
+      weights = ~w, cluster = cf, notes = FALSE
+    )
+    x <- fit_panel(d, "dynamic", leads = 3, lags = 3, weights = "w", covariates = ~ x2 + x1t, cluster = clu)
+    e <- x$estimates[x$estimates$rel_time != -1, ]
+    k <- grep("^rel::", names(stats::coef(m)))
+    expect_equal(e$estimate, unname(stats::coef(m)[k]), tolerance = 1e-10, info = cl)
+    # fixest demeans the unbalanced sample iteratively
+    expect_equal(e$std_error, unname(fixest::se(m)[k]), tolerance = 1e-6, info = cl)
+
+    d$cohort <- ifelse(d$first > 0, d$first, 10000)
+    m <- fixest::feols(y ~ sunab(cohort, t) + x2 + x1t | id + t, d, weights = ~w, cluster = cf, notes = FALSE)
+    x <- fit_panel(d, "sun_abraham", leads = 7, lags = 7, weights = "w", covariates = ~ x2 + x1t, cluster = clu)
+    e <- x$estimates[x$estimates$rel_time != -1, ]
+    k <- grep("^t::", names(stats::coef(m)))
+    # fixest's aggregate() weights the cohort shares by the observation weights
+    expect_equal(e$estimate, unname(stats::coef(m)[k]), tolerance = 1e-10, info = cl)
+    expect_equal(x$att$estimate, unname(stats::coef(summary(m, agg = "ATT"))[["ATT"]]), tolerance = 1e-10)
+    mc <- summary(m, agg = FALSE)
+    nm <- grep("cohort::", names(stats::coef(mc)), value = TRUE)
+    key <- paste(sub(".*cohort::", "", nm), sub(":cohort.*", "", sub("^t::", "", nm)))
+    ce <- x$details$cohort_estimates
+    i <- match(paste(ce$cohort, ce$rel_time), key)
+    expect_false(anyNA(i))
+    expect_equal(ce$estimate, unname(stats::coef(mc)[nm])[i], tolerance = 1e-10, info = cl)
+    expect_equal(ce$std_error, unname(fixest::se(mc)[nm])[i], tolerance = 1e-8, info = cl)
+    W <- outer(e$rel_time, ce$rel_time, "==") * rep(ce$weight, each = nrow(e))
+    expect_equal(sqrt(diag(W %*% x$details$vcov_cohort %*% t(W))), unname(fixest::se(m)[k]),
+      tolerance = 1e-8, info = cl
+    )
+  }
+})
+
+test_that("weighted stacked regression with covariates equals fixest on the stacked data", {
+  skip_if_not_installed("fixest")
+  d <- sim_covariates(n = 200, periods = 1:10, cohorts = c(3, 5, 7, 9, Inf), seed = 3)
+  st <- build_stack(d, leads = 2, lags = 2)
+  # corrective weights from weighted unit counts, times the sampling weight
+  # (build_stack() overwrites `w` with the unweighted corrective weights)
+  sw <- d$w[match(st$id, d$id)]
+  u <- !duplicated(paste(st$sub_exp, st$id))
+  n_d <- tapply((sw * st$treat)[u], st$sub_exp[u], sum)
+  n_c <- tapply((sw * (1 - st$treat))[u], st$sub_exp[u], sum)
+  q <- (n_d / sum(n_d)) / (n_c / sum(n_c))
+  st$wt <- ifelse(st$treat == 1, 1, q[as.character(st$sub_exp)]) * sw
+  x <- fit_panel(d, "stacked", leads = 2, lags = 2, weights = "w", covariates = ~ x2 + x1t + x1)
+  m <- fixest::feols(y ~ i(rel, treat, ref = -1) + x2 + x1t + x1 | id^sub_exp + t^sub_exp, st,
+    weights = ~wt, cluster = ~id, notes = FALSE
+  )
+  e <- x$estimates[x$estimates$rel_time != -1, ]
+  k <- grep("^rel::", names(stats::coef(m)))
+  expect_equal(e$estimate, unname(stats::coef(m)[k]), tolerance = 1e-10)
+  expect_equal(e$std_error, unname(fixest::se(m)[k]), tolerance = 1e-8)
+  expect_equal(x$details$stack$weight, st$wt, tolerance = 1e-12)
+})
+
+test_that("BJS imputation with covariates and weights matches didimputation and Proposition 1", {
+  skip_if_not_installed("didimputation")
+  d <- sim_covariates(n = 200, seed = 4)
+  d$out <- d$y
+  for (wts in list(NULL, "w")) {
+    info <- if (is.null(wts)) "unweighted" else "weighted"
+    ref <- suppressMessages(didimputation::did_imputation(d,
+      yname = "out", gname = "first", tname = "t", idname = "id",
+      first_stage = ~ x2 + x1t | id + t, wname = wts, horizon = TRUE, pretrends = -3:-1
+    ))
+    x <- es_panel(d, "id", "t", "out", "first",
+      method = "bjs", leads = 3, lags = 5, weights = wts,
+      covariates = ~ x2 + x1t + x1
+    )
+    i <- match(x$estimates$rel_time, suppressWarnings(as.integer(ref$term)))
+    expect_false(anyNA(i), info = info)
+    post <- x$estimates$rel_time >= 0
+    expect_equal(x$estimates$estimate, ref$estimate[i], tolerance = 1e-6, info = info)
+    # didimputation scales the first-stage design by the weights twice in its
+    # implied weights, so only its unweighted standard errors are comparable
+    if (is.null(wts)) expect_equal(x$estimates$std_error[post], ref$std.error[i][post], tolerance = 1e-7)
+  }
+  # weighted: implied weights from the weighted first stage reproduce the
+  # estimates (their Proposition 1) and give the Theorem 3 variance
+  tr <- d$first > 0 & d$t >= d$first
+  Z <- stats::model.matrix(~ factor(id) + factor(t) + x2 + x1t, d)
+  f0 <- stats::lm.wfit(Z[!tr, ], d$y[!tr], d$w[!tr])
+  Z <- Z[, !is.na(f0$coefficients)]
+  y0 <- drop(Z %*% f0$coefficients[!is.na(f0$coefficients)])
+  e1 <- (d$t - d$first)[tr]
+  w1 <- d$w[tr]
+  W1 <- cbind(vapply(0:5, function(k) w1 * (e1 == k) / sum(w1[e1 == k]), numeric(sum(tr))), w1 / sum(w1))
+  v0 <- -(Z[!tr, ] * d$w[!tr]) %*% solve(crossprod(Z[!tr, ] * d$w[!tr], Z[!tr, ]), crossprod(Z[tr, ], W1))
+  est <- colSums(W1 * d$y[tr]) + colSums(v0 * d$y[!tr])
+  tau <- (d$y - y0)[tr]
+  cell <- paste(d$first[tr], e1)
+  s <- rowsum(cbind(w1^2 * tau, w1^2), cell)
+  U <- rowsum(rbind(v0 * (d$y - y0)[!tr], W1 * (tau - (s[, 1] / s[, 2])[cell])), c(d$id[!tr], d$id[tr]))
+  x <- fit_panel(d, "bjs", leads = 0, lags = 5, weights = "w", covariates = ~ x2 + x1t)
+  expect_equal(c(x$estimates$estimate, x$att$estimate), unname(est), tolerance = 1e-10)
+  expect_equal(c(x$estimates$std_error, x$att$std_error), unname(sqrt(colSums(U^2))), tolerance = 1e-10)
+})
+
+test_that("weighted dCDH DID_l are the weighted not-yet-treated CS event-time effects", {
+  d <- sim_covariates(n = 150, seed = 5)
+  x <- fit_panel(d, "dcdh", leads = 3, lags = 3, n_boot = 50, seed = 1, weights = "w")
+  cs <- fit_panel(d, "callaway_santanna", control = "notyet", leads = 3, lags = 3, weights = "w")
+  post <- x$estimates$rel_time >= 0
+  expect_equal(x$estimates$estimate[post], cs$estimates$estimate[cs$estimates$rel_time >= 0], tolerance = 1e-10)
+  expect_equal(x$estimates$n_obs[post], cs$estimates$n_obs[cs$estimates$rel_time >= 0])
+  expect_true(all(x$estimates$std_error[x$estimates$rel_time != -1] > 0))
+})
+
+test_that("weights and covariates are validated and reported", {
+  d <- sim_covariates(n = 60, seed = 6)
+  expect_error(fit_panel(d, "dcdh", covariates = "x1"), "does not take `covariates`")
+  bad <- d
+  bad$w[1] <- 99
+  expect_error(fit_panel(bad, "twfe", weights = "w"), "varies within units", class = "eventstudyfin_error_column_type")
+  bad$w <- -d$w
+  expect_error(fit_panel(bad, "twfe", weights = "w"), "non-negative", class = "eventstudyfin_error_column_type")
+  expect_error(fit_panel(d, "twfe", weights = "nope"), class = "eventstudyfin_error_missing_column")
+  expect_error(fit_panel(d, "twfe", covariates = "nope"), class = "eventstudyfin_error_missing_column")
+  expect_error(fit_panel(d, "twfe", covariates = y ~ x1), "one-sided formula")
+  expect_error(fit_panel(d, "callaway_santanna", covariates = "x1", est_method = "aipw"), "not a valid option")
+  # zero weights drop units; missing covariates drop rows
+  d$w0 <- ifelse(d$id <= 5, 0, d$w)
+  expect_equal(fit_panel(d, "twfe", weights = "w0")$att, fit_panel(d[d$id > 5, ], "twfe", weights = "w")$att)
+  d$x2[1] <- NA
+  expect_equal(fit_panel(d, "twfe", covariates = "x2")$n_obs, nrow(d) - 1L)
+  # column names and formulas are equivalent; factors expand to indicators
+  d$region <- c("a", "b", "c")[d$id %% 3 + 1]
+  a <- fit_panel(d, "callaway_santanna", leads = 2, lags = 2, covariates = c("x1", "region"), est_method = "reg")
+  b <- fit_panel(d, "callaway_santanna", leads = 2, lags = 2, covariates = ~ x1 + factor(region), est_method = "reg")
+  expect_equal(a$estimates, b$estimates)
+  # a covariate that separates a cohort from its controls: weak overlap
+  d$sep <- stats::ave(ifelse(d$first == 3, 5, 0) + withr::with_seed(1, stats::rnorm(nrow(d), sd = 0.3)), d$id)
+  expect_warning(fit_panel(d, "callaway_santanna", leads = 2, lags = 2, covariates = "sep"), "Weak overlap")
+  x <- fit_panel(d, "callaway_santanna", leads = 2, lags = 2, weights = "w", covariates = ~x1, est_method = "ipw")
+  expect_output(print(x), "weights: w; covariates: ~x1; est_method: ipw")
+  gl <- glance(x)
+  expect_equal(gl[c("weights", "covariates", "est_method")], tibble::tibble(weights = "w", covariates = "~x1", est_method = "ipw"))
+  expect_false(any(c("weights", "covariates", "est_method") %in% names(glance(fit_panel(d, "twfe")))))
+  expect_output(print(fit_panel(d, "twfe", covariates = c("x2", "x1t"))), "covariates: x2, x1t\n")
+})

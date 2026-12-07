@@ -66,6 +66,31 @@ change only through the deprecation steps in `CONTRIBUTING.md`.
   exchange's Yahoo index and ticker suffix.
 * The test suite reproduces the QE1 Treasury yield responses of
   Krishnamurthy and Vissing-Jorgensen (2011, Table 1) from public FRED data.
+* `es_test(weights = )` tests a CAAR weighted by any event column (market
+  value, deal value) or with `"per_firm"`, which counts each firm once. The
+  `"t"`, `"crude"` and `"cluster"` tests accept weights, other tests refuse
+  them, and `es_test_method(weighted = )` flags custom tests that do.
+  `es_cross_section(weights = )` takes the same column names and
+  `"per_firm"` for weighted least squares.
+* `es_portfolio(rebalance = "buy_hold")` and `es_calendar_time(rebalance =
+  "buy_hold")`: buy-and-hold weights that drift with each member's return,
+  free of the rebalancing bias of Blume and Stambaugh (1983) and Roll
+  (1983). `es_calendar_time(weights = )` also takes a firm-date table of
+  market values, used lagged, for value weights updated every period.
+* `es_market_return(weights = "capped", cap = )` caps every firm's index
+  weight and spreads the excess pro rata, and `float = ` weights by
+  free-float market value.
+* `es_model_control()` and `es_model_did()` weight control firms by an
+  Epanechnikov kernel in the match distance (`weights = "kernel"`, Heckman,
+  Ichimura and Todd 1997, 1998) or by entropy balancing on each event
+  firm's estimation-window mean return and market beta (`weights =
+  "ebal"`, Hainmueller 2012). `tidy(fit, "weights")` returns the weights.
+* `es_panel(weights = , covariates = , est_method = )`: sampling weights
+  in every method, and covariates in every method but `"dcdh"`. With
+  covariates, `"callaway_santanna"` uses the outcome-regression, inverse
+  probability weighted or doubly robust (default) estimators of Sant'Anna
+  and Zhao (2020), with influence functions that carry the estimation of
+  both models. Estimates match `did::att_gt()` and `fixest`.
 
 ## Renamed functions and arguments
 

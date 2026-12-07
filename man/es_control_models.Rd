@@ -10,9 +10,23 @@
 \alias{es_model_gsynth}
 \title{Control-firm expected-return models}
 \usage{
-es_model_control(n_match = NULL, controls = NULL, min_controls = 10L)
+es_model_control(
+  n_match = NULL,
+  controls = NULL,
+  min_controls = 10L,
+  weights = c("equal", "kernel", "ebal"),
+  bandwidth = NULL,
+  balance = c("mean", "beta")
+)
 
-es_model_did(n_match = NULL, controls = NULL, min_controls = 10L)
+es_model_did(
+  n_match = NULL,
+  controls = NULL,
+  min_controls = 10L,
+  weights = c("equal", "kernel", "ebal"),
+  bandwidth = NULL,
+  balance = c("mean", "beta")
+)
 
 es_model_synth(
   intercept = FALSE,
@@ -47,6 +61,16 @@ vector of candidate control firm ids, or a data frame with columns
 \code{event_id} and \code{firm} (per-event control sets).}
 
 \item{min_controls}{Minimum number of eligible controls per event.}
+
+\item{weights}{For \code{"control"}/\code{"did"}: \code{"equal"} (default), \code{"kernel"}
+or \code{"ebal"} weights on the controls (see Control weights).}
+
+\item{bandwidth}{For \code{weights = "kernel"}: \code{NULL} for 1.1 times the
+largest control distance of each event, or one positive bandwidth in
+the units of the distance.}
+
+\item{balance}{For \code{weights = "ebal"}: the estimation-window moments to
+balance, one or more of \code{"mean"}, \code{"beta"} and \code{"sd"}.}
 
 \item{intercept, sum_to_one}{For \code{"synth"}: estimate an intercept, and
 restrict the weights to sum to one?}
@@ -108,7 +132,8 @@ returns difference those factors out.
 of the controls (or of the \code{n_match} controls whose estimation-window
 returns are closest to the event firm's). Consistent when treatment is
 as good as randomly assigned across firms. Pass \code{controls} for
-characteristic-matched controls (size, book-to-market, industry).
+characteristic-matched controls (size, book-to-market, industry), and
+\code{weights} to weight them unequally (see Control weights).
 \item \strong{did}: difference in differences: as \code{"control"} plus the event
 firm's average estimation-window return gap.
 \item \strong{synth}: synthetic control, Goldsmith-Pinkham and Lyu (2025,
@@ -172,6 +197,54 @@ characteristic matching). Events with fewer than \code{min_controls} eligible
 controls are dropped by \code{\link[=es_fit]{es_fit()}} with a reason.
 }
 
+\section{Control weights}{
+
+\code{weights} sets how \code{"control"} and \code{"did"} average the controls of each
+event. The weights are fixed on the estimation window and applied on the
+event days.
+\itemize{
+\item \code{"equal"} (default): \eqn{w_j = 1/J}.
+\item \code{"kernel"}: Epanechnikov kernel weights
+\eqn{w_j \propto \max\{0, 1 - (d_j/h)^2\}}, decreasing in the distance
+\eqn{d_j} between control \eqn{j} and the event firm, as in the kernel
+matching of Heckman, Ichimura and Todd (1997, 1998). The distance is the
+\code{distance} column of a per-event \code{controls} table, such as the
+characteristic distance returned by \code{\link[=es_match_controls]{es_match_controls()}}. Without one
+it is the root mean squared estimation-window return gap, the criterion
+\code{n_match} ranks by. The default bandwidth \eqn{h} is 1.1 times the
+largest distance in the event's control set, so the farthest control
+keeps a positive weight (about a sixth of a perfect match's). A numeric
+\code{bandwidth} is one \eqn{h} for every event: controls at distance
+\eqn{h} or more get no weight, and an event with none closer is dropped.
+\item \code{"ebal"}: entropy balancing (Hainmueller 2012), the weights closest to
+uniform in Kullback-Leibler divergence for which the weighted average of
+the controls' estimation-window \code{balance} moments equals the event
+firm's: mean return (\code{"mean"}), market beta (\code{"beta"}, which needs the
+market role) and return standard deviation (\code{"sd"}). The default
+balances the mean and the beta: when returns follow the market model
+with firm-specific intercepts and betas, these make the weighted
+controls match the event firm's intercept and market exposure, the two
+sources of bias in the counterfactual. The volatility is a firm
+characteristic that does not enter that bias, and each extra moment
+makes balance harder to reach. \code{\link[=es_match_controls]{es_match_controls()}} returns distances
+rather than the characteristics themselves, so characteristic matches
+are weighted with \code{"kernel"}. The weights come from the convex dual of
+the problem, solved by Newton steps. They exist only when the event
+firm's moments lie inside the convex hull of its controls' moments,
+which a large pool (the default) usually provides and ten matched
+controls often do not. Other events fall back to equal weights, the
+\code{balanced} column of \code{tidy(fit, "params")} records which, and \code{print()}
+and \code{glance()} count them. Each balanced moment other than the mean
+costs one residual degree of freedom.
+}
+
+Unequal weights store the realised weights in the fit, one row per event
+and control in \code{tidy(fit, "weights")}, and the effective number of
+controls \eqn{1/\sum_j w_j^2} as \code{ess} in \code{tidy(fit, "params")}. The
+prediction-error variance treats the weights as fixed, as it treats the
+\code{n_match} selection.
+}
+
 \section{Inference}{
 
 Abnormal returns from these models plug into every \code{\link[=es_test]{es_test()}} statistic
@@ -195,6 +268,9 @@ es_test(fit, test = c("t", "cluster"), window = c(0, 0))
 # weights of any sign, ridge penalty chosen by cross-validation
 fit_r <- es_fit(d, model = es_model_synth(negative = TRUE, penalty = "cv"))
 es_test(fit_r, test = "t", window = c(0, 0))
+# DID with controls entropy-balanced on mean return and market beta
+fit_e <- es_fit(d, model = es_model_did(weights = "ebal"))
+head(tidy(fit_e, "weights"))
 }
 \references{
 Abadie, A., Diamond, A., & Hainmueller, J. (2010). Synthetic control
@@ -215,6 +291,18 @@ NBER Working Paper 22791.
 
 Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
 event studies. arXiv:2511.15123.
+
+Hainmueller, J. (2012). Entropy balancing for causal effects: A
+multivariate reweighting method to produce balanced samples in
+observational studies. \emph{Political Analysis}, 20(1), 25-46.
+
+Heckman, J. J., Ichimura, H., & Todd, P. E. (1997). Matching as an
+econometric evaluation estimator: Evidence from evaluating a job training
+programme. \emph{Review of Economic Studies}, 64(4), 605-654.
+
+Heckman, J. J., Ichimura, H., & Todd, P. (1998). Matching as an
+econometric evaluation estimator. \emph{Review of Economic Studies}, 65(2),
+261-294.
 
 Xu, Y. (2017). Generalized synthetic control method: Causal inference
 with interactive fixed effects models. \emph{Political Analysis}, 25(1),

@@ -6,11 +6,13 @@
 \usage{
 es_market_return(
   returns,
-  weights = c("value", "equal"),
+  weights = c("value", "equal", "capped"),
   firm = "firm",
   date = "date",
   ret = "ret",
-  mktcap = "mktcap"
+  mktcap = "mktcap",
+  cap = NULL,
+  float = NULL
 )
 }
 \arguments{
@@ -19,24 +21,57 @@ decimal) and \code{mktcap} (market capitalisation on that date, any units).
 The weight for date t is the firm's market cap on its previous
 observation, so no portfolio uses information from t.}
 
-\item{weights}{\code{"value"} (default) or \code{"equal"}.}
+\item{weights}{\code{"value"} (default), \code{"equal"} or \code{"capped"} (value weights
+with no firm above \code{cap}).}
 
 \item{firm, date, ret}{Column names.}
 
 \item{mktcap}{Column of market capitalisation; not needed with
 \code{weights = "equal"}.}
+
+\item{cap}{For \code{weights = "capped"}: the largest weight any firm may
+have, strictly between 0 and 1, e.g. \code{0.1} for 10 percent.}
+
+\item{float}{Optional column of free-float factors between 0 and 1 that
+multiply \code{mktcap}, for \code{"value"} or \code{"capped"} weights.}
 }
 \value{
 A tibble with \code{date}, \code{n_firms} and \code{market}, ready for the
-\code{market_data} argument of \code{\link[=es_data]{es_data()}}.
+\code{market_data} argument of \code{\link[=es_data]{es_data()}}. With \code{weights = "capped"} it also
+has \code{n_capped}, the number of firms held at the cap (all of them on an
+equal-weighted date), and the attribute \code{"weights"}, a tibble with each
+firm's index weight on each date (\code{date}, \code{firm}, \code{weight}) for
+auditing the index.
 }
 \description{
-A market index from the stocks themselves: the value-weighted (default)
-or equal-weighted mean return across firms on each date. A firm's value
-weight on date t is its market capitalisation at its previous
-observation, so the index uses no information from t. Use it where no
-published index fits the sample, for example a Vietnamese market from
-adjusted closes times shares outstanding.
+A market index from the stocks themselves: the value-weighted (default),
+equal-weighted or capped value-weighted mean return across firms on each
+date. A firm's value weight on date t is its market capitalisation at its
+previous observation, so the index uses no information from t. Use it
+where no published index fits the sample, for example a Vietnamese market
+from adjusted closes times shares outstanding.
+}
+\details{
+\strong{Capped weights.} In a concentrated market one or two firms can drive a
+value-weighted index. \code{weights = "capped"} starts from the value weights
+of the firms in the index on each date, holds every weight above \code{cap} at
+\code{cap} and spreads the excess over the other firms in proportion to their
+value weights, repeating until no weight exceeds \code{cap}. The result is
+\eqn{w_i = \min(c, \lambda v_i)}, with \eqn{c} = \code{cap}, value weights
+\eqn{v_i} and \eqn{\lambda} set so the weights sum to one, reached in at
+most as many rounds as there are firms. On a date with fewer than
+\eqn{1/c} firms no weights can respect the cap, so that date is
+equal-weighted (no weights have a smaller largest weight), with a
+warning. The cap is imposed afresh on every date, as if the index were
+rebalanced daily. Weights that drift between periodic reviews are not
+modelled.
+
+\strong{Free float.} \code{float} names a column of free-float factors, the share of
+a firm's shares that trade freely. The factor multiplies market
+capitalisation and the product is lagged, so the weight on date t is
+market capitalisation times free float at the firm's previous
+observation. A factor of zero or \code{NA} leaves the firm out on its next
+date, as a missing market capitalisation does.
 }
 \examples{
 r <- expand.grid(firm = c("A", "B"), date = as.Date("2024-01-01") + 0:3)
@@ -44,6 +79,13 @@ r$ret <- c(0.01, 0.03, -0.02, 0.00, 0.01, 0.01, 0.02, -0.01)
 r$mktcap <- ifelse(r$firm == "A", 300, 100)
 es_market_return(r)
 es_market_return(r, weights = "equal")
+# A holds 75\% of the market, so cap every firm at 60\%
+m <- es_market_return(r, weights = "capped", cap = 0.6)
+m
+attr(m, "weights")
+# only 40\% of A's shares trade freely
+r$float <- ifelse(r$firm == "A", 0.4, 1)
+es_market_return(r, float = "float")
 }
 \seealso{
 Other data sources: 

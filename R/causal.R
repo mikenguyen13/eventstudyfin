@@ -26,7 +26,8 @@
 #'   of the controls (or of the `n_match` controls whose estimation-window
 #'   returns are closest to the event firm's). Consistent when treatment is
 #'   as good as randomly assigned across firms. Pass `controls` for
-#'   characteristic-matched controls (size, book-to-market, industry).
+#'   characteristic-matched controls (size, book-to-market, industry), and
+#'   `weights` to weight them unequally (see Control weights).
 #' * **did**: difference in differences: as `"control"` plus the event
 #'   firm's average estimation-window return gap.
 #' * **synth**: synthetic control, Goldsmith-Pinkham and Lyu (2025,
@@ -87,6 +88,50 @@
 #' characteristic matching). Events with fewer than `min_controls` eligible
 #' controls are dropped by [es_fit()] with a reason.
 #'
+#' @section Control weights:
+#' `weights` sets how `"control"` and `"did"` average the controls of each
+#' event. The weights are fixed on the estimation window and applied on the
+#' event days.
+#' * `"equal"` (default): \eqn{w_j = 1/J}.
+#' * `"kernel"`: Epanechnikov kernel weights
+#'   \eqn{w_j \propto \max\{0, 1 - (d_j/h)^2\}}, decreasing in the distance
+#'   \eqn{d_j} between control \eqn{j} and the event firm, as in the kernel
+#'   matching of Heckman, Ichimura and Todd (1997, 1998). The distance is the
+#'   `distance` column of a per-event `controls` table, such as the
+#'   characteristic distance returned by [es_match_controls()]. Without one
+#'   it is the root mean squared estimation-window return gap, the criterion
+#'   `n_match` ranks by. The default bandwidth \eqn{h} is 1.1 times the
+#'   largest distance in the event's control set, so the farthest control
+#'   keeps a positive weight (about a sixth of a perfect match's). A numeric
+#'   `bandwidth` is one \eqn{h} for every event: controls at distance
+#'   \eqn{h} or more get no weight, and an event with none closer is dropped.
+#' * `"ebal"`: entropy balancing (Hainmueller 2012), the weights closest to
+#'   uniform in Kullback-Leibler divergence for which the weighted average of
+#'   the controls' estimation-window `balance` moments equals the event
+#'   firm's: mean return (`"mean"`), market beta (`"beta"`, which needs the
+#'   market role) and return standard deviation (`"sd"`). The default
+#'   balances the mean and the beta: when returns follow the market model
+#'   with firm-specific intercepts and betas, these make the weighted
+#'   controls match the event firm's intercept and market exposure, the two
+#'   sources of bias in the counterfactual. The volatility is a firm
+#'   characteristic that does not enter that bias, and each extra moment
+#'   makes balance harder to reach. [es_match_controls()] returns distances
+#'   rather than the characteristics themselves, so characteristic matches
+#'   are weighted with `"kernel"`. The weights come from the convex dual of
+#'   the problem, solved by Newton steps. They exist only when the event
+#'   firm's moments lie inside the convex hull of its controls' moments,
+#'   which a large pool (the default) usually provides and ten matched
+#'   controls often do not. Other events fall back to equal weights, the
+#'   `balanced` column of `tidy(fit, "params")` records which, and `print()`
+#'   and `glance()` count them. Each balanced moment other than the mean
+#'   costs one residual degree of freedom.
+#'
+#' Unequal weights store the realised weights in the fit, one row per event
+#' and control in `tidy(fit, "weights")`, and the effective number of
+#' controls \eqn{1/\sum_j w_j^2} as `ess` in `tidy(fit, "params")`. The
+#' prediction-error variance treats the weights as fixed, as it treats the
+#' `n_match` selection.
+#'
 #' @section Inference:
 #' Abnormal returns from these models plug into every [es_test()] statistic
 #' and into [es_aar()], [es_car()]. The residual standard deviation
@@ -106,6 +151,13 @@
 #' @param n_match For `"control"`/`"did"`: `NULL` for all controls, or the
 #'   number of controls with the smallest mean squared estimation-window
 #'   return gap to the event firm.
+#' @param weights For `"control"`/`"did"`: `"equal"` (default), `"kernel"`
+#'   or `"ebal"` weights on the controls (see Control weights).
+#' @param bandwidth For `weights = "kernel"`: `NULL` for 1.1 times the
+#'   largest control distance of each event, or one positive bandwidth in
+#'   the units of the distance.
+#' @param balance For `weights = "ebal"`: the estimation-window moments to
+#'   balance, one or more of `"mean"`, `"beta"` and `"sd"`.
 #' @param intercept,sum_to_one For `"synth"`: estimate an intercept, and
 #'   restrict the weights to sum to one?
 #' @param penalty For `"synth"`: ridge penalty \eqn{\eta \ge 0} on the
@@ -146,6 +198,18 @@
 #' Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
 #' event studies. arXiv:2511.15123.
 #'
+#' Hainmueller, J. (2012). Entropy balancing for causal effects: A
+#' multivariate reweighting method to produce balanced samples in
+#' observational studies. *Political Analysis*, 20(1), 25-46.
+#'
+#' Heckman, J. J., Ichimura, H., & Todd, P. E. (1997). Matching as an
+#' econometric evaluation estimator: Evidence from evaluating a job training
+#' programme. *Review of Economic Studies*, 64(4), 605-654.
+#'
+#' Heckman, J. J., Ichimura, H., & Todd, P. (1998). Matching as an
+#' econometric evaluation estimator. *Review of Economic Studies*, 65(2),
+#' 261-294.
+#'
 #' Xu, Y. (2017). Generalized synthetic control method: Causal inference
 #' with interactive fixed effects models. *Political Analysis*, 25(1),
 #' 57-76.
@@ -162,49 +226,175 @@
 #' # weights of any sign, ridge penalty chosen by cross-validation
 #' fit_r <- es_fit(d, model = es_model_synth(negative = TRUE, penalty = "cv"))
 #' es_test(fit_r, test = "t", window = c(0, 0))
+#' # DID with controls entropy-balanced on mean return and market beta
+#' fit_e <- es_fit(d, model = es_model_did(weights = "ebal"))
+#' head(tidy(fit_e, "weights"))
 NULL
 
 #' @rdname es_control_models
 #' @export
-es_model_control <- function(n_match = NULL, controls = NULL, min_controls = 10L) {
-  control_mean_model("control", n_match, did = FALSE, controls, min_controls)
+es_model_control <- function(n_match = NULL, controls = NULL, min_controls = 10L,
+                             weights = c("equal", "kernel", "ebal"), bandwidth = NULL,
+                             balance = c("mean", "beta")) {
+  control_mean_model("control", n_match, did = FALSE, controls, min_controls, weights, bandwidth, balance)
 }
 
 #' @rdname es_control_models
 #' @export
-es_model_did <- function(n_match = NULL, controls = NULL, min_controls = 10L) {
-  control_mean_model("did", n_match, did = TRUE, controls, min_controls)
+es_model_did <- function(n_match = NULL, controls = NULL, min_controls = 10L,
+                         weights = c("equal", "kernel", "ebal"), bandwidth = NULL,
+                         balance = c("mean", "beta")) {
+  control_mean_model("did", n_match, did = TRUE, controls, min_controls, weights, bandwidth, balance)
 }
 
-control_mean_model <- function(name, n_match, did, controls, min_controls) {
+control_mean_model <- function(name, n_match, did, controls, min_controls, weights, bandwidth, balance) {
   if (!is.null(n_match)) n_match <- check_count(n_match, "n_match", min = 1)
+  weights <- match_choice(weights, c("equal", "kernel", "ebal"), "weights")
+  es_check(is.null(bandwidth) || is.numeric(bandwidth) && length(bandwidth) == 1 && is.finite(bandwidth) && bandwidth > 0,
+    "`bandwidth` must be NULL or a positive number.",
+    type = "model", fix = "Leave it NULL, or give one bandwidth in the units of the control distances."
+  )
+  es_check(is.character(balance) && length(balance) > 0 && all(balance %in% c("mean", "beta", "sd")),
+    "`balance` must name one or more of \"mean\", \"beta\" and \"sd\".",
+    type = "model", fix = "Use e.g. `balance = c(\"mean\", \"beta\")`."
+  )
+  balance <- unique(balance)
+  by_distance <- weights == "kernel" && is.data.frame(controls) && "distance" %in% names(controls)
+  es_check(!by_distance || is.numeric(controls$distance) && all(is.finite(controls$distance) & controls$distance >= 0),
+    "The `distance` column of `controls` must hold non-negative numbers.",
+    type = "model", fix = "Fill or drop the rows with a missing or negative distance."
+  )
+  distance <- function(data, Yc) {
+    if (!by_distance) {
+      return(sqrt(colMeans((data$ret - Yc)^2)))
+    }
+    cs <- controls[controls$event_id %in% data$event_id[1], , drop = FALSE]
+    d <- cs$distance[match(colnames(Yc), cs$firm)]
+    es_check(!anyNA(d), "a control has no `distance` in `controls`", type = "model")
+    d
+  }
   fit <- function(data, Yc, ...) {
     if (!is.null(n_match) && ncol(Yc) > n_match) {
       gap <- colMeans((data$ret - Yc)^2)
       Yc <- Yc[, order(gap)[seq_len(n_match)], drop = FALSE]
     }
+    cw <- switch(weights,
+      equal = list(),
+      kernel = kernel_weights(distance(data, Yc), bandwidth),
+      ebal = balance_weights(data, Yc, balance)
+    )
+    w <- cw$w
+    if (!is.null(w)) {
+      Yc <- Yc[, w > 0, drop = FALSE]
+      w <- w[w > 0]
+    }
     keep <- colnames(Yc)
-    gap <- data$ret - rowMeans(Yc)
+    gap <- data$ret - control_mean(Yc, w)
     a <- if (did) mean(gap) else 0
     e <- gap - a
     # Nothing (control) or one mean (did) estimated: sigma is the demeaned SD
     # with n - 1 df, as for the market-adjusted model (Brown and Warner 1985).
+    # Each balanced moment beyond the mean is one more estimated parameter.
+    df <- length(e) - 1 - (cw$k %||% 0)
     list(
       coef = c(if (did) c(alpha = a), n_controls = length(keep)),
-      sigma = stats::sd(e),
-      df = length(e) - 1, residuals = e, keep = keep, a = a, n = length(e)
+      sigma = stats::sd(e) * sqrt((length(e) - 1) / df),
+      df = df, residuals = e, keep = keep, w = w, a = a, n = length(e),
+      params = cw$params, weights = if (!is.null(w)) data.frame(firm = keep, weight = w)
     )
   }
-  predict <- function(fitted, Yc, ...) as.vector(fitted$a + rowMeans(Yc[, fitted$keep, drop = FALSE]))
+  predict <- function(fitted, Yc, ...) as.vector(fitted$a + control_mean(Yc[, fitted$keep, drop = FALSE], fitted$w))
   forecast_cov <- function(fitted, L, ...) diag(L) + if (did) matrix(1 / fitted$n, L, L) else 0
   es_control_model(name, fit, predict, forecast_cov, controls, min_controls,
-    label = if (did) {
-      "Difference in differences (control firms)"
-    } else {
-      "Difference in means (control firms)"
-    },
-    reference = "Goldsmith-Pinkham and Lyu (2025)"
+    label = sprintf(
+      "Difference in %s (control firms%s)", if (did) "differences" else "means",
+      switch(weights, equal = "", kernel = ", kernel weights", ebal = ", entropy balancing")
+    ),
+    reference = paste0(
+      "Goldsmith-Pinkham and Lyu (2025)",
+      switch(weights, equal = "", kernel = "; Heckman, Ichimura and Todd (1997, 1998)", ebal = "; Hainmueller (2012)")
+    ),
+    requires = if (weights == "ebal" && "beta" %in% balance) "market" else character()
   )
+}
+
+control_mean <- function(Y, w) if (is.null(w)) rowMeans(Y) else drop(Y %*% w)
+
+# Epanechnikov weights in the distance to the event firm (Heckman, Ichimura
+# and Todd 1997, 1998). The default h inflates the largest distance so the
+# farthest control keeps a positive weight; all distances zero give equal
+# weights. The kernel's 3/4 cancels in the normalisation.
+kernel_weights <- function(d, h = NULL) {
+  h <- h %||% (1.1 * max(d))
+  k <- if (h > 0) pmax(1 - (d / h)^2, 0) else rep(1, length(d))
+  es_check(any(k > 0), sprintf("no control within `bandwidth` = %g of the event firm", h), type = "model")
+  w <- k / sum(k)
+  list(w = w, params = list(bandwidth = h, ess = 1 / sum(w^2)))
+}
+
+# Entropy-balancing weights on the event firm's estimation-window moments,
+# or equal weights (balanced = FALSE) when balance is out of reach.
+balance_weights <- function(data, Yc, balance) {
+  es_check(!"beta" %in% balance || !is.null(data$market),
+    "`balance = \"beta\"` needs the market return",
+    type = "model"
+  )
+  M <- return_moments(cbind(data$ret, Yc), data$market, balance)
+  eb <- ebal_weights(M[-1, , drop = FALSE], M[1, ])
+  w <- if (eb$converged) eb$w else rep(1 / ncol(Yc), ncol(Yc))
+  list(
+    w = w, k = if (eb$converged) sum(balance != "mean") else 0,
+    params = list(ess = 1 / sum(w^2), balanced = eb$converged)
+  )
+}
+
+# Mean, market beta (OLS slope, days with a market return) and standard
+# deviation of each column of Y, one row per column.
+return_moments <- function(Y, m, balance) {
+  beta <- if ("beta" %in% balance) {
+    ok <- !is.na(m)
+    mc <- m[ok] - mean(m[ok])
+    drop(crossprod(Y[ok, , drop = FALSE], mc)) / sum(mc^2)
+  }
+  M <- cbind(
+    mean = colMeans(Y), beta = beta,
+    sd = if ("sd" %in% balance) apply(Y, 2, stats::sd)
+  )
+  M[, balance, drop = FALSE]
+}
+
+# Entropy balancing (Hainmueller 2012): the weights closest to uniform in
+# Kullback-Leibler divergence whose weighted column means of X equal
+# `target`. They are w ~ exp(Z lambda), Z = X - target, with lambda the
+# minimiser of the convex dual log sum exp(Z lambda), found by Newton steps
+# with backtracking. Scaling the columns of Z leaves w unchanged and keeps
+# the tolerance unit-free. A target outside the convex hull of the rows of X
+# has no solution: the dual is unbounded and converged is FALSE.
+ebal_weights <- function(X, target, tol = 1e-10, max_iter = 200L) {
+  s <- apply(X, 2, stats::sd)
+  s[is.na(s) | s == 0] <- 1
+  Z <- sweep(sweep(X, 2, target), 2, s, "/")
+  dual <- function(l) {
+    v <- drop(Z %*% l)
+    p <- exp(v - max(v))
+    list(f = max(v) + log(sum(p)), w = p / sum(p), l = l)
+  }
+  cur <- dual(numeric(ncol(Z)))
+  for (i in seq_len(max_iter)) {
+    g <- drop(crossprod(Z, cur$w))
+    if (max(abs(g)) < tol) break
+    step <- qr.coef(qr(crossprod(Z * cur$w, Z) - tcrossprod(g)), g)
+    step[is.na(step)] <- 0
+    t <- 1
+    repeat {
+      new <- dual(cur$l - t * step)
+      if (new$f <= cur$f - 1e-4 * t * sum(g * step) || t < 1e-8) break
+      t <- t / 2
+    }
+    if (t < 1e-8) break
+    cur <- new
+  }
+  list(w = cur$w, converged = max(abs(crossprod(Z, cur$w))) < tol)
 }
 
 #' @rdname es_control_models
@@ -489,7 +679,7 @@ pseudo_errors <- function(Y, n, rr, force, n_pseudo) {
 # control returns and returns a model whose fit/predict see it.
 
 es_control_model <- function(name, fit, predict, forecast_cov, controls, min_controls,
-                             post = FALSE, label = name, reference = "") {
+                             post = FALSE, label = name, reference = "", requires = character()) {
   min_controls <- check_count(min_controls, "min_controls", min = 1)
   es_check(
     is.null(controls) || is.character(controls) ||
@@ -503,7 +693,7 @@ es_control_model <- function(name, fit, predict, forecast_cov, controls, min_con
     )
   }
   m <- es_model(name,
-    fit = unprepared, predict = unprepared, label = label,
+    fit = unprepared, predict = unprepared, requires = requires, label = label,
     reference = reference
   )
   # The raw fit and predict, on a treated series and a matrix of control

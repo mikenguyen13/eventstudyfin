@@ -11,6 +11,23 @@
 #' samples small; use `"skew_adj_t"` for BHARs. See
 #' `vignette("complete-guide", package = "eventstudyfin")`, section 6.
 #'
+#' **Weights.** By default every event counts equally. With `weights`, the
+#' estimate is the weighted mean \eqn{\sum_i w_i CAR_i} with
+#' \eqn{\sum_i w_i = 1}, and the tests that accept weights test it:
+#' `"t"` divides it by its heteroskedasticity-robust standard error
+#' \eqn{\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j CAR_j)^2}} (the
+#' intercept of a weighted least-squares regression with HC1 errors,
+#' MacKinnon and White 1985) on \eqn{N-1} degrees of freedom, `"crude"`
+#' takes the time-series standard deviation of the weighted portfolio's
+#' estimation-window abnormal return, and `"cluster"` uses the CR1 standard
+#' error of the weighted mean clustered by event date. Market-capitalisation
+#' weights measure the effect on the average dollar invested rather than the
+#' average firm (Fama 1998), and `"per_firm"` keeps serial announcers from
+#' dominating the sample. Rank, sign and standardised tests have no agreed
+#' weighted form, so they refuse weights. To run them on a value-weighted
+#' portfolio, build it with [es_portfolio()] (`weights =`) before
+#' [es_fit()]. `median` and `pct_positive` stay unweighted.
+#'
 #' @param fit An `es_fit` object.
 #' @param test Character vector of test names, an `es_test_method`, or a
 #'   list mixing both. Default: [es_default_tests()] for the measure.
@@ -35,14 +52,34 @@
 #'   windows of each test, any method of [stats::p.adjust()] (e.g. `"holm"`,
 #'   `"BH"`). Default `"none"`. Adjusted values go to `p_adjusted`; `stars`
 #'   then follow them.
+#' @param weights `NULL` (default) for equal weights. Otherwise the name of
+#'   a numeric column of the events (carried over from `events` in
+#'   [es_data()]) holding non-negative weights, such as market
+#'   capitalisation before the event or deal value, or `"per_firm"`, which
+#'   gives each event the weight 1/(number of its firm's events in the test)
+#'   so that every firm counts once. Weights are normalised to sum to one
+#'   over the events that enter each test, after `winsorize`, `trim` and
+#'   missing measures. Events with a missing or zero weight are left out.
+#'   Only `"t"`, `"crude"` and `"cluster"` accept weights (see Details and
+#'   `es_list_tests()$weighted`), and `test` then defaults to `"t"`. An
+#'   event column called `per_firm` is an error, so the keyword cannot be
+#'   mistaken for it.
 #'
 #' @return A tibble with one row per test and window: `test`, `window`, `n`,
-#'   `estimate` (mean CAR or BHAR), `statistic`, `p_value`, `stars` (`*`
-#'   p < 0.10, `**` p < 0.05, `***` p < 0.01), then `label`, `measure`,
-#'   `window_start`, `window_end`, `df`, `distribution`, `alternative`,
-#'   `median` (median CAR or BHAR) and `pct_positive` (share of events with
-#'   a positive measure). See [es_compare()] and [es_table()] for
-#'   comparison and publication tables.
+#'   `estimate` (mean CAR or BHAR, weighted with `weights`), `statistic`,
+#'   `p_value`, `stars` (`*` p < 0.10, `**` p < 0.05, `***` p < 0.01), then
+#'   `label`, `measure`, `window_start`, `window_end`, `df`, `distribution`,
+#'   `alternative`, `median` (median CAR or BHAR) and `pct_positive` (share
+#'   of events with a positive measure), and with `weights` a `weights`
+#'   column naming them. See [es_compare()] and [es_table()] for comparison
+#'   and publication tables.
+#' @references
+#' Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
+#' finance. *Journal of Financial Economics*, 49(3), 283-306.
+#'
+#' MacKinnon, J. G., & White, H. (1985). Some heteroskedasticity-consistent
+#' covariance matrix estimators with improved finite sample properties.
+#' *Journal of Econometrics*, 29(3), 305-325.
 #' @family pipeline
 #' @export
 #' @examples
@@ -50,10 +87,14 @@
 #' es_test(fit, window = c(-1, 1))
 #' es_test(fit, test = c("bmp", "kp"), window = list(c(0, 0), c(-1, 1), c(-5, 5)))
 #' es_test(fit, measure = "bhar", window = c(0, 10))
+#' # value-weighted CAAR (`size` is log market cap), and each firm counted once
+#' fit$events$mcap <- exp(fit$events$size)
+#' es_test(fit, test = c("t", "crude", "cluster"), weights = "mcap")
+#' es_test(fit, weights = "per_firm")
 es_test <- function(fit, test = NULL, window = NULL,
                     alternative = c("two.sided", "greater", "less"),
                     measure = c("car", "bhar"), benchmark = c("model", "market"),
-                    winsorize = NULL, trim = NULL, p_adjust = "none") {
+                    winsorize = NULL, trim = NULL, p_adjust = "none", weights = NULL) {
   check_fit(fit)
   p_adjust <- match_choice(p_adjust, stats::p.adjust.methods, "p_adjust")
   es_check(is.null(winsorize) || is.null(trim), "Use `winsorize` or `trim`, not both.")
@@ -62,7 +103,8 @@ es_test <- function(fit, test = NULL, window = NULL,
   alternative <- match_choice(alternative, c("two.sided", "greater", "less"), "alternative")
   measure <- match_choice(measure, c("car", "bhar"), "measure")
   benchmark <- match_choice(benchmark, c("model", "market"), "benchmark")
-  test <- test %||% es_default_tests(measure)
+  if (!is.null(weights)) check_weights(weights, fit$events, "the fit's events")
+  test <- test %||% if (is.null(weights)) es_default_tests(measure) else "t"
   if (inherits(test, "es_test_method")) test <- list(test)
   tests <- lapply(as.list(test), resolve_test)
   for (tm in tests) {
@@ -75,6 +117,7 @@ es_test <- function(fit, test = NULL, window = NULL,
       fix = sprintf("For %s use tests such as %s.", measure, fmt_vec(es_default_tests(measure)))
     )
   }
+  if (!is.null(weights)) check_weighted_tests(tests)
   windows <- resolve_windows(window %||% default_window(fit$spec, measure), fit$spec)
 
   out <- do.call(rbind, lapply(windows, function(w) {
@@ -84,10 +127,19 @@ es_test <- function(fit, test = NULL, window = NULL,
     tb <- clip_measure(tb, measure, winsorize, trim)
     values <- if (measure == "car") tb$car else tb$bhar
     usable <- !is.na(values) & (if (measure == "car") !is.na(tb$scar) else TRUE)
+    wt <- NULL
+    if (!is.null(weights)) {
+      wt <- user_weights(weights, tb, usable)
+      usable <- !is.na(wt)
+      es_check(any(usable), sprintf("No event in window %s has a measure and a positive weight.", window_label(w)),
+        type = "no_events", fix = "Check the `weights` column and the window."
+      )
+    }
     ctx <- list(
       values = values[usable], table = tb[usable, , drop = FALSE], ar = fit$ar,
       window = w, measure = measure, fit = fit
     )
+    if (!is.null(wt)) ctx$weights <- wt[usable] / sum(wt[usable])
     do.call(rbind, lapply(tests, function(tm) {
       res <- run_test(tm, ctx)
       data.frame(
@@ -108,9 +160,59 @@ es_test <- function(fit, test = NULL, window = NULL,
     out$p_adjusted <- stats::ave(out$p_value, out$test, FUN = function(p) stats::p.adjust(p, p_adjust))
   }
   out$stars <- sig_stars(out$p_adjusted %||% out$p_value)
+  out$weights <- weights
   # key columns first so they show when the tibble is printed
   key <- intersect(c("test", "window", "n", "estimate", "statistic", "p_value", "p_adjusted", "stars"), names(out))
   tibble::as_tibble(out[c(key, setdiff(names(out), key))])
+}
+
+# `weights` is the keyword "per_firm" or a numeric column of `tab`. Firm ids
+# are often numbers (PERMNO), so the keyword is not a column name, and a
+# column called `per_firm` is refused rather than silently shadowed.
+check_weights <- function(weights, tab, arg_df) {
+  es_check(is.character(weights) && length(weights) == 1 && !is.na(weights),
+    "`weights` must be a column name or \"per_firm\".",
+    fix = "Use e.g. `weights = \"market_cap\"`, or `weights = \"per_firm\"` to count each firm once."
+  )
+  es_check(!weights %in% reserved_event_cols,
+    sprintf("`weights = \"%s\"` names a column the package manages, not a weight.", weights),
+    fix = "Use `weights = \"per_firm\"` to count each firm once, or a numeric column such as market capitalisation."
+  )
+  if (weights == "per_firm") {
+    es_check(!"per_firm" %in% names(tab),
+      sprintf("`weights = \"per_firm\"` is ambiguous: %s also has a column `per_firm`.", arg_df),
+      fix = "Rename that column, since \"per_firm\" is reserved for counting each firm once."
+    )
+    return(invisible(weights))
+  }
+  check_columns(tab, c(weights = weights), arg_df)
+  v <- tab[[weights]]
+  es_check(is.numeric(v) && all(is.na(v) | (is.finite(v) & v >= 0)),
+    sprintf("Column `%s` (`weights`) must hold non-negative numbers.", weights),
+    type = "column_type", fix = "Use levels such as market capitalisation, not logs, and NA where unknown."
+  )
+  invisible(weights)
+}
+
+# Unnormalised weights of the rows of `tab`, NA outside `keep` and where the
+# weight is missing or zero. "per_firm" counts each firm's rows in `keep`.
+user_weights <- function(weights, tab, keep) {
+  v <- if (weights == "per_firm") 1 / stats::ave(as.numeric(keep), tab$firm, FUN = sum) else tab[[weights]]
+  v[!keep | is.na(v) | v <= 0] <- NA
+  v
+}
+
+check_weighted_tests <- function(tests) {
+  bad <- vapply(tests, function(tm) tm$name, "")[!vapply(tests, function(tm) isTRUE(tm$weighted), NA)]
+  ok <- es_list_tests()
+  es_check(!length(bad),
+    sprintf("Test%s %s do%s not accept `weights`.", plural(length(bad)), fmt_vec(bad), if (length(bad) == 1) "es" else ""),
+    type = "test",
+    fix = sprintf(
+      "Use %s, or test a value-weighted portfolio built with es_portfolio(weights = ).",
+      fmt_vec(ok$name[ok$weighted])
+    )
+  )
 }
 
 # A window, a list of windows, or "daily" / "cumulative" over the event window.
