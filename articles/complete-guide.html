@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -542,7 +542,7 @@ measure.</div>
 </h2>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_list_models.html">es_list_models</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 21 × 5</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 29 × 5</span></span></span>
 <span><span class="co">#&gt;    name            label                               requires source reference</span></span>
 <span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                               <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> mean            Constant mean return                <span style="color: #949494;">""</span>       built… MacKinla…</span></span>
@@ -552,10 +552,10 @@ measure.</div>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> ff3             Fama-French three-factor            <span style="color: #949494;">"</span>mktrf,… built… Fama and…</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> carhart         Carhart four-factor                 <span style="color: #949494;">"</span>mktrf,… built… Carhart …</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> ff5             Fama-French five-factor             <span style="color: #949494;">"</span>mktrf,… built… Fama and…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> control         Difference in means (control firms) <span style="color: #949494;">""</span>       built… Goldsmit…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> did             Difference in differences (control… <span style="color: #949494;">""</span>       built… Goldsmit…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> synth           Synthetic control (w &gt;= 0)          <span style="color: #949494;">""</span>       built… Goldsmit…</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 11 more rows</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> ff6             Fama-French six-factor              <span style="color: #949494;">"</span>mktrf,… built… Fama and…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> q4              Hou-Xue-Zhang q-factor              <span style="color: #949494;">"</span>mktrf,… built… Hou, Xue…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> q5              Hou-Mo-Xue-Zhang q5                 <span style="color: #949494;">"</span>mktrf,… built… Hou, Mo,…</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 19 more rows</span></span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -592,10 +592,26 @@ measure.</div>
 </tr>
 <tr class="odd">
 <td>
-<code>ff3</code>, <code>carhart</code>, <code>ff5</code>
+<code>ff3</code>, <code>carhart</code>, <code>ff5</code>,
+<code>ff6</code>
 </td>
-<td>Fama-French factors (+ momentum, + RMW and CMA)</td>
+<td>Fama-French factors (+ momentum, + RMW and CMA, + both)</td>
 <td>Long windows; size, value or momentum tilted samples.</td>
+</tr>
+<tr class="even">
+<td>
+<code>q4</code>, <code>q5</code>, <code>sy4</code>,
+<code>dhs3</code>, <code>bs6</code>
+</td>
+<td>q-factor, mispricing, behavioural and Barillas-Shanken factors</td>
+<td>Long windows where the sample tilts toward an anomaly (investment,
+profitability, issuance, earnings drift).</td>
+</tr>
+<tr class="odd">
+<td><code>zoo</code></td>
+<td>market + principal components of many factors</td>
+<td>Robustness across the factor zoo without overfitting the firm
+regression.</td>
 </tr>
 <tr class="even">
 <td>
@@ -632,6 +648,27 @@ tests:</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;       mean     market        ff3 </span></span>
 <span><span class="co">#&gt; 0.02312291 0.02063382 0.02052775</span></span></code></pre></div>
+<p><strong>Factor data from their authors.</strong>
+<code><a href="../reference/es_factors.html">es_factors()</a></code> downloads the factors of any named model from
+the French library, global-q.org, Stambaugh’s and Daniel’s websites and
+AQR, in the role names the models use, so several models compare on one
+<code><a href="../reference/es_data.html">es_data()</a></code>. The factor zoo has its own loaders:
+<code><a href="../reference/es_jkp_factors.html">es_jkp_factors()</a></code> (153 factors in more than 90 countries,
+daily) and <code><a href="../reference/es_cz_factors.html">es_cz_factors()</a></code> (Chen-Zimmermann predictors,
+monthly). Fitting 150 factors to 250 days of one firm’s returns would
+overfit, so <code><a href="../reference/es_model_zoo.html">es_model_zoo()</a></code> regresses on the market and the
+first principal components of the zoo, computed in each estimation
+window. The abnormal-return variance stays the exact OLS formula.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fac</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_factors.html">es_factors</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ff6"</span>, <span class="st">"q5"</span>, <span class="st">"sy4"</span>, <span class="st">"bs6"</span><span class="op">)</span>, cache <span class="op">=</span> <span class="fu"><a href="../reference/es_cache_dir.html">es_cache_dir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">zoo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_jkp_factors.html">es_jkp_factors</a></span><span class="op">(</span><span class="st">"usa"</span>, cache <span class="op">=</span> <span class="fu"><a href="../reference/es_cache_dir.html">es_cache_dir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">md</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">fac</span>, <span class="va">zoo</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">zoo</span><span class="op">)</span> <span class="op">!=</span> <span class="st">"mktrf"</span><span class="op">]</span>, by <span class="op">=</span> <span class="st">"date"</span><span class="op">)</span></span>
+<span><span class="va">zoo_roles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">zoo</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"mktrf"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d_us</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span><span class="va">my_returns</span>, <span class="va">my_events</span>,</span>
+<span>  market_data <span class="op">=</span> <span class="va">md</span>, market <span class="op">=</span> <span class="st">"market"</span>, rf <span class="op">=</span> <span class="st">"rf"</span>,</span>
+<span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_factor_roles.html">es_factor_roles</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ff6"</span>, <span class="st">"q5"</span>, <span class="st">"sy4"</span>, <span class="st">"bs6"</span><span class="op">)</span><span class="op">)</span>, <span class="va">zoo_roles</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/es_compare.html">es_compare</a></span><span class="op">(</span><span class="va">d_us</span>, models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"market"</span>, <span class="st">"ff6"</span>, <span class="st">"q5"</span>, <span class="st">"sy4"</span>, <span class="st">"bs6"</span>, <span class="fu"><a href="../reference/es_model_zoo.html">es_model_zoo</a></span><span class="op">(</span><span class="va">zoo_roles</span>, k <span class="op">=</span> <span class="st">"er"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="inference">6. Statistical inference<a class="anchor" aria-label="anchor" href="#inference"></a>
@@ -732,9 +769,9 @@ Kolari and Pynnonen 2011).</li>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_list_tests.html">es_list_tests</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 22 × 5</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 28 × 5</span></span></span>
 <span><span class="co">#&gt;    name       label                           measures  source   reference      </span></span>
 <span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> t          Cross-sectional t               car, bhar built-in Brown and Warn…</span></span>
@@ -747,7 +784,7 @@ Kolari and Pynnonen 2011).</li>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> corrado    Corrado rank                    car       built-in Corrado (1989)…</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> cz_sign    Corrado-Zivney sign             car       built-in Corrado and Zi…</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> sign       Sign                            car, bhar built-in Cowan (1992)   </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 12 more rows</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 18 more rows</span></span></span>
 <span><span class="fu"><a href="../reference/es_default_tests.html">es_default_tests</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "t"        "patell"   "bmp"      "kp"       "corrado"  "gen_sign" "grank"</span></span></code></pre></div>
 <p>Report at least one parametric and one nonparametric test that handle
@@ -761,7 +798,7 @@ would have if it ignored them, flags those that exceed 10%, and lists
 the tests no flagged problem invalidates. Its thresholds are
 conventions; <code><a href="../reference/es_placebo.html">es_placebo()</a></code> (section 12.4) measures each
 test’s size on your own data.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_diagnose.html">es_diagnose</a></span><span class="op">(</span><span class="va">fit</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;es_diagnose&gt; Market model, CAR (-1,1), 200 events, checked for 5% tests</span></span>
 <span><span class="co">#&gt;   ok correlation      variance inflation                 0.993  size 4.9%</span></span>
@@ -769,14 +806,14 @@ test’s size on your own data.</p>
 <span><span class="co">#&gt;   !! event_variance   SCAR variance ratio                1.616  size 12.3%</span></span>
 <span><span class="co">#&gt;       CARs vary 1.62 times as much as the estimation window predicts; tests using the</span></span>
 <span><span class="co">#&gt;       estimation-window variance reject a true null 12% of the time.</span></span>
-<span><span class="co">#&gt;       Unreliable: patell, adj_patell, crude, corrado, cz_sign, date_portfolio, sq</span></span>
+<span><span class="co">#&gt;       Unreliable: patell, adj_patell, crude, corrado, cz_sign, date_portfolio, egls_z, lamb, sq</span></span>
 <span><span class="co">#&gt;   ok autocorrelation  residual lag-1 autocorrelation    -0.008  size 4.9%</span></span>
 <span><span class="co">#&gt;   ok skewness         skewness                           0.284</span></span>
 <span><span class="co">#&gt;   ok tails            excess kurtosis                    1.210</span></span>
 <span><span class="co">#&gt;   ok sample_size      events                               200</span></span>
 <span><span class="co">#&gt;   ok event_dates      distinct event dates                 178</span></span>
 <span><span class="co">#&gt;   ok thin_trading     share of zero returns              0.000</span></span>
-<span><span class="co">#&gt; Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta, kp_overlap, pw, grank_z</span></span>
+<span><span class="co">#&gt; Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta, kp_overlap, pw, grank_z, egls, crs, pooled, fama_macbeth</span></span>
 <span><span class="co">#&gt; Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.</span></span></code></pre></div>
 <p>Figure 5 turns the diagnosis into a choice of tests; within each leaf
 the first tests are parametric and those after “+” are rank or sign
@@ -793,7 +830,7 @@ tests.</p>
 500 samples of 50 events in three scenarios. With 500 replications,
 rejection rates between 3% and 7% are consistent with a correct 5%
 size.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bw_size</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">bw_results</span><span class="op">[</span></span>
 <span>  <span class="va">bw_results</span><span class="op">$</span><span class="va">abnormal</span> <span class="op">==</span> <span class="fl">0</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scenario"</span>, <span class="st">"test"</span>, <span class="st">"rejection_rate"</span><span class="op">)</span></span>
@@ -832,7 +869,7 @@ single pooled portfolio (<code>by = NULL</code>). Each portfolio’s
 benchmark is the same average of its members’ own market and factor
 returns. The price is power, since a test now has one observation per
 portfolio:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_ind</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_portfolio.html">es_portfolio</a></span><span class="op">(</span><span class="va">d</span>, by <span class="op">=</span> <span class="st">"industry"</span><span class="op">)</span></span>
 <span><span class="va">d_ind</span><span class="op">$</span><span class="va">events</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"event_id"</span>, <span class="st">"n_members"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 2</span></span></span>
@@ -855,7 +892,7 @@ portfolio:</p>
 <p>Good and bad news cancel inside each industry, so the pooled reaction
 is near zero here; section 7 splits the sample by the sign of the
 news.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">bw_results</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">abnormal</span>, <span class="va">rejection_rate</span>, colour <span class="op">=</span> <span class="va">test</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="fl">0.05</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span>, colour <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
@@ -863,7 +900,7 @@ news.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">scenario</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Abnormal return on day 0"</span>, y <span class="op">=</span> <span class="st">"Rejection rate (5% test)"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="Rejection rates of each test against the injected abnormal return, one panel per scenario, with the 5% nominal size marked." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="Rejection rates of each test against the injected abnormal return, one panel per scenario, with the 5% nominal size marked." width="672"></p>
 </div>
 </div>
 <div class="section level2">
@@ -875,7 +912,7 @@ news.</p>
 <p>Good and bad earnings news cancel in the pooled mean, so the standard
 first table splits by the sign of the surprise and tests the
 difference:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">news</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">sue</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="st">"Good news"</span>, <span class="st">"Bad news"</span><span class="op">)</span></span>
 <span><span class="va">by_news</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_split.html">es_split</a></span><span class="op">(</span><span class="va">fit</span>,</span>
 <span>  by <span class="op">=</span> <span class="st">"news"</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"corrado"</span><span class="op">)</span>,</span>
@@ -905,16 +942,16 @@ difference:</p>
 <p>Good news earns about +1.5% over days (0, 1) and bad news about
 -1.5%, as simulated; there is no reaction before the announcement and no
 drift after.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">by_news</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-19-1.png" class="r-plt" alt="CAAR paths for good-news and bad-news announcements; flat before day 0, then diverging by about three percentage points." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-20-1.png" class="r-plt" alt="CAAR paths for good-news and bad-news announcements; flat before day 0, then diverging by about three percentage points." width="672"></p>
 </div>
 <div class="section level3">
 <h3 id="did-the-timing-rule-matter">7.2 Did the timing rule matter?<a class="anchor" aria-label="anchor" href="#did-the-timing-rule-matter"></a>
 </h3>
 <p>Without the after-close rule, late announcements are dated a day
 early and the reaction is smeared over the wrong days:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_naive</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span><span class="va">returns</span>, <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">events</span>, announced <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="va">stamp</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  event_date <span class="op">=</span> <span class="st">"announced"</span>, market <span class="op">=</span> <span class="st">"mkt"</span>,</span>
 <span>  estimation_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">250</span>, <span class="op">-</span><span class="fl">21</span><span class="op">)</span>, event_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">20</span>, <span class="fl">20</span><span class="op">)</span>,</span>
@@ -938,7 +975,7 @@ early and the reaction is smeared over the wrong days:</p>
 </h3>
 <p>Many analyses (bootstrap, placebo, model comparisons) need an effect
 with one sign. We keep the good-news events:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_good</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span><span class="va">returns</span>, <span class="va">events</span><span class="op">[</span><span class="va">events</span><span class="op">$</span><span class="va">sue</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="op">]</span>,</span>
 <span>  event_date <span class="op">=</span> <span class="st">"announced"</span>,</span>
 <span>  after_close <span class="op">=</span> <span class="st">"16:00"</span>, market <span class="op">=</span> <span class="st">"mkt"</span>, rf <span class="op">=</span> <span class="st">"rf"</span>,</span>
@@ -992,7 +1029,7 @@ market value as an event column, as here, or as a daily
 <code>firm</code>/<code>date</code>/<code>mcap</code> table, from which
 the right day is picked. Here <code>size</code> is log market value in
 millions of dollars:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">mcap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">size</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1e6</span> <span class="co"># dollars, before the event</span></span>
 <span><span class="va">val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_value.html">es_value</a></span><span class="op">(</span><span class="va">fit</span>,</span>
 <span>  window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, mcap <span class="op">=</span> <span class="st">"mcap"</span>, currency <span class="op">=</span> <span class="st">"USD"</span>,</span>
@@ -1031,10 +1068,10 @@ events share them.</p>
 total. Report the median and the trimmed mean next to the total, and say
 how much the largest events contribute. The plot ranks events by
 absolute value and accumulates them:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">val</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="Cumulative dollar value by group as events are added from largest to smallest; a few events account for most of the total." width="672"></p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">val</span><span class="op">)</span></span></code></pre></div>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-24-1.png" class="r-plt" alt="Cumulative dollar value by group as events are added from largest to smallest; a few events account for most of the total." width="672"></p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">val</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group"</span>, <span class="st">"total"</span>, <span class="st">"median"</span>, <span class="st">"trimmed_mean"</span>, <span class="st">"share_positive"</span>, <span class="st">"top5_share"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 6</span></span></span>
 <span><span class="co">#&gt;   group            total     median trimmed_mean share_positive top5_share</span></span>
@@ -1067,7 +1104,7 @@ it also restates values in constant prices.</p>
 <p>Suppose the same firms were Vietnamese, with market values in dong
 and a dong that weakens from 23,000 to 25,500 per dollar over the
 sample:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">mcap_vnd</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">mcap</span> <span class="op">*</span> <span class="fl">24000</span></span>
 <span><span class="va">fx_vnd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="va">cal</span>, rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">23000</span>, <span class="fl">25500</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">cpi_us</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span> <span class="op">+</span> <span class="fl">365</span>, by <span class="op">=</span> <span class="st">"month"</span><span class="op">)</span><span class="op">)</span></span>
@@ -1108,7 +1145,7 @@ default (25,000 VND per USD); use
 per EUR. In a multi-country sample, name an event column in
 <code>currency</code> and give <code>fx</code> a <code>currency</code>
 column; events already in the reporting currency need no rate:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">ccy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">2</span> <span class="op">==</span> <span class="fl">0</span>, <span class="st">"EUR"</span>, <span class="st">"USD"</span><span class="op">)</span></span>
 <span><span class="va">fx_eur</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, currency <span class="op">=</span> <span class="st">"EUR"</span>, rate <span class="op">=</span> <span class="fl">0.92</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/es_value.html">es_value</a></span><span class="op">(</span><span class="va">fit</span>,</span>
@@ -1147,7 +1184,7 @@ standard
 <code>term</code>/<code>estimate</code>/<code>std.error</code>/<code>p.value</code>
 (broom) shape, so table packages format it directly. With causalverse,
 one column per group, in a given journal’s style:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">val_real</span><span class="op">)</span></span>
 <span><span class="fu">causalverse</span><span class="fu">::</span><span class="fu">journal_table</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">tab</span>, <span class="va">tab</span><span class="op">$</span><span class="va">group</span><span class="op">)</span>,</span>
 <span>  journal <span class="op">=</span> <span class="st">"jfe"</span>,</span>
@@ -1164,7 +1201,7 @@ one column per group, in a given journal’s style:</p>
 <p>Regress each event’s CAR on firm and event characteristics. The slope
 on SUE is the <strong>earnings response coefficient</strong> (simulated:
 0.015). Each column changes only the inference:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_cross_section.html">es_cross_section</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">car</span> <span class="op">~</span> <span class="va">sue</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">m2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_cross_section.html">es_cross_section</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">car</span> <span class="op">~</span> <span class="va">sue</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="va">size</span> <span class="op">&lt;</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">btm</span><span class="op">)</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">m3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_cross_section.html">es_cross_section</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">car</span> <span class="op">~</span> <span class="va">sue</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="va">size</span> <span class="op">&lt;</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">btm</span><span class="op">)</span>,</span>
@@ -1237,7 +1274,7 @@ of event firms, which is robust to heavy event clustering.</li>
 </ul>
 <p>The scatter behind column (2): two-day CARs rise with SUE, more
 steeply for small firms.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">m2</span><span class="op">$</span><span class="va">data</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">sue</span>, <span class="va">car</span>, colour <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">size</span> <span class="op">&lt;</span> <span class="fl">6</span>, <span class="st">"Small (size &lt; 6)"</span>, <span class="st">"Large"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="fl">0</span>, colour <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
@@ -1245,12 +1282,12 @@ steeply for small firms.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Standardised unexpected earnings (SUE)"</span>, y <span class="op">=</span> <span class="st">"CAR(0, 1)"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-28-1.png" class="r-plt" alt="Two-day CARs against SUE with separate fitted lines for small and large firms; the small-firm line is steeper." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-29-1.png" class="r-plt" alt="Two-day CARs against SUE with separate fitted lines for small and large firms; the small-firm line is steeper." width="672"></p>
 <p>Columns (2), (4), (5) and (6) share one estimate and differ only in
 its interval; WLS moves the estimate itself. A coefficient plot shows
 this at a glance (<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws one regression;
 <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> stacks several):</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">specs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="st">"(2) OLS"</span> <span class="op">=</span> <span class="va">m2</span>, <span class="st">"(3) WLS"</span> <span class="op">=</span> <span class="va">m3</span>, <span class="st">"(4) Date cluster"</span> <span class="op">=</span> <span class="va">m4</span>,</span>
 <span>  <span class="st">"(5) Two-way"</span> <span class="op">=</span> <span class="va">m5</span>, <span class="st">"(6) Sefcik-Thompson"</span> <span class="op">=</span> <span class="va">m6</span></span>
@@ -1264,7 +1301,7 @@ this at a glance (<code><a href="https://ggplot2.tidyverse.org/reference/autoplo
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">term</span>, scales <span class="op">=</span> <span class="st">"free_x"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Coefficient with 95% interval"</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-29-1.png" class="r-plt" alt="Estimates and 95 percent intervals of the SUE slope and its small-firm interaction under five standard-error choices." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-30-1.png" class="r-plt" alt="Estimates and 95 percent intervals of the SUE slope and its small-firm interaction under five standard-error choices." width="672"></p>
 </div>
 <div class="section level3">
 <h3 id="sample-splits">9.2 Sample splits<a class="anchor" aria-label="anchor" href="#sample-splits"></a>
@@ -1274,7 +1311,7 @@ groups: Welch’s t on means, the Wilcoxon rank-sum test and, across all
 groups, Kruskal-Wallis. Numeric variables are cut into quantile groups
 (<code>Q1</code> is the lowest). Splitting the good-news events by size
 terciles:</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">by_size</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_split.html">es_split</a></span><span class="op">(</span><span class="va">fit_good</span>,</span>
 <span>  by <span class="op">=</span> <span class="st">"size"</span>, groups <span class="op">=</span> <span class="fl">3</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span><span class="op">)</span>,</span>
 <span>  window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
@@ -1290,7 +1327,7 @@ terciles:</p>
 <span><span class="co">#&gt;  window comparison difference welch_t p     wilcoxon_p kruskal_p welch_anova_p</span></span>
 <span><span class="co">#&gt;  (0,1)  Q3 - Q1    0.0031     0.38    0.704 0.732      0.786     0.764</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">by_size</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-30-1.png" class="r-plt" alt="CAR with confidence interval for each size tercile, small to large." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-31-1.png" class="r-plt" alt="CAR with confidence interval for each size tercile, small to large." width="672"></p>
 <p>Report N, mean and median CAR and the share positive per group, with
 a parametric and a rank-based difference test.</p>
 </div>
@@ -1308,7 +1345,7 @@ positive for good news. If the market under-reacts, the CAR keeps
 drifting after day 1 (post-earnings-announcement drift; Bernard and
 Thomas 1989). Test pre- and post-event windows separately, rather than
 inside one wide window:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_table.html">es_table</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="va">fit_good</span>,</span>
 <span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span><span class="op">)</span>,</span>
 <span>  window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">20</span>, <span class="op">-</span><span class="fl">2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">10</span>, <span class="op">-</span><span class="fl">2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">10</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
@@ -1337,7 +1374,7 @@ standard measure is log turnover
 with normal volume from the estimation window (Ajinkya and Jain 1989;
 Campbell and Wasley 1996). <code>model = "market"</code> removes
 market-wide volume waves:</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">av_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_volume.html">es_volume</a></span><span class="op">(</span><span class="va">d</span>, model <span class="op">=</span> <span class="st">"mean"</span><span class="op">)</span></span>
 <span><span class="va">av_mkt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_volume.html">es_volume</a></span><span class="op">(</span><span class="va">d</span>, model <span class="op">=</span> <span class="st">"market"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/es_table.html">es_table</a></span><span class="op">(</span></span>
@@ -1361,9 +1398,9 @@ market-wide volume waves:</p>
 about 1.2 here (0.6 a day): turnover runs about
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mn>0.6</mn></msup><mo>−</mo><mn>1</mn><mo>≈</mo><mn>80</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">e^{0.6} - 1 \approx 80\%</annotation></semantics></math>
 above normal.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">av_mkt</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-33-1.png" class="r-plt" alt="Cumulative average abnormal log turnover by day; flat before the event and a step up on days 0 and 1." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-34-1.png" class="r-plt" alt="Cumulative average abnormal log turnover by day; flat before the event and a step up on days 0 and 1." width="672"></p>
 <p><strong>Abnormal volatility.</strong> <code><a href="../reference/es_volatility.html">es_volatility()</a></code>
 reports three measures: Beaver’s
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><mi>S</mi><mi>A</mi><msubsup><mi>R</mi><mrow><mi>i</mi><mi>t</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">U_{it} = SAR_{it}^2</annotation></semantics></math>
@@ -1371,16 +1408,16 @@ reports three measures: Beaver’s
 the variance ratio per event with an F test, and the cross-sectional
 variance of standardised CARs (the event-induced variance BMP corrects
 for).</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vol</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_volatility.html">es_volatility</a></span><span class="op">(</span><span class="va">fit</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">vol</span></span>
 <span><span class="co">#&gt; &lt;es_volatility&gt; Market model, window (0,1), 200 events</span></span>
 <span><span class="co">#&gt;   Variance ratio (event / estimation): mean 1.23, median 0.49; 8% of events significant at 5%</span></span>
 <span><span class="co">#&gt;   Abnormal Beaver U over the window: 0.545 (t = 5.09, p = &lt;0.001)</span></span>
 <span><span class="co">#&gt;   Cross-sectional variance of SCAR (BMP variance ratio): 1.88</span></span></code></pre></div>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">vol</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-35-1.png" class="r-plt" alt="Mean squared standardized abnormal return by day; close to 1 except a spike on days 0 and 1." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-36-1.png" class="r-plt" alt="Mean squared standardized abnormal return by day; close to 1 except a spike on days 0 and 1." width="672"></p>
 <p>Return variance rises around the announcement, partly the simulated
 1.5x and partly the spread between good- and bad-news reactions. This is
 why section 6 prefers <code>bmp</code>, <code>t</code> and rank tests to
@@ -1396,7 +1433,7 @@ environment is poorer (small firms, few analysts, little media
 coverage). The test is an interaction between the treatment intensity
 (SUE) and a proxy for the channel, with inference that respects
 clustering:</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">small</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">size</span> <span class="op">&lt;</span> <span class="fl">6</span></span>
 <span><span class="va">ch</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_cross_section.html">es_cross_section</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">car</span> <span class="op">~</span> <span class="va">sue</span> <span class="op">*</span> <span class="va">small</span>,</span>
 <span>  window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
@@ -1410,9 +1447,9 @@ clustering:</p>
 <span><span class="co">#&gt;  smallTRUE     -0.00259 0.00629   -0.41 0.681      </span></span>
 <span><span class="co">#&gt;  sue:smallTRUE 0.00886  0.00557   1.59  0.113      </span></span>
 <span><span class="co">#&gt;   R-squared 0.156, adjusted 0.143; largest VIF 1.2 (sue:smallTRUE)</span></span></code></pre></div>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">ch</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-37-1.png" class="r-plt" alt="Coefficient plot of the channel regression; the interaction interval spans zero." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-38-1.png" class="r-plt" alt="Coefficient plot of the channel regression; the interaction interval spans zero." width="672"></p>
 <p>The interaction <code>sue:smallTRUE</code> is the difference in
 response coefficients (simulated: 0.0045). Here it has the right sign
 but is imprecise: 200 events cannot pin down a modest difference in
@@ -1442,7 +1479,7 @@ plots on any firm-day outcome. The transform does most of the work,
 because these outcomes are skewed (<code>"log"</code>), signed
 (<code>"asinh"</code>) or persistent (<code>"diff"</code>).</p>
 <p>Suppose spreads widen by a quarter on the announcement days:</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">7</span><span class="op">)</span></span>
 <span><span class="va">returns</span><span class="op">$</span><span class="va">spread</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.004</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">returns</span><span class="op">)</span>, <span class="fl">0</span>, <span class="fl">0.15</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">hit</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">$</span><span class="va">panel</span><span class="op">[</span><span class="va">d</span><span class="op">$</span><span class="va">panel</span><span class="op">$</span><span class="va">event_time</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fl">0</span><span class="op">:</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"date"</span><span class="op">)</span><span class="op">]</span></span>
@@ -1651,7 +1688,7 @@ SMB, HML <strong>and two latent factors the analyst never sees</strong>.
 Firms with high loadings on the first latent factor are more likely to
 be treated, and on the event date that factor moves by two standard
 deviations. The true effect is 3% on day 0.</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">psim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_simulate_panel.html">es_simulate_panel</a></span><span class="op">(</span></span>
 <span>  n_firms <span class="op">=</span> <span class="fl">300</span>, share_treated <span class="op">=</span> <span class="fl">0.1</span>, effect <span class="op">=</span> <span class="fl">0.03</span>,</span>
 <span>  selection <span class="op">=</span> <span class="st">"loading"</span>, factor_shock <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">7</span></span>
@@ -1678,7 +1715,7 @@ deviations. The true effect is 3% on day 0.</p>
 <span><span class="co">#&gt; 5   synth 0.02966029 -0.0003397054  8.532883</span></span>
 <span><span class="co">#&gt; 6    sdid 0.04028232  0.0102823202 10.174806</span></span>
 <span><span class="co">#&gt; 7  gsynth 0.02897189 -0.0010281146  7.473379</span></span></code></pre></div>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">est</span><span class="op">$</span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">est</span><span class="op">$</span><span class="va">model</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rev.html" class="external-link">rev</a></span><span class="op">(</span><span class="va">causal_models</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">est</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">estimate</span>, <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="fl">0.03</span>, colour <span class="op">=</span> <span class="st">"#C44E52"</span>, linewidth <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span> <span class="op">+</span></span>
@@ -1688,7 +1725,7 @@ deviations. The true effect is 3% on day 0.</p>
 <span>  <span class="op">)</span>, colour <span class="op">=</span> <span class="st">"#4C72B0"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Day-0 estimate with 95% t interval (red: true effect)"</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-40-1.png" class="r-plt" alt="Day-0 estimates with 95 percent t intervals by model against the true 3 percent effect; factor models and plain control comparisons sit to the right of the truth, synth and gsynth near it." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-41-1.png" class="r-plt" alt="Day-0 estimates with 95 percent t intervals by model against the true 3 percent effect; factor models and plain control comparisons sit to the right of the truth, synth and gsynth near it." width="672"></p>
 <p>The factor models and plain control comparisons absorb the latent
 factor’s move into the “abnormal” return and overstate the effect. The
 synthetic control and generalized synthetic control pick controls (or
@@ -1707,7 +1744,7 @@ and averages across cohorts. Placebo inference assigns each event date
 to untreated firms, re-runs the whole estimator, and uses the spread of
 placebo estimates as the standard error (Arkhangelsky et al. 2021,
 Algorithm 4).</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">att</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_att.html">es_att</a></span><span class="op">(</span><span class="va">d_panel</span>, model <span class="op">=</span> <span class="st">"synth"</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span><span class="op">)</span>, n_placebo <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">att</span></span>
 <span><span class="co">#&gt; &lt;es_att&gt; Synthetic control (w &gt;= 0), cohort level: 30 events in 1 cohort</span></span>
@@ -1715,11 +1752,11 @@ Algorithm 4).</p>
 <span><span class="co">#&gt;   Inference: placebo (50 draws, placebo p = 0.040)</span></span>
 <span><span class="co">#&gt;   Next: tidy(att), tidy(att, "path"), autoplot(att)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">att</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-41-1.png" class="r-plt" alt="Synthetic-control ATT by event day with placebo band." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-42-1.png" class="r-plt" alt="Synthetic-control ATT by event day with placebo band." width="672"></p>
 <p>With several event dates, <code>inference = "cluster"</code> clusters
 by event date instead, and <code>test = "cluster"</code> does the same
 for any model in <code><a href="../reference/es_test.html">es_test()</a></code>:</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">psim3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_simulate_panel.html">es_simulate_panel</a></span><span class="op">(</span>n_firms <span class="op">=</span> <span class="fl">300</span>, n_cohorts <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span>
 <span><span class="va">d_panel3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span><span class="va">psim3</span><span class="op">$</span><span class="va">returns</span>, <span class="va">psim3</span><span class="op">$</span><span class="va">events</span>,</span>
 <span>  market <span class="op">=</span> <span class="st">"mkt"</span>,</span>
@@ -1736,6 +1773,31 @@ for any model in <code><a href="../reference/es_test.html">es_test()</a></code>:
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> cluster (0,0)     30   0.030<span style="text-decoration: underline;">9</span>     14.0  7.91<span style="color: #949494;">e</span><span style="color: #BB0000;">- 4</span> ***   Event-date clu… car    </span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 7 more variables: window_start &lt;int&gt;, window_end &lt;int&gt;, df &lt;dbl&gt;,</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;">#   distribution &lt;chr&gt;, alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span></span></code></pre></div>
+<p>Placebo and clustered inference both need many treated firms or event
+dates. With one event date, or one firm, <code><a href="../reference/es_conformal.html">es_conformal()</a></code>
+gives an exact test (Chernozhukov, Wuthrich and Zhu 2021): it refits the
+control model with the hypothesised effect removed from the event days
+and compares the event-day residuals with their values under every
+cyclic shift in time. Inverting the test over a grid of effects gives a
+confidence interval. Here the 30 treated firms share one event date and
+form one portfolio:</p>
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">conf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"synth"</span>, <span class="st">"did"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">theta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.02</span>, <span class="fl">0.12</span>, by <span class="op">=</span> <span class="fl">0.005</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">m</span>, <span class="fu"><a href="../reference/es_conformal.html">es_conformal</a></span><span class="op">(</span><span class="va">d_panel</span>, model <span class="op">=</span> <span class="va">m</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>, theta <span class="op">=</span> <span class="va">theta</span><span class="op">)</span><span class="op">$</span><span class="va">tests</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">conf</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"model"</span>, <span class="st">"estimate"</span>, <span class="st">"p_value"</span>, <span class="st">"conf_low"</span>, <span class="st">"conf_high"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   model   estimate     p_value conf_low conf_high</span></span>
+<span><span class="co">#&gt; 1 synth 0.02562876 0.004149378     0.02     0.035</span></span>
+<span><span class="co">#&gt; 2   did 0.05860335 0.004149378     0.03     0.085</span></span></code></pre></div>
+<p>Both reject a zero effect. The synthetic control’s interval sits
+around the true 3%, while difference in differences, which ignores the
+latent factor, estimates about twice the truth and its interval barely
+reaches it. The test is exact for whatever counterfactual the model
+gives, so a biased model gives an exact test of the wrong null. It also
+assumes the residuals are exchangeable over time, so an event that only
+raises volatility can reject too. <code>autoplot(x, "residuals")</code>
+helps check.</p>
 </div>
 <div class="section level3">
 <h3 id="monte-carlo-bias-rmse-and-coverage">11.4 Monte Carlo: bias, RMSE and coverage<a class="anchor" aria-label="anchor" href="#monte-carlo-bias-rmse-and-coverage"></a>
@@ -1746,7 +1808,7 @@ loading and a two-standard- deviation latent move on the event date) and
 <strong>well specified</strong> (random treatment, no latent move).
 Regenerate it with <code>data-raw/causal_sim.R</code>, or run
 <code><a href="../reference/es_causal_sim.html">es_causal_sim()</a></code> with your own settings.</p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="va">causal_sim_results</span></span>
 <span><span class="va">res</span><span class="op">$</span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">model</span>, levels <span class="op">=</span> <span class="va">causal_models</span><span class="op">)</span></span>
 <span><span class="va">res</span><span class="op">[</span></span>
@@ -1767,14 +1829,14 @@ Regenerate it with <code>data-raw/causal_sim.R</code>, or run
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> misspecified t         ff3      0.023<span style="text-decoration: underline;">6</span>   0.023<span style="text-decoration: underline;">9</span>      0   </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> misspecified t         control  0.026<span style="text-decoration: underline;">9</span>   0.027<span style="text-decoration: underline;">2</span>      0   </span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 18 more rows</span></span></span></code></pre></div>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">res</span><span class="op">[</span><span class="va">res</span><span class="op">$</span><span class="va">inference</span> <span class="op">==</span> <span class="st">"placebo"</span>, <span class="op">]</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">bias</span>, fill <span class="op">=</span> <span class="va">scenario</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"dodge"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Bias of the day-0 ATT (true effect 0.03)"</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-44-1.png" class="r-plt" alt="Bias of the day-0 ATT by model in the misspecified and well-specified scenarios; factor models are biased only when misspecified." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-46-1.png" class="r-plt" alt="Bias of the day-0 ATT by model in the misspecified and well-specified scenarios; factor models are biased only when misspecified." width="672"></p>
 <p>When the factor model is right, every estimator is nearly unbiased.
 When it is wrong, only the synthetic and generalized synthetic controls
 remove most of the bias. Per-event t intervals under-cover when all
@@ -1789,7 +1851,7 @@ error repairs a biased point estimate.</p>
 compounded return differs from the index’s even with no effect at all
 (Goldsmith-Pinkham and Lyu 2025, Lemma 1). With no effect and a one-year
 window:</p>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nul</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_simulate_panel.html">es_simulate_panel</a></span><span class="op">(</span></span>
 <span>  n_firms <span class="op">=</span> <span class="fl">200</span>, effect <span class="op">=</span> <span class="fl">0</span>, selection <span class="op">=</span> <span class="st">"random"</span>,</span>
 <span>  factor_shock <span class="op">=</span> <span class="fl">0</span>, post_days <span class="op">=</span> <span class="fl">260</span>, seed <span class="op">=</span> <span class="fl">5</span></span>
@@ -1810,7 +1872,7 @@ window:</p>
 <span><span class="co">#&gt;              measure         mean     median  skewness</span></span>
 <span><span class="co">#&gt; 1     BHAR vs market -0.008227911 -0.1392017 1.1027099</span></span>
 <span><span class="co">#&gt; 2 CAR (market model) -0.006978466 -0.1520011 0.5861052</span></span></code></pre></div>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>measure <span class="op">=</span> <span class="st">"BHAR vs market"</span>, value <span class="op">=</span> <span class="va">bh</span><span class="op">$</span><span class="va">bhar</span><span class="op">)</span>,</span>
@@ -1824,7 +1886,7 @@ window:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"One-year abnormal return, no true effect"</span>, y <span class="op">=</span> <span class="st">"Density"</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-46-1.png" class="r-plt" alt="Densities of one-year BHARs and CARs with no true effect; neither is centred on zero and the BHAR has a long right tail." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-48-1.png" class="r-plt" alt="Densities of one-year BHARs and CARs with no true effect; neither is centred on zero and the BHAR has a long right tail." width="672"></p>
 </div>
 <div class="section level3">
 <h3 id="practical-guidance">11.6 Practical guidance<a class="anchor" aria-label="anchor" href="#practical-guidance"></a>
@@ -1841,6 +1903,8 @@ differ from the market or events cluster on volatile days;
 random.</li>
 <li>With shared event dates, use placebo or date-clustered
 inference.</li>
+<li>With one treated firm or one event date, use
+<code><a href="../reference/es_conformal.html">es_conformal()</a></code>.</li>
 <li>Avoid BHARs for causal claims, or benchmark them against control
 firms with skewness-robust tests.</li>
 </ul>
@@ -1896,7 +1960,7 @@ firms with skewness-robust tests.</li>
 events</strong> (events not fitted by every model are dropped and listed
 in <code>$events</code>) and runs several tests over several
 windows:</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cmp_good</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_compare.html">es_compare</a></span><span class="op">(</span><span class="va">d_good</span>,</span>
 <span>  models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"market_adjusted"</span>, <span class="st">"market"</span>, <span class="st">"ff3"</span><span class="op">)</span>,</span>
 <span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"patell"</span>, <span class="st">"bmp"</span>, <span class="st">"kp"</span>, <span class="st">"corrado"</span>, <span class="st">"grank"</span><span class="op">)</span>,</span>
@@ -1930,12 +1994,12 @@ windows:</p>
 <span><span class="co">#&gt;  4.14***  </span></span>
 <span><span class="co">#&gt;  3.80***  </span></span>
 <span><span class="co">#&gt; N = number of events. Cells are test statistics. Stars: * p &lt; 0.10, ** p &lt; 0.05, *** p &lt; 0.01 (two-sided).</span></span></code></pre></div>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">cmp_good</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-48-1.png" class="r-plt" alt="CAAR by window for four models; filled points are significant at 5 percent." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-50-1.png" class="r-plt" alt="CAAR by window for four models; filled points are significant at 5 percent." width="672"></p>
 <p>Every model, test and window in one grid shows where the evidence is
 fragile:</p>
-<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">cmp_good</span><span class="op">)</span></span>
 <span><span class="va">r</span><span class="op">$</span><span class="va">window</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">window</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">window</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">r</span><span class="op">$</span><span class="va">evidence</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">p.value</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.01</span>, <span class="fl">0.05</span>, <span class="fl">0.1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
@@ -1949,7 +2013,7 @@ fragile:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="cn">NULL</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>axis.text.x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>angle <span class="op">=</span> <span class="fl">45</span>, hjust <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-49-1.png" class="r-plt" alt="Grid of p-values by model and test, one panel per window, shaded by significance level." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-51-1.png" class="r-plt" alt="Grid of p-values by model and test, one panel per window, shaded by significance level." width="672"></p>
 <p>Here only <code>kp</code> under the constant-mean model fails, and
 the rank tests weaken under that model in the 11-day window. Models
 agree over short windows and diverge as the window grows. If parametric
@@ -1957,7 +2021,7 @@ tests reject and rank tests do not, a handful of events may drive the
 mean. <code><a href="../reference/es_compare.html">es_compare()</a></code> also accepts a named list of fits, so
 any alternative choice (log returns, another estimation window) goes in
 the same table:</p>
-<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">alt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="st">"Baseline"</span> <span class="op">=</span> <span class="va">fit_good</span>,</span>
 <span>  <span class="st">"Log returns"</span> <span class="op">=</span> <span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span><span class="va">returns</span>, <span class="va">events</span><span class="op">[</span><span class="va">events</span><span class="op">$</span><span class="va">sue</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="op">]</span>,</span>
@@ -1983,7 +2047,7 @@ the same table:</p>
 <div class="section level3">
 <h3 id="estimation-window-sensitivity">12.2 Estimation-window sensitivity<a class="anchor" aria-label="anchor" href="#estimation-window-sensitivity"></a>
 </h3>
-<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sens</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_sensitivity.html">es_sensitivity</a></span><span class="op">(</span><span class="va">d_good</span>,</span>
 <span>  lengths <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">60</span>, <span class="fl">120</span>, <span class="fl">200</span><span class="op">)</span>, gaps <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">20</span><span class="op">)</span>,</span>
 <span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span><span class="op">)</span>, windows <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
@@ -1997,7 +2061,7 @@ the same table:</p>
 <span><span class="co">#&gt;  L=120, gap=20 (0,1)  103 1.609    1.859      70.9       4.62*** 4.88***</span></span>
 <span><span class="co">#&gt;  L=200, gap=20 (0,1)  103 1.608    1.849      69.9       4.61*** 4.95***</span></span>
 <span><span class="co">#&gt; N = number of events. Cells are test statistics. Stars: * p &lt; 0.10, ** p &lt; 0.05, *** p &lt; 0.01 (two-sided).</span></span></code></pre></div>
-<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">sens</span>, conf.int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">s</span> <span class="op">&lt;-</span> <span class="va">s</span><span class="op">[</span><span class="va">s</span><span class="op">$</span><span class="va">test</span> <span class="op">==</span> <span class="st">"t"</span>, <span class="op">]</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">s</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">estimate</span>, <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">model</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rev.html" class="external-link">rev</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -2005,7 +2069,7 @@ the same table:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_linerange.html" class="external-link">geom_pointrange</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xmin <span class="op">=</span> <span class="va">conf.low</span>, xmax <span class="op">=</span> <span class="va">conf.high</span><span class="op">)</span>, colour <span class="op">=</span> <span class="st">"#4C72B0"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"CAAR(0, 1) with 95% interval"</span>, y <span class="op">=</span> <span class="st">"Estimation window"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-52-1.png" class="r-plt" alt="Two-day CAAR with 95 percent intervals for each estimation-window length and gap; the estimates barely move." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-54-1.png" class="r-plt" alt="Two-day CAAR with 95 percent intervals for each estimation-window length and gap; the estimates barely move." width="672"></p>
 </div>
 <div class="section level3">
 <h3 id="bootstrap-inference">12.3 Bootstrap inference<a class="anchor" aria-label="anchor" href="#bootstrap-inference"></a>
@@ -2017,7 +2081,7 @@ with the re-centred
 (Efron and Tibshirani 1993). Resample whole dates
 (<code>cluster = "date"</code>) when events share dates (Cameron,
 Gelbach and Miller 2008).</p>
-<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_bootstrap.html">es_bootstrap</a></span><span class="op">(</span><span class="va">fit_good</span>,</span>
 <span>  window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  n_boot <span class="op">=</span> <span class="fl">999</span>, seed <span class="op">=</span> <span class="fl">1</span></span>
@@ -2032,9 +2096,9 @@ Gelbach and Miller 2008).</p>
 <span><span class="co">#&gt; &lt;es_bootstrap&gt; Bootstrap-t of the mean CAR, 999 draws, resampling dates</span></span>
 <span><span class="co">#&gt;  window n   clusters estimate statistic p_boot ci                </span></span>
 <span><span class="co">#&gt;  (0,1)  103 96       0.01601  4.53      0.002  [0.00844, 0.02295]</span></span></code></pre></div>
-<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">b</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-54-1.png" class="r-plt" alt="Histograms of bootstrap t statistics under the null for three windows, with the observed statistic marked far in the right tail." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-56-1.png" class="r-plt" alt="Histograms of bootstrap t statistics under the null for three windows, with the observed statistic marked far in the right tail." width="672"></p>
 </div>
 <div class="section level3">
 <h3 id="placebo-event-dates">12.4 Placebo event dates<a class="anchor" aria-label="anchor" href="#placebo-event-dates"></a>
@@ -2044,7 +2108,7 @@ experiment run on <strong>your</strong> firms and period. With no
 effect, a well-sized test rejects about 5% of the time;
 <code>empirical_p</code> is the share of placebo samples at least as
 extreme as the real one.</p>
-<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_placebo.html">es_placebo</a></span><span class="op">(</span><span class="va">d_good</span>,</span>
 <span>  n_sims <span class="op">=</span> <span class="fl">20</span>, abnormal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.01</span><span class="op">)</span>,</span>
 <span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"corrado"</span><span class="op">)</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">5</span></span>
@@ -2062,7 +2126,7 @@ extreme as the real one.</p>
 <span><span class="co">#&gt;  bmp     (0,1)  4.95      &lt;0.001  0.048      </span></span>
 <span><span class="co">#&gt;  corrado (0,1)  5.50      &lt;0.001  0.048</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pl</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-55-1.png" class="r-plt" alt="Rejection rate of each test under no effect and a 1% effect across placebo samples." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-57-1.png" class="r-plt" alt="Rejection rate of each test under no effect and a 1% effect across placebo samples." width="672"></p>
 <p>With 20 samples, 10% is within noise of 5%
 (<code>pl$summary$mc_se</code>) and the smallest possible empirical
 p-value is 1/21. Use several hundred in a paper.</p>
@@ -2070,7 +2134,7 @@ p-value is 1/21. Use several hundred in a paper.</p>
 <div class="section level3">
 <h3 id="outliers">12.5 Outliers<a class="anchor" aria-label="anchor" href="#outliers"></a>
 </h3>
-<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>treatment <span class="op">=</span> <span class="st">"none"</span>, <span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="va">fit_good</span>, test <span class="op">=</span> <span class="st">"t"</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>treatment <span class="op">=</span> <span class="st">"winsorized 1%"</span>, <span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="va">fit_good</span>,</span>
@@ -2096,7 +2160,7 @@ to appear is driven by a few events.</p>
 sizes and effect sizes; use it when planning a study, and to judge
 whether an insignificant interaction (section 10.3) is evidence of no
 effect or of too little data.</p>
-<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_power.html">es_power</a></span><span class="op">(</span></span>
 <span>  n_events <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">50</span>, <span class="fl">100</span><span class="op">)</span>, abnormal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.005</span>, <span class="fl">0.01</span><span class="op">)</span>,</span>
 <span>  n_sims <span class="op">=</span> <span class="fl">20</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">3</span></span>
@@ -2111,7 +2175,7 @@ effect or of too little data.</p>
 <span><span class="co">#&gt;       100    t 0.000    0.750   1.000</span></span>
 <span><span class="co">#&gt;       100  bmp 0.000    0.850   1.000</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pw</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-57-1.png" class="r-plt" alt="Power of each test by number of events and size of the abnormal return." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-59-1.png" class="r-plt" alt="Power of each test by number of events and size of the abnormal return." width="672"></p>
 <p>Twenty replications per cell keep this guide fast; use 500 or
 more.</p>
 </div>
@@ -2124,7 +2188,7 @@ skewed and holding periods overlap in calendar time (Barber and Lyon
 1997; Fama 1998; Kothari and Warner 2007). We simulate 80 events with a
 10% abnormal return spread over the following year (about 4 basis points
 a day):</p>
-<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lsim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_simulate.html">es_simulate</a></span><span class="op">(</span></span>
 <span>  n_events <span class="op">=</span> <span class="fl">80</span>, abnormal <span class="op">=</span> <span class="fl">0.10</span>, abnormal_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">250</span><span class="op">)</span>,</span>
 <span>  pre_days <span class="op">=</span> <span class="fl">260</span>, post_days <span class="op">=</span> <span class="fl">260</span>, seed <span class="op">=</span> <span class="fl">4</span></span>
@@ -2139,7 +2203,7 @@ a day):</p>
 <div class="section level3">
 <h3 id="event-time-bhar">13.1 Event time: BHAR<a class="anchor" aria-label="anchor" href="#event-time-bhar"></a>
 </h3>
-<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_aggregate.html">es_bhar</a></span><span class="op">(</span><span class="va">fit_long</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">250</span><span class="op">)</span>, benchmark <span class="op">=</span> <span class="st">"market"</span><span class="op">)</span><span class="op">$</span><span class="va">bhar</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      Min.   1st Qu.    Median      Mean   3rd Qu.      Max. </span></span>
 <span><span class="co">#&gt; -0.643679 -0.242847  0.001049  0.077223  0.309505  1.600550</span></span>
@@ -2179,7 +2243,7 @@ regression also holds the portfolio’s factor loadings fixed while its
 members change; <code>loadings = "firm"</code> nets out each member’s
 own pre-event loadings instead, the calendar-time abnormal return of
 Lyon, Barber and Tsai (1999):</p>
-<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_long</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">mcap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">d_long</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">size</span><span class="op">)</span> <span class="co"># size is log market cap here</span></span>
 <span><span class="va">ct</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="st">"EW, OLS"</span> <span class="op">=</span> <span class="fu"><a href="../reference/es_calendar_time.html">es_calendar_time</a></span><span class="op">(</span><span class="va">d_long</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">250</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"ff3"</span><span class="op">)</span>,</span>
@@ -2218,9 +2282,9 @@ residual) drifts at the slope alpha. The first weeks hold only a few
 firms, so the path is noisiest there; <code>min_firms</code> drops such
 thin days. The noise around the dashed line is why the alpha is
 imprecise:</p>
-<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">ct</span><span class="op">[[</span><span class="st">"EW, OLS"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-61-1.png" class="r-plt" alt="Cumulative abnormal return of the equal-weighted calendar-time portfolio over calendar dates, with the alpha drift as a dashed line." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-63-1.png" class="r-plt" alt="Cumulative abnormal return of the equal-weighted calendar-time portfolio over calendar dates, with the alpha drift as a dashed line." width="672"></p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -2273,7 +2337,7 @@ imprecise:</p>
 <code>format = "markdown"</code>, <code>"latex"</code> (booktabs, for
 <code>\input{}</code>) or <code>"gt"</code> (then
 <code><a href="https://gt.rstudio.com/reference/gtsave.html" class="external-link">gt::gtsave()</a></code> to Word, HTML, PNG or PDF).</p>
-<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">main</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="va">fit_good</span>,</span>
 <span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"kp"</span>, <span class="st">"corrado"</span>, <span class="st">"gen_sign"</span><span class="op">)</span>,</span>
 <span>  window <span class="op">=</span> <span class="fu"><a href="../reference/es_windows.html">es_windows</a></span><span class="op">(</span><span class="va">d_good</span><span class="op">)</span></span>
@@ -2287,7 +2351,7 @@ imprecise:</p>
 <span><span class="co">#&gt;  (-10,10) 103 2.19     2.89       62.1       2.68*** (0.009)  1.84* (0.066)   </span></span>
 <span><span class="co">#&gt;  (-20,20) 103 3.43     2.38       60.2       2.49** (0.015)   2.20** (0.028)  </span></span>
 <span><span class="co">#&gt; N = number of events. Cells are test statistics, p-values in parentheses. Stars: * p &lt; 0.10, ** p &lt; 0.05, *** p &lt; 0.01 (two-sided).</span></span></code></pre></div>
-<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_table.html">es_table</a></span><span class="op">(</span><span class="va">main</span>,</span>
 <span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"corrado"</span><span class="op">)</span>, format <span class="op">=</span> <span class="st">"markdown"</span>,</span>
 <span>  caption <span class="op">=</span> <span class="st">"Table 2. Cumulative abnormal returns, good-news announcements"</span></span>
@@ -2380,7 +2444,7 @@ announcements</caption>
 </table>
 <p>N = number of events. Cells are test statistics. Stars: * p &lt;
 0.10, ** p &lt; 0.05, *** p &lt; 0.01 (two-sided).</p>
-<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">latex</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_table.html">es_table</a></span><span class="op">(</span><span class="va">main</span>,</span>
 <span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"corrado"</span><span class="op">)</span>, format <span class="op">=</span> <span class="st">"latex"</span>,</span>
 <span>  caption <span class="op">=</span> <span class="st">"Cumulative abnormal returns"</span></span>
@@ -2388,7 +2452,7 @@ announcements</caption>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="va">latex</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; \begin{table}</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; \caption{\label{tab:unnamed-chunk-64}Cumulative abnormal returns}</span></span>
+<span><span class="co">#&gt; \caption{\label{tab:unnamed-chunk-66}Cumulative abnormal returns}</span></span>
 <span><span class="co">#&gt; \centering</span></span>
 <span><span class="co">#&gt; \begin{tabular}[t]{lrrrrrrr}</span></span>
 <span><span class="co">#&gt; \toprule</span></span>
@@ -2405,7 +2469,7 @@ announcements</caption>
 <span><span class="co">#&gt; \end{tabular}</span></span>
 <span><span class="co">#&gt; \end{table}</span></span>
 <span><span class="co">#&gt; \par\footnotesize N = number of events. Cells are test statistics. Stars: * p &lt; 0.10, ** p &lt; 0.05, *** p &lt; 0.01 (two-sided).</span></span></code></pre></div>
-<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb67"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_table.html">es_table</a></span><span class="op">(</span><span class="va">main</span>,</span>
 <span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"bmp"</span>, <span class="st">"corrado"</span><span class="op">)</span>, format <span class="op">=</span> <span class="st">"gt"</span>,</span>
 <span>  caption <span class="op">=</span> <span class="st">"Cumulative abnormal returns"</span></span>
@@ -2942,7 +3006,7 @@ announcements</caption>
     </tr></tfoot>
 </table>
 </div>
-<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_table.html">es_table</a></span><span class="op">(</span><span class="va">main</span>, format <span class="op">=</span> <span class="st">"latex"</span><span class="op">)</span>, <span class="st">"tables/table2.tex"</span><span class="op">)</span></span>
 <span><span class="fu">gt</span><span class="fu">::</span><span class="fu"><a href="https://gt.rstudio.com/reference/gtsave.html" class="external-link">gtsave</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_table.html">es_table</a></span><span class="op">(</span><span class="va">main</span>, format <span class="op">=</span> <span class="st">"gt"</span><span class="op">)</span>, <span class="st">"tables/table2.docx"</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -2951,7 +3015,7 @@ announcements</caption>
 </h3>
 <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> returns a ggplot, so the usual layers restyle
 it; for full control, plot the tidy data from <code><a href="../reference/es_aggregate.html">es_aar()</a></code>.</p>
-<div class="sourceCode" id="cb67"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb69"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit_good</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>labels <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="va">x</span>, <span class="st">"%"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
@@ -2960,17 +3024,17 @@ it; for full control, plot the tidy data from <code><a href="../reference/es_agg
 <span>    y <span class="op">=</span> <span class="st">"Cumulative average abnormal return"</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-67-1.png" class="r-plt" alt="CAAR in percent from day -20 to +20 with a 95 percent confidence band and a jump at day 0." width="672"></p>
-<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-69-1.png" class="r-plt" alt="CAAR in percent from day -20 to +20 with a 95 percent confidence band and a jump at day 0." width="672"></p>
+<div class="sourceCode" id="cb70"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_aggregate.html">es_aar</a></span><span class="op">(</span><span class="va">fit_good</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">event_time</span>, <span class="va">aar</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_linerange.html" class="external-link">geom_errorbar</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>ymin <span class="op">=</span> <span class="va">conf_low</span>, ymax <span class="op">=</span> <span class="va">conf_high</span><span class="op">)</span>, width <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Day"</span>, y <span class="op">=</span> <span class="st">"AAR"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-68-1.png" class="r-plt" alt="Bar chart of daily average abnormal returns with error bars; days 0 and 1 stand out." width="672"></p>
-<div class="sourceCode" id="cb69"><pre class="downlit sourceCode r">
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-70-1.png" class="r-plt" alt="Bar chart of daily average abnormal returns with error bars; days 0 and 1 stand out." width="672"></p>
+<div class="sourceCode" id="cb71"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit_good</span>, type <span class="op">=</span> <span class="st">"car_dist"</span>, car_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="complete-guide_files/figure-html/unnamed-chunk-69-1.png" class="r-plt" alt="Histogram of two-day CARs with the mean marked." width="672"></p>
+<p><img src="complete-guide_files/figure-html/unnamed-chunk-71-1.png" class="r-plt" alt="Histogram of two-day CARs with the mean marked." width="672"></p>
 <p>Every result object has a default figure:</p>
 <table class="table">
 <colgroup>
@@ -3058,7 +3122,7 @@ with <code>conf.int = TRUE</code>), every <code><a href="https://generics.r-lib.
 <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code>
 and <code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>. So regression-table and inference packages
 work without adapters:</p>
-<div class="sourceCode" id="cb70"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb72"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">modelsummary</span><span class="fu">::</span><span class="fu"><a href="https://modelsummary.com/man/modelsummary.html" class="external-link">modelsummary</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"OLS"</span> <span class="op">=</span> <span class="va">m2</span>, <span class="st">"Date cluster"</span> <span class="op">=</span> <span class="va">m4</span><span class="op">)</span>,</span>
 <span>  coef_omit <span class="op">=</span> <span class="st">"Intercept"</span>, gof_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nobs"</span>, <span class="st">"r.squared"</span><span class="op">)</span>,</span>
 <span>  output <span class="op">=</span> <span class="st">"markdown"</span></span>
@@ -3127,7 +3191,7 @@ work without adapters:</p>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb71"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb73"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">lmtest</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html" class="external-link">coeftest</a></span><span class="op">(</span><span class="va">m2</span><span class="op">)</span> <span class="co"># same as tidy(m2): HC3 by default</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; t test of coefficients:</span></span>
@@ -3195,13 +3259,56 @@ windows, bootstrap, placebo dates, outliers, power.</li>
 </h2>
 <p>Each source returns tables in the shape of
 <code><a href="../reference/es_contract.html">es_contract()</a></code>, so the event study code is identical
-whatever the source.</p>
+whatever the source. Sources are named after the data provider
+(<code><a href="../reference/es_source_crsp.html">es_source_crsp()</a></code>, <code><a href="../reference/es_source_yahoo.html">es_source_yahoo()</a></code>,
+<code><a href="../reference/es_source_files.html">es_source_datacore()</a></code>, <code><a href="../reference/es_source_files.html">es_source_files()</a></code>); the
+rules of the market the data come from are in an exchange profile.</p>
 <div class="section level3">
-<h3 id="us-data">A.1 United States<a class="anchor" aria-label="anchor" href="#us-data"></a>
+<h3 id="exchanges">A.1 Exchanges<a class="anchor" aria-label="anchor" href="#exchanges"></a>
+</h3>
+<p>An exchange profile holds the conventions an event study depends on,
+keyed by the exchange’s ISO 10383 market identifier code (MIC): country,
+currency, time zone, trading hours, settlement cycle, dated daily price
+limits, main indices and Yahoo Finance tickers. Look one up by MIC or
+acronym, or list them by country:</p>
+<div class="sourceCode" id="cb74"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/es_exchange.html">es_exchange</a></span><span class="op">(</span><span class="st">"HOSE"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; &lt;es_exchange&gt; XSTC (HOSE): Ho Chi Minh City Stock Exchange</span></span>
+<span><span class="co">#&gt;   VN, VND, Asia/Ho_Chi_Minh, 09:15-14:45 local</span></span>
+<span><span class="co">#&gt;   Settlement T+2; price limit 7%</span></span>
+<span><span class="co">#&gt;   Index: VN-Index (symbols VNINDEX, VN30)</span></span>
+<span><span class="co">#&gt;   Yahoo: index ^VNINDEX.VN, suffix ".VN"</span></span>
+<span><span class="fu"><a href="../reference/es_exchange.html">es_exchanges</a></span><span class="op">(</span>country <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"US"</span>, <span class="st">"VN"</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mic"</span>, <span class="st">"acronym"</span>, <span class="st">"tz"</span>, <span class="st">"close"</span>, <span class="st">"settlement"</span>, <span class="st">"limit"</span>, <span class="st">"index"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 7</span></span></span>
+<span><span class="co">#&gt;   mic   acronym tz               close settlement limit index           </span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> XNAS  Nasdaq  America/New_York 16:00          1 <span style="color: #BB0000;">NA</span>    NASDAQ Composite</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> XNYS  NYSE    America/New_York 16:00          1 <span style="color: #BB0000;">NA</span>    S&amp;P 500         </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> HSTC  HNX     Asia/Ho_Chi_Minh 14:45          2  0.1  HNX-Index       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> XHNX  UPCoM   Asia/Ho_Chi_Minh 15:00          2  0.15 UPCoM-Index     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> XSTC  HOSE    Asia/Ho_Chi_Minh 14:45          2  0.07 VN-Index</span></span></code></pre></div>
+<p>Functions that need a market rule take <code>exchange</code> and read
+it from the profile, so the same code runs on any exchange:
+<code><a href="../reference/es_limit_hits.html">es_limit_hits()</a></code> uses the price limit in force on each date,
+<code><a href="../reference/es_source_yahoo.html">es_source_yahoo()</a></code> the index and ticker suffix, and
+<code><a href="../reference/es_source_tables.html">es_source_tables()</a></code> the market index and the index symbols
+to keep out of stock returns. Each built-in value cites its source
+(<code>es_exchange("HOSE")$sources</code>), and values that could not be
+verified are <code>NA</code>. Rules change, so check them against your
+sample period; Appendix C shows how to correct or add an exchange.</p>
+<p>Yahoo Finance covers most exchanges, so a first pass needs no account
+anywhere; the exchange supplies the local index and ticker suffix
+(survivorship-biased, so not for publication):</p>
+<div class="sourceCode" id="cb75"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">jp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>firm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"7203"</span>, <span class="st">"6758"</span><span class="op">)</span>, event_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2024-05-08"</span>, <span class="st">"2024-05-14"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d_jp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span>events <span class="op">=</span> <span class="va">jp</span>, source <span class="op">=</span> <span class="fu"><a href="../reference/es_source_yahoo.html">es_source_yahoo</a></span><span class="op">(</span>exchange <span class="op">=</span> <span class="st">"XTKS"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="us-data">A.2 United States<a class="anchor" aria-label="anchor" href="#us-data"></a>
 </h3>
 <p>These need a network connection or a subscription and are not run
 here.</p>
-<div class="sourceCode" id="cb72"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb76"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Factors from the Kenneth French data library (via frenchdata), in decimals</span></span>
 <span><span class="va">ff</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_french_factors.html">es_french_factors</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ff5_daily"</span>, <span class="st">"mom_daily"</span><span class="op">)</span>, cache <span class="op">=</span> <span class="fu"><a href="../reference/es_cache_dir.html">es_cache_dir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -3261,24 +3368,31 @@ take the earlier of the two, and a <code>(0, 1)</code> window absorbs an
 announcement dated a day early.</p>
 </div>
 <div class="section level3">
-<h3 id="vietnam">A.2 Vietnam<a class="anchor" aria-label="anchor" href="#vietnam"></a>
+<h3 id="vietnam">A.3 Vietnam<a class="anchor" aria-label="anchor" href="#vietnam"></a>
 </h3>
-<p><code><a href="../reference/vn_example_files.html">vn_example_files()</a></code> writes <strong>synthetic</strong>
-files laid out like vendor exports, so this runs offline. With your own
-data, point the backend at your files (<code><a href="../reference/vn_backends.html">vn_files()</a></code>), at
-S3-compatible storage (<code><a href="../reference/vn_backends.html">vn_s3()</a></code>, credentials from the
-<code>AWS_*</code> environment variables) or at the DataCore API
-(<code><a href="../reference/vn_backends.html">vn_datacore()</a></code>, key from <code>DATACORE_API_KEY</code>),
-and map column names with <code><a href="../reference/vn_columns.html">vn_columns()</a></code> if they differ.</p>
-<div class="sourceCode" id="cb73"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">vn_be</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vn_backends.html">vn_files</a></span><span class="op">(</span><span class="fu"><a href="../reference/vn_example_files.html">vn_example_files</a></span><span class="op">(</span>n_firms <span class="op">=</span> <span class="fl">60</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">vn_be</span><span class="op">(</span><span class="st">"prices"</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
+<p>Vietnamese vendors deliver a daily price table with an adjustment
+factor and a corporate-event table, the layout
+<code><a href="../reference/es_source_tables.html">es_source_tables()</a></code> reads for any country.
+<code>es_example_files("VN")</code> writes <strong>synthetic</strong>
+files in that layout, so this runs offline. With your own data, point
+<code><a href="../reference/es_source_files.html">es_source_files()</a></code> at your files,
+<code><a href="../reference/es_source_files.html">es_source_s3()</a></code> at S3-compatible storage (credentials from
+the <code>AWS_*</code> environment variables) or
+<code><a href="../reference/es_source_files.html">es_source_datacore()</a></code> at the DataCore API (free key in
+<code>DATACORE_API_KEY</code>), and map column names with
+<code><a href="../reference/es_columns.html">es_columns()</a></code> if they differ. <code>exchange = "HOSE"</code>
+makes the VN-Index the market and keeps the Vietnamese indices out of
+the stock returns.</p>
+<div class="sourceCode" id="cb77"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">vn_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_example_files.html">es_example_files</a></span><span class="op">(</span><span class="st">"VN"</span>, n_firms <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span>
+<span><span class="va">vn_src</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_source_files.html">es_source_files</a></span><span class="op">(</span><span class="va">vn_dir</span>, exchange <span class="op">=</span> <span class="st">"HOSE"</span>, event_codes <span class="op">=</span> <span class="st">"DIV"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_read.html">es_read</a></span><span class="op">(</span><span class="va">vn_src</span>, <span class="st">"prices"</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   symbol       date close_price adj_ratio unit</span></span>
 <span><span class="co">#&gt; 1    S01 2021-01-04       40.37       0.5 1000</span></span>
 <span><span class="co">#&gt; 2    S01 2021-01-05       40.46       0.5 1000</span></span>
 <span><span class="co">#&gt; 3    S01 2021-01-06       38.63       0.5 1000</span></span>
 <span><span class="va">vn_d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span></span>
-<span>  source <span class="op">=</span> <span class="fu"><a href="../reference/es_source_vn.html">es_source_vn</a></span><span class="op">(</span><span class="va">vn_be</span>, event_codes <span class="op">=</span> <span class="st">"DIV"</span><span class="op">)</span>,</span>
+<span>  source <span class="op">=</span> <span class="va">vn_src</span>,</span>
 <span>  estimation_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">120</span>, <span class="op">-</span><span class="fl">11</span><span class="op">)</span>, event_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>,</span>
 <span>  min_estimation <span class="op">=</span> <span class="fl">60</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
@@ -3314,7 +3428,7 @@ index’s trading days, so Tet drops out.</li>
 <strong>Price limits.</strong> Daily moves are capped at +/-7%
 (HOSE), +/-10% (HNX) and +/-15% (UPCoM); a large reaction spreads over
 several days, so test <code>(0, 3)</code> as well as day 0, and count
-the events that closed at the limit with <code><a href="../reference/vn_limit_hits.html">vn_limit_hits()</a></code>
+the events that closed at the limit with <code><a href="../reference/es_limit_hits.html">es_limit_hits()</a></code>
 (below).</li>
 <li>
 <strong>Thin trading.</strong> Missing returns stay missing and
@@ -3327,25 +3441,25 @@ studies: use <code>ex_date</code> as the event date.</li>
 </ul>
 <p><strong>Risk-free rate.</strong> A one-year government yield
 converted to a daily rate, with about 250 trading days a year:</p>
-<div class="sourceCode" id="cb74"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rf_vn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_rf_from_yield.html">es_rf_from_yield</a></span><span class="op">(</span><span class="fu">vn_be</span><span class="op">(</span><span class="st">"yields"</span><span class="op">)</span>, yield <span class="op">=</span> <span class="st">"yield_1y"</span>, periods <span class="op">=</span> <span class="fl">250</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">rf_vn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_rf_from_yield.html">es_rf_from_yield</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_read.html">es_read</a></span><span class="op">(</span><span class="va">vn_src</span>, <span class="st">"yields"</span><span class="op">)</span>, yield <span class="op">=</span> <span class="st">"yield_1y"</span>, periods <span class="op">=</span> <span class="fl">250</span><span class="op">)</span></span></code></pre></div>
 <p><strong>Market capitalisation, a value-weighted market and
 price-limit hits.</strong> Market capitalisation is the adjusted close
 times shares outstanding (split-adjusted to the latest count).
 <code><a href="../reference/es_market_return.html">es_market_return()</a></code> turns it into a value-weighted market of
 the sample’s own stocks, weighted by the previous day’s capitalisation,
 an alternative to the VN-Index
-(<code>es_source_vn(vn_be, market = mkt_vw[c("date", "market")])</code>);
-<code><a href="../reference/vn_limit_hits.html">vn_limit_hits()</a></code> flags the days a stock closed at its
-limit.</p>
-<div class="sourceCode" id="cb75"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">listings</span> <span class="op">&lt;-</span> <span class="fu">vn_be</span><span class="op">(</span><span class="st">"listings"</span><span class="op">)</span></span>
-<span><span class="va">daily</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vn_prices.html">vn_prices</a></span><span class="op">(</span><span class="va">vn_be</span><span class="op">)</span></span>
+(<code>es_source_files(vn_dir, exchange = "HOSE", market = mkt_vw[c("date", "market")])</code>);
+<code><a href="../reference/es_limit_hits.html">es_limit_hits()</a></code> flags the days a stock closed at the limit
+its exchange had in force that day.</p>
+<div class="sourceCode" id="cb79"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">listings</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_read.html">es_read</a></span><span class="op">(</span><span class="va">vn_src</span>, <span class="st">"listings"</span><span class="op">)</span></span>
+<span><span class="va">daily</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_read.html">es_prices</a></span><span class="op">(</span><span class="va">vn_src</span><span class="op">)</span></span>
 <span><span class="va">daily</span><span class="op">$</span><span class="va">mktcap</span> <span class="op">&lt;-</span> <span class="va">daily</span><span class="op">$</span><span class="va">adj_close</span> <span class="op">*</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">listings</span><span class="op">$</span><span class="va">shares</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">daily</span><span class="op">$</span><span class="va">firm</span>, <span class="va">listings</span><span class="op">$</span><span class="va">symbol</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">mkt_vw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_market_return.html">es_market_return</a></span><span class="op">(</span><span class="va">daily</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">hits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vn_limit_hits.html">vn_limit_hits</a></span><span class="op">(</span><span class="va">daily</span>, <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">listings</span><span class="op">$</span><span class="va">exchange</span>, <span class="va">listings</span><span class="op">$</span><span class="va">symbol</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">hits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_limit_hits.html">es_limit_hits</a></span><span class="op">(</span><span class="va">daily</span>, <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">listings</span><span class="op">$</span><span class="va">exchange</span>, <span class="va">listings</span><span class="op">$</span><span class="va">symbol</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">day0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">vn_d</span><span class="op">$</span><span class="va">events</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"event_date"</span><span class="op">)</span><span class="op">]</span>, <span class="va">hits</span>,</span>
 <span>  by.x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"event_date"</span><span class="op">)</span>, by.y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"date"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -3358,7 +3472,7 @@ local data: 2 x 3 sorts, value-weighted with lagged market
 capitalisation, formed each July from end-of-June size and fiscal-year
 t-1 accounts over December market equity, with HOSE breakpoints (the
 analogue of NYSE breakpoints).</p>
-<div class="sourceCode" id="cb76"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb80"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">month_end_cap</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">daily</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">daily</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%m"</span><span class="op">)</span> <span class="op">==</span> <span class="va">month</span>, <span class="op">]</span></span>
 <span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">firm</span>, <span class="va">x</span><span class="op">$</span><span class="va">date</span><span class="op">)</span>, <span class="op">]</span></span>
@@ -3367,7 +3481,7 @@ analogue of NYSE breakpoints).</p>
 <span><span class="op">}</span></span>
 <span><span class="va">june</span> <span class="op">&lt;-</span> <span class="fu">month_end_cap</span><span class="op">(</span><span class="st">"06"</span><span class="op">)</span></span>
 <span><span class="va">dec</span> <span class="op">&lt;-</span> <span class="fu">month_end_cap</span><span class="op">(</span><span class="st">"12"</span><span class="op">)</span></span>
-<span><span class="va">fund</span> <span class="op">&lt;-</span> <span class="fu">vn_be</span><span class="op">(</span><span class="st">"fundamentals"</span><span class="op">)</span></span>
+<span><span class="va">fund</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_read.html">es_read</a></span><span class="op">(</span><span class="va">vn_src</span>, <span class="st">"fundamentals"</span><span class="op">)</span></span>
 <span><span class="va">fund</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fiscal_year"</span>, <span class="st">"book_equity"</span>, <span class="st">"op"</span>, <span class="st">"inv"</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">fund</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fiscal_year"</span>, <span class="st">"book_equity"</span>, <span class="st">"op"</span>, <span class="st">"inv"</span><span class="op">)</span><span class="op">]</span>, <span class="va">as.numeric</span><span class="op">)</span></span>
 <span></span>
@@ -3387,8 +3501,8 @@ analogue of NYSE breakpoints).</p>
 <span>  breakpoint_universe <span class="op">=</span> <span class="st">"is_hose"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">vn_d5</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span></span>
-<span>  source <span class="op">=</span> <span class="fu"><a href="../reference/es_source_vn.html">es_source_vn</a></span><span class="op">(</span><span class="va">vn_be</span>,</span>
-<span>    event_codes <span class="op">=</span> <span class="st">"DIV"</span>,</span>
+<span>  source <span class="op">=</span> <span class="fu"><a href="../reference/es_source_files.html">es_source_files</a></span><span class="op">(</span><span class="va">vn_dir</span>,</span>
+<span>    exchange <span class="op">=</span> <span class="st">"HOSE"</span>, event_codes <span class="op">=</span> <span class="st">"DIV"</span>,</span>
 <span>    factors <span class="op">=</span> <span class="va">factors_vn</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>      <span class="st">"date"</span>, <span class="st">"rf"</span>, <span class="st">"mktrf"</span>, <span class="st">"smb"</span>,</span>
 <span>      <span class="st">"hml"</span>, <span class="st">"rmw"</span>, <span class="st">"cma"</span></span>
@@ -3409,7 +3523,7 @@ analogue of NYSE breakpoints).</p>
 hundreds.</p>
 </div>
 <div class="section level3">
-<h3 id="multi-country">A.3 Multi-country samples<a class="anchor" aria-label="anchor" href="#multi-country"></a>
+<h3 id="multi-country">A.4 Multi-country samples<a class="anchor" aria-label="anchor" href="#multi-country"></a>
 </h3>
 <p>A sample of firms listed on several exchanges needs four decisions
 (Park 2004; Campbell, Cowan and Salotti 2010):</p>
@@ -3438,7 +3552,7 @@ and the world market model (<code>model = "world"</code>, or
 <code><a href="../reference/es_model_world.html">es_model_world()</a></code> with extra roles) uses it next to the
 local index.</li>
 </ul>
-<div class="sourceCode" id="cb77"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb81"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">21</span><span class="op">)</span></span>
 <span><span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2022-01-03"</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"day"</span>, length.out <span class="op">=</span> <span class="fl">600</span><span class="op">)</span></span>
 <span><span class="va">days</span> <span class="op">&lt;-</span> <span class="va">days</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXlt</a></span><span class="op">(</span><span class="va">days</span><span class="op">)</span><span class="op">$</span><span class="va">wday</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span></span>
@@ -3481,7 +3595,7 @@ only on its home index. The world model earns its place when firms also
 price global or currency news that their local index misses.</p>
 </div>
 <div class="section level3">
-<h3 id="credit">A.4 Bonds and credit default swaps<a class="anchor" aria-label="anchor" href="#credit"></a>
+<h3 id="credit">A.5 Bonds and credit default swaps<a class="anchor" aria-label="anchor" href="#credit"></a>
 </h3>
 <p>Credit markets react to the same news as stocks, often first. The
 outcome is a <em>change</em> in a spread or yield rather than a return:
@@ -3493,7 +3607,7 @@ change (Hull, Predescu and White 2004; Norden and Weber 2004), and a CAR
 is the cumulative abnormal change; multiply by 10,000 for basis points.
 Changes add up but do not compound, so report CARs rather than
 BHARs.</p>
-<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb82"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">31</span><span class="op">)</span></span>
 <span><span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2022-01-03"</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"day"</span>, length.out <span class="op">=</span> <span class="fl">400</span><span class="op">)</span></span>
 <span><span class="va">cds_index</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="va">days</span>, index <span class="op">=</span> <span class="fl">80</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">400</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -3507,7 +3621,7 @@ BHARs.</p>
 <span></span>
 <span><span class="va">d_cds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_spread_changes.html">es_spread_changes</a></span><span class="op">(</span><span class="va">cds</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>firm <span class="op">=</span> <span class="va">names_cds</span>, event_date <span class="op">=</span> <span class="va">days</span><span class="op">[</span><span class="va">event_day</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>  ret <span class="op">=</span> <span class="st">"spread_change"</span>, market <span class="op">=</span> <span class="st">"index_change"</span>,</span>
-<span>  market_data <span class="op">=</span> <span class="fu"><a href="../reference/es_spread_changes.html">es_spread_changes</a></span><span class="op">(</span><span class="va">cds_index</span>, level <span class="op">=</span> <span class="st">"index"</span>, firm <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span>,</span>
+<span>  market_data <span class="op">=</span> <span class="fu"><a href="../reference/es_spread_changes.html">es_spread_changes</a></span><span class="op">(</span><span class="va">cds_index</span>, cols <span class="op">=</span> <span class="st">"index"</span>, firm <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span>,</span>
 <span>  estimation_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">200</span>, <span class="op">-</span><span class="fl">11</span><span class="op">)</span>, event_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">5</span><span class="op">)</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">cds_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_test.html">es_test</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d_cds</span>, model <span class="op">=</span> <span class="st">"market_adjusted"</span><span class="op">)</span>,</span>
@@ -3536,7 +3650,7 @@ bond prices. Test its <code>abnormal</code> column with
 <div class="section level2">
 <h2 id="validation">Appendix B. How the package is validated<a class="anchor" aria-label="anchor" href="#validation"></a>
 </h2>
-<p>Three independent layers run in the test suite
+<p>Four independent layers run in the test suite
 (<code>tests/testthat/</code>):</p>
 <ol style="list-style-type: decimal">
 <li>
@@ -3550,9 +3664,9 @@ against its published formula, and the calendar-time alpha against
 <li>
 <strong>Reference implementations.</strong> Against the archived
 <strong>estudy2</strong> (0.9.3) on a clustered sample, market-model
-parameters and the daily t, Brown-Warner, BMP, sign, generalized sign
-and Corrado statistics agree exactly. Two documented convention
-differences remain: Patell differs by
+parameters and the daily t, Brown-Warner, BMP, sign, generalized sign,
+Corrado and Lamb (1995) statistics agree exactly. Two documented
+convention differences remain: Patell differs by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><mo stretchy="false" form="prefix">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>M</mi><mo>−</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{(M-1)/(M-2)}</annotation></semantics></math>
 (estudy2 uses <code><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd()</a></code>; this package uses the regression
 standard error, as in Patell 1976), and the CAR rank test ranks over the
@@ -3573,6 +3687,13 @@ rebuilt that way its firm t and pooled z agree too.</li>
 and <code>gsynth</code> matches <code>gsynth::gsynth()</code> to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><annotation encoding="application/x-tex">10^{-8}</annotation></semantics></math>
 for a single treated firm.</li>
+<li>
+<strong>Published tables.</strong> The two-day changes in
+constant-maturity Treasury yields on the five QE1 announcement dates in
+Krishnamurthy and Vissing-Jorgensen (2011, Table 1), rebuilt from FRED
+yields with <code><a href="../reference/es_spread_changes.html">es_spread_changes()</a></code>,
+<code>es_outcome(model = "zero")</code> and <code><a href="../reference/es_aggregate.html">es_car()</a></code>, match
+all 25 published cells and the totals.</li>
 </ol>
 <p>Size and power are in section 6.2 (<code>bw_results</code>) and bias
 and coverage in section 11.4 (<code>causal_sim_results</code>). The
@@ -3588,14 +3709,14 @@ BMP more than 15%.</p>
 as yours. <code><a href="../reference/es_data.html">es_data()</a></code> maps columns to <strong>roles</strong>
 (<code>market</code>, <code>rf</code>, derived <code>mktrf</code>, and
 factor names), and models refer to roles, never column names.</p>
-<div class="sourceCode" id="cb79"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb83"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_ext</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_data.html">es_data</a></span><span class="op">(</span><span class="va">sim_returns</span>, <span class="va">sim_events</span>,</span>
 <span>  market <span class="op">=</span> <span class="st">"mkt"</span>, rf <span class="op">=</span> <span class="st">"rf"</span>,</span>
 <span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>smb <span class="op">=</span> <span class="st">"smb"</span>, hml <span class="op">=</span> <span class="st">"hml"</span><span class="op">)</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><strong>An OLS factor model</strong> in one line (the exact
 prediction-error variance is handled for you):</p>
-<div class="sourceCode" id="cb80"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb84"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">two_factor</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_linear_model.html">es_linear_model</a></span><span class="op">(</span><span class="st">"mkt_smb"</span>,</span>
 <span>  regressors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"market"</span>, <span class="st">"smb"</span><span class="op">)</span>,</span>
 <span>  label <span class="op">=</span> <span class="st">"Market + size"</span></span>
@@ -3611,7 +3732,7 @@ prediction-error variance is handled for you):</p>
 (estimation rows in; <code>coef</code>, <code>sigma</code>,
 <code>df</code>, <code>residuals</code> out) and a <code>predict</code>
 function. A robust market model by least absolute deviations:</p>
-<div class="sourceCode" id="cb81"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb85"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lad_market</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_model.html">es_model</a></span><span class="op">(</span></span>
 <span>  <span class="st">"lad_market"</span>,</span>
 <span>  fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
@@ -3644,7 +3765,7 @@ function. A robust market model by least absolute deviations:</p>
 <p><strong>A new test</strong>: a function of a context object
 (<code><a href="../reference/es_test_method.html">?es_test_method</a></code>) returning a statistic and its null
 distribution:</p>
-<div class="sourceCode" id="cb82"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb86"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">wilcoxon</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_test_method.html">es_test_method</a></span><span class="op">(</span></span>
 <span>  <span class="st">"wilcoxon"</span>,</span>
 <span>  <span class="kw">function</span><span class="op">(</span><span class="va">ctx</span><span class="op">)</span> <span class="op">{</span></span>
@@ -3674,7 +3795,7 @@ make them available by name for the session;
 <code>market_data</code> in contract shape. The contract is versioned
 (<code><a href="../reference/es_contract.html">es_contract_version()</a></code>), and <code><a href="../reference/es_validate.html">es_validate()</a></code>
 checks each table with the same errors the engine raises:</p>
-<div class="sourceCode" id="cb83"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb87"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/es_contract.html">es_contract</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 17 × 5</span></span></span>
 <span><span class="co">#&gt;    table       column     type      required description                        </span></span>
@@ -3706,7 +3827,7 @@ check at once, from <code>fetch()</code> to a working
 <code>es_check_source(my_source, strict = TRUE)</code> in the adapter
 package’s tests, with a fixture file or a mocked connection, so a change
 on either side shows up as a failing check:</p>
-<div class="sourceCode" id="cb84"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb88"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">src</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_source.html">es_source</a></span><span class="op">(</span><span class="st">"demo"</span>, fetch <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">events</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    returns <span class="op">=</span> <span class="va">sim_returns</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"date"</span>, <span class="st">"ret"</span><span class="op">)</span><span class="op">]</span>,</span>
@@ -3728,9 +3849,62 @@ on either side shows up as a failing check:</p>
 <span><span class="co">#&gt;   [ok  ] `market_data` has `market` covering the return dates</span></span>
 <span><span class="co">#&gt;   [ok  ] honours the `events` it is given</span></span>
 <span><span class="co">#&gt;   [ok  ] es_data(source = ) builds</span></span></code></pre></div>
+<p><strong>A new country or data provider</strong> plugs in at three
+points, each with a constructor, a registry and a conformance check, the
+same pattern as models and tests:</p>
+<ol style="list-style-type: decimal">
+<li>
+<em>Data.</em> A vendor that delivers a price table and an event
+table needs only a <code>read(table)</code> function passed to
+<code><a href="../reference/es_source_tables.html">es_source_tables()</a></code>, with <code><a href="../reference/es_columns.html">es_columns()</a></code> naming
+its columns; any other shape is an <code><a href="../reference/es_source.html">es_source()</a></code> as above.
+Check either with <code><a href="../reference/es_check_source.html">es_check_source()</a></code>.</li>
+<li>
+<em>Market rules.</em> <code><a href="../reference/es_exchange_profile.html">es_exchange_profile()</a></code> describes
+an exchange, keyed by its ISO 10383 MIC, with ISO country and currency
+codes, an IANA time zone and a source URL for every rule;
+<code><a href="../reference/es_exchange_profile.html">es_check_exchange()</a></code> checks it and
+<code><a href="../reference/es_exchange_profile.html">es_register_exchange()</a></code> makes it available by MIC and
+acronym. To add an exchange to the package, add a row with its sources
+to <code>data-raw/exchanges/</code> and open a pull request.</li>
+<li>
+<em>Events.</em> Map the vendor’s event codes to the standard types
+of <code><a href="../reference/es_event_types.html">es_event_types()</a></code> (the <code>event_types</code> argument
+of <code><a href="../reference/es_source_tables.html">es_source_tables()</a></code>), so that
+<code>event_type == "dividend_cash"</code> means the same in Hanoi and
+New York.</li>
+</ol>
+<div class="sourceCode" id="cb89"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">bvc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/es_exchange_profile.html">es_exchange_profile</a></span><span class="op">(</span></span>
+<span>  mic <span class="op">=</span> <span class="st">"XBOG"</span>, name <span class="op">=</span> <span class="st">"Bolsa de Valores de Colombia"</span>, country <span class="op">=</span> <span class="st">"CO"</span>,</span>
+<span>  currency <span class="op">=</span> <span class="st">"COP"</span>, tz <span class="op">=</span> <span class="st">"America/Bogota"</span>, acronym <span class="op">=</span> <span class="st">"BVC"</span>,</span>
+<span>  sources <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>identity <span class="op">=</span> <span class="st">"https://www.iso20022.org/market-identifier-codes"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/es_exchange_profile.html">es_check_exchange</a></span><span class="op">(</span><span class="va">bvc</span><span class="op">)</span></span>
+<span><span class="co">#&gt; &lt;es_source_check&gt; 16 passed, 0 failed, 0 skipped</span></span>
+<span><span class="co">#&gt;   [ok  ] is an es_exchange</span></span>
+<span><span class="co">#&gt;   [ok  ] MIC is four letters or digits (ISO 10383)</span></span>
+<span><span class="co">#&gt;   [ok  ] country is ISO 3166-1 alpha-2</span></span>
+<span><span class="co">#&gt;   [ok  ] currency is ISO 4217</span></span>
+<span><span class="co">#&gt;   [ok  ] time zone is an IANA name</span></span>
+<span><span class="co">#&gt;   [ok  ] open and close are HH:MM</span></span>
+<span><span class="co">#&gt;   [ok  ] settlement is dated, T+n with n &gt;= 0</span></span>
+<span><span class="co">#&gt;   [ok  ] limit type is none, flat, tiered or NA</span></span>
+<span><span class="co">#&gt;   [ok  ] flat limits are dated and between 0 and 1</span></span>
+<span><span class="co">#&gt;   [ok  ] identity cites a source</span></span>
+<span><span class="co">#&gt;   [ok  ] hours cite a source</span></span>
+<span><span class="co">#&gt;   [ok  ] settlement cites a source</span></span>
+<span><span class="co">#&gt;   [ok  ] limits cite a source</span></span>
+<span><span class="co">#&gt;   [ok  ] index cites a source</span></span>
+<span><span class="co">#&gt;   [ok  ] index symbols cite a source</span></span>
+<span><span class="co">#&gt;   [ok  ] Yahoo tickers cite a source</span></span></code></pre></div>
+<p>Paid or heavy data clients can live in a small add-on package that
+calls <code><a href="../reference/es_source.html">es_register_source()</a></code> and
+<code><a href="../reference/es_exchange_profile.html">es_register_exchange()</a></code> in its <code>.onLoad()</code>, so
+the core package stays light.</p>
 <p><strong>Errors</strong> have class <code>eventstudyfin_error</code>
 plus a specific subclass, so pipelines can react to them:</p>
-<div class="sourceCode" id="cb85"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb90"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu"><a href="../reference/es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d_ext</span>, <span class="st">"ff5"</span><span class="op">)</span>,</span>
 <span>  eventstudyfin_error_missing_role <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="va">e</span><span class="op">$</span><span class="va">missing_roles</span></span>
 <span><span class="op">)</span></span>
@@ -3794,6 +3968,10 @@ event-study methods. <em>Journal of Banking and Finance</em>, 34(12),
 trading volume for samples of NYSE/ASE and NASDAQ securities using
 parametric and nonparametric test statistics. <em>Review of Quantitative
 Finance and Accounting</em>, 6(3), 309-326.</p>
+<p>Chernozhukov, V., Wuthrich, K., and Zhu, Y. (2021). An exact and
+robust conformal inference method for counterfactual and synthetic
+controls. <em>Journal of the American Statistical Association</em>,
+116(536), 1849-1864.</p>
 <p>Corrado, C. J. (1989). A nonparametric test for abnormal
 security-price performance in event studies. <em>Journal of Financial
 Economics</em>, 23(2), 385-395.</p>
@@ -3843,6 +4021,10 @@ Studies</em>, 23(11), 3996-4025.</p>
 <p>Kolari, J. W., and Pynnonen, S. (2011). Nonparametric rank tests for
 event studies. <em>Journal of Empirical Finance</em>, 18(5),
 953-971.</p>
+<p>Krishnamurthy, A., and Vissing-Jorgensen, A. (2011). The effects of
+quantitative easing on interest rates: Channels and implications for
+policy. <em>Brookings Papers on Economic Activity</em>, Fall,
+215-287.</p>
 <p>Kothari, S. P., and Warner, J. B. (2007). Econometrics of event
 studies. In B. E. Eckbo (Ed.), <em>Handbook of Corporate Finance</em>,
 Vol. 1, 3-36.</p>
@@ -3861,6 +4043,9 @@ of Financial Studies</em>, 6(2), 345-374.</p>
 <p>Lesmond, D. A., Ogden, J. P., and Trzcinka, C. A. (1999). A new
 estimate of transaction costs. <em>Review of Financial Studies</em>,
 12(5), 1113-1141.</p>
+<p>Lamb, R. P. (1995). An exposure-based analysis of property-liability
+insurer stock values around Hurricane Andrew. <em>Journal of Risk and
+Insurance</em>, 62(1), 111-123.</p>
 <p>Lyon, J. D., Barber, B. M., and Tsai, C.-L. (1999). Improved methods
 for tests of long-run abnormal stock returns. <em>Journal of
 Finance</em>, 54(1), 165-201.</p>

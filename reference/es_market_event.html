@@ -27,7 +27,7 @@ outcomes are autocorrelated and heteroskedastic."><meta property="og:image" cont
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -146,7 +146,9 @@ the surprise across events, \(\sum_k y_{e+k} = c + \gamma s_e + u_e\)
 with HC1 errors: the response to news, as for monetary policy surprises
 measured from futures prices (Kuttner 2001; Gurkaynak, Sack and Swanson
 2005) or macro surprises against survey medians (Andersen, Bollerslev,
-Diebold and Vega 2003; see <code><a href="es_surprise.html">es_surprise()</a></code>).</p>
+Diebold and Vega 2003; see <code><a href="es_surprise.html">es_surprise()</a></code>). When other news lands in
+the same window or the surprise is noisy, <code><a href="es_market_response.html">es_market_response()</a></code>
+estimates the response by heteroskedasticity-based identification.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -173,8 +175,10 @@ macroeconomic risk? Evidence from scheduled economic announcements.
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other analyses:
 <code><a href="es_cross_section.html">es_cross_section()</a></code>,
+<code><a href="es_cross_section_days.html">es_cross_section_days()</a></code>,
 <code><a href="es_intraday_returns.html">es_intraday_returns()</a></code>,
 <code><a href="es_intraday_test.html">es_intraday_test()</a></code>,
+<code><a href="es_market_response.html">es_market_response()</a></code>,
 <code><a href="es_model_check.html">es_model_check()</a></code>,
 <code><a href="es_operating.html">es_operating()</a></code>,
 <code><a href="es_outcome.html">es_outcome()</a></code>,

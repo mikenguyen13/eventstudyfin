@@ -26,7 +26,7 @@ Other tests:
 
 ``` r
 es_list_tests()
-#> # A tibble: 22 × 5
+#> # A tibble: 28 × 5
 #>    name       label                           measures  source   reference      
 #>    <chr>      <chr>                           <chr>     <chr>    <chr>          
 #>  1 t          Cross-sectional t               car, bhar built-in Brown and Warn…
@@ -39,5 +39,5 @@ es_list_tests()
 #>  8 corrado    Corrado rank                    car       built-in Corrado (1989)…
 #>  9 cz_sign    Corrado-Zivney sign             car       built-in Corrado and Zi…
 #> 10 sign       Sign                            car, bhar built-in Cowan (1992)   
-#> # ℹ 12 more rows
+#> # ℹ 18 more rows
 ```

@@ -37,19 +37,19 @@ published number or another implementation to check it against.
     `devtools::test()` and `devtools::check()`. The check must give 0
     errors, 0 warnings and 0 notes.
 5.  Push and open a pull request (`usethis::pr_push()`). Describe what
-    changed and why, and link the issue (`Closes #123`). The package is
-    experimental, so there is no changelog to update.
+    changed and why, and link the issue (`Closes #123`). Add a bullet
+    for any user-facing change at the top of `NEWS.md`.
 
 ## Code style
 
 - Follow the [tidyverse style guide](https://style.tidyverse.org). Run
   `styler::style_file()` on the files you changed and keep
-  `lintr::lint_package()` clean (CI lints every pull request); the
-  project’s settings are in `.lintr` (lines up to 120 characters, and
-  matrix notation from the papers such as `X` or `XtX_inv` is allowed).
-  Rows of markdown tables in roxygen comments cannot wrap, so put a wide
-  table between `# nolint start: line_length_linter.` and
-  `# nolint end`.
+  [`lintr::lint_package()`](https://lintr.r-lib.org/reference/lint.html)
+  clean (CI lints every pull request); the project’s settings are in
+  `.lintr` (lines up to 120 characters, and matrix notation from the
+  papers such as `X` or `XtX_inv` is allowed). Rows of markdown tables
+  in roxygen comments cannot wrap, so put a wide table between
+  `# nolint start: line_length_linter.` and `# nolint end`.
 - Write succinct code. Comment why a step is there (a method choice, a
   citation, an edge case), not what the code already says.
 - Check arguments with the internal one-line helpers in `R/utils.R`,
@@ -101,7 +101,7 @@ published number or another implementation to check it against.
 | Analyses | `cross_section.R`, `portfolio.R`, `split.R`, `volume.R`, `value.R`, `compare.R` |
 | Robustness | `robustness.R`, `matching.R`, `simulate.R`, `causal_sim.R` |
 | Reporting | `table.R`, `plot.R`, `methods.R`, `broom.R`, `attrition.R` |
-| Data | `contract.R` (input contract, source registry), `vn.R`, `us_sources.R`, `earnings.R`, `international.R`, `credit.R`, `factors.R`, `returns.R` |
+| Data | `contract.R` (input contract, source registry), `exchange.R` (exchange profiles), `tables.R` (price and event tables from any vendor), `us_sources.R`, `earnings.R`, `international.R`, `credit.R`, `factors.R`, `returns.R` |
 | Internals | `utils.R` (conditions and argument checks), `regression.R` (least squares and covariance estimators) |
 
 ## Extending the package
@@ -132,7 +132,41 @@ methods usually need no changes to the core:
   (see
   [`?es_source`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md)
   and
-  [`?es_contract`](https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.md)).
+  [`?es_contract`](https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.md));
+  for a vendor that delivers price and event tables, a `read()` function
+  passed to
+  [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md)
+  is enough;
+- an exchange:
+  [`es_exchange_profile()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange_profile.md),
+  registered with
+  [`es_register_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange_profile.md)
+  and checked with
+  [`es_check_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange_profile.md)
+  (see
+  [`?es_exchange_profile`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange_profile.md)).
+
+Name exported functions `es_<verb or noun>()`, and data adapters
+`es_source_<provider>()` after the data provider, never after a country:
+the country or exchange is an argument (`exchange =`), so the same code
+runs everywhere.
+
+### Adding or correcting an exchange
+
+Built-in profiles live in `data-raw/exchanges/exchanges.csv` (one row
+per exchange, keyed by its ISO 10383 MIC) and
+`data-raw/exchanges/exchange_limits.csv` (one row per dated daily price
+limit). Every value needs a source URL in the matching `src_*` column,
+preferably the exchange, its regulator or ISO; leave a value blank
+rather than guess. Use the segment MIC where the operator runs several
+markets (`XTKS`, not `XJPX`) and list other names in `acronym`,
+separated by `;`. `index` is the main index’s name and `index_symbols`
+the symbols local data vendors use for indices in price tables. Write
+`none` in `yahoo_suffix` for a market whose Yahoo tickers carry no
+suffix, since a blank means unknown. Then run
+`Rscript data-raw/exchanges.R`, which rebuilds `R/sysdata.rda` and runs
+[`es_check_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange_profile.md)
+on every profile, and open a pull request.
 
 Appendix C of
 [`vignette("complete-guide")`](https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.md)
@@ -159,9 +193,9 @@ stages that tidyverse and r-lib packages use:
 
 Test that the old call still works and warns with
 [`lifecycle::expect_deprecated()`](https://lifecycle.r-lib.org/reference/expect_deprecated.html).
-Mark new functions whose interface may still change with
-`` `r lifecycle::badge("experimental")` ``. Until 1.0 the whole package
-is experimental (see the README badge), but these steps still apply.
+Every exported function in 1.0.0 is stable. A new function whose
+interface may still change carries
+`` `r lifecycle::badge("experimental")` `` until a release confirms it.
 
 ## Data
 

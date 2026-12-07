@@ -27,6 +27,8 @@ es_model_synth(
   min_controls = 10L
 )
 
+es_model_classo(bound = 1, controls = NULL, min_controls = 10L)
+
 es_model_sdid(zeta = NULL, controls = NULL, min_controls = 10L)
 
 es_model_gsynth(
@@ -74,6 +76,10 @@ es_model_gsynth(
   For `"synth"`: allow negative weights (ridge-regularised least
   squares)? Default `FALSE`.
 
+- bound:
+
+  For `"classo"`: largest sum of the absolute weights.
+
 - zeta:
 
   For `"sdid"`: unit-weight regularisation; `NULL` uses the Arkhangelsky
@@ -114,6 +120,7 @@ An `es_model` object.
 | `"control"` | \\\bar R\_{Ct}\\ (mean of the controls) | nothing |
 | `"did"` | \\\hat\alpha_i + \bar R\_{Ct}\\ | \\\hat\alpha_i\\ |
 | `"synth"` | \\\sum_j w_j R\_{jt}\\, \\w_j \ge 0\\ | \\w\\ |
+| `"classo"` | \\\hat\alpha_i + \sum_j w_j R\_{jt}\\, \\\sum_j \|w_j\| \le\\ `bound` | \\\hat\alpha_i, w\\ |
 | `"sdid"` | \\\sum_j \omega_j R\_{jt} + \sum_s \lambda_s (R\_{is} - \sum_j \omega_j R\_{js})\\ | \\\omega, \lambda\\ |
 | `"gsynth"` | \\\hat\alpha_i + \hat\lambda_i' \hat F_t\\ | \\\hat F\\ from controls, \\\hat\alpha_i, \hat\lambda_i\\ |
 
@@ -140,6 +147,14 @@ An `es_model` object.
   penalty by exact leave-one-day-out cross-validation. Residual degrees
   of freedom then use the effective number of parameters,
   \\\mathrm{tr}(H)\\.
+
+- **classo**: the constrained lasso of Chernozhukov, Wuthrich and Zhu
+  (2021): least squares with an intercept and weights of any sign whose
+  absolute values sum to at most `bound`. With `bound = 1` it nests
+  difference in differences (equal weights) and the synthetic control
+  with `sum_to_one = TRUE`, needs no tuning, and is their estimator of
+  choice for
+  [`es_conformal()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_conformal.md).
 
 - **sdid**: synthetic difference in differences (Arkhangelsky et
   al. 2021) for one treated firm: unit weights \\\omega\\ on the simplex
@@ -212,6 +227,10 @@ Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., & Wager,
 S. (2021). Synthetic difference-in-differences. *American Economic
 Review*, 111(12), 4088-4118.
 
+Chernozhukov, V., Wuthrich, K., & Zhu, Y. (2021). An exact and robust
+conformal inference method for counterfactual and synthetic controls.
+*Journal of the American Statistical Association*, 116(536), 1849-1864.
+
 Doudchenko, N., & Imbens, G. W. (2016). Balancing, regression,
 difference-in-differences and synthetic control methods: A synthesis.
 NBER Working Paper 22791.
@@ -227,10 +246,13 @@ with interactive fixed effects models. *Political Analysis*, 25(1),
 
 Other models:
 [`es_beta_path()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_beta_path.md),
+[`es_char_benchmark()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_char_benchmark.md),
+[`es_factor_roles()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_factor_roles.md),
 [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md),
 [`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md),
 [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md),
 [`es_model_world()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_world.md),
+[`es_model_zoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_zoo.md),
 [`es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md),
 [`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md),
 [`es_models_tv`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_tv.md)

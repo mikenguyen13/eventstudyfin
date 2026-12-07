@@ -9,7 +9,7 @@ other result objects listed under Usage."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ other result objects listed under Usage."><meta property="og:image" content="htt
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Plot event-study results</h1>
-      <small class="dont-index">Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/att.R" class="external-link"><code>R/att.R</code></a>, <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/calendar_time.R" class="external-link"><code>R/calendar_time.R</code></a>, <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/compare.R" class="external-link"><code>R/compare.R</code></a>, and 12 more</small>
+      <small class="dont-index">Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/att.R" class="external-link"><code>R/att.R</code></a>, <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/calendar_time.R" class="external-link"><code>R/calendar_time.R</code></a>, <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/R/compare.R" class="external-link"><code>R/compare.R</code></a>, and 14 more</small>
       <div class="d-none name"><code>es_autoplot.Rd</code></div>
     </div>
 
@@ -63,6 +63,12 @@ other result objects listed under Usage.</p>
 <span></span>
 <span><span class="co"># S3 method for class 'es_cross_section'</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">object</span>, level <span class="op">=</span> <span class="fl">0.95</span>, intercept <span class="op">=</span> <span class="cn">FALSE</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'es_cross_section_days'</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">object</span>, intercept <span class="op">=</span> <span class="cn">FALSE</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'es_honest'</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'es_intraday_test'</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">object</span>, bars <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
@@ -157,7 +163,8 @@ daily ATT.</p></dd>
 
 
 <dt id="arg-intercept">intercept<a class="anchor" aria-label="anchor" href="#arg-intercept"></a></dt>
-<dd><p>For <code>es_cross_section</code>: show the intercept (default <code>FALSE</code>).</p></dd>
+<dd><p>For <code>es_cross_section</code> and <code>es_cross_section_days</code>: show
+the intercept (default <code>FALSE</code>).</p></dd>
 
 
 <dt id="arg-bars">bars<a class="anchor" aria-label="anchor" href="#arg-bars"></a></dt>

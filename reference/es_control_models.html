@@ -25,7 +25,7 @@ returns difference those factors out."><meta property="og:image" content="https:
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,6 +89,8 @@ returns difference those factors out.</p>
 <span>  min_controls <span class="op">=</span> <span class="fl">10L</span></span>
 <span><span class="op">)</span></span>
 <span></span>
+<span><span class="fu">es_model_classo</span><span class="op">(</span>bound <span class="op">=</span> <span class="fl">1</span>, controls <span class="op">=</span> <span class="cn">NULL</span>, min_controls <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span>
+<span></span>
 <span><span class="fu">es_model_sdid</span><span class="op">(</span>zeta <span class="op">=</span> <span class="cn">NULL</span>, controls <span class="op">=</span> <span class="cn">NULL</span>, min_controls <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">es_model_gsynth</span><span class="op">(</span></span>
@@ -138,6 +140,10 @@ weights, as \(\eta\, T_0 \|w\|^2\). Default 0. With <code>negative = TRUE</code>
 least squares)? Default <code>FALSE</code>.</p></dd>
 
 
+<dt id="arg-bound">bound<a class="anchor" aria-label="anchor" href="#arg-bound"></a></dt>
+<dd><p>For <code>"classo"</code>: largest sum of the absolute weights.</p></dd>
+
+
 <dt id="arg-zeta">zeta<a class="anchor" aria-label="anchor" href="#arg-zeta"></a></dt>
 <dd><p>For <code>"sdid"</code>: unit-weight regularisation; <code>NULL</code> uses the
 Arkhangelsky et al. (2021) default above.</p></dd>
@@ -174,7 +180,7 @@ controls used as pseudo-treated units. Default 100.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
-<table class="table table"><tr><td>name</td><td>counterfactual \(\hat R_{it}\)</td><td>fitted on the estimation window</td></tr><tr><td><code>"control"</code></td><td>\(\bar R_{Ct}\) (mean of the controls)</td><td>nothing</td></tr><tr><td><code>"did"</code></td><td>\(\hat\alpha_i + \bar R_{Ct}\)</td><td>\(\hat\alpha_i\)</td></tr><tr><td><code>"synth"</code></td><td>\(\sum_j w_j R_{jt}\), \(w_j \ge 0\)</td><td>\(w\)</td></tr><tr><td><code>"sdid"</code></td><td>\(\sum_j \omega_j R_{jt} + \sum_s \lambda_s (R_{is} - \sum_j \omega_j R_{js})\)</td><td>\(\omega, \lambda\)</td></tr><tr><td><code>"gsynth"</code></td><td>\(\hat\alpha_i + \hat\lambda_i' \hat F_t\)</td><td>\(\hat F\) from controls, \(\hat\alpha_i, \hat\lambda_i\)</td></tr></table><ul><li><p><strong>control</strong>: difference in means against an equal-weighted portfolio
+<table class="table table"><tr><td>name</td><td>counterfactual \(\hat R_{it}\)</td><td>fitted on the estimation window</td></tr><tr><td><code>"control"</code></td><td>\(\bar R_{Ct}\) (mean of the controls)</td><td>nothing</td></tr><tr><td><code>"did"</code></td><td>\(\hat\alpha_i + \bar R_{Ct}\)</td><td>\(\hat\alpha_i\)</td></tr><tr><td><code>"synth"</code></td><td>\(\sum_j w_j R_{jt}\), \(w_j \ge 0\)</td><td>\(w\)</td></tr><tr><td><code>"classo"</code></td><td>\(\hat\alpha_i + \sum_j w_j R_{jt}\), \(\sum_j |w_j| \le\) <code>bound</code></td><td>\(\hat\alpha_i, w\)</td></tr><tr><td><code>"sdid"</code></td><td>\(\sum_j \omega_j R_{jt} + \sum_s \lambda_s (R_{is} - \sum_j \omega_j R_{js})\)</td><td>\(\omega, \lambda\)</td></tr><tr><td><code>"gsynth"</code></td><td>\(\hat\alpha_i + \hat\lambda_i' \hat F_t\)</td><td>\(\hat F\) from controls, \(\hat\alpha_i, \hat\lambda_i\)</td></tr></table><ul><li><p><strong>control</strong>: difference in means against an equal-weighted portfolio
 of the controls (or of the <code>n_match</code> controls whose estimation-window
 returns are closest to the event firm's). Consistent when treatment is
 as good as randomly assigned across firms. Pass <code>controls</code> for
@@ -195,6 +201,12 @@ such as a high-beta stock among low-beta controls; <code>penalty = "cv"</code>
 picks the penalty by exact leave-one-day-out cross-validation. Residual
 degrees of freedom then use the effective number of parameters,
 \(\mathrm{tr}(H)\).</p></li>
+<li><p><strong>classo</strong>: the constrained lasso of Chernozhukov, Wuthrich and Zhu
+(2021): least squares with an intercept and weights of any sign whose
+absolute values sum to at most <code>bound</code>. With <code>bound = 1</code> it nests
+difference in differences (equal weights) and the synthetic control
+with <code>sum_to_one = TRUE</code>, needs no tuning, and is their estimator of
+choice for <code><a href="es_conformal.html">es_conformal()</a></code>.</p></li>
 <li><p><strong>sdid</strong>: synthetic difference in differences (Arkhangelsky et al.
 2021) for one treated firm: unit weights \(\omega\) on the simplex
 with an intercept and ridge penalty \(\zeta^2 T_0 \|\omega\|^2\),
@@ -259,6 +271,9 @@ Statistical Association</em>, 105(490), 493-505.</p>
 <p>Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., &amp; Wager, S.
 (2021). Synthetic difference-in-differences. <em>American Economic Review</em>,
 111(12), 4088-4118.</p>
+<p>Chernozhukov, V., Wuthrich, K., &amp; Zhu, Y. (2021). An exact and robust
+conformal inference method for counterfactual and synthetic controls.
+<em>Journal of the American Statistical Association</em>, 116(536), 1849-1864.</p>
 <p>Doudchenko, N., &amp; Imbens, G. W. (2016). Balancing, regression,
 difference-in-differences and synthetic control methods: A synthesis.
 NBER Working Paper 22791.</p>
@@ -272,10 +287,13 @@ with interactive fixed effects models. <em>Political Analysis</em>, 25(1),
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other models:
 <code><a href="es_beta_path.html">es_beta_path()</a></code>,
+<code><a href="es_char_benchmark.html">es_char_benchmark()</a></code>,
+<code><a href="es_factor_roles.html">es_factor_roles()</a></code>,
 <code><a href="es_linear_model.html">es_linear_model()</a></code>,
 <code><a href="es_list_models.html">es_list_models()</a></code>,
 <code><a href="es_model.html">es_model()</a></code>,
 <code><a href="es_model_world.html">es_model_world()</a></code>,
+<code><a href="es_model_zoo.html">es_model_zoo()</a></code>,
 <code><a href="es_models.html">es_models</a></code>,
 <code><a href="es_models_extra.html">es_models_extra</a></code>,
 <code><a href="es_models_tv.html">es_models_tv</a></code></p></div>

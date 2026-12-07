@@ -85,6 +85,9 @@ measured from futures prices (Kuttner 2001; Gurkaynak, Sack and Swanson
 2005) or macro surprises against survey medians (Andersen, Bollerslev,
 Diebold and Vega 2003; see
 [`es_surprise()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_surprise.md)).
+When other news lands in the same window or the surprise is noisy,
+[`es_market_response()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_response.md)
+estimates the response by heteroskedasticity-based identification.
 
 ## References
 
@@ -116,8 +119,10 @@ macroeconomic risk? Evidence from scheduled economic announcements.
 
 Other analyses:
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md),
+[`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md),
 [`es_intraday_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_returns.md),
 [`es_intraday_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_test.md),
+[`es_market_response()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_response.md),
 [`es_model_check()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_check.md),
 [`es_operating()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_operating.md),
 [`es_outcome()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_outcome.md),

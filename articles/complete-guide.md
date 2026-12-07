@@ -443,7 +443,7 @@ Figure 3. Choosing the event window and the measure.
 ``` r
 
 es_list_models()
-#> # A tibble: 21 × 5
+#> # A tibble: 29 × 5
 #>    name            label                               requires source reference
 #>    <chr>           <chr>                               <chr>    <chr>  <chr>    
 #>  1 mean            Constant mean return                ""       built… MacKinla…
@@ -453,10 +453,10 @@ es_list_models()
 #>  5 ff3             Fama-French three-factor            "mktrf,… built… Fama and…
 #>  6 carhart         Carhart four-factor                 "mktrf,… built… Carhart …
 #>  7 ff5             Fama-French five-factor             "mktrf,… built… Fama and…
-#>  8 control         Difference in means (control firms) ""       built… Goldsmit…
-#>  9 did             Difference in differences (control… ""       built… Goldsmit…
-#> 10 synth           Synthetic control (w >= 0)          ""       built… Goldsmit…
-#> # ℹ 11 more rows
+#>  8 ff6             Fama-French six-factor              "mktrf,… built… Fama and…
+#>  9 q4              Hou-Xue-Zhang q-factor              "mktrf,… built… Hou, Xue…
+#> 10 q5              Hou-Mo-Xue-Zhang q5                 "mktrf,… built… Hou, Mo,…
+#> # ℹ 19 more rows
 ```
 
 | model | expected return | when to use |
@@ -465,7 +465,9 @@ es_list_models()
 | `market_adjusted` | market return | No clean estimation window; no beta adjustment. |
 | `market` (default) | $`\alpha_i + \beta_i R_{mt}`$ | Standard for short windows (MacKinlay 1997). |
 | `capm` | $`R_f + \beta_i(R_m - R_f)`$ | Imposes the CAPM restriction. |
-| `ff3`, `carhart`, `ff5` | Fama-French factors (+ momentum, + RMW and CMA) | Long windows; size, value or momentum tilted samples. |
+| `ff3`, `carhart`, `ff5`, `ff6` | Fama-French factors (+ momentum, + RMW and CMA, + both) | Long windows; size, value or momentum tilted samples. |
+| `q4`, `q5`, `sy4`, `dhs3`, `bs6` | q-factor, mispricing, behavioural and Barillas-Shanken factors | Long windows where the sample tilts toward an anomaly (investment, profitability, issuance, earnings drift). |
+| `zoo` | market + principal components of many factors | Robustness across the factor zoo without overfitting the firm regression. |
 | `control`, `did` | mean of control firms (+ pre-event gap) | Treatment as good as random across firms. |
 | `synth`, `sdid`, `gsynth` | weighted control firms or latent factors | Treated firms differ from the market (section 11). |
 
@@ -489,6 +491,36 @@ sapply(
 )
 #>       mean     market        ff3 
 #> 0.02312291 0.02063382 0.02052775
+```
+
+**Factor data from their authors.**
+[`es_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_factors.md)
+downloads the factors of any named model from the French library,
+global-q.org, Stambaugh’s and Daniel’s websites and AQR, in the role
+names the models use, so several models compare on one
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md).
+The factor zoo has its own loaders:
+[`es_jkp_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_jkp_factors.md)
+(153 factors in more than 90 countries, daily) and
+[`es_cz_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cz_factors.md)
+(Chen-Zimmermann predictors, monthly). Fitting 150 factors to 250 days
+of one firm’s returns would overfit, so
+[`es_model_zoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_zoo.md)
+regresses on the market and the first principal components of the zoo,
+computed in each estimation window. The abnormal-return variance stays
+the exact OLS formula.
+
+``` r
+
+fac <- es_factors(c("ff6", "q5", "sy4", "bs6"), cache = es_cache_dir())
+zoo <- es_jkp_factors("usa", cache = es_cache_dir())
+md <- merge(fac, zoo[names(zoo) != "mktrf"], by = "date")
+zoo_roles <- setdiff(names(zoo), c("date", "mktrf"))
+d_us <- es_data(my_returns, my_events,
+  market_data = md, market = "market", rf = "rf",
+  factors = c(es_factor_roles(c("ff6", "q5", "sy4", "bs6")), zoo_roles)
+)
+es_compare(d_us, models = list("market", "ff6", "q5", "sy4", "bs6", es_model_zoo(zoo_roles, k = "er")))
 ```
 
 ## 6. Statistical inference
@@ -526,7 +558,7 @@ sapply(
 ``` r
 
 es_list_tests()
-#> # A tibble: 22 × 5
+#> # A tibble: 28 × 5
 #>    name       label                           measures  source   reference      
 #>    <chr>      <chr>                           <chr>     <chr>    <chr>          
 #>  1 t          Cross-sectional t               car, bhar built-in Brown and Warn…
@@ -539,7 +571,7 @@ es_list_tests()
 #>  8 corrado    Corrado rank                    car       built-in Corrado (1989)…
 #>  9 cz_sign    Corrado-Zivney sign             car       built-in Corrado and Zi…
 #> 10 sign       Sign                            car, bhar built-in Cowan (1992)   
-#> # ℹ 12 more rows
+#> # ℹ 18 more rows
 es_default_tests()
 #> [1] "t"        "patell"   "bmp"      "kp"       "corrado"  "gen_sign" "grank"
 ```
@@ -566,14 +598,14 @@ es_diagnose(fit, window = c(-1, 1))
 #>   !! event_variance   SCAR variance ratio                1.616  size 12.3%
 #>       CARs vary 1.62 times as much as the estimation window predicts; tests using the
 #>       estimation-window variance reject a true null 12% of the time.
-#>       Unreliable: patell, adj_patell, crude, corrado, cz_sign, date_portfolio, sq
+#>       Unreliable: patell, adj_patell, crude, corrado, cz_sign, date_portfolio, egls_z, lamb, sq
 #>   ok autocorrelation  residual lag-1 autocorrelation    -0.008  size 4.9%
 #>   ok skewness         skewness                           0.284
 #>   ok tails            excess kurtosis                    1.210
 #>   ok sample_size      events                               200
 #>   ok event_dates      distinct event dates                 178
 #>   ok thin_trading     share of zero returns              0.000
-#> Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta, kp_overlap, pw, grank_z
+#> Tests robust to every flagged problem: t, cluster, bmp, kp, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta, kp_overlap, pw, grank_z, egls, crs, pooled, fama_macbeth
 #> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.
 ```
 
@@ -675,7 +707,7 @@ ggplot(bw_results, aes(abnormal, rejection_rate, colour = test)) +
 
 ![Rejection rates of each test against the injected abnormal return, one
 panel per scenario, with the 5% nominal size
-marked.](complete-guide_files/figure-html/unnamed-chunk-17-1.png)
+marked.](complete-guide_files/figure-html/unnamed-chunk-18-1.png)
 
 ## 7. Main results
 
@@ -725,7 +757,7 @@ autoplot(by_news)
 
 ![CAAR paths for good-news and bad-news announcements; flat before day
 0, then diverging by about three percentage
-points.](complete-guide_files/figure-html/unnamed-chunk-19-1.png)
+points.](complete-guide_files/figure-html/unnamed-chunk-20-1.png)
 
 ### 7.2 Did the timing rule matter?
 
@@ -860,7 +892,7 @@ autoplot(val)
 
 ![Cumulative dollar value by group as events are added from largest to
 smallest; a few events account for most of the
-total.](complete-guide_files/figure-html/unnamed-chunk-23-1.png)
+total.](complete-guide_files/figure-html/unnamed-chunk-24-1.png)
 
 ``` r
 
@@ -1080,7 +1112,7 @@ ggplot(m2$data, aes(sue, car, colour = ifelse(size < 6, "Small (size < 6)", "Lar
 
 ![Two-day CARs against SUE with separate fitted lines for small and
 large firms; the small-firm line is
-steeper.](complete-guide_files/figure-html/unnamed-chunk-28-1.png)
+steeper.](complete-guide_files/figure-html/unnamed-chunk-29-1.png)
 
 Columns (2), (4), (5) and (6) share one estimate and differ only in its
 interval; WLS moves the estimate itself. A coefficient plot shows this
@@ -1109,7 +1141,7 @@ ggplot(coefs, aes(estimate, spec)) +
 
 ![Estimates and 95 percent intervals of the SUE slope and its small-firm
 interaction under five standard-error
-choices.](complete-guide_files/figure-html/unnamed-chunk-29-1.png)
+choices.](complete-guide_files/figure-html/unnamed-chunk-30-1.png)
 
 ### 9.2 Sample splits
 
@@ -1139,7 +1171,7 @@ autoplot(by_size)
 ```
 
 ![CAR with confidence interval for each size tercile, small to
-large.](complete-guide_files/figure-html/unnamed-chunk-30-1.png)
+large.](complete-guide_files/figure-html/unnamed-chunk-31-1.png)
 
 Report N, mean and median CAR and the share positive per group, with a
 parametric and a rank-based difference test.
@@ -1221,7 +1253,7 @@ autoplot(av_mkt)
 
 ![Cumulative average abnormal log turnover by day; flat before the event
 and a step up on days 0 and
-1.](complete-guide_files/figure-html/unnamed-chunk-33-1.png)
+1.](complete-guide_files/figure-html/unnamed-chunk-34-1.png)
 
 **Abnormal volatility.**
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
@@ -1247,7 +1279,7 @@ autoplot(vol)
 
 ![Mean squared standardized abnormal return by day; close to 1 except a
 spike on days 0 and
-1.](complete-guide_files/figure-html/unnamed-chunk-35-1.png)
+1.](complete-guide_files/figure-html/unnamed-chunk-36-1.png)
 
 Return variance rises around the announcement, partly the simulated 1.5x
 and partly the spread between good- and bad-news reactions. This is why
@@ -1286,7 +1318,7 @@ autoplot(ch)
 ```
 
 ![Coefficient plot of the channel regression; the interaction interval
-spans zero.](complete-guide_files/figure-html/unnamed-chunk-37-1.png)
+spans zero.](complete-guide_files/figure-html/unnamed-chunk-38-1.png)
 
 The interaction `sue:smallTRUE` is the difference in response
 coefficients (simulated: 0.0045). Here it has the right sign but is
@@ -1454,7 +1486,7 @@ ggplot(est, aes(estimate, model)) +
 ![Day-0 estimates with 95 percent t intervals by model against the true
 3 percent effect; factor models and plain control comparisons sit to the
 right of the truth, synth and gsynth near
-it.](complete-guide_files/figure-html/unnamed-chunk-40-1.png)
+it.](complete-guide_files/figure-html/unnamed-chunk-41-1.png)
 
 The factor models and plain control comparisons absorb the latent
 factor’s move into the “abnormal” return and overstate the effect. The
@@ -1486,7 +1518,7 @@ autoplot(att)
 ```
 
 ![Synthetic-control ATT by event day with placebo
-band.](complete-guide_files/figure-html/unnamed-chunk-41-1.png)
+band.](complete-guide_files/figure-html/unnamed-chunk-42-1.png)
 
 With several event dates, `inference = "cluster"` clusters by event date
 instead, and `test = "cluster"` does the same for any model in
@@ -1511,6 +1543,36 @@ es_test(es_fit(d_panel3, "gsynth", quiet = TRUE),
 #> # ℹ 7 more variables: window_start <int>, window_end <int>, df <dbl>,
 #> #   distribution <chr>, alternative <chr>, median <dbl>, pct_positive <dbl>
 ```
+
+Placebo and clustered inference both need many treated firms or event
+dates. With one event date, or one firm,
+[`es_conformal()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_conformal.md)
+gives an exact test (Chernozhukov, Wuthrich and Zhu 2021): it refits the
+control model with the hypothesised effect removed from the event days
+and compares the event-day residuals with their values under every
+cyclic shift in time. Inverting the test over a grid of effects gives a
+confidence interval. Here the 30 treated firms share one event date and
+form one portfolio:
+
+``` r
+
+conf <- do.call(rbind, lapply(c("synth", "did"), function(m) {
+  theta <- seq(-0.02, 0.12, by = 0.005)
+  cbind(model = m, es_conformal(d_panel, model = m, window = c(0, 0), theta = theta)$tests)
+}))
+conf[, c("model", "estimate", "p_value", "conf_low", "conf_high")]
+#>   model   estimate     p_value conf_low conf_high
+#> 1 synth 0.02562876 0.004149378     0.02     0.035
+#> 2   did 0.05860335 0.004149378     0.03     0.085
+```
+
+Both reject a zero effect. The synthetic control’s interval sits around
+the true 3%, while difference in differences, which ignores the latent
+factor, estimates about twice the truth and its interval barely reaches
+it. The test is exact for whatever counterfactual the model gives, so a
+biased model gives an exact test of the wrong null. It also assumes the
+residuals are exchangeable over time, so an event that only raises
+volatility can reject too. `autoplot(x, "residuals")` helps check.
 
 ### 11.4 Monte Carlo: bias, RMSE and coverage
 
@@ -1558,7 +1620,7 @@ ggplot(res[res$inference == "placebo", ], aes(model, bias, fill = scenario)) +
 
 ![Bias of the day-0 ATT by model in the misspecified and well-specified
 scenarios; factor models are biased only when
-misspecified.](complete-guide_files/figure-html/unnamed-chunk-44-1.png)
+misspecified.](complete-guide_files/figure-html/unnamed-chunk-46-1.png)
 
 When the factor model is right, every estimator is nearly unbiased. When
 it is wrong, only the synthetic and generalized synthetic controls
@@ -1617,7 +1679,7 @@ ggplot(
 
 ![Densities of one-year BHARs and CARs with no true effect; neither is
 centred on zero and the BHAR has a long right
-tail.](complete-guide_files/figure-html/unnamed-chunk-46-1.png)
+tail.](complete-guide_files/figure-html/unnamed-chunk-48-1.png)
 
 ### 11.6 Practical guidance
 
@@ -1629,6 +1691,8 @@ tail.](complete-guide_files/figure-html/unnamed-chunk-46-1.png)
   or events cluster on volatile days; `did` or `control` when treatment
   is plausibly random.
 - With shared event dates, use placebo or date-clustered inference.
+- With one treated firm or one event date, use
+  [`es_conformal()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_conformal.md).
 - Avoid BHARs for causal claims, or benchmark them against control firms
   with skewness-robust tests.
 
@@ -1693,7 +1757,7 @@ autoplot(cmp_good)
 ```
 
 ![CAAR by window for four models; filled points are significant at 5
-percent.](complete-guide_files/figure-html/unnamed-chunk-48-1.png)
+percent.](complete-guide_files/figure-html/unnamed-chunk-50-1.png)
 
 Every model, test and window in one grid shows where the evidence is
 fragile:
@@ -1717,7 +1781,7 @@ ggplot(r, aes(test, model, fill = evidence)) +
 
 ![Grid of p-values by model and test, one panel per window, shaded by
 significance
-level.](complete-guide_files/figure-html/unnamed-chunk-49-1.png)
+level.](complete-guide_files/figure-html/unnamed-chunk-51-1.png)
 
 Here only `kp` under the constant-mean model fails, and the rank tests
 weaken under that model in the 11-day window. Models agree over short
@@ -1784,7 +1848,7 @@ ggplot(s, aes(estimate, factor(model, levels = rev(unique(model))))) +
 
 ![Two-day CAAR with 95 percent intervals for each estimation-window
 length and gap; the estimates barely
-move.](complete-guide_files/figure-html/unnamed-chunk-52-1.png)
+move.](complete-guide_files/figure-html/unnamed-chunk-54-1.png)
 
 ### 12.3 Bootstrap inference
 
@@ -1818,7 +1882,7 @@ autoplot(b)
 
 ![Histograms of bootstrap t statistics under the null for three windows,
 with the observed statistic marked far in the right
-tail.](complete-guide_files/figure-html/unnamed-chunk-54-1.png)
+tail.](complete-guide_files/figure-html/unnamed-chunk-56-1.png)
 
 ### 12.4 Placebo event dates
 
@@ -1850,7 +1914,7 @@ autoplot(pl)
 
 ![Rejection rate of each test under no effect and a 1% effect across
 placebo
-samples.](complete-guide_files/figure-html/unnamed-chunk-55-1.png)
+samples.](complete-guide_files/figure-html/unnamed-chunk-57-1.png)
 
 With 20 samples, 10% is within noise of 5% (`pl$summary$mc_se`) and the
 smallest possible empirical p-value is 1/21. Use several hundred in a
@@ -1907,7 +1971,7 @@ autoplot(pw)
 ```
 
 ![Power of each test by number of events and size of the abnormal
-return.](complete-guide_files/figure-html/unnamed-chunk-57-1.png)
+return.](complete-guide_files/figure-html/unnamed-chunk-59-1.png)
 
 Twenty replications per cell keep this guide fast; use 500 or more.
 
@@ -2029,7 +2093,7 @@ autoplot(ct[["EW, OLS"]])
 
 ![Cumulative abnormal return of the equal-weighted calendar-time
 portfolio over calendar dates, with the alpha drift as a dashed
-line.](complete-guide_files/figure-html/unnamed-chunk-61-1.png)
+line.](complete-guide_files/figure-html/unnamed-chunk-63-1.png)
 
 |  | BHAR | Calendar time |
 |----|----|----|
@@ -2098,7 +2162,7 @@ latex <- es_table(main,
 cat(latex, sep = "\n")
 #> \begin{table}
 #> 
-#> \caption{\label{tab:unnamed-chunk-64}Cumulative abnormal returns}
+#> \caption{\label{tab:unnamed-chunk-66}Cumulative abnormal returns}
 #> \centering
 #> \begin{tabular}[t]{lrrrrrrr}
 #> \toprule
@@ -2163,7 +2227,7 @@ autoplot(fit_good) +
 
 ![CAAR in percent from day -20 to +20 with a 95 percent confidence band
 and a jump at day
-0.](complete-guide_files/figure-html/unnamed-chunk-67-1.png)
+0.](complete-guide_files/figure-html/unnamed-chunk-69-1.png)
 
 ``` r
 
@@ -2176,7 +2240,7 @@ ggplot(es_aar(fit_good), aes(event_time, aar)) +
 
 ![Bar chart of daily average abnormal returns with error bars; days 0
 and 1 stand
-out.](complete-guide_files/figure-html/unnamed-chunk-68-1.png)
+out.](complete-guide_files/figure-html/unnamed-chunk-70-1.png)
 
 ``` r
 
@@ -2184,7 +2248,7 @@ autoplot(fit_good, type = "car_dist", car_window = c(0, 1))
 ```
 
 ![Histogram of two-day CARs with the mean
-marked.](complete-guide_files/figure-html/unnamed-chunk-69-1.png)
+marked.](complete-guide_files/figure-html/unnamed-chunk-71-1.png)
 
 Every result object has a default figure:
 
@@ -2309,9 +2373,65 @@ heteroskedasticity-robust and date-clustered standard errors.*
 
 Each source returns tables in the shape of
 [`es_contract()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_contract.md),
-so the event study code is identical whatever the source.
+so the event study code is identical whatever the source. Sources are
+named after the data provider
+([`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md),
+[`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md),
+[`es_source_datacore()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md),
+[`es_source_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md));
+the rules of the market the data come from are in an exchange profile.
 
-### A.1 United States
+### A.1 Exchanges
+
+An exchange profile holds the conventions an event study depends on,
+keyed by the exchange’s ISO 10383 market identifier code (MIC): country,
+currency, time zone, trading hours, settlement cycle, dated daily price
+limits, main indices and Yahoo Finance tickers. Look one up by MIC or
+acronym, or list them by country:
+
+``` r
+
+es_exchange("HOSE")
+#> <es_exchange> XSTC (HOSE): Ho Chi Minh City Stock Exchange
+#>   VN, VND, Asia/Ho_Chi_Minh, 09:15-14:45 local
+#>   Settlement T+2; price limit 7%
+#>   Index: VN-Index (symbols VNINDEX, VN30)
+#>   Yahoo: index ^VNINDEX.VN, suffix ".VN"
+es_exchanges(country = c("US", "VN"))[c("mic", "acronym", "tz", "close", "settlement", "limit", "index")]
+#> # A tibble: 5 × 7
+#>   mic   acronym tz               close settlement limit index           
+#>   <chr> <chr>   <chr>            <chr>      <int> <dbl> <chr>           
+#> 1 XNAS  Nasdaq  America/New_York 16:00          1 NA    NASDAQ Composite
+#> 2 XNYS  NYSE    America/New_York 16:00          1 NA    S&P 500         
+#> 3 HSTC  HNX     Asia/Ho_Chi_Minh 14:45          2  0.1  HNX-Index       
+#> 4 XHNX  UPCoM   Asia/Ho_Chi_Minh 15:00          2  0.15 UPCoM-Index     
+#> 5 XSTC  HOSE    Asia/Ho_Chi_Minh 14:45          2  0.07 VN-Index
+```
+
+Functions that need a market rule take `exchange` and read it from the
+profile, so the same code runs on any exchange:
+[`es_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_limit_hits.md)
+uses the price limit in force on each date,
+[`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md)
+the index and ticker suffix, and
+[`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md)
+the market index and the index symbols to keep out of stock returns.
+Each built-in value cites its source (`es_exchange("HOSE")$sources`),
+and values that could not be verified are `NA`. Rules change, so check
+them against your sample period; Appendix C shows how to correct or add
+an exchange.
+
+Yahoo Finance covers most exchanges, so a first pass needs no account
+anywhere; the exchange supplies the local index and ticker suffix
+(survivorship-biased, so not for publication):
+
+``` r
+
+jp <- data.frame(firm = c("7203", "6758"), event_date = as.Date(c("2024-05-08", "2024-05-14")))
+d_jp <- es_data(events = jp, source = es_source_yahoo(exchange = "XTKS"))
+```
+
+### A.2 United States
 
 These need a network connection or a subscription and are not run here.
 
@@ -2378,31 +2498,36 @@ day. IBES and Compustat disagree on some dates; DellaVigna and Pollet
 (2009) take the earlier of the two, and a `(0, 1)` window absorbs an
 announcement dated a day early.
 
-### A.2 Vietnam
+### A.3 Vietnam
 
-[`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md)
-writes **synthetic** files laid out like vendor exports, so this runs
-offline. With your own data, point the backend at your files
-([`vn_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md)),
-at S3-compatible storage
-([`vn_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
-credentials from the `AWS_*` environment variables) or at the DataCore
-API
-([`vn_datacore()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
-key from `DATACORE_API_KEY`), and map column names with
-[`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md)
-if they differ.
+Vietnamese vendors deliver a daily price table with an adjustment factor
+and a corporate-event table, the layout
+[`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md)
+reads for any country. `es_example_files("VN")` writes **synthetic**
+files in that layout, so this runs offline. With your own data, point
+[`es_source_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md)
+at your files,
+[`es_source_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md)
+at S3-compatible storage (credentials from the `AWS_*` environment
+variables) or
+[`es_source_datacore()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md)
+at the DataCore API (free key in `DATACORE_API_KEY`), and map column
+names with
+[`es_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_columns.md)
+if they differ. `exchange = "HOSE"` makes the VN-Index the market and
+keeps the Vietnamese indices out of the stock returns.
 
 ``` r
 
-vn_be <- vn_files(vn_example_files(n_firms = 60))
-head(vn_be("prices"), 3)
+vn_dir <- es_example_files("VN", n_firms = 60)
+vn_src <- es_source_files(vn_dir, exchange = "HOSE", event_codes = "DIV")
+head(es_read(vn_src, "prices"), 3)
 #>   symbol       date close_price adj_ratio unit
 #> 1    S01 2021-01-04       40.37       0.5 1000
 #> 2    S01 2021-01-05       40.46       0.5 1000
 #> 3    S01 2021-01-06       38.63       0.5 1000
 vn_d <- es_data(
-  source = es_source_vn(vn_be, event_codes = "DIV"),
+  source = vn_src,
   estimation_window = c(-120, -11), event_window = c(-5, 10),
   min_estimation = 60, quiet = TRUE
 )
@@ -2438,7 +2563,7 @@ Market features to handle:
   and +/-15% (UPCoM); a large reaction spreads over several days, so
   test `(0, 3)` as well as day 0, and count the events that closed at
   the limit with
-  [`vn_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_limit_hits.md)
+  [`es_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_limit_hits.md)
   (below).
 - **Thin trading.** Missing returns stay missing and never shift the
   event clock; allow some with `max_missing_event` and fill them with
@@ -2451,7 +2576,7 @@ rate, with about 250 trading days a year:
 
 ``` r
 
-rf_vn <- es_rf_from_yield(vn_be("yields"), yield = "yield_1y", periods = 250)
+rf_vn <- es_rf_from_yield(es_read(vn_src, "yields"), yield = "yield_1y", periods = 250)
 ```
 
 **Market capitalisation, a value-weighted market and price-limit hits.**
@@ -2460,19 +2585,21 @@ Market capitalisation is the adjusted close times shares outstanding
 [`es_market_return()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_return.md)
 turns it into a value-weighted market of the sample’s own stocks,
 weighted by the previous day’s capitalisation, an alternative to the
-VN-Index (`es_source_vn(vn_be, market = mkt_vw[c("date", "market")])`);
-[`vn_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_limit_hits.md)
-flags the days a stock closed at its limit.
+VN-Index
+(`es_source_files(vn_dir, exchange = "HOSE", market = mkt_vw[c("date", "market")])`);
+[`es_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_limit_hits.md)
+flags the days a stock closed at the limit its exchange had in force
+that day.
 
 ``` r
 
-listings <- vn_be("listings")
-daily <- vn_prices(vn_be)
+listings <- es_read(vn_src, "listings")
+daily <- es_prices(vn_src)
 daily$mktcap <- daily$adj_close *
   as.numeric(listings$shares[match(daily$firm, listings$symbol)])
 mkt_vw <- es_market_return(daily)
 
-hits <- vn_limit_hits(daily, setNames(listings$exchange, listings$symbol))
+hits <- es_limit_hits(daily, setNames(listings$exchange, listings$symbol))
 day0 <- merge(vn_d$events[c("firm", "event_date")], hits,
   by.x = c("firm", "event_date"), by.y = c("firm", "date")
 )
@@ -2498,7 +2625,7 @@ month_end_cap <- function(month) {
 }
 june <- month_end_cap("06")
 dec <- month_end_cap("12")
-fund <- vn_be("fundamentals")
+fund <- es_read(vn_src, "fundamentals")
 fund[c("fiscal_year", "book_equity", "op", "inv")] <-
   lapply(fund[c("fiscal_year", "book_equity", "op", "inv")], as.numeric)
 
@@ -2518,8 +2645,8 @@ factors_vn <- es_build_factors(daily, chars,
   breakpoint_universe = "is_hose"
 )
 vn_d5 <- es_data(
-  source = es_source_vn(vn_be,
-    event_codes = "DIV",
+  source = es_source_files(vn_dir,
+    exchange = "HOSE", event_codes = "DIV",
     factors = factors_vn[c(
       "date", "rf", "mktrf", "smb",
       "hml", "rmw", "cma"
@@ -2540,7 +2667,7 @@ es_test(es_fit(vn_d5, model = "ff5"), test = c("t", "bmp"), window = c(0, 3))
 
 Sixty synthetic firms show the mechanics; real studies use hundreds.
 
-### A.3 Multi-country samples
+### A.4 Multi-country samples
 
 A sample of firms listed on several exchanges needs four decisions (Park
 2004; Campbell, Cowan and Salotti 2010):
@@ -2609,7 +2736,7 @@ Both models recover the 2% reaction here, because each firm loads only
 on its home index. The world model earns its place when firms also price
 global or currency news that their local index misses.
 
-### A.4 Bonds and credit default swaps
+### A.5 Bonds and credit default swaps
 
 Credit markets react to the same news as stocks, often first. The
 outcome is a *change* in a spread or yield rather than a return: a
@@ -2637,7 +2764,7 @@ cds <- do.call(rbind, lapply(seq_along(names_cds), function(i) {
 
 d_cds <- es_data(es_spread_changes(cds), data.frame(firm = names_cds, event_date = days[event_day]),
   ret = "spread_change", market = "index_change",
-  market_data = es_spread_changes(cds_index, level = "index", firm = NULL),
+  market_data = es_spread_changes(cds_index, cols = "index", firm = NULL),
   estimation_window = c(-200, -11), event_window = c(-5, 5), quiet = TRUE
 )
 cds_test <- es_test(es_fit(d_cds, model = "market_adjusted"),
@@ -2666,7 +2793,7 @@ builds those returns and benchmarks from bond prices. Test its
 
 ## Appendix B. How the package is validated
 
-Three independent layers run in the test suite (`tests/testthat/`):
+Four independent layers run in the test suite (`tests/testthat/`):
 
 1.  **Hand computations.** Every model and statistic is recomputed from
     scratch in base R: models against
@@ -2679,15 +2806,15 @@ Three independent layers run in the test suite (`tests/testthat/`):
     portfolio.
 2.  **Reference implementations.** Against the archived **estudy2**
     (0.9.3) on a clustered sample, market-model parameters and the daily
-    t, Brown-Warner, BMP, sign, generalized sign and Corrado statistics
-    agree exactly. Two documented convention differences remain: Patell
-    differs by $`\sqrt{(M-1)/(M-2)}`$ (estudy2 uses
-    [`sd()`](https://rdrr.io/r/stats/sd.html); this package uses the
-    regression standard error, as in Patell 1976), and the CAR rank test
-    ranks over the whole event window (Corrado 1989; Cowan 1992) rather
-    than the CAR window only. Against **erer** (4.0) on staggered event
-    dates, market-model parameters, daily abnormal returns and CARs
-    agree to $`10^{-12}`$; its CAR standard error
+    t, Brown-Warner, BMP, sign, generalized sign, Corrado and
+    Lamb (1995) statistics agree exactly. Two documented convention
+    differences remain: Patell differs by $`\sqrt{(M-1)/(M-2)}`$
+    (estudy2 uses [`sd()`](https://rdrr.io/r/stats/sd.html); this
+    package uses the regression standard error, as in Patell 1976), and
+    the CAR rank test ranks over the whole event window (Corrado 1989;
+    Cowan 1992) rather than the CAR window only. Against **erer** (4.0)
+    on staggered event dates, market-model parameters, daily abnormal
+    returns and CARs agree to $`10^{-12}`$; its CAR standard error
     $`\sqrt{L}\,\hat\sigma`$ leaves out the estimation-error term of
     MacKinlay’s (1997) eq. 13, and rebuilt that way its firm t and
     pooled z agree too.
@@ -2695,6 +2822,13 @@ Three independent layers run in the test suite (`tests/testthat/`):
     `sdid` matches `synthdid::synthdid_estimate()` to $`10^{-5}`$, and
     `gsynth` matches `gsynth::gsynth()` to $`10^{-8}`$ for a single
     treated firm.
+4.  **Published tables.** The two-day changes in constant-maturity
+    Treasury yields on the five QE1 announcement dates in Krishnamurthy
+    and Vissing-Jorgensen (2011, Table 1), rebuilt from FRED yields with
+    [`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md),
+    `es_outcome(model = "zero")` and
+    [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md),
+    match all 25 published cells and the totals.
 
 Size and power are in section 6.2 (`bw_results`) and bias and coverage
 in section 11.4 (`causal_sim_results`). The suite reruns smaller
@@ -2880,6 +3014,70 @@ es_check_source(src)
 #>   [ok  ] es_data(source = ) builds
 ```
 
+**A new country or data provider** plugs in at three points, each with a
+constructor, a registry and a conformance check, the same pattern as
+models and tests:
+
+1.  *Data.* A vendor that delivers a price table and an event table
+    needs only a `read(table)` function passed to
+    [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md),
+    with
+    [`es_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_columns.md)
+    naming its columns; any other shape is an
+    [`es_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md)
+    as above. Check either with
+    [`es_check_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_source.md).
+2.  *Market rules.*
+    [`es_exchange_profile()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange_profile.md)
+    describes an exchange, keyed by its ISO 10383 MIC, with ISO country
+    and currency codes, an IANA time zone and a source URL for every
+    rule;
+    [`es_check_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange_profile.md)
+    checks it and
+    [`es_register_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange_profile.md)
+    makes it available by MIC and acronym. To add an exchange to the
+    package, add a row with its sources to `data-raw/exchanges/` and
+    open a pull request.
+3.  *Events.* Map the vendor’s event codes to the standard types of
+    [`es_event_types()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_types.md)
+    (the `event_types` argument of
+    [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md)),
+    so that `event_type == "dividend_cash"` means the same in Hanoi and
+    New York.
+
+``` r
+
+bvc <- es_exchange_profile(
+  mic = "XBOG", name = "Bolsa de Valores de Colombia", country = "CO",
+  currency = "COP", tz = "America/Bogota", acronym = "BVC",
+  sources = c(identity = "https://www.iso20022.org/market-identifier-codes")
+)
+es_check_exchange(bvc)
+#> <es_source_check> 16 passed, 0 failed, 0 skipped
+#>   [ok  ] is an es_exchange
+#>   [ok  ] MIC is four letters or digits (ISO 10383)
+#>   [ok  ] country is ISO 3166-1 alpha-2
+#>   [ok  ] currency is ISO 4217
+#>   [ok  ] time zone is an IANA name
+#>   [ok  ] open and close are HH:MM
+#>   [ok  ] settlement is dated, T+n with n >= 0
+#>   [ok  ] limit type is none, flat, tiered or NA
+#>   [ok  ] flat limits are dated and between 0 and 1
+#>   [ok  ] identity cites a source
+#>   [ok  ] hours cite a source
+#>   [ok  ] settlement cites a source
+#>   [ok  ] limits cite a source
+#>   [ok  ] index cites a source
+#>   [ok  ] index symbols cite a source
+#>   [ok  ] Yahoo tickers cite a source
+```
+
+Paid or heavy data clients can live in a small add-on package that calls
+[`es_register_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md)
+and
+[`es_register_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange_profile.md)
+in its `.onLoad()`, so the core package stays light.
+
 **Errors** have class `eventstudyfin_error` plus a specific subclass, so
 pipelines can react to them:
 
@@ -2962,6 +3160,10 @@ trading volume for samples of NYSE/ASE and NASDAQ securities using
 parametric and nonparametric test statistics. *Review of Quantitative
 Finance and Accounting*, 6(3), 309-326.
 
+Chernozhukov, V., Wuthrich, K., and Zhu, Y. (2021). An exact and robust
+conformal inference method for counterfactual and synthetic controls.
+*Journal of the American Statistical Association*, 116(536), 1849-1864.
+
 Corrado, C. J. (1989). A nonparametric test for abnormal security-price
 performance in event studies. *Journal of Financial Economics*, 23(2),
 385-395.
@@ -3025,6 +3227,10 @@ Studies*, 23(11), 3996-4025.
 Kolari, J. W., and Pynnonen, S. (2011). Nonparametric rank tests for
 event studies. *Journal of Empirical Finance*, 18(5), 953-971.
 
+Krishnamurthy, A., and Vissing-Jorgensen, A. (2011). The effects of
+quantitative easing on interest rates: Channels and implications for
+policy. *Brookings Papers on Economic Activity*, Fall, 215-287.
+
 Kothari, S. P., and Warner, J. B. (2007). Econometrics of event studies.
 In B. E. Eckbo (Ed.), *Handbook of Corporate Finance*, Vol. 1, 3-36.
 
@@ -3046,6 +3252,10 @@ Financial Studies*, 6(2), 345-374.
 
 Lesmond, D. A., Ogden, J. P., and Trzcinka, C. A. (1999). A new estimate
 of transaction costs. *Review of Financial Studies*, 12(5), 1113-1141.
+
+Lamb, R. P. (1995). An exposure-based analysis of property-liability
+insurer stock values around Hurricane Andrew. *Journal of Risk and
+Insurance*, 62(1), 111-123.
 
 Lyon, J. D., Barber, B. M., and Tsai, C.-L. (1999). Improved methods for
 tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),

@@ -64,14 +64,14 @@ flags their check, so they share its thresholds.
 |  |  |  |  |
 |----|----|----|----|
 | rule | fires when | advice | category |
-| `cross_correlation` | `correlation` flagged | KP, clustered or date-portfolio tests; calendar time | test choice |
+| `cross_correlation` | `correlation` flagged | KP, clustered, CRS or date-portfolio tests; calendar time | test choice |
 | `kp_miscalibrated` | `kp_calibration` flagged | clustered, date-portfolio, crude or BMP tests | test choice |
 | `event_induced_variance` | `event_variance` flagged | BMP, KP, t, generalized rank | test choice |
 | `autocorrelation` | `autocorrelation` flagged | cross-sectional variance; HAC calendar time | test choice |
 | `fat_tails` | `tails` flagged | rank and sign tests | test choice |
 | `skewness` | `skewness` flagged | skewness-adjusted and Hall t, sign tests, bootstrap | test choice |
 | `few_events` | `sample_size` flagged | permutation, generalized rank, bootstrap | test choice |
-| `few_event_dates` | `event_dates` flagged | date portfolios, wild cluster bootstrap | test choice |
+| `few_event_dates` | `event_dates` flagged | CRS, date portfolios, wild cluster bootstrap | test choice |
 | `thin_trading` | `thin_trading` flagged | Scholes-Williams, Dimson or trade-to-trade models | robustness |
 | `low_r_squared` | median R-squared below 0.10 | a richer or better-matched benchmark | robustness |
 | `constant_mean` | constant-mean model | the market model | robustness |
@@ -230,10 +230,12 @@ adv
 #> i few_event_dates [info, test choice]
 #>     Finding: 12 distinct event dates: too few clusters for the
 #>       event-date clustered test.
-#>     Advice: Report crude and kp, which survive every flagged problem:
-#>       es_test(fit, test = c("crude", "kp")). es_bootstrap(fit, method =
-#>       "wild", cluster = "date") stays accurate with few clusters.
-#>     Ref: Cameron, Gelbach and Miller (2008); Webb (2023)
+#>     Advice: Report crs, crude and kp, which survive every flagged
+#>       problem: es_test(fit, test = c("crs", "crude", "kp")).
+#>       es_bootstrap(fit, method = "wild", cluster = "date") stays
+#>       accurate with few clusters.
+#>     Ref: Canay, Romano and Shaikh (2017); Cameron, Gelbach and Miller
+#>       (2008); Webb (2023)
 #> i check_size [info, robustness]
 #>     Finding: 2 of 9 checks are flagged; their thresholds are
 #>       conventions and the statistics are estimated.
@@ -245,7 +247,7 @@ tidy(adv)
 #>   id              category severity check  size finding recommendation reference
 #>   <chr>           <chr>    <chr>    <chr> <dbl> <chr>   <chr>          <chr>    
 #> 1 few_events      test ch… warning  samp…    NA Only 1… "Report permu… Romano (…
-#> 2 few_event_dates test ch… info     even…    NA 12 dis… "Report crude… Cameron,…
+#> 2 few_event_dates test ch… info     even…    NA 12 dis… "Report crs, … Canay, R…
 #> 3 check_size      robustn… info     NA       NA 2 of 9… "Measure each… Brown an…
 
 # Any function(prompt) returning a string can interpret the advice. This

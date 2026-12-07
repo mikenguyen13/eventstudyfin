@@ -23,6 +23,10 @@ es_test_kp(overlap = FALSE)
 
 es_test_pw()
 
+es_test_egls(type = c("t", "z"))
+
+es_test_lamb()
+
 es_test_sq()
 
 es_test_corrado()
@@ -45,9 +49,15 @@ es_test_cz_sign()
 
 es_test_hall()
 
-es_test_permutation(B = 9999L, seed = 1L)
+es_test_permutation(n_perm = 9999L, seed = 1L, B = deprecated())
+
+es_test_crs(n_perm = 9999L, seed = 1L)
 
 es_test_dutta()
+
+es_test_pooled()
+
+es_test_fama_macbeth()
 ```
 
 ## Arguments
@@ -61,15 +71,22 @@ es_test_dutta()
 - type:
 
   For `es_test_grank()`: `"t"` (GRANK-T, default, `"grank"`) or `"z"`
-  (GRANK-Z, `"grank_z"`).
+  (GRANK-Z, `"grank_z"`). For `es_test_egls()`: `"t"` (unconditional,
+  default, `"egls"`) or `"z"` (conditional, `"egls_z"`).
 
-- B:
+- n_perm:
 
-  Number of sign-flip draws for `es_test_permutation()`.
+  Number of sign-flip draws for `es_test_permutation()` and
+  `es_test_crs()` (which enumerates all sign changes when there are no
+  more than `n_perm`).
 
 - seed:
 
   Seed for the draws (restored afterwards), so results are reproducible.
+
+- B:
+
+  **\[deprecated\]** Use `n_perm`.
 
 ## Value
 
@@ -94,6 +111,9 @@ regression, \\T\\ the estimation-window length.
 | `"kp"` | BMP \\\times\sqrt{(1-\bar r)/(1+(N-1)\bar r)}\\ | \\t\_{N-1}\\ | \+ cross-correlation |
 | `"kp_overlap"` | as `"kp"`, \\\bar r\\ over the days event windows share | \\t\_{N-1}\\ | \+ partially overlapping windows |
 | `"pw"` | precision-weighted CAAR over its cross-sectional standard error | \\t\_{N-1}\\ | heteroskedasticity across firms, event-induced variance |
+| `"egls"` | EGLS mean \\\widehat{CAR}\\ over \\\sqrt{\sum_i w_i(CAR_i-\widehat{CAR})^2/((N-1)\sum_i w_i)}\\, \\w_i = 1/\hat\sigma^2(CAR_i)\\ | \\t\_{N-1}\\ | heteroskedasticity across firms, event-induced variance |
+| `"egls_z"` | \\\widehat{CAR}\sqrt{\sum_i w_i}\\ | \\N(0,1)\\ | heteroskedasticity across firms |
+| `"lamb"` | \\\sum\_{t\in w} z_t/\sqrt L\\, \\z_t = \overline{AR}\_t/(s\_{AAR}\sqrt{\bar c_t})\\ | \\N(0,1)\\ | cross-correlation (same-date events) |
 | `"corrado"` | \\\sum\_{t\in w}\bar U_t/(\sqrt L\\ S_U)\\ | \\N(0,1)\\ | non-normality |
 | `"sign"` | \\(w - N/2)/\sqrt{N/4}\\ | \\N(0,1)\\ | non-normality |
 | `"gen_sign"` | \\(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}\\ | \\N(0,1)\\ | non-normality, skewness |
@@ -109,6 +129,9 @@ regression, \\T\\ the estimation-window length.
 | `"permutation"` | sign-flip permutation of the t statistic | exact (as normal z) | non-normality (symmetric) |
 | `"dutta"` | pooled mean abnormal standardised return, two-way (date, firm) clustered | \\t\_{G-1}\\ | cross-correlation, volatility clustering (long horizons) |
 | `"date_portfolio"` | \\\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}\\, one portfolio per event date | \\N(0,1)\\; \\t\_{T-1}\\ for one date | cross-correlation of same-date events, heteroskedasticity across dates |
+| `"crs"` | t statistic of the \\q\\ event-date mean CARs, against its \\2^q\\ sign changes | exact randomization (as normal z) | cross-correlation of same-date events, few event dates, heteroskedasticity across dates |
+| `"pooled"` | mean of the event-period ARs in the window over its standard error clustered by calendar date | \\t\_{G-1}\\ | cross-correlation, heteroskedasticity (long horizons) |
+| `"fama_macbeth"` | \\\bar a/(s_a/\sqrt{G})\\, \\a_g\\ the mean AR of the events on calendar date \\g\\ | \\t\_{G-1}\\ | cross-correlation, heteroskedasticity (long horizons) |
 
 Details:
 
@@ -155,6 +178,30 @@ Details:
   \\\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j CAR_j)^2}\\, which
   stays valid under event-induced variance. Its `estimate` is the
   precision-weighted CAAR.
+
+- **egls**, **egls_z**: Sanders and Robins (1991) estimated generalised
+  least squares mean, the same precision-weighted CAAR as `"pw"`, with
+  the formulas restated by Ryan, Besley and Lee (2000). `"egls_z"`
+  (conditional) takes \\1/\sum_i w_i\\ as its variance, which assumes
+  the event leaves each firm's variance unchanged. `"egls"`
+  (unconditional) estimates the variance from the weighted cross-section
+  of CARs, so a variance increase on the event day (Sanders and Robins'
+  information effect) is not mistaken for a shift in the mean (their
+  wealth effect). `"pw"` differs only in using a heteroskedasticity-
+  robust standard error instead of one proportional to \\1/\sum_i w_i\\.
+
+- **lamb**: the Lamb (1995) portfolio test for events that share a date,
+  as implemented in the estudy2 package (Rudnytskyi 2021), which it
+  matches to machine precision: each day's average abnormal return over
+  \\s\_{AAR}\\, the estimation-window standard deviation of the average
+  residual (as in `"crude"`), and over \\\sqrt{\bar c_t}\\, the average
+  prediction-error correction \\\hat\sigma^2(AR\_{it})/\hat\sigma^2_i\\
+  (\\1 + 1/T + (R\_{mt}-\bar R_m)^2/\sum\_\tau (R\_{m\tau}-\bar R_m)^2\\
+  for the market model). Multi-day windows sum the daily \\z_t\\ over
+  \\\sqrt L\\, treating days as independent. estudy2 notes that this
+  statistic does not appear in the sources Lamb cites, and Lamb's own
+  derivation is not public, so prefer `"crude"` or `"date_portfolio"`
+  unless you need to reproduce studies that report it.
 
 - **corrado**: Corrado (1989) rank test using the Corrado and
   Zivney (1992) uniform ranks \\U\_{it} = rank\_{it}/(T_i+1) - 1/2\\
@@ -218,10 +265,11 @@ Details:
   bias-corrected sample skewness.
 
 - **permutation**: randomisation test under a symmetric null: the signs
-  of the CARs are flipped at random (`B` draws, fixed `seed`) and the
-  studentised mean compared with its permutation distribution. The
+  of the CARs are flipped at random (`n_perm` draws, fixed `seed`) and
+  the studentised mean compared with its permutation distribution. The
   upper-tail p-value \\p\\ is reported as \\z = \Phi^{-1}(1-p)\\, so
-  every alternative works. Use `es_test_permutation()` to change `B`.
+  every alternative works. Use `es_test_permutation()` to change
+  `n_perm`.
 
 - **dutta**: Dutta, Knif, Kolari and Pynnonen (2018) long-horizon test.
   Over the test window each event's log return and log expected
@@ -243,6 +291,40 @@ Details:
   by the portfolio; portfolios on different dates are treated as
   independent. With a single event date it is the `"crude"` test.
 
+- **crs**: Canay, Romano and Shaikh (2017) randomization test with event
+  dates as clusters. Events on one date share market shocks, so each of
+  the \\q\\ dates gives one estimate \\S_j\\, the mean CAR of its
+  events, and \\t = \sqrt q\\ \bar S / s_S\\ is compared with its values
+  over all \\2^q\\ sign changes of the \\S_j\\ (enumerated when \\2^q
+  \le\\ `n_perm`, otherwise `n_perm` random sign changes drawn with
+  `seed`). Valid however few the dates, provided the date estimates are
+  independent across dates and (approximately) symmetric about zero
+  under the null; their variances may differ. The two-sided p-value
+  \\p\\ is reported as \\z = \mathrm{sign}(t)\\\Phi^{-1}(1 - p/2)\\, so
+  every alternative works; as the smallest attainable p-value is
+  \\2/2^q\\ (\\1/2^q\\ one-sided), a 5% test can reject only with at
+  least 6 dates (5 one-sided). Its `estimate` is the mean of the date
+  means. `NA` (with a warning) for one date. Use `es_test_crs()` to
+  change `n_perm` or `seed`.
+
+- **pooled**: every abnormal return of an event in the window (one per
+  event and period, e.g. event-month) counts once; their mean is tested
+  with CR1 standard errors clustered by calendar date (Petersen 2009),
+  so events sharing a month are not treated as independent.
+  Bessembinder, Cooper and Zhang (2019) test long-run monthly abnormal
+  returns this way. Serial correlation of one event's abnormal returns
+  is ignored.
+
+- **fama_macbeth**: the abnormal returns of the events on each calendar
+  date are averaged, and the time-series mean of these \\G\\ averages is
+  tested with its time-series standard error (Fama and MacBeth 1973):
+  each period counts once however many events it holds, while `"pooled"`
+  gives busy periods more weight. Bessembinder, Cooper and Zhang (2019)
+  report both.
+
+  For both, `estimate` is the mean abnormal return per period (e.g. per
+  month), not a CAR, and both need calendar dates.
+
 The Corrado rank test above is also the cumulative rank test of Campbell
 and Wasley (1993) and Cowan (1992) with the Corrado and Zivney (1992)
 scaling for missing returns, as written by Kolari and Pynnonen (2011);
@@ -252,6 +334,11 @@ A jackknife test is not offered: the jackknife standard error of a mean
 equals \\s/\sqrt N\\, so a jackknifed CAAR test is the `"t"` test.
 
 ## References
+
+Bessembinder, H., Cooper, M. J., & Zhang, F. (2019).
+Characteristic-based benchmark returns and corporate events. *Review of
+Financial Studies*, 32(1), 75-125.
+[doi:10.1093/rfs/hhy037](https://doi.org/10.1093/rfs/hhy037)
 
 Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. *Journal of
@@ -267,6 +354,10 @@ Campbell, C. J., & Wasley, C. E. (1993). Measuring security price
 performance using daily NASDAQ returns. *Journal of Financial
 Economics*, 33(1), 73-92.
 
+Canay, I. A., Romano, J. P., & Shaikh, A. M. (2017). Randomization tests
+under an approximate symmetry assumption. *Econometrica*, 85(3),
+1013-1030. [doi:10.3982/ECTA13081](https://doi.org/10.3982/ECTA13081)
+
 Corrado, C. J. (1989). A nonparametric test for abnormal security-price
 performance in event studies. *Journal of Financial Economics*, 23(2),
 385-395.
@@ -281,6 +372,9 @@ Quantitative Finance and Accounting*, 2(4), 343-358.
 Dutta, A., Knif, J., Kolari, J. W., & Pynnonen, S. (2018). A robust and
 powerful test of abnormal stock returns in long-horizon event studies.
 *Journal of Empirical Finance*, 47, 1-24.
+
+Fama, E. F., & MacBeth, J. D. (1973). Risk, return, and equilibrium:
+Empirical tests. *Journal of Political Economy*, 81(3), 607-636.
 
 Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd.
 
@@ -310,6 +404,11 @@ Studies*, 23(11), 3996-4025.
 Kolari, J. W., & Pynnonen, S. (2011). Nonparametric rank tests for event
 studies. *Journal of Empirical Finance*, 18(5), 953-971.
 
+Lamb, R. P. (1995). An exposure-based analysis of property-liability
+insurer stock values around Hurricane Andrew. *Journal of Risk and
+Insurance*, 62(1), 111-123.
+[doi:10.2307/253695](https://doi.org/10.2307/253695)
+
 Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
 tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
 165-201.
@@ -318,9 +417,25 @@ Patell, J. M. (1976). Corporate forecasts of earnings per share and
 stock price behavior: Empirical tests. *Journal of Accounting Research*,
 14(2), 246-276.
 
+Petersen, M. A. (2009). Estimating standard errors in finance panel data
+sets: Comparing approaches. *Review of Financial Studies*, 22(1),
+435-480.
+
 Romano, J. P. (1990). On the behavior of randomization tests without a
 group invariance assumption. *Journal of the American Statistical
 Association*, 85(411), 686-692.
+
+Rudnytskyi, I. (2021). estudy2: An implementation of parametric and
+nonparametric event study. R package version 0.10.0, archived from CRAN.
+
+Ryan, P. A., Besley, S., & Lee, H. W. (2000). An empirical analysis of
+reactions to dividend policy changes for NASDAQ firms. *Journal of
+Financial and Strategic Decisions*, 13(1), 35-44.
+
+Sanders, R. W., Jr., & Robins, R. P. (1991). Discriminating between
+wealth and information effects in event studies in accounting and
+finance research. *Review of Quantitative Finance and Accounting*, 1(3),
+307-329. [doi:10.1007/BF02408383](https://doi.org/10.1007/BF02408383)
 
 Wilcoxon, F. (1945). Individual comparisons by ranking methods.
 *Biometrics Bulletin*, 1(6), 80-83.
@@ -338,7 +453,7 @@ Other tests:
 
 ``` r
 es_list_tests()
-#> # A tibble: 22 × 5
+#> # A tibble: 28 × 5
 #>    name       label                           measures  source   reference      
 #>    <chr>      <chr>                           <chr>     <chr>    <chr>          
 #>  1 t          Cross-sectional t               car, bhar built-in Brown and Warn…
@@ -351,7 +466,7 @@ es_list_tests()
 #>  8 corrado    Corrado rank                    car       built-in Corrado (1989)…
 #>  9 cz_sign    Corrado-Zivney sign             car       built-in Corrado and Zi…
 #> 10 sign       Sign                            car, bhar built-in Cowan (1992)   
-#> # ℹ 12 more rows
+#> # ℹ 18 more rows
 es_test_bmp()
 #> <es_test_method> bmp: Boehmer-Musumeci-Poulsen
 #>   Measures: car

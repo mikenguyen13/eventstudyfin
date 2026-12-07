@@ -62,6 +62,8 @@ treatment timing. *Journal of Econometrics*, 225(2), 254-277.
 ## See also
 
 Other causal:
+[`es_conformal()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_conformal.md),
+[`es_honest()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_honest.md),
 [`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md),
 [`es_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_panel.md),
 [`es_synth()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_synth.md),

@@ -15,7 +15,7 @@ built-in tests that survive every flagged problem."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -131,7 +131,8 @@ and the sample skewness together, so <code>skew_adj_t</code> over-rejects.</p></
 <li><p><strong>sample_size</strong>: fewer than 30 events, where tests with a normal
 reference distribution are approximate (sign tests turn conservative).</p></li>
 <li><p><strong>event_dates</strong>: fewer than 20 distinct event dates, too few clusters
-for the event-date clustered test.</p></li>
+for the event-date clustered test; with \(G\) dates and
+\(2/2^G &gt; \alpha\), also too few for the CRS test to reject.</p></li>
 <li><p><strong>thin_trading</strong>: more than 10% zero returns in the estimation window
 bias betas and variances (Scholes and Williams 1977; Maynes and Rumsey
 1993). It names no test; screen with <code>es_data(max_zero_returns = )</code>.</p></li>
@@ -180,7 +181,7 @@ data. <em>Journal of Financial Economics</em>, 5(3), 309-327.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ok sample_size      events                                40</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ok event_dates      distinct event dates                  34</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ok thin_trading     share of zero returns              0.000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Tests robust to every flagged problem: t, crude, patell, cluster, bmp, kp, adj_patell, corrado, cz_sign, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta, date_portfolio, kp_overlap, pw, sq, grank_z</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Tests robust to every flagged problem: t, crude, patell, cluster, bmp, kp, adj_patell, corrado, cz_sign, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta, date_portfolio, kp_overlap, pw, sq, grank_z, egls, egls_z, lamb, crs, pooled, fama_macbeth</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Same-date events with correlated returns</span></span></span>
@@ -193,7 +194,7 @@ data. <em>Journal of Financial Economics</em>, 5(3), 309-327.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Event windows share calendar days and their residuals are correlated (mean 0.342</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       over shared days); tests that treat events as independent reject a true null 67% of</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       the time.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       Unreliable: t, patell, bmp, sign, gen_sign, skew_adj_t, wilcoxon, hall, permutation, pw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Unreliable: t, patell, bmp, sign, gen_sign, skew_adj_t, wilcoxon, hall, permutation, pw, egls, egls_z</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ok kp_calibration   KP / actual variance factor            1  size 5.0%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ok event_variance   SCAR variance ratio                0.642  size 1.4%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ok autocorrelation  residual lag-1 autocorrelation    -0.009  size 4.9%</span>
@@ -201,13 +202,14 @@ data. <em>Journal of Financial Economics</em>, 5(3), 309-327.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ok tails            excess kurtosis                   -0.610</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ok sample_size      events                                40</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   !! event_dates      distinct event dates                   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       1 distinct event date: too few clusters for the event-date clustered test.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       Unreliable: cluster</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       1 distinct event date: too few clusters for the event-date clustered test and for</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       the CRS test to reject.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Unreliable: cluster, crs</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ok thin_trading     share of zero returns              0.000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Tests robust to every flagged problem: crude, kp, adj_patell, corrado, cz_sign, grank, dutta, date_portfolio, kp_overlap, sq, grank_z</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Tests robust to every flagged problem: crude, kp, adj_patell, corrado, cz_sign, grank, dutta, date_portfolio, kp_overlap, sq, grank_z, lamb, pooled, fama_macbeth</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.</span>
 <span class="r-in"><span><span class="fu"><a href="es_test.html">es_test</a></span><span class="op">(</span><span class="fu"><a href="es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span>, test <span class="op">=</span> <span class="va">dg</span><span class="op">$</span><span class="va">recommended</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 11 × 16</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 14 × 16</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    test           window     n estimate statistic p_value stars label    measure</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> crude          (-1,1)    40 -<span style="color: #BB0000;">0.005</span><span style="color: #BB0000; text-decoration: underline;">87</span>    -<span style="color: #BB0000;">0.267</span>   0.790 <span style="color: #949494;">""</span>    Crude d… car    </span>
@@ -221,6 +223,9 @@ data. <em>Journal of Financial Economics</em>, 5(3), 309-327.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> kp_overlap     (-1,1)    40 -<span style="color: #BB0000;">0.005</span><span style="color: #BB0000; text-decoration: underline;">87</span>    -<span style="color: #BB0000;">0.308</span>   0.760 <span style="color: #949494;">""</span>    Kolari-… car    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> sq             (-1,1)    40 -<span style="color: #BB0000;">0.005</span><span style="color: #BB0000; text-decoration: underline;">87</span>    -<span style="color: #BB0000;">0.260</span>   0.795 <span style="color: #949494;">""</span>    Sample-… car    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> grank_z        (-1,1)    40 -<span style="color: #BB0000;">0.005</span><span style="color: #BB0000; text-decoration: underline;">87</span>    -<span style="color: #BB0000;">0.352</span>   0.725 <span style="color: #949494;">""</span>    Kolari-… car    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> lamb           (-1,1)    40 -<span style="color: #BB0000;">0.005</span><span style="color: #BB0000; text-decoration: underline;">87</span>    -<span style="color: #BB0000;">0.267</span>   0.790 <span style="color: #949494;">""</span>    Lamb po… car    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span> pooled         (-1,1)    40 -<span style="color: #BB0000;">0.001</span><span style="color: #BB0000; text-decoration: underline;">96</span>    -<span style="color: #BB0000;">0.326</span>   0.775 <span style="color: #949494;">""</span>    Pooled … car    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span> fama_macbeth   (-1,1)    40 -<span style="color: #BB0000;">0.001</span><span style="color: #BB0000; text-decoration: underline;">96</span>    -<span style="color: #BB0000;">0.326</span>   0.775 <span style="color: #949494;">""</span>    Fama-Ma… car    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 7 more variables: window_start &lt;int&gt;, window_end &lt;int&gt;, df &lt;dbl&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   distribution &lt;chr&gt;, alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span>
 </code></pre></div>

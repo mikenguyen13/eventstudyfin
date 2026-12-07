@@ -61,10 +61,13 @@ multi-country settings. *Strategic Management Journal*, 25(7), 655-668.
 
 Other models:
 [`es_beta_path()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_beta_path.md),
+[`es_char_benchmark()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_char_benchmark.md),
 [`es_control_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md),
+[`es_factor_roles()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_factor_roles.md),
 [`es_linear_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_linear_model.md),
 [`es_list_models()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_list_models.md),
 [`es_model()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model.md),
+[`es_model_zoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_model_zoo.md),
 [`es_models`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models.md),
 [`es_models_extra`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_extra.md),
 [`es_models_tv`](https://mikenguyen13.github.io/eventstudyfin/reference/es_models_tv.md)

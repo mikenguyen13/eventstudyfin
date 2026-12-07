@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -118,7 +118,7 @@
       </dl></div><div class="section level2">
       <h2 id="expected-return-models">Expected-return models<a class="anchor" aria-label="anchor" href="#expected-return-models"></a></h2>
 
-      <div class="section-desc"><p>Factor, thin-trading and volatility models for normal returns, and constructors for your own.</p></div>
+      <div class="section-desc"><p>Factor models from Fama-French to the q-factor, mispricing and behavioural families, the factor zoo, thin-trading and volatility models, the characteristic-based benchmark of Bessembinder, Cooper and Zhang (2019), and constructors for your own.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -127,7 +127,7 @@
 
       <dl><dt>
 
-          <code><a href="es_models.html">es_model_mean()</a></code> <code><a href="es_models.html">es_model_market_adjusted()</a></code> <code><a href="es_models.html">es_model_market()</a></code> <code><a href="es_models.html">es_model_capm()</a></code> <code><a href="es_models.html">es_model_ff3()</a></code> <code><a href="es_models.html">es_model_carhart()</a></code> <code><a href="es_models.html">es_model_ff5()</a></code>
+          <code><a href="es_models.html">es_model_mean()</a></code> <code><a href="es_models.html">es_model_market_adjusted()</a></code> <code><a href="es_models.html">es_model_market()</a></code> <code><a href="es_models.html">es_model_capm()</a></code> <code><a href="es_models.html">es_model_ff3()</a></code> <code><a href="es_models.html">es_model_carhart()</a></code> <code><a href="es_models.html">es_model_ff5()</a></code> <code><a href="es_models.html">es_model_ff6()</a></code> <code><a href="es_models.html">es_model_q4()</a></code> <code><a href="es_models.html">es_model_q5()</a></code> <code><a href="es_models.html">es_model_sy4()</a></code> <code><a href="es_models.html">es_model_dhs3()</a></code> <code><a href="es_models.html">es_model_bs6()</a></code>
 
         </dt>
         <dd>Expected-return models</dd>
@@ -148,6 +148,20 @@
 
         <dt>
 
+          <code><a href="es_model_zoo.html">es_model_zoo()</a></code>
+
+        </dt>
+        <dd>Factor-zoo model: principal components of many factors</dd>
+
+        <dt>
+
+          <code><a href="es_factor_roles.html">es_factor_roles()</a></code>
+
+        </dt>
+        <dd>Factor roles of a model</dd>
+
+        <dt>
+
           <code><a href="es_model_world.html">es_model_world()</a></code>
 
         </dt>
@@ -159,6 +173,13 @@
 
         </dt>
         <dd>Beta path of a time-varying market model</dd>
+
+        <dt>
+
+          <code><a href="es_char_benchmark.html">es_char_benchmark()</a></code> <code><a href="es_char_benchmark.html">es_model_char()</a></code>
+
+        </dt>
+        <dd>Characteristic-based benchmark returns</dd>
 
         <dt>
 
@@ -183,7 +204,7 @@
       </dl></div><div class="section level2">
       <h2 id="control-firm-causal-models">Control-firm (causal) models<a class="anchor" aria-label="anchor" href="#control-firm-causal-models"></a></h2>
 
-      <div class="section-desc"><p>Counterfactuals built from control firms’ returns, valid when the factor model is wrong (Goldsmith-Pinkham and Lyu 2025).</p></div>
+      <div class="section-desc"><p>Counterfactuals built from control firms’ returns, valid when the factor model is wrong (Goldsmith-Pinkham and Lyu 2025). Conformal inference (Chernozhukov, Wuthrich and Zhu 2021) gives exact tests for a single treated firm or event date.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -192,7 +213,7 @@
 
       <dl><dt>
 
-          <code><a href="es_control_models.html">es_model_control()</a></code> <code><a href="es_control_models.html">es_model_did()</a></code> <code><a href="es_control_models.html">es_model_synth()</a></code> <code><a href="es_control_models.html">es_model_sdid()</a></code> <code><a href="es_control_models.html">es_model_gsynth()</a></code>
+          <code><a href="es_control_models.html">es_model_control()</a></code> <code><a href="es_control_models.html">es_model_did()</a></code> <code><a href="es_control_models.html">es_model_synth()</a></code> <code><a href="es_control_models.html">es_model_classo()</a></code> <code><a href="es_control_models.html">es_model_sdid()</a></code> <code><a href="es_control_models.html">es_model_gsynth()</a></code>
 
         </dt>
         <dd>Control-firm expected-return models</dd>
@@ -206,6 +227,13 @@
 
         <dt>
 
+          <code><a href="es_conformal.html">es_conformal()</a></code> <code><a href="es_conformal.html">tidy(<i>&lt;es_conformal&gt;</i>)</a></code> <code><a href="es_conformal.html">glance(<i>&lt;es_conformal&gt;</i>)</a></code> <code><a href="es_conformal.html">autoplot(<i>&lt;es_conformal&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Conformal inference for event and synthetic-control effects</dd>
+
+        <dt>
+
           <code><a href="es_match_controls.html">es_match_controls()</a></code>
 
         </dt>
@@ -213,7 +241,7 @@
       </dl></div><div class="section level2">
       <h2 id="panel-designs-difference-in-differences-and-synthetic-control">Panel designs: difference-in-differences and synthetic control<a class="anchor" aria-label="anchor" href="#panel-designs-difference-in-differences-and-synthetic-control"></a></h2>
 
-      <div class="section-desc"><p>Event-study designs on unit-by-period panels: dynamic TWFE, Sun-Abraham, Callaway-Sant’Anna, de Chaisemartin-D’Haultfoeuille, Borusyak-Jaravel-Spiess imputation, the Goodman-Bacon decomposition, and Abadie-Diamond-Hainmueller synthetic control with placebo inference.</p></div>
+      <div class="section-desc"><p>Event-study designs on unit-by-period panels: dynamic TWFE, Sun-Abraham, Callaway-Sant’Anna, de Chaisemartin-D’Haultfoeuille, Borusyak-Jaravel-Spiess imputation, stacked DiD (Cengiz et al.; Wing, Freedman and Hollingsworth), the Goodman-Bacon decomposition, Rambachan-Roth sensitivity to parallel-trends violations, and Abadie-Diamond-Hainmueller synthetic control with placebo inference.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -233,6 +261,13 @@
 
         </dt>
         <dd>Goodman-Bacon decomposition of the two-way fixed-effects estimator</dd>
+
+        <dt>
+
+          <code><a href="es_honest.html">es_honest()</a></code>
+
+        </dt>
+        <dd>Sensitivity of an event study to violations of parallel trends</dd>
 
         <dt>
 
@@ -266,7 +301,7 @@
 
       <dl><dt>
 
-          <code><a href="es_tests.html">es_test_t()</a></code> <code><a href="es_tests.html">es_test_crude()</a></code> <code><a href="es_tests.html">es_test_patell()</a></code> <code><a href="es_tests.html">es_test_bmp()</a></code> <code><a href="es_tests.html">es_test_kp()</a></code> <code><a href="es_tests.html">es_test_pw()</a></code> <code><a href="es_tests.html">es_test_sq()</a></code> <code><a href="es_tests.html">es_test_corrado()</a></code> <code><a href="es_tests.html">es_test_sign()</a></code> <code><a href="es_tests.html">es_test_gen_sign()</a></code> <code><a href="es_tests.html">es_test_grank()</a></code> <code><a href="es_tests.html">es_test_skew_adj_t()</a></code> <code><a href="es_tests.html">es_test_cluster()</a></code> <code><a href="es_tests.html">es_test_adj_patell()</a></code> <code><a href="es_tests.html">es_test_wilcoxon()</a></code> <code><a href="es_tests.html">es_test_cz_sign()</a></code> <code><a href="es_tests.html">es_test_hall()</a></code> <code><a href="es_tests.html">es_test_permutation()</a></code> <code><a href="es_tests.html">es_test_dutta()</a></code>
+          <code><a href="es_tests.html">es_test_t()</a></code> <code><a href="es_tests.html">es_test_crude()</a></code> <code><a href="es_tests.html">es_test_patell()</a></code> <code><a href="es_tests.html">es_test_bmp()</a></code> <code><a href="es_tests.html">es_test_kp()</a></code> <code><a href="es_tests.html">es_test_pw()</a></code> <code><a href="es_tests.html">es_test_egls()</a></code> <code><a href="es_tests.html">es_test_lamb()</a></code> <code><a href="es_tests.html">es_test_sq()</a></code> <code><a href="es_tests.html">es_test_corrado()</a></code> <code><a href="es_tests.html">es_test_sign()</a></code> <code><a href="es_tests.html">es_test_gen_sign()</a></code> <code><a href="es_tests.html">es_test_grank()</a></code> <code><a href="es_tests.html">es_test_skew_adj_t()</a></code> <code><a href="es_tests.html">es_test_cluster()</a></code> <code><a href="es_tests.html">es_test_adj_patell()</a></code> <code><a href="es_tests.html">es_test_wilcoxon()</a></code> <code><a href="es_tests.html">es_test_cz_sign()</a></code> <code><a href="es_tests.html">es_test_hall()</a></code> <code><a href="es_tests.html">es_test_permutation()</a></code> <code><a href="es_tests.html">es_test_crs()</a></code> <code><a href="es_tests.html">es_test_dutta()</a></code> <code><a href="es_tests.html">es_test_pooled()</a></code> <code><a href="es_tests.html">es_test_fama_macbeth()</a></code>
 
         </dt>
         <dd>Event-study test statistics</dd>
@@ -335,6 +370,13 @@
 
         </dt>
         <dd>Cross-sectional regression of abnormal returns</dd>
+
+        <dt>
+
+          <code><a href="es_cross_section_days.html">es_cross_section_days()</a></code>
+
+        </dt>
+        <dd>Cross-sectional event regressions tested against placebo days</dd>
 
         <dt>
 
@@ -477,6 +519,13 @@
 
         </dt>
         <dd>Market-wide event studies: announcement-day regressions</dd>
+
+        <dt>
+
+          <code><a href="es_market_response.html">es_market_response()</a></code>
+
+        </dt>
+        <dd>Response of market prices to announcement news</dd>
       </dl></div><div class="section level2">
       <h2 id="robustness-and-inference">Robustness and inference<a class="anchor" aria-label="anchor" href="#robustness-and-inference"></a></h2>
 
@@ -605,7 +654,7 @@
 
         <dt>
 
-          <code><a href="es_tidiers.html">tidy(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_causal_sim&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_compare&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_diagnose&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_exclusion_sim&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_operating&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_bootstrap&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_power&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_brown_warner&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_market_event&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_split&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_volatility&gt;</i>)</a></code>
+          <code><a href="es_tidiers.html">tidy(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_causal_sim&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_char_benchmark&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_compare&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_cross_section_days&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_cross_section_days&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_diagnose&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_exclusion_sim&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_honest&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_honest&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_market_response&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_market_response&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_operating&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_bootstrap&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_power&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_brown_warner&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_market_event&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_split&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_tidiers.html">glance(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_tidiers.html">tidy(<i>&lt;es_volatility&gt;</i>)</a></code>
 
         </dt>
         <dd>Tidy and glance methods</dd>
@@ -626,14 +675,14 @@
 
         <dt>
 
-          <code><a href="es_autoplot.html">autoplot(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_compare&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_operating&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_bacon&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_bootstrap&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_power&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_brown_warner&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_market_event&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_split&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_volatility&gt;</i>)</a></code>
+          <code><a href="es_autoplot.html">autoplot(<i>&lt;es_att&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_calendar_time&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_compare&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_cross_section&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_cross_section_days&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_honest&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_intraday_test&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_pseudo&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_operating&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_panel&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_bacon&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_data&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;es_fit&gt;</i>)</a></code> <code><a href="es_autoplot.html">plot(<i>&lt;event_study&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_bootstrap&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_power&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_brown_warner&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_market_event&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_split&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_value&gt;</i>)</a></code> <code><a href="es_autoplot.html">autoplot(<i>&lt;es_volatility&gt;</i>)</a></code>
 
         </dt>
         <dd>Plot event-study results</dd>
       </dl></div><div class="section level2">
       <h2 id="data-sources-and-factors">Data sources and factors<a class="anchor" aria-label="anchor" href="#data-sources-and-factors"></a></h2>
 
-      <div class="section-desc"><p>Adapters for CRSP, IBES and Compustat earnings dates, Yahoo Finance and Vietnamese exchanges; Fama-French factors and factors built from your own stock data; multi-country, currency and credit-spread helpers.</p></div>
+      <div class="section-desc"><p>Adapters named after the data provider: CRSP, IBES and Compustat earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor’s price and event tables in local files or object storage; factors from their authors’ libraries, the Jensen-Kelly-Pedersen factor zoo, and factors built from your own stock data; multi-country, currency and credit-spread helpers.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -663,6 +712,48 @@
 
         <dt>
 
+          <code><a href="es_source_tables.html">es_source_tables()</a></code>
+
+        </dt>
+        <dd>Daily prices and corporate events from tables, as a data source</dd>
+
+        <dt>
+
+          <code><a href="es_source_files.html">es_source_files()</a></code> <code><a href="es_source_files.html">es_source_s3()</a></code> <code><a href="es_source_files.html">es_source_datacore()</a></code>
+
+        </dt>
+        <dd>Table sources for files, object storage and DataCore</dd>
+
+        <dt>
+
+          <code><a href="es_columns.html">es_columns()</a></code>
+
+        </dt>
+        <dd>Column mapping for price and event tables</dd>
+
+        <dt>
+
+          <code><a href="es_read.html">es_read()</a></code> <code><a href="es_read.html">es_prices()</a></code>
+
+        </dt>
+        <dd>Read tables and adjusted prices from a table source</dd>
+
+        <dt>
+
+          <code><a href="es_event_types.html">es_event_types()</a></code>
+
+        </dt>
+        <dd>Standard event types</dd>
+
+        <dt>
+
+          <code><a href="es_example_files.html">es_example_files()</a></code>
+
+        </dt>
+        <dd>Synthetic example files</dd>
+
+        <dt>
+
           <code><a href="es_cache_dir.html">es_cache_dir()</a></code>
 
         </dt>
@@ -670,52 +761,10 @@
 
         <dt>
 
-          <code><a href="es_source_vn.html">es_source_vn()</a></code>
+          <code><a href="es_factors.html">es_factors()</a></code>
 
         </dt>
-        <dd>Vietnamese daily prices and corporate events as a data source</dd>
-
-        <dt>
-
-          <code><a href="vn_backends.html">vn_files()</a></code> <code><a href="vn_backends.html">vn_s3()</a></code> <code><a href="vn_backends.html">vn_datacore()</a></code>
-
-        </dt>
-        <dd>Backends for Vietnamese price and event tables</dd>
-
-        <dt>
-
-          <code><a href="vn_prices.html">vn_prices()</a></code>
-
-        </dt>
-        <dd>Daily adjusted prices and returns from a Vietnamese price table</dd>
-
-        <dt>
-
-          <code><a href="vn_columns.html">vn_columns()</a></code>
-
-        </dt>
-        <dd>Column mapping for Vietnamese price and event tables</dd>
-
-        <dt>
-
-          <code><a href="vn_index_symbols.html">vn_index_symbols()</a></code>
-
-        </dt>
-        <dd>Vietnamese market index symbols</dd>
-
-        <dt>
-
-          <code><a href="vn_example_files.html">vn_example_files()</a></code>
-
-        </dt>
-        <dd>Synthetic Vietnamese example files</dd>
-
-        <dt>
-
-          <code><a href="vn_limit_hits.html">vn_limit_hits()</a></code>
-
-        </dt>
-        <dd>Flag daily price-limit hits on Vietnamese exchanges</dd>
+        <dd>Factors of the published factor models</dd>
 
         <dt>
 
@@ -723,6 +772,20 @@
 
         </dt>
         <dd>Fama-French factors from the Kenneth French data library</dd>
+
+        <dt>
+
+          <code><a href="es_jkp_factors.html">es_jkp_factors()</a></code>
+
+        </dt>
+        <dd>The factor zoo of Jensen, Kelly and Pedersen</dd>
+
+        <dt>
+
+          <code><a href="es_cz_factors.html">es_cz_factors()</a></code>
+
+        </dt>
+        <dd>The open-source predictors of Chen and Zimmermann</dd>
 
         <dt>
 
@@ -779,6 +842,36 @@
 
         </dt>
         <dd>Write EventStudyTools abnormal return calculator files</dd>
+      </dl></div><div class="section level2">
+      <h2 id="exchanges">Exchanges<a class="anchor" aria-label="anchor" href="#exchanges"></a></h2>
+
+      <div class="section-desc"><p>Market rules keyed by ISO 10383 MIC: currency, time zone, trading hours, settlement cycle, dated daily price limits, indices and Yahoo tickers, each with a cited source; add or correct an exchange and check it with the conformance kit.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="es_exchange.html">es_exchange()</a></code> <code><a href="es_exchange.html">es_exchanges()</a></code>
+
+        </dt>
+        <dd>Exchange profiles</dd>
+
+        <dt>
+
+          <code><a href="es_exchange_profile.html">es_exchange_profile()</a></code> <code><a href="es_exchange_profile.html">es_register_exchange()</a></code> <code><a href="es_exchange_profile.html">es_check_exchange()</a></code>
+
+        </dt>
+        <dd>Create, register and check an exchange profile</dd>
+
+        <dt>
+
+          <code><a href="es_limit_hits.html">es_limit_hits()</a></code>
+
+        </dt>
+        <dd>Flag daily price-limit hits</dd>
       </dl></div><div class="section level2">
       <h2 id="text-and-news">Text and news<a class="anchor" aria-label="anchor" href="#text-and-news"></a></h2>
 

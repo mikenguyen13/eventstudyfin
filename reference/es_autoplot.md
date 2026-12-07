@@ -21,6 +21,12 @@ autoplot(object, ...)
 # S3 method for class 'es_cross_section'
 autoplot(object, level = 0.95, intercept = FALSE, ...)
 
+# S3 method for class 'es_cross_section_days'
+autoplot(object, intercept = FALSE, ...)
+
+# S3 method for class 'es_honest'
+autoplot(object, ...)
+
 # S3 method for class 'es_intraday_test'
 autoplot(object, bars = NULL, ...)
 
@@ -114,7 +120,8 @@ autoplot(object, ...)
 
 - intercept:
 
-  For `es_cross_section`: show the intercept (default `FALSE`).
+  For `es_cross_section` and `es_cross_section_days`: show the intercept
+  (default `FALSE`).
 
 - bars:
 

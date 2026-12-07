@@ -33,6 +33,8 @@ Science*, 59(2), 495-510.
 
 Other causal:
 [`es_bacon()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bacon.md),
+[`es_conformal()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_conformal.md),
+[`es_honest()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_honest.md),
 [`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md),
 [`es_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_panel.md),
 [`es_synth()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_synth.md),

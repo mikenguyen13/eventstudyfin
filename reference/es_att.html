@@ -19,7 +19,7 @@ control-firm models of es_control_models are the point."><meta property="og:imag
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,11 +71,12 @@ control-firm models of <a href="es_control_models.html">es_control_models</a> ar
 <span>  <span class="va">x</span>,</span>
 <span>  model <span class="op">=</span> <span class="st">"synth"</span>,</span>
 <span>  window <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cohort"</span>, <span class="st">"event"</span><span class="op">)</span>,</span>
+<span>  by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cohort"</span>, <span class="st">"event"</span><span class="op">)</span>,</span>
 <span>  inference <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"placebo"</span>, <span class="st">"cluster"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  n_placebo <span class="op">=</span> <span class="fl">100L</span>,</span>
-<span>  conf <span class="op">=</span> <span class="fl">0.95</span>,</span>
-<span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  conf <span class="op">=</span> <span class="fu">deprecated</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -98,7 +99,7 @@ control firms.</p></dd>
 post-event part of the event window.</p></dd>
 
 
-<dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
+<dt id="arg-by">by<a class="anchor" aria-label="anchor" href="#arg-by"></a></dt>
 <dd><p><code>"cohort"</code> or <code>"event"</code>.</p></dd>
 
 
@@ -110,13 +111,17 @@ post-event part of the event window.</p></dd>
 <dd><p>Number of placebo draws.</p></dd>
 
 
-<dt id="arg-conf">conf<a class="anchor" aria-label="anchor" href="#arg-conf"></a></dt>
+<dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
 <dd><p>Confidence level.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Optional seed for the placebo draws; the global random state
 is restored.</p></dd>
+
+
+<dt id="arg-conf">conf<a class="anchor" aria-label="anchor" href="#arg-conf"></a></dt>
+<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>level</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -137,7 +142,7 @@ is restored.</p></dd>
 
 <dt>fit</dt>
 <dd><p>the <code><a href="es_fit.html">es_fit()</a></code> object (of cohort portfolios when
-<code>level = "cohort"</code>).</p></dd>
+<code>by = "cohort"</code>).</p></dd>
 
 <dt>settings</dt>
 <dd><p>the arguments used.</p></dd>
@@ -146,9 +151,9 @@ is restored.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>With <code>level = "cohort"</code> (the paper's construction) the treated firms of
+    <p>With <code>by = "cohort"</code> (the paper's construction) the treated firms of
 each cohort are combined into one equal-weighted portfolio and the model
-is fitted once per cohort. With <code>level = "event"</code> the model is fitted per
+is fitted once per cohort. With <code>by = "event"</code> the model is fitted per
 event and \(\theta_k\) is the average abnormal return. Either way the
 controls are the clean controls of <a href="es_control_models.html">es_control_models</a>: firms with no
 event of their own between the start of the estimation window and the
@@ -173,7 +178,9 @@ Goldsmith-Pinkham and Lyu (2025, Remark 2) recommend when events share
 dates; \(t_{G-1}\) reference distribution with \(G\) cohorts.
 Undefined with one event date.</p></li>
 <li><p><code>"none"</code>: point estimates only.</p></li>
-</ul></div>
+</ul><p>With placebo inference, <code><a href="es_honest.html">es_honest()</a></code> gauges how robust the path is to
+violations of parallel trends, using the covariance of the placebo paths.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., &amp; Wager, S.
@@ -191,16 +198,16 @@ event studies. arXiv:2511.15123.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_simulate_panel.html">es_simulate_panel</a></span><span class="op">(</span>n_firms <span class="op">=</span> <span class="fl">120</span>, n_cohorts <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_simulate_panel.html">es_simulate_panel</a></span><span class="op">(</span>n_firms <span class="op">=</span> <span class="fl">60</span>, n_cohorts <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_data.html">es_data</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">returns</span>, <span class="va">sim</span><span class="op">$</span><span class="va">events</span>,</span></span>
 <span class="r-in"><span>  market <span class="op">=</span> <span class="st">"mkt"</span>, event_window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">5</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  quiet <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">att</span> <span class="op">&lt;-</span> <span class="fu">es_att</span><span class="op">(</span><span class="va">d</span>, model <span class="op">=</span> <span class="st">"synth"</span>, n_placebo <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">att</span> <span class="op">&lt;-</span> <span class="fu">es_att</span><span class="op">(</span><span class="va">d</span>, model <span class="op">=</span> <span class="st">"synth"</span>, n_placebo <span class="op">=</span> <span class="fl">10</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">att</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_att&gt; Synthetic control (w &gt;= 0), cohort level: 12 events in 2 cohorts</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   CATT(0,5) = 0.04081 (SE 0.01574, p = 0.0095; 95% CI 0.00996 to 0.07166)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Inference: placebo (20 draws, placebo p = 0.000)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_att&gt; Synthetic control (w &gt;= 0), cohort level: 6 events in 2 cohorts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   CATT(0,5) = 0.05977 (SE 0.01136, p = 0.0000; 95% CI 0.03751 to 0.08204)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Inference: placebo (10 draws, placebo p = 0.000)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Next: tidy(att), tidy(att, "path"), autoplot(att)</span>
 </code></pre></div>
     </div>

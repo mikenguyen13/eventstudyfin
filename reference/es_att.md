@@ -16,11 +16,12 @@ es_att(
   x,
   model = "synth",
   window = NULL,
-  level = c("cohort", "event"),
+  by = c("cohort", "event"),
   inference = c("placebo", "cluster", "none"),
   n_placebo = 100L,
-  conf = 0.95,
-  seed = NULL
+  level = 0.95,
+  seed = NULL,
+  conf = deprecated()
 )
 ```
 
@@ -40,7 +41,7 @@ es_att(
   Window `c(start, end)` for the cumulative ATT. Default: the post-event
   part of the event window.
 
-- level:
+- by:
 
   `"cohort"` or `"event"`.
 
@@ -52,7 +53,7 @@ es_att(
 
   Number of placebo draws.
 
-- conf:
+- level:
 
   Confidence level.
 
@@ -60,6 +61,10 @@ es_att(
 
   Optional seed for the placebo draws; the global random state is
   restored.
+
+- conf:
+
+  **\[deprecated\]** Use `level`.
 
 ## Value
 
@@ -85,7 +90,7 @@ An object of class `es_att`: a list with
 
   the
   [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
-  object (of cohort portfolios when `level = "cohort"`).
+  object (of cohort portfolios when `by = "cohort"`).
 
 - settings:
 
@@ -93,11 +98,11 @@ An object of class `es_att`: a list with
 
 ## Details
 
-With `level = "cohort"` (the paper's construction) the treated firms of
+With `by = "cohort"` (the paper's construction) the treated firms of
 each cohort are combined into one equal-weighted portfolio and the model
-is fitted once per cohort. With `level = "event"` the model is fitted
-per event and \\\theta_k\\ is the average abnormal return. Either way
-the controls are the clean controls of
+is fitted once per cohort. With `by = "event"` the model is fitted per
+event and \\\theta_k\\ is the average abnormal return. Either way the
+controls are the clean controls of
 [es_control_models](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md):
 firms with no event of their own between the start of the estimation
 window and the end of the event window, so firms treated at other times
@@ -123,6 +128,11 @@ still serve.
 
 - `"none"`: point estimates only.
 
+With placebo inference,
+[`es_honest()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_honest.md)
+gauges how robust the path is to violations of parallel trends, using
+the covariance of the placebo paths.
+
 ## References
 
 Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., & Wager,
@@ -141,15 +151,15 @@ Other outputs:
 ## Examples
 
 ``` r
-sim <- es_simulate_panel(n_firms = 120, n_cohorts = 2, seed = 1)
+sim <- es_simulate_panel(n_firms = 60, n_cohorts = 2, seed = 1)
 d <- es_data(sim$returns, sim$events,
   market = "mkt", event_window = c(-5, 5),
   quiet = TRUE
 )
-att <- es_att(d, model = "synth", n_placebo = 20, seed = 1)
+att <- es_att(d, model = "synth", n_placebo = 10, seed = 1)
 att
-#> <es_att> Synthetic control (w >= 0), cohort level: 12 events in 2 cohorts
-#>   CATT(0,5) = 0.04081 (SE 0.01574, p = 0.0095; 95% CI 0.00996 to 0.07166)
-#>   Inference: placebo (20 draws, placebo p = 0.000)
+#> <es_att> Synthetic control (w >= 0), cohort level: 6 events in 2 cohorts
+#>   CATT(0,5) = 0.05977 (SE 0.01136, p = 0.0000; 95% CI 0.03751 to 0.08204)
+#>   Inference: placebo (10 draws, placebo p = 0.000)
 #>   Next: tidy(att), tidy(att, "path"), autoplot(att)
 ```

@@ -19,7 +19,7 @@ groups, with the Kruskal-Wallis test and Welch's (1951) one-way ANOVA
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -118,8 +118,9 @@ first group.</p></dd>
 <code>group</code> then the <code><a href="es_test.html">es_test()</a></code> columns), <code>difference</code> (tibble, one row per
 window: <code>comparison</code>, <code>difference</code>, Welch <code>t_statistic</code>, <code>t_df</code>,
 <code>t_p_value</code>, Wilcoxon <code>w_statistic</code>, <code>w_p_value</code>, Kruskal-Wallis
-<code>kw_p_value</code>, Welch ANOVA <code>anova_p_value</code>), <code>groups</code> (event id and
-group) and <code>fits</code> (one <code>es_fit</code>
+<code>kw_p_value</code>, Welch ANOVA <code>anova_p_value</code>, each <code>NA</code> when a group has
+too few events for it, as Welch's tests need two per group), <code>groups</code>
+(event id and group) and <code>fits</code> (one <code>es_fit</code>
 per group). <code><a href="es_table.html">es_table()</a></code> makes a
 table of the group results; <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the CAAR path of each
 group.</p>
@@ -142,9 +143,11 @@ alternative approach. <em>Biometrika</em>, 38(3-4), 330-336.</p>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other analyses:
 <code><a href="es_cross_section.html">es_cross_section()</a></code>,
+<code><a href="es_cross_section_days.html">es_cross_section_days()</a></code>,
 <code><a href="es_intraday_returns.html">es_intraday_returns()</a></code>,
 <code><a href="es_intraday_test.html">es_intraday_test()</a></code>,
 <code><a href="es_market_event.html">es_market_event()</a></code>,
+<code><a href="es_market_response.html">es_market_response()</a></code>,
 <code><a href="es_model_check.html">es_model_check()</a></code>,
 <code><a href="es_operating.html">es_operating()</a></code>,
 <code><a href="es_outcome.html">es_outcome()</a></code>,

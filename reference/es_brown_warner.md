@@ -111,15 +111,15 @@ Other simulation:
 ``` r
 # \donttest{
 bw <- es_brown_warner(
-  n_sims = 20, abnormal = c(0, 0.01),
+  n_sims = 10, n_events = 20, abnormal = c(0, 0.01),
   test = c("t", "bmp", "corrado"), seed = 42
 )
 bw
-#> <es_brown_warner> 20 replications x 50 events, model `market`, window (0,0), alpha = 0.05
+#> <es_brown_warner> 10 replications x 20 events, model `market`, window (0,0), alpha = 0.05
 #> Rejection rates (size at AR=0, power otherwise):
 #>     test  AR=0 AR=0.01
-#>        t 0.000   1.000
-#>      bmp 0.000   1.000
-#>  corrado 0.000   1.000
+#>        t 0.000   0.100
+#>      bmp 0.000   0.100
+#>  corrado 0.000   0.300
 # }
 ```

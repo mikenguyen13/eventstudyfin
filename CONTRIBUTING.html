@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,12 +58,12 @@
 <li>Install the development dependencies with <code>devtools::install_dev_deps()</code>, then make sure <code>devtools::check()</code> passes before you change anything.</li>
 <li>Create a branch, for example with <code>usethis::pr_init("short-description")</code>.</li>
 <li>Make your change, add tests, and run <code>devtools::document()</code>, <code>devtools::test()</code> and <code>devtools::check()</code>. The check must give 0 errors, 0 warnings and 0 notes.</li>
-<li>Push and open a pull request (<code>usethis::pr_push()</code>). Describe what changed and why, and link the issue (<code>Closes #123</code>). The package is experimental, so there is no changelog to update.</li>
+<li>Push and open a pull request (<code>usethis::pr_push()</code>). Describe what changed and why, and link the issue (<code>Closes #123</code>). Add a bullet for any user-facing change at the top of <code>NEWS.md</code>.</li>
 </ol></div>
 </div>
 <div class="section level2">
 <h2 id="code-style">Code style<a class="anchor" aria-label="anchor" href="#code-style"></a></h2>
-<ul><li>Follow the <a href="https://style.tidyverse.org" class="external-link">tidyverse style guide</a>. Run <code>styler::style_file()</code> on the files you changed and keep <code>lintr::lint_package()</code> clean (CI lints every pull request); the project’s settings are in <code>.lintr</code> (lines up to 120 characters, and matrix notation from the papers such as <code>X</code> or <code>XtX_inv</code> is allowed). Rows of markdown tables in roxygen comments cannot wrap, so put a wide table between <code># nolint start: line_length_linter.</code> and <code># nolint end</code>.</li>
+<ul><li>Follow the <a href="https://style.tidyverse.org" class="external-link">tidyverse style guide</a>. Run <code>styler::style_file()</code> on the files you changed and keep <code><a href="https://lintr.r-lib.org/reference/lint.html" class="external-link">lintr::lint_package()</a></code> clean (CI lints every pull request); the project’s settings are in <code>.lintr</code> (lines up to 120 characters, and matrix notation from the papers such as <code>X</code> or <code>XtX_inv</code> is allowed). Rows of markdown tables in roxygen comments cannot wrap, so put a wide table between <code># nolint start: line_length_linter.</code> and <code># nolint end</code>.</li>
 <li>Write succinct code. Comment why a step is there (a method choice, a citation, an edge case), not what the code already says.</li>
 <li>Check arguments with the internal one-line helpers in <code>R/utils.R</code>, such as <code>es_check(ok, message, type, fix)</code> and <code>check_count()</code>. Every error has the class <code>eventstudyfin_error_&lt;type&gt;</code> and ends with an <code>i Fix:</code> line that tells the user what to change.</li>
 <li>Keep argument names consistent with the existing API: <code>window</code>, <code>estimation_window</code>, <code>event_window</code>, <code>model</code>, <code>test</code>, <code>measure</code>.</li>
@@ -114,7 +114,7 @@
 </td>
 </tr><tr><td>Data</td>
 <td>
-<code>contract.R</code> (input contract, source registry), <code>vn.R</code>, <code>us_sources.R</code>, <code>earnings.R</code>, <code>international.R</code>, <code>credit.R</code>, <code>factors.R</code>, <code>returns.R</code>
+<code>contract.R</code> (input contract, source registry), <code>exchange.R</code> (exchange profiles), <code>tables.R</code> (price and event tables from any vendor), <code>us_sources.R</code>, <code>earnings.R</code>, <code>international.R</code>, <code>credit.R</code>, <code>factors.R</code>, <code>returns.R</code>
 </td>
 </tr><tr><td>Internals</td>
 <td>
@@ -125,8 +125,14 @@
 <p>The main extension points are documented, exported constructors, so new methods usually need no changes to the core:</p>
 <ul><li>a model: <code><a href="reference/es_model.html">es_model()</a></code> or <code><a href="reference/es_linear_model.html">es_linear_model()</a></code>, registered with <code><a href="reference/es_register_model.html">es_register_model()</a></code> (see <code><a href="reference/es_model.html">?es_model</a></code>);</li>
 <li>a test statistic: <code><a href="reference/es_test_method.html">es_test_method()</a></code>, registered with <code><a href="reference/es_register_model.html">es_register_test()</a></code> (see <code><a href="reference/es_test_method.html">?es_test_method</a></code>);</li>
-<li>a data source: <code><a href="reference/es_source.html">es_source()</a></code>, registered with <code><a href="reference/es_source.html">es_register_source()</a></code> and checked with <code><a href="reference/es_check_source.html">es_check_source()</a></code> (see <code><a href="reference/es_source.html">?es_source</a></code> and <code><a href="reference/es_contract.html">?es_contract</a></code>).</li>
-</ul><p>Appendix C of <code><a href="articles/complete-guide.html">vignette("complete-guide")</a></code> walks through each one.</p>
+<li>a data source: <code><a href="reference/es_source.html">es_source()</a></code>, registered with <code><a href="reference/es_source.html">es_register_source()</a></code> and checked with <code><a href="reference/es_check_source.html">es_check_source()</a></code> (see <code><a href="reference/es_source.html">?es_source</a></code> and <code><a href="reference/es_contract.html">?es_contract</a></code>); for a vendor that delivers price and event tables, a <code>read()</code> function passed to <code><a href="reference/es_source_tables.html">es_source_tables()</a></code> is enough;</li>
+<li>an exchange: <code><a href="reference/es_exchange_profile.html">es_exchange_profile()</a></code>, registered with <code><a href="reference/es_exchange_profile.html">es_register_exchange()</a></code> and checked with <code><a href="reference/es_exchange_profile.html">es_check_exchange()</a></code> (see <code><a href="reference/es_exchange_profile.html">?es_exchange_profile</a></code>).</li>
+</ul><p>Name exported functions <code>es_&lt;verb or noun&gt;()</code>, and data adapters <code>es_source_&lt;provider&gt;()</code> after the data provider, never after a country: the country or exchange is an argument (<code>exchange =</code>), so the same code runs everywhere.</p>
+<div class="section level3">
+<h3 id="adding-or-correcting-an-exchange">Adding or correcting an exchange<a class="anchor" aria-label="anchor" href="#adding-or-correcting-an-exchange"></a></h3>
+<p>Built-in profiles live in <code>data-raw/exchanges/exchanges.csv</code> (one row per exchange, keyed by its ISO 10383 MIC) and <code>data-raw/exchanges/exchange_limits.csv</code> (one row per dated daily price limit). Every value needs a source URL in the matching <code>src_*</code> column, preferably the exchange, its regulator or ISO; leave a value blank rather than guess. Use the segment MIC where the operator runs several markets (<code>XTKS</code>, not <code>XJPX</code>) and list other names in <code>acronym</code>, separated by <code>;</code>. <code>index</code> is the main index’s name and <code>index_symbols</code> the symbols local data vendors use for indices in price tables. Write <code>none</code> in <code>yahoo_suffix</code> for a market whose Yahoo tickers carry no suffix, since a blank means unknown. Then run <code>Rscript data-raw/exchanges.R</code>, which rebuilds <code>R/sysdata.rda</code> and runs <code><a href="reference/es_exchange_profile.html">es_check_exchange()</a></code> on every profile, and open a pull request.</p>
+<p>Appendix C of <code><a href="articles/complete-guide.html">vignette("complete-guide")</a></code> walks through each one.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="changing-exported-functions">Changing exported functions<a class="anchor" aria-label="anchor" href="#changing-exported-functions"></a></h2>
@@ -134,7 +140,7 @@
 <ol style="list-style-type: decimal"><li>Add the replacement and keep the old name working.</li>
 <li>Deprecate the old name: call <code>lifecycle::deprecate_warn("&lt;next version&gt;", "es_old()", "es_new()")</code> at its top and add <code>`r lifecycle::badge("deprecated")`</code> to its description. For a renamed argument, give the old one the default <code>deprecated()</code> and check it with <code><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">lifecycle::is_present()</a></code>.</li>
 <li>Turn the warning into <code><a href="https://lifecycle.r-lib.org/reference/deprecate_soft.html" class="external-link">lifecycle::deprecate_stop()</a></code> one minor release later, and remove the code one minor release after that.</li>
-</ol><p>Test that the old call still works and warns with <code><a href="https://lifecycle.r-lib.org/reference/expect_deprecated.html" class="external-link">lifecycle::expect_deprecated()</a></code>. Mark new functions whose interface may still change with <code>`r lifecycle::badge("experimental")`</code>. Until 1.0 the whole package is experimental (see the README badge), but these steps still apply.</p>
+</ol><p>Test that the old call still works and warns with <code><a href="https://lifecycle.r-lib.org/reference/expect_deprecated.html" class="external-link">lifecycle::expect_deprecated()</a></code>. Every exported function in 1.0.0 is stable. A new function whose interface may still change carries <code>`r lifecycle::badge("experimental")`</code> until a release confirms it.</p>
 </div>
 <div class="section level2">
 <h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a></h2>

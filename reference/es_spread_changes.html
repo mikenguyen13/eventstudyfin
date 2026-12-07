@@ -21,7 +21,7 @@ and Weber 2004), and es_car() the cumulative abnormal change."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,11 +72,12 @@ and Weber 2004), and <code><a href="es_aggregate.html">es_car()</a></code> the c
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">es_spread_changes</span><span class="op">(</span></span>
 <span>  <span class="va">data</span>,</span>
-<span>  level <span class="op">=</span> <span class="st">"spread"</span>,</span>
+<span>  cols <span class="op">=</span> <span class="st">"spread"</span>,</span>
 <span>  firm <span class="op">=</span> <span class="st">"firm"</span>,</span>
 <span>  date <span class="op">=</span> <span class="st">"date"</span>,</span>
 <span>  unit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bp"</span>, <span class="st">"percent"</span>, <span class="st">"decimal"</span><span class="op">)</span>,</span>
-<span>  change <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"absolute"</span>, <span class="st">"relative"</span><span class="op">)</span></span>
+<span>  change <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"absolute"</span>, <span class="st">"relative"</span><span class="op">)</span>,</span>
+<span>  level <span class="op">=</span> <span class="fu">deprecated</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -89,9 +90,9 @@ and Weber 2004), and <code><a href="es_aggregate.html">es_car()</a></code> the c
 levels (<code>firm = NULL</code>).</p></dd>
 
 
-<dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
+<dt id="arg-cols">cols<a class="anchor" aria-label="anchor" href="#arg-cols"></a></dt>
 <dd><p>Columns holding the levels; each gains a column
-<code>&lt;level&gt;_change</code>.</p></dd>
+<code>&lt;col&gt;_change</code>.</p></dd>
 
 
 <dt id="arg-firm">firm<a class="anchor" aria-label="anchor" href="#arg-firm"></a></dt>
@@ -110,6 +111,10 @@ series.</p></dd>
 
 <dt id="arg-change">change<a class="anchor" aria-label="anchor" href="#arg-change"></a></dt>
 <dd><p><code>"absolute"</code> (default) or <code>"relative"</code>.</p></dd>
+
+
+<dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
+<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>cols</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -151,21 +156,23 @@ announcements. <em>Journal of Banking and Finance</em>, 28(11), 2813-2843.</p>
     <div class="dont-index"><p>Other data sources:
 <code><a href="es_build_factors.html">es_build_factors()</a></code>,
 <code><a href="es_cache_dir.html">es_cache_dir()</a></code>,
+<code><a href="es_columns.html">es_columns()</a></code>,
 <code><a href="es_convert_currency.html">es_convert_currency()</a></code>,
+<code><a href="es_cz_factors.html">es_cz_factors()</a></code>,
+<code><a href="es_event_types.html">es_event_types()</a></code>,
 <code><a href="es_events_earnings.html">es_events_earnings</a></code>,
+<code><a href="es_example_files.html">es_example_files()</a></code>,
+<code><a href="es_factors.html">es_factors()</a></code>,
 <code><a href="es_french_factors.html">es_french_factors()</a></code>,
+<code><a href="es_jkp_factors.html">es_jkp_factors()</a></code>,
 <code><a href="es_lag_returns.html">es_lag_returns()</a></code>,
 <code><a href="es_market_return.html">es_market_return()</a></code>,
+<code><a href="es_read.html">es_read()</a></code>,
 <code><a href="es_rf_from_yield.html">es_rf_from_yield()</a></code>,
 <code><a href="es_source_crsp.html">es_source_crsp()</a></code>,
-<code><a href="es_source_vn.html">es_source_vn()</a></code>,
-<code><a href="es_source_yahoo.html">es_source_yahoo()</a></code>,
-<code><a href="vn_backends.html">vn_backends</a></code>,
-<code><a href="vn_columns.html">vn_columns()</a></code>,
-<code><a href="vn_example_files.html">vn_example_files()</a></code>,
-<code><a href="vn_index_symbols.html">vn_index_symbols()</a></code>,
-<code><a href="vn_limit_hits.html">vn_limit_hits()</a></code>,
-<code><a href="vn_prices.html">vn_prices()</a></code></p></div>
+<code><a href="es_source_files.html">es_source_files()</a></code>,
+<code><a href="es_source_tables.html">es_source_tables()</a></code>,
+<code><a href="es_source_yahoo.html">es_source_yahoo()</a></code></p></div>
     </div>
 
     <div class="section level2">

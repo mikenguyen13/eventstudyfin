@@ -72,16 +72,16 @@ Other robustness:
 ``` r
 # \donttest{
 pw <- es_power(
-  n_events = c(20, 50), abnormal = c(0, 0.005, 0.01),
-  n_sims = 20, test = c("t", "bmp"), seed = 1
+  n_events = c(10, 30), abnormal = c(0, 0.01),
+  n_sims = 5, test = c("t", "bmp"), seed = 1
 )
 pw
-#> <es_power> 20 replications per cell; rejection rates (size at AR=0)
-#>  n_events test  AR=0 AR=0.005 AR=0.01
-#>        20    t 0.000    0.200   0.500
-#>        20  bmp 0.000    0.200   0.600
-#>        50    t 0.000    0.400   0.900
-#>        50  bmp 0.000    0.450   0.950
+#> <es_power> 5 replications per cell; rejection rates (size at AR=0)
+#>  n_events test  AR=0 AR=0.01
+#>        10    t 0.000   0.400
+#>        10  bmp 0.000   0.400
+#>        30    t 0.200   0.600
+#>        30  bmp 0.200   0.800
 autoplot(pw)
 
 # }

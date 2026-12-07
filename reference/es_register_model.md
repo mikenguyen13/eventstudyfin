@@ -16,7 +16,7 @@ option.
 ``` r
 es_register_model(model, overwrite = FALSE)
 
-es_unregister(name, what = c("model", "test", "source"))
+es_unregister(name, what = c("model", "test", "source", "exchange"))
 
 es_register_test(test, overwrite = FALSE)
 ```
@@ -35,11 +35,11 @@ es_register_test(test, overwrite = FALSE)
 
 - name:
 
-  Name to remove.
+  Name to remove (the MIC for an exchange).
 
 - what:
 
-  `"model"`, `"test"` or `"source"`.
+  `"model"`, `"test"`, `"source"` or `"exchange"`.
 
 - test:
 

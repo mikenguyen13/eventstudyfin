@@ -3,20 +3,26 @@
 An
 [`es_source()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source.md)
 adapter that downloads adjusted daily closes from Yahoo Finance with
-quantmod and computes simple returns, using an index (default the S&P
-500, `"^GSPC"`) as the market. Free and convenient for teaching and
-quick checks; for research, Yahoo data have survivorship bias (delisted
-firms are missing) and occasional errors, so prefer CRSP.
+quantmod and computes simple returns, using an index as the market.
+Yahoo covers most of the world's exchanges: with `exchange` (see
+[`es_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange.md))
+the market defaults to the exchange's Yahoo index and the exchange's
+Yahoo suffix is added to tickers that lack it, so `firm = "7203"` with
+`exchange = "XTKS"` downloads `"7203.T"`. Free and convenient for
+teaching and quick checks; for research, Yahoo data have survivorship
+bias (delisted firms are missing) and occasional errors, so prefer a
+research database.
 
 ## Usage
 
 ``` r
 es_source_yahoo(
-  market = "^GSPC",
+  market = NULL,
   buffer_days = 420L,
   get = NULL,
   cache = NULL,
-  refresh = FALSE
+  refresh = FALSE,
+  exchange = NULL
 )
 ```
 
@@ -24,7 +30,8 @@ es_source_yahoo(
 
 - market:
 
-  Ticker of the market index.
+  Ticker of the market index. Default: the Yahoo index of `exchange`, or
+  the S&P 500 (`"^GSPC"`).
 
 - buffer_days:
 
@@ -46,6 +53,12 @@ es_source_yahoo(
 
   Download again even when a cached copy exists?
 
+- exchange:
+
+  Optional exchange (MIC, acronym or
+  [`es_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange.md))
+  of all firms.
+
 ## Value
 
 An `es_source`; `fetch(events)` needs `events` with `firm` (ticker) and
@@ -56,21 +69,23 @@ An `es_source`; `fetch(events)` needs `events` with `firm` (ticker) and
 Other data sources:
 [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md),
 [`es_cache_dir()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cache_dir.md),
+[`es_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_columns.md),
 [`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md),
+[`es_cz_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cz_factors.md),
+[`es_event_types()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_types.md),
 [`es_events_earnings`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md),
+[`es_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_example_files.md),
+[`es_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_factors.md),
 [`es_french_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_french_factors.md),
+[`es_jkp_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_jkp_factors.md),
 [`es_lag_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_lag_returns.md),
 [`es_market_return()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_return.md),
+[`es_read()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read.md),
 [`es_rf_from_yield()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_rf_from_yield.md),
 [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md),
-[`es_source_vn()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_vn.md),
-[`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md),
-[`vn_backends`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_backends.md),
-[`vn_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_columns.md),
-[`vn_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_example_files.md),
-[`vn_index_symbols()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_index_symbols.md),
-[`vn_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_limit_hits.md),
-[`vn_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/vn_prices.md)
+[`es_source_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md),
+[`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md),
+[`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md)
 
 ## Examples
 
@@ -81,5 +96,9 @@ ev <- data.frame(
   event_date = as.Date(c("2023-08-03", "2023-07-25"))
 )
 d <- es_data(events = ev, source = es_source_yahoo(cache = es_cache_dir()))
+
+# Tokyo: Toyota and Sony against the Nikkei 225
+jp <- data.frame(firm = c("7203", "6758"), event_date = as.Date(c("2024-05-08", "2024-05-14")))
+d_jp <- es_data(events = jp, source = es_source_yahoo(exchange = "XTKS"))
 } # }
 ```

@@ -31,6 +31,9 @@ glance(x, ...)
 # S3 method for class 'es_causal_sim'
 tidy(x, ...)
 
+# S3 method for class 'es_char_benchmark'
+tidy(x, conf.int = FALSE, conf.level = 0.95, ...)
+
 # S3 method for class 'es_compare'
 tidy(x, conf.int = FALSE, conf.level = 0.95, ...)
 
@@ -40,16 +43,34 @@ tidy(x, conf.int = FALSE, conf.level = 0.95, ...)
 # S3 method for class 'es_cross_section'
 glance(x, ...)
 
+# S3 method for class 'es_cross_section_days'
+tidy(x, ...)
+
+# S3 method for class 'es_cross_section_days'
+glance(x, ...)
+
 # S3 method for class 'es_diagnose'
 tidy(x, ...)
 
 # S3 method for class 'es_exclusion_sim'
 tidy(x, ...)
 
+# S3 method for class 'es_honest'
+tidy(x, ...)
+
+# S3 method for class 'es_honest'
+glance(x, ...)
+
 # S3 method for class 'es_intraday_test'
 tidy(x, ...)
 
 # S3 method for class 'es_intraday_test'
+glance(x, ...)
+
+# S3 method for class 'es_market_response'
+tidy(x, ...)
+
+# S3 method for class 'es_market_response'
 glance(x, ...)
 
 # S3 method for class 'es_pseudo'
@@ -81,7 +102,7 @@ glance(x, ...)
 tidy(x, ...)
 
 # S3 method for class 'es_panel'
-tidy(x, conf.int = TRUE, conf.level = x$settings$conf, ...)
+tidy(x, conf.int = TRUE, conf.level = x$settings$level, ...)
 
 # S3 method for class 'es_panel'
 glance(x, ...)

@@ -112,18 +112,18 @@ d <- es_data(sim_returns, sim_events,
   estimation_window = c(-120, -11)
 )
 pl <- es_placebo(d,
-  n_sims = 20, abnormal = c(0, 0.01),
+  n_sims = 10, abnormal = c(0, 0.01),
   test = c("t", "bmp"), seed = 1
 )
 pl
-#> <es_placebo> 20 placebo samples (same firms, random dates) x 40 events, model `market`, window (-1,1), alpha = 0.05
+#> <es_placebo> 10 placebo samples (same firms, random dates) x 40 events, model `market`, window (-1,1), alpha = 0.05
 #> Rejection rates (size at AR=0, power otherwise):
 #>  test  AR=0 AR=0.01
-#>     t 0.050   0.100
-#>   bmp 0.000   0.350
+#>     t 0.000   0.000
+#>   bmp 0.000   0.400
 #> Actual events, with empirical p-values from the placebo distribution:
 #>  test window statistic p_value empirical_p
-#>  t    (-1,1) 2.89      0.006   0.048      
-#>  bmp  (-1,1) 3.10      0.004   0.048      
+#>  t    (-1,1) 2.89      0.006   0.091      
+#>  bmp  (-1,1) 3.10      0.004   0.091      
 # }
 ```

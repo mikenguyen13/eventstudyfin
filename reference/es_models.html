@@ -13,7 +13,7 @@ es_linear_model() (any OLS factor model) or es_model() (anything else)."><meta p
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,7 +70,19 @@ object (<code>model = es_model_market()</code>). Build your own with
 <span></span>
 <span><span class="fu">es_model_carhart</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">es_model_ff5</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">es_model_ff5</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">es_model_ff6</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">es_model_q4</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">es_model_q5</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">es_model_sy4</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">es_model_dhs3</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">es_model_bs6</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -80,7 +92,27 @@ object (<code>model = es_model_market()</code>). Build your own with
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
-<table class="table table"><tr><td>name</td><td>expected return</td><td>estimated</td><td>roles needed</td></tr><tr><td><code>"mean"</code></td><td>\(\mu_i\)</td><td>\(\mu_i\)</td><td>none</td></tr><tr><td><code>"market_adjusted"</code></td><td>\(R_{mt}\)</td><td>nothing</td><td><code>market</code></td></tr><tr><td><code>"market"</code></td><td>\(\alpha_i + \beta_i R_{mt}\)</td><td>\(\alpha_i,\beta_i\)</td><td><code>market</code></td></tr><tr><td><code>"capm"</code></td><td>\(R_{ft} + \beta_i (R_{mt}-R_{ft})\)</td><td>\(\beta_i\)</td><td><code>mktrf</code>, <code>rf</code></td></tr><tr><td><code>"ff3"</code></td><td>\(R_{ft} + \alpha_i + b'(MKT,SMB,HML)\)</td><td>\(\alpha_i, b\)</td><td><code>mktrf</code>, <code>smb</code>, <code>hml</code>, <code>rf</code></td></tr><tr><td><code>"carhart"</code></td><td>FF3 + \(UMD\)</td><td>\(\alpha_i, b\)</td><td>FF3 roles + <code>umd</code></td></tr><tr><td><code>"ff5"</code></td><td>FF3 + \(RMW, CMA\)</td><td>\(\alpha_i, b\)</td><td>FF3 roles + <code>rmw</code>, <code>cma</code></td></tr></table><p>All estimated models are fitted by OLS on the estimation window. The
+<table class="table table"><tr><td>name</td><td>expected return</td><td>estimated</td><td>roles needed</td></tr><tr><td><code>"mean"</code></td><td>\(\mu_i\)</td><td>\(\mu_i\)</td><td>none</td></tr><tr><td><code>"market_adjusted"</code></td><td>\(R_{mt}\)</td><td>nothing</td><td><code>market</code></td></tr><tr><td><code>"market"</code></td><td>\(\alpha_i + \beta_i R_{mt}\)</td><td>\(\alpha_i,\beta_i\)</td><td><code>market</code></td></tr><tr><td><code>"capm"</code></td><td>\(R_{ft} + \beta_i (R_{mt}-R_{ft})\)</td><td>\(\beta_i\)</td><td><code>mktrf</code>, <code>rf</code></td></tr><tr><td><code>"ff3"</code></td><td>\(R_{ft} + \alpha_i + b'(MKT,SMB,HML)\)</td><td>\(\alpha_i, b\)</td><td><code>mktrf</code>, <code>smb</code>, <code>hml</code>, <code>rf</code></td></tr><tr><td><code>"carhart"</code></td><td>FF3 + \(UMD\)</td><td>\(\alpha_i, b\)</td><td>FF3 roles + <code>umd</code></td></tr><tr><td><code>"ff5"</code></td><td>FF3 + \(RMW, CMA\)</td><td>\(\alpha_i, b\)</td><td>FF3 roles + <code>rmw</code>, <code>cma</code></td></tr><tr><td><code>"ff6"</code></td><td>FF5 + \(UMD\)</td><td>\(\alpha_i, b\)</td><td>FF5 roles + <code>umd</code></td></tr><tr><td><code>"q4"</code></td><td>MKT + \(ME, IA, ROE\)</td><td>\(\alpha_i, b\)</td><td><code>mktrf</code>, <code>me</code>, <code>ia</code>, <code>roe</code>, <code>rf</code></td></tr><tr><td><code>"q5"</code></td><td>q4 + \(EG\)</td><td>\(\alpha_i, b\)</td><td>q4 roles + <code>eg</code></td></tr><tr><td><code>"sy4"</code></td><td>MKT + \(SMB_{SY}, MGMT, PERF\)</td><td>\(\alpha_i, b\)</td><td><code>mktrf</code>, <code>smb_sy</code>, <code>mgmt</code>, <code>perf</code>, <code>rf</code></td></tr><tr><td><code>"dhs3"</code></td><td>MKT + \(PEAD, FIN\)</td><td>\(\alpha_i, b\)</td><td><code>mktrf</code>, <code>pead</code>, <code>fin</code>, <code>rf</code></td></tr><tr><td><code>"bs6"</code></td><td>\(MKT,SMB,IA,ROE,UMD,HML_m\)</td><td>\(\alpha_i, b\)</td><td><code>mktrf</code>, <code>smb</code>, <code>ia</code>, <code>roe</code>, <code>umd</code>, <code>hml_m</code>, <code>rf</code></td></tr></table><p>The Carhart model is the four-factor model, sometimes called FF4. FF6 adds
+momentum to FF5 (Fama and French 2018). The q-factor model (<code>"q4"</code>)
+prices returns by investment and profitability (Hou, Xue and Zhang 2015)
+and <code>"q5"</code> adds expected growth (Hou, Mo, Xue and Zhang 2021).
+<code>"sy4"</code> is the mispricing model of Stambaugh and Yuan (2017), <code>"dhs3"</code>
+the behavioural model of Daniel, Hirshleifer and Sun (2020), and <code>"bs6"</code>
+the six-factor model Barillas and Shanken (2018) select across these
+families, with the timely value factor of Asness and Frazzini (2013).
+<code><a href="es_factors.html">es_factors()</a></code> downloads the factors of any of these models in the role
+names above, so several models can be compared on one <code><a href="es_data.html">es_data()</a></code>. All
+use the Fama-French market factor <code>mktrf</code>: the q-factor market of Hou,
+Xue and Zhang correlates 0.9999 with it in daily data from 1967 to 2025.
+The Stambaugh-Yuan size factor is built differently from the Fama-French
+one (daily correlation 0.88) and has its own role, <code>smb_sy</code>. DHS factors
+are published monthly only. For a model on many factors at once, see
+<code><a href="es_model_zoo.html">es_model_zoo()</a></code>.</p>
+<p>Which model to use matters little over short daily windows, where the
+abnormal return is dominated by the event-day move, and much more for
+long-horizon buy-and-hold returns and calendar-time alphas (Kothari and
+Warner 2007).</p>
+<p>All estimated models are fitted by OLS on the estimation window. The
 market model is the default throughout the package, following MacKinlay
 (1997), who notes it improves on the constant-mean model by removing the
 market component of return variance. The constant-mean model performs
@@ -94,28 +126,48 @@ factor models, which estimate an intercept as is standard.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Brown, S. J., &amp; Warner, J. B. (1985). Using daily stock returns: The case
+    <p>Asness, C., &amp; Frazzini, A. (2013). The devil in HML's details. <em>Journal
+of Portfolio Management</em>, 39(4), 49-68.</p>
+<p>Barillas, F., &amp; Shanken, J. (2018). Comparing asset pricing models.
+<em>Journal of Finance</em>, 73(2), 715-754.</p>
+<p>Brown, S. J., &amp; Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. <em>Journal of Financial Economics</em>, 14(1), 3-31.</p>
 <p>Carhart, M. M. (1997). On persistence in mutual fund performance.
 <em>Journal of Finance</em>, 52(1), 57-82.</p>
+<p>Daniel, K., Hirshleifer, D., &amp; Sun, L. (2020). Short- and long-horizon
+behavioral factors. <em>Review of Financial Studies</em>, 33(4), 1673-1736.</p>
 <p>Fama, E. F., &amp; French, K. R. (1993). Common risk factors in the returns on
 stocks and bonds. <em>Journal of Financial Economics</em>, 33(1), 3-56.</p>
 <p>Fama, E. F., &amp; French, K. R. (2015). A five-factor asset pricing model.
 <em>Journal of Financial Economics</em>, 116(1), 1-22.</p>
+<p>Fama, E. F., &amp; French, K. R. (2018). Choosing factors. <em>Journal of
+Financial Economics</em>, 128(2), 234-252.</p>
+<p>Hou, K., Mo, H., Xue, C., &amp; Zhang, L. (2021). An augmented q-factor model
+with expected growth. <em>Review of Finance</em>, 25(1), 1-41.</p>
+<p>Hou, K., Xue, C., &amp; Zhang, L. (2015). Digesting anomalies: An investment
+approach. <em>Review of Financial Studies</em>, 28(3), 650-705.</p>
+<p>Kothari, S. P., &amp; Warner, J. B. (2007). Econometrics of event studies. In
+B. E. Eckbo (Ed.), <em>Handbook of Empirical Corporate Finance</em> (Vol. 1,
+pp. 3-36). Elsevier.</p>
 <p>MacKinlay, A. C. (1997). Event studies in economics and finance.
 <em>Journal of Economic Literature</em>, 35(1), 13-39.</p>
 <p>Sharpe, W. F. (1964). Capital asset prices: A theory of market equilibrium
 under conditions of risk. <em>Journal of Finance</em>, 19(3), 425-442.</p>
+<p>Stambaugh, R. F., &amp; Yuan, Y. (2017). Mispricing factors. <em>Review of
+Financial Studies</em>, 30(4), 1270-1315.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other models:
 <code><a href="es_beta_path.html">es_beta_path()</a></code>,
+<code><a href="es_char_benchmark.html">es_char_benchmark()</a></code>,
 <code><a href="es_control_models.html">es_control_models</a></code>,
+<code><a href="es_factor_roles.html">es_factor_roles()</a></code>,
 <code><a href="es_linear_model.html">es_linear_model()</a></code>,
 <code><a href="es_list_models.html">es_list_models()</a></code>,
 <code><a href="es_model.html">es_model()</a></code>,
 <code><a href="es_model_world.html">es_model_world()</a></code>,
+<code><a href="es_model_zoo.html">es_model_zoo()</a></code>,
 <code><a href="es_models_extra.html">es_models_extra</a></code>,
 <code><a href="es_models_tv.html">es_models_tv</a></code></p></div>
     </div>
@@ -128,7 +180,7 @@ under conditions of risk. <em>Journal of Finance</em>, 19(3), 425-442.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   OLS with intercept, regressors: market</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Reference: MacKinlay (1997); Fama, Fisher, Jensen and Roll (1969)</span>
 <span class="r-in"><span><span class="fu"><a href="es_list_models.html">es_list_models</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 21 × 5</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 29 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    name            label                               requires source reference</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                               <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> mean            Constant mean return                <span style="color: #949494;">""</span>       built… MacKinla…</span>
@@ -138,10 +190,10 @@ under conditions of risk. <em>Journal of Finance</em>, 19(3), 425-442.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> ff3             Fama-French three-factor            <span style="color: #949494;">"</span>mktrf,… built… Fama and…</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> carhart         Carhart four-factor                 <span style="color: #949494;">"</span>mktrf,… built… Carhart …</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> ff5             Fama-French five-factor             <span style="color: #949494;">"</span>mktrf,… built… Fama and…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> control         Difference in means (control firms) <span style="color: #949494;">""</span>       built… Goldsmit…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> did             Difference in differences (control… <span style="color: #949494;">""</span>       built… Goldsmit…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> synth           Synthetic control (w &gt;= 0)          <span style="color: #949494;">""</span>       built… Goldsmit…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 11 more rows</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> ff6             Fama-French six-factor              <span style="color: #949494;">"</span>mktrf,… built… Fama and…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> q4              Hou-Xue-Zhang q-factor              <span style="color: #949494;">"</span>mktrf,… built… Hou, Xue…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> q5              Hou-Mo-Xue-Zhang q5                 <span style="color: #949494;">"</span>mktrf,… built… Hou, Mo,…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 19 more rows</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

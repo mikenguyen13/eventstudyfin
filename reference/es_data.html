@@ -15,7 +15,7 @@ Nothing is estimated here."><meta property="og:image" content="https://mikenguye
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -349,7 +349,8 @@ mapped to <em>roles</em> that models refer to:
 <code>market</code> (total market return), <code>rf</code> (risk-free rate), and the names of
 <code>factors</code>, e.g. <code>factors = c(mktrf = "Mkt-RF", smb = "SMB", hml = "HML")</code>.
 Built-in models use the roles <code>market</code>, <code>rf</code>, <code>mktrf</code>, <code>smb</code>, <code>hml</code>, <code>rmw</code>,
-<code>cma</code> and <code>umd</code>. If <code>market</code> and <code>rf</code> are supplied and no <code>mktrf</code> factor
+<code>cma</code> and <code>umd</code>, and the further roles that <code><a href="es_factor_roles.html">es_factor_roles()</a></code> lists
+for each model. If <code>market</code> and <code>rf</code> are supplied and no <code>mktrf</code> factor
 is, <code>mktrf</code> is derived as <code>market - rf</code>. All returns must be <strong>simple
 returns in decimal units</strong> (0.01 = 1%); see "Return definitions" for log
 and excess returns and for building returns from prices.</p>

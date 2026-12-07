@@ -92,7 +92,8 @@ The other checks are rules of thumb:
   reference distribution are approximate (sign tests turn conservative).
 
 - **event_dates**: fewer than 20 distinct event dates, too few clusters
-  for the event-date clustered test.
+  for the event-date clustered test; with \\G\\ dates and \\2/2^G \>
+  \alpha\\, also too few for the CRS test to reject.
 
 - **thin_trading**: more than 10% zero returns in the estimation window
   bias betas and variances (Scholes and Williams 1977; Maynes and Rumsey
@@ -151,7 +152,7 @@ es_diagnose(fit)
 #>   ok sample_size      events                                40
 #>   ok event_dates      distinct event dates                  34
 #>   ok thin_trading     share of zero returns              0.000
-#> Tests robust to every flagged problem: t, crude, patell, cluster, bmp, kp, adj_patell, corrado, cz_sign, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta, date_portfolio, kp_overlap, pw, sq, grank_z
+#> Tests robust to every flagged problem: t, crude, patell, cluster, bmp, kp, adj_patell, corrado, cz_sign, sign, gen_sign, grank, wilcoxon, skew_adj_t, hall, permutation, dutta, date_portfolio, kp_overlap, pw, sq, grank_z, egls, egls_z, lamb, crs, pooled, fama_macbeth
 #> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.
 
 # Same-date events with correlated returns
@@ -164,7 +165,7 @@ dg
 #>       Event windows share calendar days and their residuals are correlated (mean 0.342
 #>       over shared days); tests that treat events as independent reject a true null 67% of
 #>       the time.
-#>       Unreliable: t, patell, bmp, sign, gen_sign, skew_adj_t, wilcoxon, hall, permutation, pw
+#>       Unreliable: t, patell, bmp, sign, gen_sign, skew_adj_t, wilcoxon, hall, permutation, pw, egls, egls_z
 #>   ok kp_calibration   KP / actual variance factor            1  size 5.0%
 #>   ok event_variance   SCAR variance ratio                0.642  size 1.4%
 #>   ok autocorrelation  residual lag-1 autocorrelation    -0.009  size 4.9%
@@ -172,13 +173,14 @@ dg
 #>   ok tails            excess kurtosis                   -0.610
 #>   ok sample_size      events                                40
 #>   !! event_dates      distinct event dates                   1
-#>       1 distinct event date: too few clusters for the event-date clustered test.
-#>       Unreliable: cluster
+#>       1 distinct event date: too few clusters for the event-date clustered test and for
+#>       the CRS test to reject.
+#>       Unreliable: cluster, crs
 #>   ok thin_trading     share of zero returns              0.000
-#> Tests robust to every flagged problem: crude, kp, adj_patell, corrado, cz_sign, grank, dutta, date_portfolio, kp_overlap, sq, grank_z
+#> Tests robust to every flagged problem: crude, kp, adj_patell, corrado, cz_sign, grank, dutta, date_portfolio, kp_overlap, sq, grank_z, lamb, pooled, fama_macbeth
 #> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.
 es_test(es_fit(d), test = dg$recommended)
-#> # A tibble: 11 × 16
+#> # A tibble: 14 × 16
 #>    test           window     n estimate statistic p_value stars label    measure
 #>    <chr>          <chr>  <int>    <dbl>     <dbl>   <dbl> <chr> <chr>    <chr>  
 #>  1 crude          (-1,1)    40 -0.00587    -0.267   0.790 ""    Crude d… car    
@@ -192,6 +194,9 @@ es_test(es_fit(d), test = dg$recommended)
 #>  9 kp_overlap     (-1,1)    40 -0.00587    -0.308   0.760 ""    Kolari-… car    
 #> 10 sq             (-1,1)    40 -0.00587    -0.260   0.795 ""    Sample-… car    
 #> 11 grank_z        (-1,1)    40 -0.00587    -0.352   0.725 ""    Kolari-… car    
+#> 12 lamb           (-1,1)    40 -0.00587    -0.267   0.790 ""    Lamb po… car    
+#> 13 pooled         (-1,1)    40 -0.00196    -0.326   0.775 ""    Pooled … car    
+#> 14 fama_macbeth   (-1,1)    40 -0.00196    -0.326   0.775 ""    Fama-Ma… car    
 #> # ℹ 7 more variables: window_start <int>, window_end <int>, df <dbl>,
 #> #   distribution <chr>, alternative <chr>, median <dbl>, pct_positive <dbl>
 ```

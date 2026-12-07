@@ -3,11 +3,13 @@
 date-level table in the package's role names and units: mktrf, smb,
 hml, rmw, cma, umd, rf and market (= mktrf + rf), all
 converted from percent to decimals. Pass the result to es_data() as
-market_data, or to a source's factors."><meta property="og:description" content="Downloads factor returns with frenchdata and returns them as a
+market_data, or to a source's factors. es_factors() calls it for
+the Fama-French part of any model."><meta property="og:description" content="Downloads factor returns with frenchdata and returns them as a
 date-level table in the package's role names and units: mktrf, smb,
 hml, rmw, cma, umd, rf and market (= mktrf + rf), all
 converted from percent to decimals. Pass the result to es_data() as
-market_data, or to a source's factors."><meta property="og:image" content="https://mikenguyen13.github.io/eventstudyfin/logo.svg"></head><body>
+market_data, or to a source's factors. es_factors() calls it for
+the Fama-French part of any model."><meta property="og:image" content="https://mikenguyen13.github.io/eventstudyfin/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -15,7 +17,7 @@ market_data, or to a source's factors."><meta property="og:image" content="https
 
     <a class="navbar-brand me-2" href="../index.html">eventstudyfin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,13 +58,15 @@ market_data, or to a source's factors."><meta property="og:image" content="https
 date-level table in the package's role names and units: <code>mktrf</code>, <code>smb</code>,
 <code>hml</code>, <code>rmw</code>, <code>cma</code>, <code>umd</code>, <code>rf</code> and <code>market</code> (= <code>mktrf + rf</code>), all
 converted from percent to decimals. Pass the result to <code><a href="es_data.html">es_data()</a></code> as
-<code>market_data</code>, or to a source's <code>factors</code>.</p>
+<code>market_data</code>, or to a source's <code>factors</code>. <code><a href="es_factors.html">es_factors()</a></code> calls it for
+the Fama-French part of any model.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">es_french_factors</span><span class="op">(</span></span>
 <span>  dataset <span class="op">=</span> <span class="st">"ff3_daily"</span>,</span>
+<span>  region <span class="op">=</span> <span class="st">"US"</span>,</span>
 <span>  download <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cache <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  refresh <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -77,6 +81,12 @@ converted from percent to decimals. Pass the result to <code><a href="es_data.ht
 <dd><p>One or more of <code>"ff3_daily"</code>, <code>"ff5_daily"</code>,
 <code>"mom_daily"</code>, <code>"ff3_monthly"</code>, <code>"ff5_monthly"</code>, <code>"mom_monthly"</code>; several
 are merged by date. Monthly dates are month ends.</p></dd>
+
+
+<dt id="arg-region">region<a class="anchor" aria-label="anchor" href="#arg-region"></a></dt>
+<dd><p><code>"US"</code> (default), <code>"Developed"</code>, <code>"Developed ex US"</code>,
+<code>"Europe"</code>, <code>"Japan"</code>, <code>"Asia Pacific ex Japan"</code>, <code>"North America"</code> or
+<code>"Emerging"</code>.</p></dd>
 
 
 <dt id="arg-download">download<a class="anchor" aria-label="anchor" href="#arg-download"></a></dt>
@@ -101,7 +111,10 @@ downloads, such as <code><a href="es_cache_dir.html">es_cache_dir()</a></code>.<
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The library is revised about monthly. With <code>cache</code>, each dataset is
 downloaded once and read from disk afterwards; <code>refresh = TRUE</code> fetches
-it again.</p>
+it again. Regional factors use the US one-month Treasury bill as <code>rf</code>,
+as the library does. Emerging-market factors are monthly only and come
+in the five-factor file. Values the library codes as missing (-99.99)
+become <code>NA</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -113,21 +126,23 @@ it again.</p>
     <div class="dont-index"><p>Other data sources:
 <code><a href="es_build_factors.html">es_build_factors()</a></code>,
 <code><a href="es_cache_dir.html">es_cache_dir()</a></code>,
+<code><a href="es_columns.html">es_columns()</a></code>,
 <code><a href="es_convert_currency.html">es_convert_currency()</a></code>,
+<code><a href="es_cz_factors.html">es_cz_factors()</a></code>,
+<code><a href="es_event_types.html">es_event_types()</a></code>,
 <code><a href="es_events_earnings.html">es_events_earnings</a></code>,
+<code><a href="es_example_files.html">es_example_files()</a></code>,
+<code><a href="es_factors.html">es_factors()</a></code>,
+<code><a href="es_jkp_factors.html">es_jkp_factors()</a></code>,
 <code><a href="es_lag_returns.html">es_lag_returns()</a></code>,
 <code><a href="es_market_return.html">es_market_return()</a></code>,
+<code><a href="es_read.html">es_read()</a></code>,
 <code><a href="es_rf_from_yield.html">es_rf_from_yield()</a></code>,
 <code><a href="es_source_crsp.html">es_source_crsp()</a></code>,
-<code><a href="es_source_vn.html">es_source_vn()</a></code>,
+<code><a href="es_source_files.html">es_source_files()</a></code>,
+<code><a href="es_source_tables.html">es_source_tables()</a></code>,
 <code><a href="es_source_yahoo.html">es_source_yahoo()</a></code>,
-<code><a href="es_spread_changes.html">es_spread_changes()</a></code>,
-<code><a href="vn_backends.html">vn_backends</a></code>,
-<code><a href="vn_columns.html">vn_columns()</a></code>,
-<code><a href="vn_example_files.html">vn_example_files()</a></code>,
-<code><a href="vn_index_symbols.html">vn_index_symbols()</a></code>,
-<code><a href="vn_limit_hits.html">vn_limit_hits()</a></code>,
-<code><a href="vn_prices.html">vn_prices()</a></code></p></div>
+<code><a href="es_spread_changes.html">es_spread_changes()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -136,11 +151,9 @@ it again.</p>
 <span class="r-in"><span><span class="va">ff</span> <span class="op">&lt;-</span> <span class="fu">es_french_factors</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ff5_daily"</span>, <span class="st">"mom_daily"</span><span class="op">)</span>, cache <span class="op">=</span> <span class="fu"><a href="es_cache_dir.html">es_cache_dir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_data.html">es_data</a></span><span class="op">(</span><span class="va">my_returns</span>, <span class="va">my_events</span>,</span></span>
 <span class="r-in"><span>  market_data <span class="op">=</span> <span class="va">ff</span>, market <span class="op">=</span> <span class="st">"market"</span>,</span></span>
-<span class="r-in"><span>  rf <span class="op">=</span> <span class="st">"rf"</span>, factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>    smb <span class="op">=</span> <span class="st">"smb"</span>, hml <span class="op">=</span> <span class="st">"hml"</span>, rmw <span class="op">=</span> <span class="st">"rmw"</span>,</span></span>
-<span class="r-in"><span>    cma <span class="op">=</span> <span class="st">"cma"</span>, umd <span class="op">=</span> <span class="st">"umd"</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  rf <span class="op">=</span> <span class="st">"rf"</span>, factors <span class="op">=</span> <span class="fu"><a href="es_factor_roles.html">es_factor_roles</a></span><span class="op">(</span><span class="st">"ff6"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">eu</span> <span class="op">&lt;-</span> <span class="fu">es_french_factors</span><span class="op">(</span><span class="st">"ff3_daily"</span>, region <span class="op">=</span> <span class="st">"Europe"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

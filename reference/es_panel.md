@@ -3,11 +3,14 @@
 Estimates the effect of a binary, absorbing treatment that units adopt
 at different times (staggered adoption) from a unit-by-period panel.
 Besides the static and dynamic two-way fixed-effects (TWFE) regressions
-it offers four estimators that remain valid when effects differ across
+it offers five estimators that remain valid when effects differ across
 adoption cohorts and over time.
 [`es_bacon()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bacon.md)
 shows how the static TWFE coefficient mixes clean and contaminated
-comparisons.
+comparisons, and
+[`es_honest()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_honest.md)
+how robust the event-study estimates are to violations of parallel
+trends.
 
 ## Usage
 
@@ -18,17 +21,19 @@ es_panel(
   time,
   outcome,
   treat_time,
-  method = c("twfe", "dynamic", "sun_abraham", "callaway_santanna", "dcdh", "bjs"),
+  method = c("twfe", "dynamic", "sun_abraham", "callaway_santanna", "dcdh", "bjs",
+    "stacked"),
   leads = 5L,
   lags = 5L,
   base = -1L,
   control = c("never", "notyet"),
   cluster = NULL,
-  conf = 0.95,
+  level = 0.95,
   n_boot = NULL,
   seed = NULL,
   base_period = c("varying", "universal"),
-  bin = FALSE
+  bin = FALSE,
+  conf = deprecated()
 )
 ```
 
@@ -47,30 +52,33 @@ es_panel(
 - method:
 
   `"twfe"`, `"dynamic"`, `"sun_abraham"`, `"callaway_santanna"`,
-  `"dcdh"` or `"bjs"`.
+  `"dcdh"`, `"bjs"` or `"stacked"`.
 
 - leads, lags:
 
   Number of pre- and post-treatment event times reported: event times
-  `-leads` to `lags`.
+  `-leads` to `lags`. For `"stacked"` also the window every included
+  cohort must be observed over.
 
 - base:
 
   Reference event time (a negative whole number). For
-  `"callaway_santanna"`, `base < -1` allows `-base - 1` periods of
-  anticipation, as the did package's `anticipation` argument.
+  `"callaway_santanna"` and `"stacked"`, `base < -1` allows `-base - 1`
+  periods of anticipation, as the did package's `anticipation` argument.
 
 - control:
 
-  For `"callaway_santanna"`: `"never"` (never-treated units) or
-  `"notyet"` (also units not yet treated).
+  For `"callaway_santanna"` and `"stacked"`: `"never"` (never-treated
+  units) or `"notyet"` (also units not yet treated; for `"stacked"`,
+  through the end of the window). The default is `"never"`, except
+  `"notyet"` for `"stacked"`.
 
 - cluster:
 
   `NULL` (cluster by unit) or the name of a column that is constant
   within units (e.g. state).
 
-- conf:
+- level:
 
   Confidence level.
 
@@ -92,7 +100,12 @@ es_panel(
 - bin:
 
   For `"dynamic"`: bin event times beyond the window into the end points
-  instead of dropping those observations.
+  instead of dropping those observations. An error for `"stacked"`,
+  whose sub-experiments end at the window.
+
+- conf:
+
+  **\[deprecated\]** Use `level`.
 
 ## Value
 
@@ -130,8 +143,11 @@ An object of class `es_panel`: a list with
 
   method-specific results: `cohort_estimates`, `vcov_cohort`
   (`"sun_abraham"`); `att_gt` and `aggregations`
-  (`"callaway_santanna"`); `did_m` (`"dcdh"`); `tau` (`"bjs"`); and
-  `boot` (bootstrap draws).
+  (`"callaway_santanna"`); `did_m` (`"dcdh"`); `tau` (`"bjs"`);
+  `sub_experiments` (cohort, window, unit counts, control weight and
+  whether it was included) and `stack` (the weighted stacked data:
+  `sub_experiment`, `unit`, `time`, `outcome`, `treated`, `rel_time`,
+  `weight`) (`"stacked"`); and `boot` (bootstrap draws).
 
 ## Details
 
@@ -213,13 +229,40 @@ Write \\G_i\\ for unit \\i\\'s first treated period (its cohort) and \\e
   effects and indicators for the `leads` periods before treatment, on
   untreated observations only.
 
+- `"stacked"`: stacked difference in differences (Cengiz, Dube, Lindner
+  and Zipperer 2019) with the corrective weights of Wing, Freedman and
+  Hollingsworth (2024). Each cohort \\a\\ forms a sub-experiment with
+  its clean controls over periods \\a -\\ `leads` to \\a +\\ `lags`:
+  never-treated units (`control = "never"`) or also units first treated
+  after \\a +\\ `lags` (`"notyet"`, this method's default; after \\a +\\
+  `lags` \\-\\ `base` \\- 1\\ with anticipation). Cohorts whose window
+  is not inside the sample, or without clean controls, are trimmed, so
+  every event time averages the same cohorts. The outcome is regressed
+  on treated x event-time indicators (except `base`) with sub-experiment
+  x unit and sub-experiment x period fixed effects by weighted least
+  squares: treated units get weight 1 and the controls of sub-experiment
+  \\a\\ get \\(N^D_a / N^D) / (N^C_a / N^C)\\, where \\N^D_a\\,
+  \\N^C_a\\ count its treated and control units and \\N^D\\, \\N^C\\ sum
+  them over the included sub-experiments. Each coefficient then
+  estimates the trimmed aggregate ATT \\\sum_a (N^D_a / N^D) ATT(a, a +
+  e)\\; unweighted, the stack weights treated and control trends
+  differently and estimates no average of effects. On a balanced panel
+  the coefficients equal those of Wing et al.'s saturated regression
+  (treated, event-time and treated x event-time indicators); the fixed
+  effects change only the standard errors. On an unbalanced panel the
+  counts are of units observed in the window and the target holds only
+  approximately. Units can appear in several sub-experiments; standard
+  errors cluster by `cluster` across them.
+
 ## Overall effect, pre-trends and inference
 
 `att` is the average effect over treated observations: the coefficient
 (`"twfe"`); the observation-weighted mean of the event-time estimates
 from 0 to `lags` (`"dynamic"`, `"dcdh"`); and the average over all
 post-treatment cohort-period cells or observations (`"sun_abraham"`,
-`"callaway_santanna"`'s simple aggregation, `"bjs"`).
+`"callaway_santanna"`'s simple aggregation, `"bjs"`). For `"stacked"` it
+is the simple mean of the estimates from 0 to `lags`, the average
+post-period effect of Wing et al. (2024).
 
 `pretrend` is a joint Wald \\\chi^2\\ test that the lead estimates
 (negative event times except `base`, from `-leads`) are zero, using
@@ -227,11 +270,12 @@ their full covariance. It tests the parallel-trends implication of each
 design; failing to reject is not evidence of parallel trends (Roth
 2022).
 
-The regression methods (`"twfe"`, `"dynamic"`, `"sun_abraham"`) cluster
-by `cluster` (default: unit) with the small-sample factor
-\\\frac{G}{G-1}\frac{n-1}{n-K}\\, \\K\\ counting the slopes and the
-period effects (unit effects are nested in clusters), as `fixest`, and
-use \\t\_{G-1}\\ critical values. The other methods use normal ones.
+The regression methods (`"twfe"`, `"dynamic"`, `"sun_abraham"`,
+`"stacked"`) cluster by `cluster` (default: unit) with the small-sample
+factor \\\frac{G}{G-1}\frac{n-1}{n-K}\\, \\K\\ counting the slopes and
+the period (for `"stacked"`, sub-experiment x period) effects (unit
+effects are nested in clusters), as `fixest`, and use \\t\_{G-1}\\
+critical values. The other methods use normal ones.
 
 ## Data requirements
 
@@ -263,6 +307,11 @@ designs: Robust and efficient estimation. *Review of Economic Studies*,
 Callaway, B., & Sant'Anna, P. H. C. (2021). Difference-in-differences
 with multiple time periods. *Journal of Econometrics*, 225(2), 200-230.
 
+Cengiz, D., Dube, A., Lindner, A., & Zipperer, B. (2019). The effect of
+minimum wages on low-wage jobs. *Quarterly Journal of Economics*,
+134(3), 1405-1454.
+[doi:10.1093/qje/qjz014](https://doi.org/10.1093/qje/qjz014)
+
 de Chaisemartin, C., & D'Haultfoeuille, X. (2020). Two-way fixed effects
 estimators with heterogeneous treatment effects. *American Economic
 Review*, 110(9), 2964-2996.
@@ -282,10 +331,16 @@ Sun, L., & Abraham, S. (2021). Estimating dynamic treatment effects in
 event studies with heterogeneous treatment effects. *Journal of
 Econometrics*, 225(2), 175-199.
 
+Wing, C., Freedman, S. M., & Hollingsworth, A. (2024). Stacked
+difference-in-differences. NBER Working Paper 32054.
+[doi:10.3386/w32054](https://doi.org/10.3386/w32054)
+
 ## See also
 
 Other causal:
 [`es_bacon()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bacon.md),
+[`es_conformal()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_conformal.md),
+[`es_honest()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_honest.md),
 [`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md),
 [`es_synth()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_synth.md),
 [`es_synth_in_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_synth_in_time.md),
@@ -331,6 +386,17 @@ tidy(cs)
 #> 7 e=3     3.19       0.326    9.78   1.44e-22    2.55      3.83         3    30
 autoplot(cs)
 
+# stacked: the 2008 cohort lacks three post periods and is trimmed
+st <- es_panel(panel, "unit", "year", "y", "first_treated",
+  method = "stacked", leads = 2, lags = 3
+)
+st$details$sub_experiments
+#> # A tibble: 3 × 7
+#>   cohort start   end n_treated n_control included weight
+#>    <dbl> <dbl> <dbl>     <int>     <int> <lgl>     <dbl>
+#> 1   2004  2002  2007        15        30 TRUE       0.75
+#> 2   2006  2004  2009        15        15 TRUE       1.5 
+#> 3   2008  2006  2011        15        15 FALSE     NA   
 # the static TWFE coefficient understates the growing effect
 es_panel(panel, "unit", "year", "y", "first_treated")$att
 #> # A tibble: 1 × 6
