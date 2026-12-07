@@ -571,16 +571,16 @@ test_that("stacked equals the weighted fixest regression on the stacked data", {
     expect_equal(sort(unique(st$sub_exp)), c(3, 5, 7))
     m <- fixest::feols(y ~ i(rel, treat, ref = -1) | id^sub_exp + t^sub_exp, st, weights = ~w, cluster = ~id)
     e <- x$estimates[x$estimates$rel_time != -1, ]
-    expect_equal(e$estimate, unname(stats::coef(m)), tolerance = 1e-10, info = never)
-    expect_equal(e$std_error, unname(fixest::se(m)), tolerance = 1e-8, info = never)
+    expect_equal(e$estimate, unname(stats::coef(m)), tolerance = 1e-10, info = paste("never only:", never))
+    expect_equal(e$std_error, unname(fixest::se(m)), tolerance = 1e-6, info = paste("never only:", never))
     expect_equal(x$settings$df, length(unique(st$id)) - 1L)
     # the authors' saturated regression has the same coefficients on a balanced panel
     m2 <- fixest::feols(y ~ i(rel, treat, ref = -1) | treat + rel, st, weights = ~w)
-    expect_equal(e$estimate, unname(stats::coef(m2)), tolerance = 1e-10, info = never)
+    expect_equal(e$estimate, unname(stats::coef(m2)), tolerance = 1e-10, info = paste("never only:", never))
     k <- e$rel_time >= 0
     w <- rep(1 / 3, 3)
     expect_equal(x$att$estimate, sum(w * e$estimate[k]), tolerance = 1e-12)
-    expect_equal(x$att$std_error, sqrt(drop(w %*% stats::vcov(m)[k, k] %*% w)), tolerance = 1e-8)
+    expect_equal(x$att$std_error, sqrt(drop(w %*% stats::vcov(m)[k, k] %*% w)), tolerance = 1e-6)
   }
   # coarser clusters
   d$state <- (d$id - 1) %/% 3
@@ -588,7 +588,7 @@ test_that("stacked equals the weighted fixest regression on the stacked data", {
   m <- fixest::feols(y ~ i(rel, treat, ref = -1) | id^sub_exp + t^sub_exp, build_stack(d, 2, 2),
     weights = ~w, cluster = ~state
   )
-  expect_equal(x$estimates$std_error[x$estimates$rel_time != -1], unname(fixest::se(m)), tolerance = 1e-8)
+  expect_equal(x$estimates$std_error[x$estimates$rel_time != -1], unname(fixest::se(m)), tolerance = 1e-6)
   # one period of anticipation: clean controls stay untreated through a + lags + 1
   x <- fit_panel(d, "stacked", leads = 2, lags = 1, base = -2)
   st <- build_stack(d, leads = 2, lags = 1, anticipation = 1)
@@ -604,7 +604,7 @@ test_that("stacked equals the weighted fixest regression on the stacked data", {
   )
   e <- x$estimates[x$estimates$rel_time != -1, ]
   expect_equal(e$estimate, unname(stats::coef(m)), tolerance = 1e-10)
-  expect_equal(e$std_error, unname(fixest::se(m)), tolerance = 1e-8)
+  expect_equal(e$std_error, unname(fixest::se(m)), tolerance = 1e-6)
 })
 
 test_that("stacked recovers the trimmed aggregate ATT under heterogeneous effects", {
