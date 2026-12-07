@@ -492,6 +492,21 @@ test_that("pw is the precision-weighted CAAR over its cross-sectional SE", {
   expect_equal(r$statistic, est / se, tolerance = 1e-10)
 })
 
+test_that("egls and egls_z are the Sanders-Robins EGLS mean tests", {
+  fit <- es_fit(small_data(), quiet = TRUE)
+  car <- es_car(fit, window = c(-1, 1))
+  w <- 1 / car$var_car
+  est <- sum(w * car$car) / sum(w)
+  n <- nrow(car)
+  r <- es_test(fit, test = c("egls", "egls_z", "pw"), window = c(-1, 1))
+  expect_equal(r$estimate, rep(est, 3), tolerance = 1e-12)
+  expect_equal(r$statistic[r$test == "egls_z"], est / sqrt(1 / sum(w)), tolerance = 1e-10)
+  s2 <- sum(w * (car$car - est)^2) / ((n - 1) * sum(w))
+  expect_equal(r$statistic[r$test == "egls"], est / sqrt(s2), tolerance = 1e-10)
+  expect_equal(r$df[r$test == "egls"], n - 1)
+  expect_true(all(c("egls", "egls_z", "lamb") %in% es_list_tests()$name))
+})
+
 test_that("sq ranks the mean CAR among estimation-window portfolio CARs", {
   fit <- es_fit(small_data(), quiet = TRUE)
   r <- es_test(fit, test = "sq", window = c(-1, 1))

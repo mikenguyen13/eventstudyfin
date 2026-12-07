@@ -21,6 +21,9 @@
 #' | `"kp"` | BMP \eqn{\times\sqrt{(1-\bar r)/(1+(N-1)\bar r)}} | \eqn{t_{N-1}} | + cross-correlation |
 #' | `"kp_overlap"` | as `"kp"`, \eqn{\bar r} over the days event windows share | \eqn{t_{N-1}} | + partially overlapping windows |
 #' | `"pw"` | precision-weighted CAAR over its cross-sectional standard error | \eqn{t_{N-1}} | heteroskedasticity across firms, event-induced variance |
+#' | `"egls"` | EGLS mean \eqn{\widehat{CAR}} over \eqn{\sqrt{\sum_i w_i(CAR_i-\widehat{CAR})^2/((N-1)\sum_i w_i)}}, \eqn{w_i = 1/\hat\sigma^2(CAR_i)} | \eqn{t_{N-1}} | heteroskedasticity across firms, event-induced variance |
+#' | `"egls_z"` | \eqn{\widehat{CAR}\sqrt{\sum_i w_i}} | \eqn{N(0,1)} | heteroskedasticity across firms |
+#' | `"lamb"` | \eqn{\sum_{t\in w} z_t/\sqrt L}, \eqn{z_t = \overline{AR}_t/(s_{AAR}\sqrt{\bar c_t})} | \eqn{N(0,1)} | cross-correlation (same-date events) |
 #' | `"corrado"` | \eqn{\sum_{t\in w}\bar U_t/(\sqrt L\, S_U)} | \eqn{N(0,1)} | non-normality |
 #' | `"sign"` | \eqn{(w - N/2)/\sqrt{N/4}} | \eqn{N(0,1)} | non-normality |
 #' | `"gen_sign"` | \eqn{(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}} | \eqn{N(0,1)} | non-normality, skewness |
@@ -76,6 +79,29 @@
 #'   standard error \eqn{\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j
 #'   CAR_j)^2}}, which stays valid under event-induced variance. Its
 #'   `estimate` is the precision-weighted CAAR.
+#' * **egls**, **egls_z**: Sanders and Robins (1991) estimated generalised
+#'   least squares mean, the same precision-weighted CAAR as `"pw"`, with
+#'   the formulas restated by Ryan, Besley and Lee (2000). `"egls_z"`
+#'   (conditional) takes \eqn{1/\sum_i w_i} as its variance, which assumes
+#'   the event leaves each firm's variance unchanged. `"egls"`
+#'   (unconditional) estimates the variance from the weighted cross-section
+#'   of CARs, so a variance increase on the event day (Sanders and Robins'
+#'   information effect) is not mistaken for a shift in the mean (their
+#'   wealth effect). `"pw"` differs only in using a heteroskedasticity-
+#'   robust standard error instead of one proportional to \eqn{1/\sum_i
+#'   w_i}.
+#' * **lamb**: the Lamb (1995) portfolio test for events that share a date,
+#'   as implemented in the estudy2 package (Rudnytskyi 2021), which it
+#'   matches to machine precision: each day's average abnormal return over
+#'   \eqn{s_{AAR}}, the estimation-window standard deviation of the average
+#'   residual (as in `"crude"`), and over \eqn{\sqrt{\bar c_t}}, the average
+#'   prediction-error correction \eqn{\hat\sigma^2(AR_{it})/\hat\sigma^2_i}
+#'   (\eqn{1 + 1/T + (R_{mt}-\bar R_m)^2/\sum_\tau (R_{m\tau}-\bar R_m)^2}
+#'   for the market model). Multi-day windows sum the daily \eqn{z_t} over
+#'   \eqn{\sqrt L}, treating days as independent. estudy2 notes that this
+#'   statistic does not appear in the sources Lamb cites, and Lamb's own
+#'   derivation is not public, so prefer `"crude"` or `"date_portfolio"`
+#'   unless you need to reproduce studies that report it.
 #' * **corrado**: Corrado (1989) rank test using the Corrado and Zivney
 #'   (1992) uniform ranks \eqn{U_{it} = rank_{it}/(T_i+1) - 1/2} over the
 #'   estimation and event windows, \eqn{\bar U_t} the cross-sectional mean
@@ -125,7 +151,7 @@
 #'   keeps the skewness correction monotone; \eqn{\hat\gamma} is the
 #'   bias-corrected sample skewness.
 #' * **permutation**: randomisation test under a symmetric null: the signs
-#'   of the CARs are flipped at random (`B` draws, fixed `seed`) and the
+#'   of the CARs are flipped at random (`n_perm` draws, fixed `seed`) and the
 #'   studentised mean compared with its permutation distribution. The
 #'   upper-tail p-value \eqn{p} is reported as \eqn{z = \Phi^{-1}(1-p)}, so
 #'   every alternative works. Use [es_test_permutation()] to change `n_perm`.
@@ -215,6 +241,10 @@
 #' Kolari, J. W., & Pynnonen, S. (2011). Nonparametric rank tests for event
 #' studies. *Journal of Empirical Finance*, 18(5), 953-971.
 #'
+#' Lamb, R. P. (1995). An exposure-based analysis of property-liability
+#' insurer stock values around Hurricane Andrew. *Journal of Risk and
+#' Insurance*, 62(1), 111-123. \doi{10.2307/253695}
+#'
 #' Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
 #' tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
 #' 165-201.
@@ -226,6 +256,18 @@
 #' Romano, J. P. (1990). On the behavior of randomization tests without a
 #' group invariance assumption. *Journal of the American Statistical
 #' Association*, 85(411), 686-692.
+#'
+#' Rudnytskyi, I. (2021). estudy2: An implementation of parametric and
+#' nonparametric event study. R package version 0.10.0, archived from CRAN.
+#'
+#' Ryan, P. A., Besley, S., & Lee, H. W. (2000). An empirical analysis of
+#' reactions to dividend policy changes for NASDAQ firms. *Journal of
+#' Financial and Strategic Decisions*, 13(1), 35-44.
+#'
+#' Sanders, R. W., Jr., & Robins, R. P. (1991). Discriminating between
+#' wealth and information effects in event studies in accounting and
+#' finance research. *Review of Quantitative Finance and Accounting*, 1(3),
+#' 307-329. \doi{10.1007/BF02408383}
 #'
 #' Wilcoxon, F. (1945). Individual comparisons by ranking methods.
 #' *Biometrics Bulletin*, 1(6), 80-83.
@@ -431,6 +473,46 @@ es_test_pw <- function() {
 
 #' @rdname es_tests
 #' @export
+es_test_egls <- function(type = c("t", "z")) {
+  type <- match_choice(type, c("t", "z"), "type")
+  es_test_method(if (type == "z") "egls_z" else "egls", function(ctx) {
+    tb <- ctx$table
+    w <- 1 / tb$var_car
+    est <- sum(w * tb$car) / sum(w)
+    if (type == "z") {
+      return(list(statistic = est * sqrt(sum(w)), distribution = "normal", estimate = est))
+    }
+    n <- nrow(tb)
+    # Variance from the cross-section of weighted CARs, so an event that
+    # raises variance does not pass for a shift in the mean.
+    s2 <- sum(w * (tb$car - est)^2) / ((n - 1) * sum(w))
+    list(statistic = est / sqrt(s2), distribution = "t", df = n - 1, estimate = est)
+  },
+  label = if (type == "z") "EGLS mean, conditional Z" else "EGLS mean, unconditional t",
+  reference = "Sanders and Robins (1991)"
+  )
+}
+
+#' @rdname es_tests
+#' @export
+es_test_lamb <- function() {
+  es_test_method("lamb", function(ctx) {
+    a <- ctx$ar[ctx$ar$event_id %in% ctx$table$event_id & !is.na(ctx$ar$ar), , drop = FALSE]
+    est <- a$window == "estimation"
+    # var_ar is the residual variance on estimation days and the prediction-
+    # error variance on event days; their ratio is the forecast correction.
+    s2 <- tapply(a$var_ar[est], a$event_id[est], `[`, 1)
+    ev <- a[!est & a$event_time >= ctx$window[1] & a$event_time <= ctx$window[2], , drop = FALSE]
+    c_t <- tapply(ev$var_ar / s2[as.character(ev$event_id)], ev$event_time, mean)
+    aar <- tapply(ev$ar, ev$event_time, mean)
+    s_aar <- stats::sd(tapply(a$ar[est], a$event_time[est], mean))
+    z <- aar / (s_aar * sqrt(c_t))
+    list(statistic = sum(z) / sqrt(length(z)), distribution = "normal")
+  }, label = "Lamb portfolio prediction error", reference = "Lamb (1995)")
+}
+
+#' @rdname es_tests
+#' @export
 es_test_sq <- function() {
   es_test_method("sq", function(ctx) {
     est <- est_rows(ctx)
@@ -570,7 +652,8 @@ es_test_gen_sign <- function() {
 
 #' @rdname es_tests
 #' @param type For `es_test_grank()`: `"t"` (GRANK-T, default, `"grank"`) or
-#'   `"z"` (GRANK-Z, `"grank_z"`).
+#'   `"z"` (GRANK-Z, `"grank_z"`). For `es_test_egls()`: `"t"` (unconditional,
+#'   default, `"egls"`) or `"z"` (conditional, `"egls_z"`).
 #' @export
 es_test_grank <- function(type = c("t", "z")) {
   type <- match_choice(type, c("t", "z"), "type")
@@ -831,7 +914,8 @@ builtin_tests <- function() {
     skew_adj_t = es_test_skew_adj_t, hall = es_test_hall, permutation = es_test_permutation,
     dutta = es_test_dutta, date_portfolio = es_test_date_portfolio,
     kp_overlap = function() es_test_kp(overlap = TRUE), pw = es_test_pw, sq = es_test_sq,
-    grank_z = function() es_test_grank("z")
+    grank_z = function() es_test_grank("z"), egls = es_test_egls,
+    egls_z = function() es_test_egls("z"), lamb = es_test_lamb
   )
 }
 

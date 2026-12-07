@@ -1863,8 +1863,8 @@ Three independent layers run in the test suite (`tests/testthat/`):
    hand-built portfolio.
 2. **Reference implementations.** Against the archived **estudy2**
    (0.9.3) on a clustered sample, market-model parameters and the daily t,
-   Brown-Warner, BMP, sign, generalized sign and Corrado statistics agree
-   exactly. Two documented convention differences remain: Patell differs by
+   Brown-Warner, BMP, sign, generalized sign, Corrado and Lamb (1995)
+   statistics agree exactly. Two documented convention differences remain: Patell differs by
    \(\sqrt{(M-1)/(M-2)}\) (estudy2 uses `sd()`; this package uses the
    regression standard error, as in Patell 1976), and the CAR rank test
    ranks over the whole event window (Corrado 1989; Cowan 1992) rather
