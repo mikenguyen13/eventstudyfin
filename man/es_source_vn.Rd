@@ -37,16 +37,14 @@ symbol, \code{event_date}) replace the event table; \code{symbols}, \code{from} 
 restrict it.
 }
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
-}
-\details{
 An \code{\link[=es_source]{es_source()}} adapter for Vietnamese market data (HOSE, HNX, UPCoM)
 delivered as two tables: daily prices with a cumulative adjustment factor,
 and corporate events. It computes returns, parses the event dates and
 returns tables in the shape of \code{\link[=es_contract]{es_contract()}}, so
 \code{es_data(source = es_source_vn(...))} works like any other input. Column
 names are set with \code{\link[=vn_columns]{vn_columns()}}, so files from any vendor fit.
-
+}
+\details{
 \strong{Returns.} The return on day t is
 \eqn{P_t a_t / (P_{t-1} a_{t-1}) - 1}, with \eqn{P} the close price and
 \eqn{a} the cumulative adjustment factor (splits, stock dividends,

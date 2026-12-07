@@ -1,7 +1,5 @@
 #' Vietnamese daily prices and corporate events as a data source
 #'
-#' `r lifecycle::badge("experimental")`
-#'
 #' An [es_source()] adapter for Vietnamese market data (HOSE, HNX, UPCoM)
 #' delivered as two tables: daily prices with a cumulative adjustment factor,
 #' and corporate events. It computes returns, parses the event dates and
@@ -88,8 +86,6 @@ es_source_vn <- function(backend, event_codes = NULL, market = "VNINDEX", factor
 
 #' Column mapping for Vietnamese price and event tables
 #'
-#' `r lifecycle::badge("experimental")`
-#'
 #' Names of the columns [es_source_vn()] reads. The defaults are common
 #' Vietnamese data-vendor names; change any of them to match your files.
 #'
@@ -115,8 +111,6 @@ vn_columns <- function(symbol = "symbol", date = "date", close = "close_price", 
 }
 
 #' Vietnamese market index symbols
-#'
-#' `r lifecycle::badge("experimental")`
 #'
 #' Exchange index tickers that often appear as symbols in Vietnamese price
 #' tables: `"VNINDEX"` (HOSE), `"HNXINDEX"` (HNX) and `"VN30"`. Exclude them
@@ -179,8 +173,6 @@ vn_returns <- function(p, cl, keep_price = FALSE) {
 
 #' Daily adjusted prices and returns from a Vietnamese price table
 #'
-#' `r lifecycle::badge("experimental")`
-#'
 #' Reads the `prices` table of a backend and returns `firm`, `date`,
 #' `adj_close` (close times the adjustment factor) and the simple return
 #' `ret`, computed as in [es_source_vn()]. Use it to build stock universes,
@@ -201,8 +193,6 @@ vn_prices <- function(backend, columns = vn_columns(), indices = FALSE) {
 }
 
 #' Flag daily price-limit hits on Vietnamese exchanges
-#'
-#' `r lifecycle::badge("experimental")`
 #'
 #' Vietnamese exchanges cap each day's move at a share of the reference
 #' price: +/-7% on HOSE, +/-10% on HNX and +/-15% on UPCoM. A stock that
@@ -264,8 +254,6 @@ vn_limit_hits <- function(prices, exchange, limits = c(HOSE = 0.07, HNX = 0.10, 
 }
 
 #' Backends for Vietnamese price and event tables
-#'
-#' `r lifecycle::badge("experimental")`
 #'
 #' A backend is a function of one argument, `"prices"` or `"events"`,
 #' returning that table as a data frame. Tables may be split over several
@@ -390,8 +378,6 @@ read_table_file <- function(f) {
 }
 
 #' Synthetic Vietnamese example files
-#'
-#' `r lifecycle::badge("experimental")`
 #'
 #' Writes small synthetic tables in the default [vn_columns()] layout to a
 #' temporary folder, for examples and tests that must run offline:

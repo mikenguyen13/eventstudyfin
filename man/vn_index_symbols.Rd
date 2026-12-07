@@ -10,9 +10,6 @@ vn_index_symbols()
 Character vector.
 }
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
-}
-\details{
 Exchange index tickers that often appear as symbols in Vietnamese price
 tables: \code{"VNINDEX"} (HOSE), \code{"HNXINDEX"} (HNX) and \code{"VN30"}. Exclude them
 when you build a stock universe, e.g. for \code{\link[=es_build_factors]{es_build_factors()}}.

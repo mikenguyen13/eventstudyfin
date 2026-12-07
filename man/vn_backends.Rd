@@ -49,13 +49,12 @@ returning the rows; default
 A backend function.
 }
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
-}
-\details{
 A backend is a function of one argument, \code{"prices"} or \code{"events"},
 returning that table as a data frame. Tables may be split over several
 CSV or XLSX files (partitions); all files whose path contains the table's
 file pattern are read and stacked.
+}
+\details{
 \itemize{
 \item \code{vn_files()} reads from a local folder.
 \item \code{vn_s3()} reads from S3-compatible object storage with \pkg{aws.s3}.
