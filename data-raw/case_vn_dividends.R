@@ -1,49 +1,142 @@
 # Data for vignettes/articles/vietnam-dividends.Rmd: cash dividend
 # announcements on HOSE, from DataCore (https://datacore.vn).
 #
-# Install the DataCore client with pak::pak("DataCore-VietNam/datacore-r"),
-# put DATACORE_API_KEY=... in ~/.Renviron (usethis::edit_r_environ()) and
+# The tables come from the DataCore gateway, the endpoint DataCore's own MCP
+# server calls (https://github.com/DataCore-VietNam/datacore-a2a-mcp). Create
+# a gateway credential (dck_...) as that README explains, put
+# DATACORE_API_KEY=dck_... in ~/.Renviron (usethis::edit_r_environ()) and
 # restart R, then run from the package root:
 #   Rscript data-raw/case_vn_dividends.R
-# The key is read from the environment only, never written in code.
+# The key is read from the environment only, never written in code or printed.
+#
+# DataCore allows 1,000 requests per account in any 30 days, shared by all of
+# its keys and Claude Connect, and a request returns at most 1,000 rows. Daily
+# prices of every HOSE dividend payer would take more than that, so the script
+# draws a random sample of firms. It counts its requests, stops at a budget
+# and caches every answer, so a rerun spends nothing on what it already has.
 #
 # Optional environment variables:
-#   DATACORE_BASE_URL   API base URL, if not the client's default
-#   DATACORE_PAGE_SIZE  rows per request (default 100, the client's default;
-#                       raise it only if the API accepts larger pages, since
-#                       the client stops at the first short page)
+#   DATACORE_A2A_URL       gateway URL (default https://gateway.datacore.vn)
+#   DATACORE_MAX_FIRMS     firms in the sample (default 100)
+#   DATACORE_MAX_REQUESTS  most requests this run may spend (default 250)
 #
 # Only what the article needs is saved: the dividend events and each stock's
 # returns over its events' estimation and event windows, not full histories.
 pkgload::load_all(".", quiet = TRUE)
 
-from <- as.Date("2012-01-01") # one year of returns before the first events
-first_event <- as.Date("2013-01-01") # DataCore's HOSE dividend coverage starts in 2013
+first_year <- 2018 # a year of returns and previous dividends before the first events
+from <- as.Date(sprintf("%d-01-01", first_year))
+first_event <- as.Date("2019-01-01")
 to <- Sys.Date()
-ids <- list(prices = "dataset_historical_price", events = "dataset_stock_events")
+n_firms <- as.integer(Sys.getenv("DATACORE_MAX_FIRMS", "100"))
+seed <- 1
 cols <- es_columns()
 out <- file.path("vignettes", "articles", "data", "vn_dividends.rds")
 
 if (!nzchar(Sys.getenv("DATACORE_API_KEY"))) {
   stop("DATACORE_API_KEY is not set. Add it to ~/.Renviron and restart R.", call. = FALSE)
 }
-if (!requireNamespace("datacore", quietly = TRUE)) {
-  stop("Install the DataCore client: pak::pak(\"DataCore-VietNam/datacore-r\")", call. = FALSE)
-}
-client <- datacore::datacore_client(
-  base_url = Sys.getenv("DATACORE_BASE_URL", "https://api.datacore.vn/v1")
-)
-page_size <- as.integer(Sys.getenv("DATACORE_PAGE_SIZE", "100"))
-collect <- function(id, symbols) {
-  datacore::dc_collect(client, id,
-    start = from, end = to, symbols = symbols,
-    limit = page_size, verbose = TRUE
-  )
+
+# 1. DataCore gateway ---------------------------------------------------------------
+gateway <- Sys.getenv("DATACORE_A2A_URL", "https://gateway.datacore.vn")
+budget <- as.integer(Sys.getenv("DATACORE_MAX_REQUESTS", "250"))
+cache <- file.path(tools::R_user_dir("eventstudyfin", "cache"), "datacore")
+used <- 0L
+mandate <- list(token = NULL, expires = Sys.time())
+
+post <- function(path, header, body = NULL) {
+  req <- httr2::request(gateway) |>
+    httr2::req_url_path_append(path) |>
+    httr2::req_method("POST") |>
+    httr2::req_headers(!!!header, Accept = "application/json", .redact = names(header)) |>
+    httr2::req_timeout(60) |>
+    httr2::req_retry(max_tries = 3, is_transient = function(r) httr2::resp_status(r) %in% 502:504) |>
+    httr2::req_error(is_error = function(r) FALSE)
+  if (!is.null(body)) req <- httr2::req_body_json(req, body)
+  httr2::req_perform(req)
 }
 
-# 1. Events --------------------------------------------------------------------
-message("Pulling corporate events ...")
-ev <- es_read(es_source_datacore(tables = ids, collect = collect), "events")
+fail <- function(resp, what) {
+  status <- httr2::resp_status(resp)
+  detail <- tryCatch(httr2::resp_body_json(resp)$error, error = function(e) NULL) %||% httr2::resp_status_desc(resp)
+  fix <- switch(as.character(status),
+    "401" = "DATACORE_API_KEY must be an active gateway credential (dck_...).",
+    "403" = "The credential may not call dataset.query.",
+    "429" = "The 30-day quota is used up, or mandates were requested too fast. Rerun later: cached answers are kept.",
+    ""
+  )
+  stop(sprintf("DataCore %s failed (HTTP %d): %s %s", what, status, detail, fix), call. = FALSE)
+}
+
+# The key travels in X-Datacore-Credential: the gateway sets Authorization
+# itself and rejects requests that already carry one
+get_mandate <- function(force = FALSE) {
+  if (force || is.null(mandate$token) || mandate$expires < Sys.time() + 60) {
+    resp <- post("mandate/issue", c(`X-Datacore-Credential` = Sys.getenv("DATACORE_API_KEY")))
+    if (httr2::resp_status(resp) >= 300) fail(resp, "mandate")
+    m <- httr2::resp_body_json(resp)
+    mandate <<- list(token = m$mandate, expires = Sys.time() + (m$expires_in %||% 900))
+  }
+  mandate$token
+}
+
+query_page <- function(args, retried = FALSE) {
+  if (used >= budget) {
+    stop(sprintf(
+      "Spent the budget of %d requests. Answers so far are cached in %s: rerun later, or raise DATACORE_MAX_REQUESTS.",
+      budget, cache
+    ), call. = FALSE)
+  }
+  body <- list(skill = "dataset.query", text = as.character(jsonlite::toJSON(args, auto_unbox = TRUE)))
+  resp <- post("orchestrate", c(`X-AP2-Mandate` = get_mandate()), body)
+  # a mandate can expire between the check and the call
+  if (httr2::resp_status(resp) == 401 && !retried) {
+    get_mandate(force = TRUE)
+    return(query_page(args, retried = TRUE))
+  }
+  if (httr2::resp_status(resp) >= 300) fail(resp, "query")
+  used <<- used + 1L
+  p <- httr2::resp_body_json(resp)$payload
+  if (is.character(p)) p <- jsonlite::fromJSON(p, simplifyVector = FALSE)
+  if (!is.null(p$error)) stop("DataCore query failed: ", p$error, call. = FALSE)
+  p$data
+}
+
+eq <- function(field, value) list(field = field, operator = "EQUAL", conditionValue = value)
+# the price table rejects comparisons on its text dates, so slice by year
+since <- list(field = "year", operator = "GREATER_THAN_EQUAL", conditionValue = first_year)
+
+# Every page of one query, as text columns; cached by the query
+query <- function(dataset, fields, ...) {
+  conditions <- list(...)
+  path <- file.path(cache, paste0(rlang::hash(list(dataset, fields, conditions)), ".rds"))
+  if (file.exists(path)) {
+    return(readRDS(path))
+  }
+  page <- function(i) {
+    query_page(list(dataSetCode = dataset, selectFields = fields, conditions = conditions, limit = 1000, page = i))
+  }
+  first <- page(1)
+  rows <- unlist(lapply(c(list(first), lapply(seq_len(first$totalPage %||% 1)[-1], page)), `[[`, "dataDetail"),
+    recursive = FALSE
+  )
+  text <- function(v) if (is.null(v)) NA_character_ else as.character(v)
+  cells <- unlist(lapply(rows, function(r) vapply(r, text, "")))
+  out <- as.data.frame(matrix(cells %||% character(), ncol = length(fields), byrow = TRUE,
+    dimnames = list(NULL, unlist(first$fields) %||% fields)
+  ))
+  dir.create(cache, showWarnings = FALSE, recursive = TRUE)
+  saveRDS(out, path)
+  out
+}
+
+# 2. Events --------------------------------------------------------------------
+message("Pulling HOSE cash dividend and share issue events ...")
+ev_fields <- c("symbol", "date", "event_code", "event_title", "date_exr", "date_record", "exchange")
+ev <- rbind(
+  query("dataset_stock_events", ev_fields, eq("exchange", "HOSE"), eq("event_code", "DIV"), since),
+  query("dataset_stock_events", ev_fields, eq("exchange", "HOSE"), eq("event_code", "ISS"), since)
+)
 ev <- data.frame(
   firm = toupper(trimws(ev[[cols$event_symbol]])),
   event_date = as.Date(as.character(ev[[cols$event_date]]), cols$event_date_format),
@@ -53,8 +146,8 @@ ev <- data.frame(
 )
 message(sprintf("  %d events", nrow(ev)))
 
-# 2. Cash dividends: amount, kind and change -------------------------------------
-div <- ev[ev$code %in% "DIV" & ev$exchange %in% "HOSE" & ev$event_date >= first_event, ]
+# 3. Cash dividends: amount, kind and change -------------------------------------
+div <- ev[ev$code %in% "DIV" & ev$exchange %in% "HOSE", ]
 div <- div[!duplicated(div[c("firm", "event_date")]), ]
 amt <- sub("(?i).*VND\\s*([0-9][0-9.,]*)\\s*/\\s*share.*", "\\1", div$title, perl = TRUE)
 # VND has no subunit, so commas and dots in amounts are thousands separators
@@ -83,11 +176,23 @@ has_stock <- function(lo, hi) {
 div$stock_same <- has_stock(div$event_date - 3, div$event_date + 3)
 div$stock_between <- has_stock(div$prev_date + 4, div$event_date - 4)
 
-# 3. Prices ---------------------------------------------------------------------
-syms <- sort(unique(div$firm))
-message(sprintf("Pulling daily prices for %d HOSE stocks and the VN-Index ...", length(syms)))
-src <- es_source_datacore(tables = ids, symbols = syms, collect = collect)
-px <- es_read(src, "prices")
+# A random sample of the firms with a classified announcement keeps the price
+# pull within the request quota
+div <- div[div$event_date >= first_event, ]
+eligible <- sort(unique(div$firm[!is.na(div$news)]))
+set.seed(seed)
+syms <- sort(if (length(eligible) > n_firms) sample(eligible, n_firms) else eligible)
+div <- div[div$firm %in% syms, ]
+
+# 4. Prices ---------------------------------------------------------------------
+message(sprintf(
+  "Pulling daily prices for %d of %d eligible HOSE stocks and the VN-Index (%d requests so far) ...",
+  length(syms), length(eligible), used
+))
+px <- do.call(rbind, lapply(c(syms, "VNINDEX"), function(s) {
+  query("dataset_historical_price", c("symbol", "date", "close_price", "adj_ratio", "unit"), eq("symbol", s), since)
+}))
+px[c("close_price", "adj_ratio", "unit")] <- lapply(px[c("close_price", "adj_ratio", "unit")], as.numeric)
 prices <- es_prices(es_source_tables(function(table) px, exchange = "HOSE"), indices = TRUE)
 
 # Dividend yield on the last close before the notice; stock quotes are in
@@ -107,7 +212,7 @@ div$close <- vapply(seq_len(nrow(div)), function(k) {
 div$yield <- div$amount / div$close
 div$dchange <- (div$amount - div$prev_amount) / div$close
 
-# 4. Keep each stock's returns over its events' windows ---------------------------
+# 5. Keep each stock's returns over its events' windows ---------------------------
 market <- prices[prices$firm == "VNINDEX", c("date", "ret")]
 names(market)[2] <- "market"
 rets <- prices[prices$firm %in% syms, c("firm", "date", "ret")]
@@ -130,16 +235,18 @@ vn <- list(
   events = tibble::as_tibble(div), returns = tibble::as_tibble(rets),
   market = tibble::as_tibble(market[market$date >= from, ]),
   meta = list(
-    source = "DataCore (https://datacore.vn)", datasets = unlist(ids),
-    exchange = "HOSE", from = from, to = to, pulled = Sys.Date()
+    source = "DataCore (https://datacore.vn)",
+    datasets = c(prices = "dataset_historical_price", events = "dataset_stock_events"),
+    exchange = "HOSE", from = first_event, to = to, pulled = Sys.Date(),
+    firms = length(syms), eligible = length(eligible), seed = seed
   )
 )
 dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
 saveRDS(vn, out, compress = "xz")
 
 message(sprintf(
-  "Saved %s (%.0f KB): %d dividend events (%s), %d firms, %d return rows, %d market days.",
+  "Saved %s (%.0f KB): %d dividend events (%s), %d firms, %d return rows, %d market days. %d requests this run.",
   out, file.size(out) / 1024, nrow(div),
   paste(names(table(div$news)), table(div$news), sep = " ", collapse = ", "),
-  length(syms), nrow(rets), nrow(vn$market)
+  length(syms), nrow(rets), nrow(vn$market), used
 ))

@@ -59,47 +59,50 @@ some stocks trade thinly.
 
 ## 2.1 Rebuilding the data
 
-The script `data-raw/case_vn_dividends.R` pulls the data with the
-package's DataCore source, `es_source_datacore()`. You need the DataCore R client
-and an API key, kept in `~/.Renviron` so it never appears in code:
+The script `data-raw/case_vn_dividends.R` pulls the data from the DataCore
+gateway, the same endpoint DataCore's own MCP server calls. You need a
+gateway credential (`dck_...`, created as the
+[datacore-a2a-mcp README](https://github.com/DataCore-VietNam/datacore-a2a-mcp)
+explains), kept in `~/.Renviron` so it never appears in code:
 
 ```{r, eval = FALSE}
-# 1. The DataCore client
-pak::pak("DataCore-VietNam/datacore-r")
-
-# 2. Your key (from https://datacore.vn): add DATACORE_API_KEY=... to
-#    ~/.Renviron, then restart R
+# Add DATACORE_API_KEY=dck_... to ~/.Renviron, then restart R
 usethis::edit_r_environ()
-
-# 3. Corporate events, then daily prices of the HOSE stocks that paid cash
-#    dividends (the price table also holds the VN-Index)
-events <- es_read(es_source_datacore(start = "2012-01-01"), "events")
-payers <- unique(events$symbol[events$event_code == "DIV" & events$exchange == "HOSE"])
-prices <- es_prices(es_source_datacore(start = "2012-01-01", symbols = payers), indices = TRUE)
 ```
 
-The script then parses the dividend amount from each announcement's
-title, classifies it (Section 2.2), flags stock dividends announced around
-the same time and keeps each stock's returns over its events' windows.
-Run it from the package root with `Rscript data-raw/case_vn_dividends.R`;
-it writes the file this article reads:
+DataCore allows 1,000 requests per account in any 30 days, and a request
+returns at most 1,000 rows. Daily prices for every HOSE dividend payer
+would take more than that. So the script first asks for HOSE cash
+dividend and share issue notices from 2018, parses the dividend amount
+from each title and classifies it (Section 2.2). It then draws a random
+sample of the firms with at least one classified announcement and asks
+for their daily prices and the VN-Index, about two requests a stock.
+Every answer is cached, so a rerun costs no requests. Last, it flags
+stock dividends announced around the same time and keeps each stock's
+returns over its events' windows. Run it from the package root with
+`Rscript data-raw/case_vn_dividends.R`. It writes the file this article
+reads:
 
 ```{r}
 vn <- readRDS("data/vn_dividends.rds")
-vn$meta[c("source", "exchange", "pulled")]
+vn$meta[c("source", "exchange", "pulled", "firms", "eligible")]
 vn$events[1:3, c("firm", "event_date", "ex_date", "kind", "amount", "prev_amount", "news")]
 ```
 
 ## 2.2 Sample
 
 The events are DataCore's cash dividend notices (event code `DIV`) for
-HOSE stocks from 2013, dated by the day the notice was made public. Each
+HOSE stocks from 2019, dated by the day the notice was made public. Each
 payment is compared with the firm's previous payment of the same kind,
 interim or final, announced within the previous 18 months: higher is an
 increase, equal is no change, lower is a decrease. Comparing like with
 like matters because interim dividends are often smaller than final ones.
 Payments without such a predecessor, mostly first payments and
-resumptions, are left out.
+resumptions, are left out. To stay within DataCore's request quota, the
+firms are a random draw of `r vn$meta$firms` of the `r vn$meta$eligible`
+HOSE firms with at least one classified announcement (seed
+`r vn$meta$seed`). A random draw keeps the sample representative of those
+firms and only costs precision.
 
 ```{r}
 ev <- vn$events[!is.na(vn$events$news) & !is.na(vn$events$close), ]
