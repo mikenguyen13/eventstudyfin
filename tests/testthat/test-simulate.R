@@ -74,6 +74,51 @@ test_that("es_simulate spaces repeated events of a firm", {
   expect_gt(mean(log(s$returns$turnover[pos])) - mean(log(s$returns$turnover)), 0.7)
 })
 
+test_that("es_simulate delays announcements and prices the silence", {
+  a <- c(-0.04, -0.02, 0.01, 0.03)
+  d <- c(6, 3, 0, 0)
+  sim <- function(...) {
+    es_simulate(
+      n_events = 4, delay = d, abnormal_window = c(0, 1), seed = 4,
+      pre_days = 30, post_days = 3, ...
+    )
+  }
+  s <- sim(abnormal = a)
+  expect_named(s$events, c("firm", "event_date", "size", "true_beta", "expected_date", "delay"))
+  cal <- sort(unique(s$returns$date))
+  expect_equal(match(s$events$event_date, cal) - match(s$events$expected_date, cal), d)
+  # the draws do not depend on `abnormal`, so the difference is what was injected
+  injected <- s$returns$ret - sim(abnormal = 0)$returns$ret
+  row <- function(date) match(paste(s$events$firm, date), paste(s$returns$firm, s$returns$date))
+  from <- row(s$events$expected_date)
+  to <- row(s$events$event_date)
+  silent <- lapply(seq_along(a), function(j) seq_len(to[j] - from[j]) + from[j] - 1L)
+  expect_equal(vapply(seq_along(a), function(j) sum(injected[from[j]:(to[j] + 1)]), 0), a)
+  # late firms drift by the mean news of late firms, -0.03, before announcing
+  expect_equal(vapply(silent, function(i) sum(injected[i]), 0), c(-0.03, -0.03, 0, 0))
+  shifted <- sim(abnormal = a, beta_shift = 0.5)$returns$ret - s$returns$ret
+  excess <- s$returns$mkt - s$returns$rf
+  expect_equal(shifted[unlist(silent)], 0.5 * excess[unlist(silent)])
+  expect_true(all(shifted[-unlist(silent)] == 0))
+
+  q <- es_simulate(
+    n_events = 4, events_per_firm = 2, event_spacing = 20, delay = c(5, 0, 5, 0),
+    seed = 2, pre_days = 30, post_days = 3
+  )
+  expect_equal(as.numeric(q$events$event_date - q$events$expected_date) > 0, c(TRUE, FALSE, TRUE, FALSE))
+  expect_named(es_simulate(n_events = 2, seed = 1, pre_days = 20, post_days = 2)$events,
+    c("firm", "event_date", "size", "true_beta")
+  )
+  expect_error(es_simulate(n_events = 2, delay = c(1.5, 0)), class = "eventstudyfin_error_input")
+  expect_error(es_simulate(n_events = 2, delay = -1), class = "eventstudyfin_error_input")
+  expect_error(es_simulate(n_events = 3, delay = c(1, 2)), "one per event")
+  expect_error(
+    es_simulate(n_events = 4, events_per_firm = 2, event_spacing = 10, delay = 10),
+    "event_spacing"
+  )
+  expect_error(es_simulate(beta_shift = NA), class = "eventstudyfin_error_input")
+})
+
 test_that("tests keep nominal size under clustering and event-induced variance", {
   skip_on_cran()
   base <- list(n_events = 30, estimation_window = c(-130, -11), event_window = c(-5, 5))

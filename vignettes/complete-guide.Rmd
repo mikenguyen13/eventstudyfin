@@ -1337,54 +1337,44 @@ announcement can be silence rather than leakage (section 10.1). A window
 around the actual date misses the news priced during the silence. And the
 beta in the event window is not the beta in the estimation window.
 
-In the simulation below each of 300 firms has an expected announcement
-date. Firms whose news (`sue`) is below -0.5 delay by 5 to 15 trading
-days. While they are silent, the price drifts down by the expected value of
-late news (1.5% per unit of SUE, as in section 3) and the beta rises by
-0.5. At the announcement the price moves by the rest of the news, so the
-total reaction is 1.5% per unit of SUE for every firm. With real data the
-expected date comes from the firm's own history, such as the date of the
-same fiscal quarter a year earlier, or from a date announced in advance.
+`es_simulate()` builds such a market. Here each of 300 firms has an
+expected announcement date, and firms whose news (`sue`) is below -0.5
+delay by 5 to 15 trading days (`delay`). While they are silent, the price
+moves by the mean news of late firms and the beta rises by 0.5
+(`beta_shift`). At the announcement the price moves by the rest of the
+news, so the total reaction is 1.5% per unit of SUE for every firm, as in
+section 3. With real data the expected date comes from the firm's own
+history, such as the date of the same fiscal quarter a year earlier, or
+from a date announced in advance.
 
 ```{r}
 set.seed(41)
 n_ea <- 300
-tsim <- es_simulate(n_events = n_ea, post_days = 60, seed = 42)
-sue_t <- rnorm(n_ea)
-delay <- ifelse(sue_t < -0.5, sample(5:15, n_ea, replace = TRUE), 0L)
-late_mean <- -dnorm(-0.5) / pnorm(-0.5) # mean news of late firms
-cal_t <- sort(unique(tsim$returns$date))
-expected <- match(tsim$events$event_date, cal_t)
-timing <- data.frame(
-  firm = tsim$events$firm, expected = cal_t[expected],
-  announced = cal_t[expected + delay], delay = delay, sue = round(sue_t, 2)
+sue_t <- round(rnorm(n_ea), 2)
+tsim <- es_simulate(
+  n_events = n_ea, abnormal = 0.015 * sue_t, abnormal_window = c(0, 1),
+  delay = ifelse(sue_t < -0.5, sample(5:15, n_ea, replace = TRUE), 0),
+  beta_shift = 0.5, post_days = 60, seed = 42
 )
-# Silence: drift and a higher beta. Announcement: the rest of the news over two days.
-ret_t <- tsim$returns
-j <- match(ret_t$firm, timing$firm)
-rel <- match(ret_t$date, cal_t) - expected[j]
-silent <- rel >= 0 & rel < delay[j]
-jump <- 0.015 * (sue_t - ifelse(delay > 0, late_mean, 0))
-ret_t$ret <- ret_t$ret +
-  silent * (0.015 * late_mean / pmax(delay[j], 1) + 0.5 * (ret_t$mkt - ret_t$rf)) +
-  (rel >= delay[j] & rel <= delay[j] + 1) * jump[j] / 2
+timing <- transform(tsim$events, sue = sue_t)
 fit_timing <- function(date) {
-  d <- es_data(ret_t, transform(timing, event_date = timing[[date]]),
+  d <- es_data(tsim$returns, transform(timing, event_date = timing[[date]]),
     market = "mkt", rf = "rf",
     estimation_window = c(-250, -21), event_window = c(-20, 20), quiet = TRUE
   )
   es_fit(d, quiet = TRUE)
 }
-f_act <- fit_timing("announced")
-f_exp <- fit_timing("expected")
+f_act <- fit_timing("event_date")
+f_exp <- fit_timing("expected_date")
 f_act$events$timing <- ifelse(f_act$events$delay > 0, "Late", "On time")
 es_table(es_split(f_act, by = "timing", test = "t", window = list(c(-20, -2), c(0, 1))))
 ```
 
-Measured from the actual date, late announcers lose about 2% before day 0.
-Read naively it is leaked bad news. Here it is the market reading the
-silence. Their positive reaction on days 0 and 1 is noise, since the
-simulated jump has mean zero. The earnings response coefficient from the
+Measured from the actual date, late announcers lose about 1.6% before day
+0, and their reaction on days 0 and 1 is close to zero. Read naively, the
+loss is leaked bad news. Here it is the market reading the silence. (The
+on-time firms' pre-event CAR is sampling noise, since the simulation puts
+nothing there.) The earnings response coefficient from the
 usual window is too small, because late firms' news is partly priced
 before day 0. Measuring each reaction from the expected date to the day
 after the announcement captures all of it. `as_tibble()` gives the abnormal returns by event day,
@@ -1414,7 +1404,7 @@ ar_act$silent <- ar_act$event_time >= -ar_act$delay & ar_act$event_time < 0
 fixest::feols(ret ~ market + market:silent | event_id, ar_act, cluster = ~event_id)
 ```
 
-The shift is close to the simulated 0.5. Neither a post-event estimation
+The shift is near the simulated 0.5. Neither a post-event estimation
 window nor `es_model_rolling()` removes it, because it lasts only as long
 as the silence. In this simulation the market premium is small, so the low
 beta adds noise but little bias. Back, Carlin, Kazempour and Xie (2026)

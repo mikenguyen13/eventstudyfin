@@ -20,6 +20,8 @@ es_simulate(
   abnormal_volume = 0,
   events_per_firm = 1L,
   event_spacing = 63L,
+  delay = 0L,
+  beta_shift = 0,
   seed = NULL
 )
 }
@@ -66,6 +68,14 @@ event date (\code{pre_days} must cover the estimation window).}
 \item{event_spacing}{Trading days between consecutive events of a firm
 (63, about a quarter, by default).}
 
+\item{delay}{Trading days from each event's expected date to its
+announcement, one whole number for all events or one per event. \code{0}
+(default) means no discretion. Must be shorter than \code{event_spacing}
+when \code{events_per_firm > 1}. See \strong{Discretionary timing}.}
+
+\item{beta_shift}{Added to the market beta of a late firm on its silent
+days. Back, Carlin, Kazempour and Xie (2026) predict a rise.}
+
 \item{seed}{Optional integer seed. The global random-number state is
 restored afterwards, so the call has no side effects.}
 }
@@ -73,8 +83,9 @@ restored afterwards, so the call has no side effects.}
 A list with tibbles \code{returns} (\code{firm}, \code{date}, \code{ret}, \code{mkt},
 \code{rf}, \code{smb}, \code{hml}, \code{rmw}, \code{cma}, \code{umd}, plus \code{turnover} when
 \code{volume = TRUE}), \code{events} (\code{firm},
-\code{event_date}, \code{size}, \code{true_beta}; ordered by firm, then date) and the
-true firm parameters \code{params}.
+\code{event_date}, \code{size}, \code{true_beta}, plus \code{expected_date} and \code{delay}
+when any \code{delay} is positive, sorted by firm and date) and the true
+firm parameters \code{params}. \code{event_date} is the announcement date.
 }
 \description{
 Generates daily returns for event firms from a known factor model, with
@@ -103,11 +114,39 @@ With \code{events_per_firm > 1} each firm has that many events,
 \code{event_spacing} trading days apart (quarterly earnings, serial
 acquisitions), so later events have earlier ones in their estimation
 window: the setting of \code{es_data(overlap = )} and \code{\link[=es_exclusion_sim]{es_exclusion_sim()}}.
+
+\strong{Discretionary timing.} With \code{delay}, firms choose when to announce
+(Back, Carlin, Kazempour and Xie 2026). Event \eqn{j} is expected on its
+scheduled day and announced \code{delay[j]} trading days later. While a late
+firm is silent the market reads the silence as news: the price moves by
+\eqn{\bar a_L}, the mean \code{abnormal} of the late events, spread evenly over
+the silent days, and the market beta rises by \code{beta_shift}. At the
+announcement \code{abnormal_window}, counted from the announcement, receives
+the rest, \eqn{a_j - \bar a_L}, so each event's total abnormal return is
+still \code{abnormal}. Which events are late is up to you:
+\code{delay = ifelse(abnormal < 0, 10, 0)} delays bad news, as Givoly and
+Palmon (1982) find firms do.
 }
 \examples{
 sim <- es_simulate(n_events = 20, abnormal = 0.02, seed = 1)
 es <- event_study(sim$returns, sim$events, market = "mkt", window = c(0, 0))
 es
+# Bad news announced 10 trading days late, with a higher beta meanwhile
+a <- seq(-0.03, 0.03, length.out = 20)
+late <- es_simulate(
+  n_events = 20, abnormal = a, delay = ifelse(a < 0, 10, 0),
+  beta_shift = 0.5, seed = 1
+)
+head(late$events)
+}
+\references{
+Back, K., Carlin, B. I., Kazempour, S. M., & Xie, C. L. (2026).
+Discretionary announcement timing and stock returns. \emph{Journal of
+Finance}, 81(6), 3845-3906.
+
+Givoly, D., & Palmon, D. (1982). Timeliness of annual earnings
+announcements: Some empirical evidence. \emph{The Accounting Review}, 57(3),
+486-508.
 }
 \seealso{
 Other simulation: 

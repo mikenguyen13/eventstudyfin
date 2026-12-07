@@ -26,6 +26,18 @@
 #' acquisitions), so later events have earlier ones in their estimation
 #' window: the setting of `es_data(overlap = )` and [es_exclusion_sim()].
 #'
+#' **Discretionary timing.** With `delay`, firms choose when to announce
+#' (Back, Carlin, Kazempour and Xie 2026). Event \eqn{j} is expected on its
+#' scheduled day and announced `delay[j]` trading days later. While a late
+#' firm is silent the market reads the silence as news: the price moves by
+#' \eqn{\bar a_L}, the mean `abnormal` of the late events, spread evenly over
+#' the silent days, and the market beta rises by `beta_shift`. At the
+#' announcement `abnormal_window`, counted from the announcement, receives
+#' the rest, \eqn{a_j - \bar a_L}, so each event's total abnormal return is
+#' still `abnormal`. Which events are late is up to you:
+#' `delay = ifelse(abnormal < 0, 10, 0)` delays bad news, as Givoly and
+#' Palmon (1982) find firms do.
+#'
 #' @param n_events Number of events.
 #' @param abnormal Total abnormal return injected over `abnormal_window`,
 #'   one number for all events or one per event, in the order of
@@ -54,30 +66,66 @@
 #'   `n_events` is not a multiple.
 #' @param event_spacing Trading days between consecutive events of a firm
 #'   (63, about a quarter, by default).
+#' @param delay Trading days from each event's expected date to its
+#'   announcement, one whole number for all events or one per event. `0`
+#'   (default) means no discretion. Must be shorter than `event_spacing`
+#'   when `events_per_firm > 1`. See **Discretionary timing**.
+#' @param beta_shift Added to the market beta of a late firm on its silent
+#'   days. Back, Carlin, Kazempour and Xie (2026) predict a rise.
 #' @param seed Optional integer seed. The global random-number state is
 #'   restored afterwards, so the call has no side effects.
 #'
 #' @return A list with tibbles `returns` (`firm`, `date`, `ret`, `mkt`,
 #'   `rf`, `smb`, `hml`, `rmw`, `cma`, `umd`, plus `turnover` when
 #'   `volume = TRUE`), `events` (`firm`,
-#'   `event_date`, `size`, `true_beta`; ordered by firm, then date) and the
-#'   true firm parameters `params`.
+#'   `event_date`, `size`, `true_beta`, plus `expected_date` and `delay`
+#'   when any `delay` is positive, sorted by firm and date) and the true
+#'   firm parameters `params`. `event_date` is the announcement date.
+#' @references
+#' Back, K., Carlin, B. I., Kazempour, S. M., & Xie, C. L. (2026).
+#' Discretionary announcement timing and stock returns. *Journal of
+#' Finance*, 81(6), 3845-3906.
+#'
+#' Givoly, D., & Palmon, D. (1982). Timeliness of annual earnings
+#' announcements: Some empirical evidence. *The Accounting Review*, 57(3),
+#' 486-508.
 #' @family simulation
 #' @export
 #' @examples
 #' sim <- es_simulate(n_events = 20, abnormal = 0.02, seed = 1)
 #' es <- event_study(sim$returns, sim$events, market = "mkt", window = c(0, 0))
 #' es
+#' # Bad news announced 10 trading days late, with a higher beta meanwhile
+#' a <- seq(-0.03, 0.03, length.out = 20)
+#' late <- es_simulate(
+#'   n_events = 20, abnormal = a, delay = ifelse(a < 0, 10, 0),
+#'   beta_shift = 0.5, seed = 1
+#' )
+#' head(late$events)
 es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L),
                         event_variance = 1, clustered = FALSE,
                         cross_correlation = 0, dist = c("normal", "t"),
                         t_df = 4, pre_days = 260L, post_days = 30L,
                         start = as.Date("2015-01-01"), volume = FALSE,
                         abnormal_volume = 0, events_per_firm = 1L, event_spacing = 63L,
-                        seed = NULL) {
+                        delay = 0L, beta_shift = 0, seed = NULL) {
   n_events <- check_count(n_events, "n_events", min = 1)
   events_per_firm <- check_count(events_per_firm, "events_per_firm", min = 1)
   event_spacing <- check_count(event_spacing, "event_spacing", min = 1)
+  es_check(
+    is.numeric(delay) && length(delay) %in% c(1, n_events) && !anyNA(delay) &&
+      all(delay >= 0 & delay == round(delay)),
+    "`delay` must be whole trading days of at least 0, one number or one per event."
+  )
+  delay <- as.integer(rep_len(delay, n_events))
+  es_check(
+    events_per_firm == 1 || max(delay) < event_spacing,
+    "`delay` must be shorter than `event_spacing`, or a late event runs into the firm's next one."
+  )
+  es_check(
+    is.numeric(beta_shift) && length(beta_shift) == 1 && is.finite(beta_shift),
+    "`beta_shift` must be one finite number."
+  )
   pre_days <- check_count(pre_days, "pre_days", min = 2)
   post_days <- check_count(post_days, "post_days", min = 0)
   abnormal_window <- check_window(abnormal_window, "abnormal_window")
@@ -101,7 +149,8 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
     of <- rep(seq_len(n_firms), each = events_per_firm)[seq_len(n_events)]
     k <- sequence(tabulate(of, n_firms))
     spread <- if (clustered) 0L else max(250L, n_firms * 5L)
-    n_days <- pre_days + spread + event_spacing * (events_per_firm - 1L) + post_days + 1L
+    n_days <- pre_days + spread + event_spacing * (events_per_firm - 1L) + max(delay) +
+      post_days + 1L
     cal <- trading_days(as.Date(start), n_days)
     rf <- rep(0.0001, n_days)
     mkt <- stats::rnorm(n_days, 0.0004, 0.01)
@@ -115,6 +164,10 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
       pre_days + sample.int(spread + 1L, n_firms, replace = TRUE)
     }
     ev_day <- first[of] + event_spacing * (k - 1L)
+    ann_day <- ev_day + delay
+    # Silence is news: a late firm's price moves by the mean news of late
+    # firms while it waits, and the rest arrives with the announcement.
+    late_news <- if (any(delay > 0)) mean(abnormal[delay > 0]) else 0
     firms <- sprintf("F%03d", seq_len(n_firms))
     alpha <- stats::rnorm(n_firms, 0, 0.0003)
     beta <- stats::runif(n_firms, 0.5, 1.5)
@@ -129,17 +182,21 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
       }
       e <- sig[i] * (sqrt(cross_correlation) * common + sqrt(1 - cross_correlation) * u)
       shock <- 0
+      shift <- 0
       for (j in which(of == i)) {
-        rel <- seq_len(n_days) - ev_day[j]
+        rel <- seq_len(n_days) - ann_day[j]
         inw <- rel >= abnormal_window[1] & rel <= abnormal_window[2]
         e[inw] <- e[inw] * sqrt(event_variance)
-        shock <- shock + inw * abnormal[j] / sum(inw)
+        silent <- rel >= -delay[j] & rel < 0
+        shock <- shock + inw * (abnormal[j] - late_news * (delay[j] > 0)) / sum(inw) +
+          silent * late_news / max(delay[j], 1L)
+        shift <- shift + silent * beta_shift
       }
-      r <- rf + alpha[i] + beta[i] * (mkt - rf) + s_l[i] * fac[, "smb"] +
+      r <- rf + alpha[i] + (beta[i] + shift) * (mkt - rf) + s_l[i] * fac[, "smb"] +
         h_l[i] * fac[, "hml"] + e + shock
       # limited liability: a stock cannot lose more than 100%
       r <- pmax(r, -0.99)
-      days <- range(ev_day[of == i])
+      days <- c(min(ev_day[of == i]), max(ann_day[of == i]))
       keep <- seq_len(n_days) >= days[1] - pre_days & seq_len(n_days) <= days[2] + post_days
       data.frame(
         firm = firms[i], date = cal[keep], ret = r[keep],
@@ -153,13 +210,17 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
     for (f in colnames(fac)) ret[[f]] <- fac[m, f]
     # Drawn after the returns, so volume = TRUE leaves the returns unchanged.
     if (volume) {
-      ret$turnover <- sim_turnover(ret, firms, firms[of], cal[ev_day], abnormal_window, abnormal_volume)
+      ret$turnover <- sim_turnover(ret, firms, firms[of], cal[ann_day], abnormal_window, abnormal_volume)
     }
     events <- tibble::tibble(
-      firm = firms[of], event_date = cal[ev_day],
+      firm = firms[of], event_date = cal[ann_day],
       size = round(stats::rnorm(n_events, 7, 1.5), 2),
       true_beta = round(beta[of], 3)
     )
+    if (any(delay > 0)) {
+      events$expected_date <- cal[ev_day]
+      events$delay <- delay
+    }
     list(
       returns = tibble::as_tibble(ret), events = events,
       params = tibble::tibble(
