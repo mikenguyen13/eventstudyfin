@@ -281,16 +281,18 @@ es_data <- function(returns = NULL, events = NULL,
                     calendar = NULL,
                     nontrading_event = c("next", "previous", "drop"),
                     overlap = c("mask", "flag", "drop", "error"),
-                    after_close = NULL,
+                    after_close = NULL, exchange = NULL,
                     return_type = c("simple", "log"), excess = FALSE,
                     price = NULL, dividend = NULL, adjust = NULL, volume = NULL,
+                    zero_volume = c("keep", "missing"),
                     trade_to_trade = FALSE, market_by = NULL,
                     winsorize = NULL, trim = NULL, max_zero_returns = 1,
                     quiet = FALSE, source = NULL, source_args = list()) {
   quote_columns(
     c(
       "firm", "date", "ret", "market", "rf", "factors", "event_date", "event_id",
-      "event_time", "price", "dividend", "adjust", "volume", "market_by"
+      "event_time", "price", "dividend", "adjust", "volume", "market_by",
+      "after_close", "exchange"
     ),
     list(returns, events, market_data)
   )
@@ -300,7 +302,7 @@ es_data <- function(returns = NULL, events = NULL,
       estimation_window = estimation_window, event_window = event_window,
       min_estimation = min_estimation, max_missing_event = max_missing_event,
       calendar = calendar, nontrading_event = nontrading_event,
-      overlap = overlap, after_close = after_close, return_type = return_type,
+      overlap = overlap, after_close = after_close, exchange = exchange, return_type = return_type,
       excess = excess, winsorize = winsorize, trim = trim,
       max_zero_returns = max_zero_returns, quiet = quiet
     ))
@@ -345,12 +347,18 @@ es_data <- function(returns = NULL, events = NULL,
   event_window <- check_window(event_window, "event_window")
   min_estimation <- check_count(min_estimation, "min_estimation", min = 1)
   max_missing_event <- check_count(max_missing_event, "max_missing_event", min = 0)
-  hh_mm <- is.character(after_close) && length(after_close) == 1 &&
-    grepl("^([01][0-9]|2[0-3]):[0-5][0-9]$", after_close)
   es_check(
-    is.null(after_close) || hh_mm,
-    "`after_close` must be a time string \"HH:MM\" (24-hour), e.g. \"16:00\".",
-    fix = "Use the exchange closing time in the event time zone."
+    is.null(after_close) || is.character(after_close) && length(after_close) == 1 &&
+      (is_hhmm(after_close) || is.data.frame(events) && after_close %in% names(events)),
+    "`after_close` must be a time string \"HH:MM\" (24-hour), e.g. \"16:00\", or a column of `events`.",
+    fix = "Use the exchange's local closing time, or name a column holding each event's close."
+  )
+  es_check(is.null(exchange) || is.null(event_time), "`exchange` needs event dates (the calendar layout).",
+    type = "exchange", fix = "Drop `exchange =`: data in event time are already aligned."
+  )
+  zero_volume <- match_choice(zero_volume, c("keep", "missing"), "zero_volume")
+  es_check(zero_volume == "keep" || !is.null(volume), "`zero_volume = \"missing\"` needs trading volume.",
+    type = "missing_role", fix = "Supply `volume = \"<volume column>\"`."
   )
   # Overlapping windows would let the event itself shape its own benchmark.
   es_check(per_event || estimation_window[2] < event_window[1] || estimation_window[1] > event_window[2],
@@ -397,6 +405,7 @@ es_data <- function(returns = NULL, events = NULL,
     estimation_window = estimation_window, event_window = event_window,
     min_estimation = min_estimation, max_missing_event = max_missing_event,
     nontrading_event = nontrading_event, overlap = overlap, after_close = after_close,
+    exchange = exchange, zero_volume = zero_volume,
     return_type = return_type, excess = excess, winsorize = winsorize, trim = trim,
     max_zero_returns = max_zero_returns, per_event = per_event,
     trade_to_trade = isTRUE(trade_to_trade), market_by = market_by,
@@ -412,7 +421,7 @@ es_data <- function(returns = NULL, events = NULL,
   if (is.null(event_time)) {
     built <- build_calendar_layout(
       returns, events, firm, date, ret, roles,
-      market_data, event_date, event_id, calendar, spec
+      market_data, event_date, event_id, calendar, spec, quiet
     )
     spec$layout <- "calendar"
   } else {
@@ -454,6 +463,7 @@ es_data <- function(returns = NULL, events = NULL,
   }
   if (overlap == "mask") built$panel <- mask_overlaps(built$panel, ev, spec)
   ev$overlap_drop <- ev$event_day <- NULL
+  ev[intersect(window_bound_cols, names(ev))] <- NULL
   ev <- apply_count_rules(ev, built$panel, spec)
   es_check(any(ev$status == "ok"),
     sprintf("No usable events: all %d were dropped (%s).", nrow(ev), summarise_reasons(ev)),
@@ -567,7 +577,7 @@ window_columns <- function(events, w, arg) {
 
 build_calendar_layout <- function(returns, events, firm, date, ret, roles,
                                   market_data, event_date, event_id,
-                                  calendar, spec) {
+                                  calendar, spec, quiet = FALSE) {
   check_string(date, "date")
   check_string(event_date, "event_date")
   es_check(!is.null(events), "`events` is required for calendar-date data.",
@@ -609,6 +619,12 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
     check_return_scale(r$ret, ret, "ret")
   }
   if (!is.null(spec$columns$volume)) r$volume <- check_volume(returns[[spec$columns$volume]], spec$columns$volume)
+  # A zero-volume day has no trade, so its return (or price) is not one.
+  no_trade <- spec$zero_volume == "missing" & r$volume %in% 0
+  if (any(no_trade)) {
+    if (is.null(price_cols)) r$ret[no_trade] <- NA else returns[[spec$columns$price]][no_trade] <- NA
+  }
+  obs <- !is.na(if (is.null(price_cols)) r$ret else returns[[spec$columns$price]])
   # numeric firm-date key: far faster than duplicated() on a data frame
   dup <- duplicated(match(r$firm, unique(r$firm)) * 1e6 + as.numeric(r$date))
   es_check(!any(dup),
@@ -642,6 +658,12 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
     type = "calendar",
     fix = "Check the `date` column and the market return column for missing values."
   )
+  # A calendar you pass is taken as given; one inferred from data is checked.
+  if (!is.null(cals) && !is.list(calendar)) {
+    for (k in names(cals)) warn_calendar(cals[[k]], dtab[[k]][match(cals[[k]], dtab$date)], sprintf("The calendar of `%s`", k))
+  } else if (is.null(calendar)) {
+    warn_calendar(cal, if ("market" %in% names(roles)) dtab$market[match(cal, dtab$date)], "The trading calendar")
+  }
   if (!is.null(price_cols)) {
     r$ret <- es_returns_from_prices(returns,
       firm = firm, date = date,
@@ -660,15 +682,16 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
     type = "missing_value", fix = "Remove events with missing firm ids."
   )
   raw <- events[[event_date]]
-  ed <- as_date_strict(raw, event_date, "event_date")
-  if (!is.null(spec$after_close)) {
-    es_check(inherits(raw, "POSIXt"),
-      "`after_close` needs event date-times (POSIXct), but `event_date` holds dates.",
-      type = "column_type",
-      fix = "Store announcement times as POSIXct in the exchange time zone, or drop `after_close`."
-    )
-    late <- !is.na(raw) & posix_hhmm(raw) >= spec$after_close
-    ed[late] <- ed[late] + 1L
+  es_check(is.null(spec$after_close) || inherits(raw, "POSIXt"),
+    "`after_close` needs event date-times (POSIXct), but `event_date` holds dates.",
+    type = "column_type",
+    fix = "Store announcement times as POSIXct in the exchange time zone, or drop `after_close`."
+  )
+  if (!is.null(spec$exchange)) event_exchange(spec$exchange, events)
+  ed <- if (inherits(raw, "POSIXt")) {
+    announcement_dates(raw, events, spec, quiet)
+  } else {
+    as_date_strict(raw, event_date, "event_date")
   }
   es_check(!anyNA(ed), sprintf("Column `%s` (`event_date`) in `events` has missing dates.", event_date),
     type = "missing_value", fix = "Remove events without a date."
@@ -722,6 +745,33 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   ev$event_day <- idx
   extra <- setdiff(names(events), c(firm, event_date, event_id, reserved_event_cols))
   if (length(extra)) ev <- cbind(ev, as.data.frame(events[extra], stringsAsFactors = FALSE))
+  ev[window_bound_cols] <- window_bounds(ev, keys, cal_of, spec)
+
+  # A firm observation dated on a day its calendar lacks never enters the
+  # panel: a day missing from the market data loses that day's return and
+  # shifts every later day in event time.
+  off <- logical(nrow(r))
+  for (k in unique(keys[ev$status == "ok"])) {
+    cl <- cal_of(k)
+    f <- ev$firm[keys %in% k & ev$status == "ok"]
+    off <- off | obs & r$firm %in% f & r$date >= cl[1] & r$date <= cl[length(cl)] & is.na(match(r$date, cl))
+  }
+  if (any(off)) {
+    es_warn(paste0(
+      sprintf(
+        "%d firm return%s fall%s on dates missing from the trading calendar (e.g. firm `%s` on %s) and %s ignored.",
+        sum(off), plural(sum(off)), if (sum(off) == 1) "s" else "", r$firm[off][1], format(r$date[off][1]),
+        if (sum(off) == 1) "is" else "are"
+      ),
+      " If the market data lack a day the market was open, that return is lost and later days shift in event time.",
+      "
+i Fix: ", if (is.null(cals)) {
+        "Fill the missing days in the market data, pass `calendar =` with every trading day, or use `market_by =` for firms on other exchanges."
+      } else {
+        "Check each index's return column for missing days, or pass `calendar =` as a list of exchange calendars."
+      }
+    ), type = "calendar")
+  }
 
   # Panel: each event's relative days on its own calendar, then firm returns
   # looked up by an integer firm-date key
@@ -815,6 +865,34 @@ set_drop <- function(ev, cond, why) {
 }
 
 per_event_cols <- c("estimation_start", "estimation_end", "event_start", "event_end")
+
+# First and last date of each event's estimation and event windows on its own
+# calendar, clamped to the calendar (NA if the window lies outside it). Overlap
+# rules compare these dates, so events of one firm counted on different
+# calendars (`market_by`) are compared in calendar time.
+window_bound_cols <- c(".es_lo", ".es_hi", ".ew_lo", ".ew_hi")
+
+window_bounds <- function(ev, keys, cal_of, spec) {
+  w <- if (isTRUE(spec$per_event)) {
+    as.matrix(ev[per_event_cols])
+  } else {
+    matrix(c(spec$estimation_window, spec$event_window), nrow(ev), 4, byrow = TRUE)
+  }
+  out <- matrix(NA_real_, nrow(ev), 4)
+  for (k in unique(keys)) {
+    i <- which(keys %in% k & !is.na(ev$event_day))
+    cl <- as.numeric(cal_of(k))
+    n <- length(cl)
+    for (s in c(1, 3)) {
+      lo <- ev$event_day[i] + w[i, s]
+      hi <- ev$event_day[i] + w[i, s + 1]
+      inside <- hi >= 1 & lo <= n
+      out[i, s] <- ifelse(inside, cl[pmin(pmax(lo, 1), n)], NA)
+      out[i, s + 1] <- ifelse(inside, cl[pmin(pmax(hi, 1), n)], NA)
+    }
+  }
+  stats::setNames(as.data.frame(out), window_bound_cols)
+}
 
 reserved_event_cols <- c(
   "event_id", "firm", "event_date", "trading_date", "event_day",
@@ -1030,24 +1108,15 @@ flag_overlaps <- function(ev, spec) {
   ev$overlap <- "none"
   ev$overlap_drop <- FALSE
   ok <- which(ev$status == "ok" & !is.na(ev$event_day))
-  n <- nrow(ev)
-  pe <- isTRUE(spec$per_event)
-  ew <- if (pe) cbind(ev$event_start, ev$event_end) else matrix(spec$event_window, n, 2, byrow = TRUE)
-  esw <- if (pe) {
-    cbind(ev$estimation_start, ev$estimation_end)
-  } else {
-    matrix(spec$estimation_window, n, 2, byrow = TRUE)
-  }
   for (ix in split(ok, ev$firm[ok])) {
     if (length(ix) < 2) next
-    ix <- ix[order(ev$event_day[ix])]
-    d <- ev$event_day[ix]
-    a <- d + ew[ix, 1]
-    b <- d + ew[ix, 2]
+    ix <- ix[order(ev$trading_date[ix])]
+    a <- ev$.ew_lo[ix]
+    b <- ev$.ew_hi[ix]
     for (j in seq_along(ix)) {
       o <- seq_along(ix)[-j]
-      ov <- o[a[o] <= b[j] & b[o] >= a[j]]
-      cont <- o[b[o] >= d[j] + esw[ix[j], 1] & a[o] <= d[j] + esw[ix[j], 2]]
+      ov <- o[which(a[o] <= b[j] & b[o] >= a[j])]
+      cont <- o[which(b[o] >= ev$.es_lo[ix[j]] & a[o] <= ev$.es_hi[ix[j]])]
       ev$overlap[ix[j]] <- c(
         "none", "overlapping_event_window", "contaminated_estimation",
         "both"
@@ -1063,21 +1132,14 @@ flag_overlaps <- function(ev, spec) {
 # event is kept. `attr(, "n_masked")` counts the returns masked.
 mask_overlaps <- function(panel, ev, spec) {
   ok <- ev$status == "ok" & !is.na(ev$event_day)
-  ew <- if (isTRUE(spec$per_event)) {
-    cbind(ev$event_start, ev$event_end)
-  } else {
-    matrix(spec$event_window, nrow(ev), 2, byrow = TRUE)
-  }
-  a <- ev$event_day + ew[, 1]
-  b <- ev$event_day + ew[, 2]
   rows <- split(seq_len(nrow(panel)), panel$event_id)
   n <- 0L
   for (j in which(ok & ev$overlap %in% c("contaminated_estimation", "both"))) {
     o <- setdiff(which(ok & ev$firm == ev$firm[j]), j)
     i <- rows[[ev$event_id[j]]]
     i <- i[panel$window[i] == "estimation"]
-    day <- ev$event_day[j] + panel$event_time[i]
-    i <- i[vapply(day, function(t) any(a[o] <= t & b[o] >= t), NA)]
+    day <- as.numeric(panel$date[i])
+    i <- i[vapply(day, function(t) any(ev$.ew_lo[o] <= t & ev$.ew_hi[o] >= t, na.rm = TRUE), NA)]
     n <- n + sum(!is.na(panel$ret[i]))
     panel$ret[i] <- NA
     if (!is.null(panel$volume)) panel$volume[i] <- NA
@@ -1095,10 +1157,20 @@ apply_count_rules <- function(ev, panel, spec) {
   ev$n_estimation <- as.integer(n_est[ev$event_id])
   ev$n_event_missing <- as.integer(n_miss[ev$event_id])
   ev$zero_share <- as.numeric(n_zero[ev$event_id]) / pmax(ev$n_estimation, 1L)
+  # Days a window reaches past the calendar (data start or end), named in the
+  # reason because more data, not a looser rule, is the fix.
+  past <- function(w) {
+    if (!identical(spec$layout, "calendar")) {
+      return(rep(0L, nrow(ev)))
+    }
+    i <- panel$window == w
+    as.integer(tapply(is.na(panel$date[i]), panel$event_id[i], sum)[ev$event_id])
+  }
+  outside <- function(n) ifelse(n %in% 0 | is.na(n), "", sprintf(", %d day%s outside the trading calendar", n, ifelse(n == 1, "", "s")))
   low <- !is.na(ev$n_estimation) & ev$n_estimation < spec$min_estimation
   ev <- set_drop(ev, low, sprintf(
-    "insufficient estimation data (%d < min_estimation = %d)",
-    ev$n_estimation, spec$min_estimation
+    "insufficient estimation data (%d < min_estimation = %d%s)",
+    ev$n_estimation, spec$min_estimation, outside(past("estimation"))
   ))
   mz <- spec$max_zero_returns %||% 1
   ev <- set_drop(
@@ -1110,8 +1182,8 @@ apply_count_rules <- function(ev, panel, spec) {
   )
   miss <- !is.na(ev$n_event_missing) & ev$n_event_missing > spec$max_missing_event
   set_drop(ev, miss, sprintf(
-    "missing event-window returns (%d > max_missing_event = %d)",
-    ev$n_event_missing, spec$max_missing_event
+    "missing event-window returns (%d > max_missing_event = %d%s)",
+    ev$n_event_missing, spec$max_missing_event, outside(past("event"))
   ))
 }
 

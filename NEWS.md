@@ -12,6 +12,15 @@ Functions marked experimental in their help pages may still change.
   with the new constrained-lasso control model `"classo"`.
 * `es_cross_section_days()`: cross-sectional regressions for one event date
   tested against placebo days (Cohn, Johnson, Liu and Wardlaw 2026).
+* `es_adjustment()`: how fast prices absorb an event and how long the
+  effect lasts. Reports the partial-adjustment half-life (Amihud and
+  Mendelson 1987), the delayed response ratio (DellaVigna and Pollet
+  2009), times to 50% and 90% of the response, a sup-t lower bound on the
+  duration, the weighted price contribution (Barclay and Warner 1993) and
+  unbiasedness slopes (Biais, Hillion and Spatt 1999), with bootstrap
+  intervals. It picks the most powerful event window on half the events
+  and tests it on the other half. With `surprise`, the response is the
+  slope on each event's news, so good and bad news do not cancel.
 * `es_market_response()`: the response of market prices to announcement
   news by heteroskedasticity identification (Rigobon and Sack 2004) or the
   unobserved-news factor model of Gurkaynak, Kisacikoglu and Wright (2020).

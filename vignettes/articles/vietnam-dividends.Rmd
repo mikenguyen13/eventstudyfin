@@ -74,9 +74,10 @@ DataCore allows 1,000 requests per account in any 30 days, and a request
 returns at most 1,000 rows. Daily prices for every HOSE dividend payer
 would take more than that. So the script first asks for HOSE cash
 dividend and share issue notices from 2018, parses the dividend amount
-from each title and classifies it (Section 2.2). It then draws a random
-sample of the firms with at least one classified announcement and asks
-for their daily prices and the VN-Index, about two requests a stock.
+from each title and classifies it (Section 2.2), and asks for the annual
+accounts of listed firms (Section 10). It then draws a random sample of
+the firms that announced a cash dividend in some year since 2018 and asks
+for their daily prices and the VN-Index, about three requests a stock.
 Every answer is cached, so a rerun costs no requests. Last, it flags
 stock dividends announced around the same time and keeps each stock's
 returns over its events' windows. Run it from the package root with
@@ -100,9 +101,11 @@ like matters because interim dividends are often smaller than final ones.
 Payments without such a predecessor, mostly first payments and
 resumptions, are left out. To stay within DataCore's request quota, the
 firms are a random draw of `r vn$meta$firms` of the `r vn$meta$eligible`
-HOSE firms with at least one classified announcement (seed
-`r vn$meta$seed`). A random draw keeps the sample representative of those
-firms and only costs precision.
+HOSE firms that announced a cash dividend in some year since 2018 and so
+could raise it the next year (seed `r vn$meta$seed`). A random draw keeps
+the sample representative of those firms and only costs precision. Drawing
+from every payer, not only from firms with a classified announcement, also
+keeps the firms that stopped paying, which Section 10 needs.
 
 ```{r}
 ev <- vn$events[!is.na(vn$events$news) & !is.na(vn$events$close), ]
@@ -372,7 +375,214 @@ announcement windows above end at day 5 and so exclude the ex-date for
 `r pct(mean(to_ex > 5, na.rm = TRUE), 0)` of the events; longer windows
 include it.
 
-# 10. Summary {#summary}
+# 10. Firms that choose to raise {#selection}
+
+A firm raises its dividend because its managers choose to, often on news
+the market does not have, and the price reacts to what the choice reveals.
+Prabhala (1997) shows that the average CARs of Section 4 stay valid: they
+measure what the firms that chose to raise gained. Regressions of CARs on
+firm characteristics, like those of Section 7, do not. When a
+characteristic also drives the decision, the regression leaves out the
+inverse Mills ratio of the decision, which moves with the characteristic
+(Heckman 1979). [Section 11.6 of the complete guide](complete-guide.html#selection)
+shows the bias on simulated data. Here we fit the same model to the HOSE
+data.
+
+## 10.1 Firm-years that could raise
+
+The selection model needs the firm-years in which a firm could have raised
+its dividend and did not. A HOSE firm could raise in year t if it announced
+a cash dividend in year t - 1, and it raised if a notice in year t is
+classified as an increase (Section 2.2). The data script builds this panel
+from the dividend notices and from DataCore's annual accounts at the end of
+fiscal year t - 1, the year whose profit the final dividend announced in t
+pays out. The price sample of Section 2.2 is a random draw of firms from
+this panel, so it keeps firm-years with and without a raise in proportion.
+We keep the sampled firms, so that every raise has a CAR, and drop
+financial firms (ICB industry 30), whose payouts regulators oversee.
+
+The characteristics are free cash flow (operating cash flow less capital
+expenditure) and net profit, both as a percentage of assets and winsorized
+as in Section 7, and the log of assets in trillion dong. All three are
+public before the notice and plausibly move both the decision to raise and
+how the market reads a raise. Both equations also get year effects,
+because payouts moved with the economy over the sample. Each firm-year
+takes the CAR over (0, 1) of its first measured increase. `es_car()` keeps
+every column of the event table, including the firm-year `id`, so the CARs
+merge onto the panel with `match()`:
+
+```{r}
+p <- vn$panel[vn$panel$sampled & vn$panel$financial %in% FALSE, ]
+p$fcf <- 100 * w(p$fcf)
+p$roa <- 100 * w(p$roa)
+p$size <- log(p$assets / 1e12)
+# Legal room for a dividend, as a fraction of par (Section 10.2)
+p$room <- pmin(pmax(p$headroom, 0), 0.5)
+p <- p[stats::complete.cases(p[c("fcf", "roa", "size", "room")]), ]
+cars <- es_car(fit, window = c(0, 1))
+inc <- cars[cars$news %in% "Increase", ]
+inc <- inc[order(inc$event_id), ] # event ids are firm_date, so each firm's raises in date order
+p$event_id <- inc$event_id[match(p$id, inc$id)]
+p$car <- inc$car[match(p$id, inc$id)]
+dropped <- sum(p$announce & is.na(p$car))
+p <- p[!p$announce | !is.na(p$car), ] # raises that failed the screens of Section 3
+table(year = p$year, raise = p$announce)
+```
+
+The panel has `r nrow(p)` firm-years of `r length(unique(p$firm))` firms,
+and `r pct(mean(p$announce), 0)` of them raise the dividend. Raises whose
+CAR could not be measured, `r dropped` of them, left the sample.
+
+## 10.2 The exclusion restriction
+
+The two-step estimator needs a variable that moves the decision to raise
+but not the reaction to a raise. Without one, the inverse Mills ratio is
+identified only by the curvature of the probit, it is nearly collinear with
+the characteristics, and the estimates say little (Lennox, Francis and Wang
+2012). Vietnamese law offers a candidate. A joint stock company may pay
+dividends only out of retained after-tax profit, and only after it has made
+up its past losses (Law on Enterprises 2014, Article 132, and Law on
+Enterprises 2020, Article 135, which kept the rule). Undistributed profit
+at the end of year t - 1 is therefore a legal ceiling on the final
+dividend announced in year t. Interim dividends paid during year t can
+also draw on that year's profit, so the ceiling binds them more loosely.
+Divided by charter capital, undistributed profit is the largest
+cash dividend the books allow as a fraction of par value, the unit in which
+Vietnamese firms set their dividends. We call it `room`, set it to zero when
+past losses exceed past profits, and cap it at half of par, above which it
+rarely binds.
+
+Why it should not move the reaction: `room` is printed in the audited
+accounts before the notice, so the market already knows it. What a raise
+tells investors about future earnings depends on the firm's cash flow and
+profitability, which the regression holds fixed, not on how much
+accounting room is left. A firm near its ceiling cannot raise, whatever
+its news.
+
+The argument has a weak point. Undistributed profit accumulates past
+profits, so it also measures how mature a firm is (DeAngelo, DeAngelo and
+Stulz 2006), and the market reacts less to dividend increases by mature
+firms (Grullon, Michaely and Swaminathan 2002). Profitability and size in
+both equations absorb part of this. The cap at half of par discards the
+high values, where `room` says more about maturity than about the law.
+What remains is the range in which the law can stop a raise.
+
+## 10.3 Estimates
+
+The first stage is a probit of the decision to raise:
+
+```{r}
+probit <- stats::glm(announce ~ fcf + roa + size + room + factor(year), binomial("probit"), data = p)
+round(summary(probit)$coefficients[c("fcf", "roa", "size", "room"), ], 3)
+```
+
+```{r, include = FALSE}
+fmt_p <- function(p) if (p < 0.001) "p < 0.001" else sprintf("p = %.3f", p)
+second_text <- "The two-step estimates need the sampleSelection package."
+se_ratio <- NA
+z_room <- summary(probit)$coefficients["room", ]
+strong <- z_room[["z value"]] > 0 && z_room[["Pr(>|z|)"]] < 0.01
+first_text <- if (strong) {
+  sprintf(
+    "Legal room predicts raises (z = %.2f): firms with more of it raise more often, as the law implies.",
+    z_room[["z value"]]
+  )
+} else {
+  sprintf(
+    "Legal room predicts raises only weakly (z = %.2f, %s), so it moves the decision too little to identify the correction.",
+    z_room[["z value"]], fmt_p(z_room[["Pr(>|z|)"]])
+  )
+}
+```
+
+`r first_text`
+
+The second stage compares OLS on the raisers, as in Section 7 but with
+these characteristics, with the two-step estimator of Heckman (1979)
+from sampleSelection (Toomet and Henningsen 2008), with `room` excluded
+from the CAR equation and without any exclusion:
+
+```{r, eval = requireNamespace("sampleSelection", quietly = TRUE)}
+raisers <- p[p$announce, c("event_id", "fcf", "roa", "size", "year")]
+ols_raise <- es_cross_section(fit, car ~ fcf + roa + size + factor(year),
+  window = c(0, 1), data = raisers
+)
+heck_room <- sampleSelection::selection(
+  announce ~ fcf + roa + size + room + factor(year), car ~ fcf + roa + size + factor(year),
+  data = p, method = "2step"
+)
+heck_none <- sampleSelection::selection(
+  announce ~ fcf + roa + size + factor(year), car ~ fcf + roa + size + factor(year),
+  data = p, method = "2step"
+)
+outcome <- function(h) cbind(coef(h, part = "outcome"), sqrt(diag(vcov(h, part = "outcome"))))
+terms <- c("(Intercept)", "fcf", "roa", "size", "invMillsRatio")
+b_ols <- as.matrix(ols_raise$coef[c("estimate", "std_error")])
+tab <- cbind(
+  b_ols[match(terms, ols_raise$coef$term), ],
+  outcome(heck_room)[terms, ], outcome(heck_none)[terms, ]
+)
+dimnames(tab) <- list(terms, c("OLS", "se", "Heckman, room excluded", "se", "Heckman, no exclusion", "se"))
+round(tab, 4)
+```
+
+Lennox, Francis and Wang (2012) ask for the correlation between the
+inverse Mills ratio and the characteristics among the raisers, and its
+variance inflation factor:
+
+```{r, eval = requireNamespace("sampleSelection", quietly = TRUE)}
+imr <- heck_room$invMillsRatio[p$announce]
+x_raise <- p[p$announce, c("fcf", "roa", "size")]
+round(stats::cor(imr, x_raise), 2)
+vif_imr <- 1 / (1 - summary(stats::lm(imr ~ fcf + roa + size + factor(year), p[p$announce, ]))$r.squared)
+round(vif_imr, 1)
+```
+
+```{r, include = FALSE, eval = requireNamespace("sampleSelection", quietly = TRUE)}
+cor_max <- max(abs(stats::cor(imr, x_raise)))
+lam <- tab["invMillsRatio", 3:4]
+lam_p <- 2 * stats::pnorm(-abs(lam[[1]] / lam[[2]]))
+slopes <- sprintf("from %.4f to %.4f", tab["fcf", 1], tab["fcf", 3])
+se_ratio <- tab["fcf", 6] / tab["fcf", 4]
+credible <- strong && vif_imr < 10
+second_text <- if (credible) {
+  paste0(
+    "The correlations are ", if (cor_max < 0.5) "modest" else "sizable",
+    sprintf(" (largest %.2f) and the variance inflation factor is %.1f, ", cor_max, vif_imr),
+    "below the usual threshold of 10, so `room`, not the shape of the probit, separates the correction from the characteristics. ",
+    sprintf("The coefficient on the inverse Mills ratio is %.4f (%s). ", lam[[1]], fmt_p(lam_p)),
+    if (lam_p < 0.10) {
+      paste(
+        "The reaction depends on the news the decision reveals, as Prabhala (1997) predicts, and",
+        "correcting for it changes the free cash flow slope", paste0(slopes, ".")
+      )
+    } else {
+      paste(
+        "The data cannot tell whether the reaction depends on the news the decision reveals, and the",
+        "correction changes the free cash flow slope", paste0(slopes, "."),
+        "OLS on the raisers is not detectably biased here, but its slopes remain conditional on the decision to raise."
+      )
+    }
+  )
+} else {
+  paste0(
+    sprintf("The variance inflation factor of the inverse Mills ratio is %.1f", vif_imr),
+    if (vif_imr >= 10) ", above the usual threshold of 10. " else ". ",
+    "With an exclusion restriction this weak, the two-step estimates are not credible, ",
+    "so the OLS slopes are best read as associations among the firms that chose to raise, not as ",
+    "the effect of the characteristics on the reaction to a raise."
+  )
+}
+```
+
+`r second_text` Without the exclusion, the standard error of the free
+cash flow slope is `r sprintf("%.1f", se_ratio)` times as large, as
+[Section 11.6 of the guide](complete-guide.html#selection) leads one to
+expect. The two-step standard errors treat firm-years as independent,
+while a firm's decisions in successive years are not. `method = "ml"` in
+`sampleSelection::selection()` gives the maximum likelihood estimates.
+
+# 11. Summary {#summary}
 
 * Over (0, 1), increases earn `r pct(caar(by_news, "Increase", "(0,1)"))`,
   decreases `r pct(caar(by_news, "Decrease", "(0,1)"))`; the gap of
@@ -384,6 +594,10 @@ include it.
   changes the sample and should be reported.
 * Check how the price adjustment factor treats cash dividends before
   studying ex-dates.
+* The average CAR of the raisers needs no correction for the choice to
+  raise, but regressions of CARs on firm characteristics do. The legal
+  rule that dividends come only from retained profit gives Vietnam a
+  candidate exclusion restriction for the selection model.
 
 To update the results, rerun `data-raw/case_vn_dividends.R` and rebuild
 this article.
@@ -398,12 +612,31 @@ Boehmer, E., Musumeci, J., and Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. *Journal of
 Financial Economics*, 30(2), 253-272.
 
+DeAngelo, H., DeAngelo, L., and Stulz, R. M. (2006). Dividend policy and
+the earned/contributed capital mix: A test of the life-cycle theory.
+*Journal of Financial Economics*, 81(2), 227-254.
+
+Grullon, G., Michaely, R., and Swaminathan, B. (2002). Are dividend changes
+a sign of firm maturity? *Journal of Business*, 75(3), 387-424.
+
+Heckman, J. J. (1979). Sample selection bias as a specification error.
+*Econometrica*, 47(1), 153-161.
+
 Kolari, J. W., and Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. *Review of Financial
 Studies*, 23(11), 3996-4025.
 
 Kolari, J. W., and Pynnonen, S. (2011). Nonparametric rank tests for event
 studies. *Journal of Empirical Finance*, 18(5), 953-971.
+
+Law on Enterprises No. 68/2014/QH13 (2014). National Assembly of Vietnam.
+In force from 1 July 2015 to 31 December 2020. Article 132.
+
+Law on Enterprises No. 59/2020/QH14 (2020). National Assembly of Vietnam.
+In force from 1 January 2021. Article 135.
+
+Lennox, C. S., Francis, J. R., and Wang, Z. (2012). Selection models in
+accounting research. *The Accounting Review*, 87(2), 589-616.
 
 Lesmond, D. A., Ogden, J. P., and Trzcinka, C. A. (1999). A new estimate of
 transaction costs. *Review of Financial Studies*, 12(5), 1113-1141.
@@ -413,3 +646,10 @@ of Economic Literature*, 35(1), 13-39.
 
 Petersen, M. A. (2009). Estimating standard errors in finance panel data
 sets. *Review of Financial Studies*, 22(1), 435-480.
+
+Prabhala, N. R. (1997). Conditional methods in event studies and an
+equilibrium justification for standard event-study procedures. *Review of
+Financial Studies*, 10(1), 1-38.
+
+Toomet, O., and Henningsen, A. (2008). Sample selection models in R:
+Package sampleSelection. *Journal of Statistical Software*, 27(7), 1-23.

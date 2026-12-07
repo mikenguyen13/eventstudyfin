@@ -13,15 +13,19 @@
 # its keys and Claude Connect, and a request returns at most 1,000 rows. Daily
 # prices of every HOSE dividend payer would take more than that, so the script
 # draws a random sample of firms. It counts its requests, stops at a budget
-# and caches every answer, so a rerun spends nothing on what it already has.
+# and caches every answer, so a rerun spends nothing on what it already has
+# and needs no key once everything is cached. A first run takes about 330
+# requests: 3 a stock for daily prices since 2018, the rest for events and
+# annual fundamentals.
 #
 # Optional environment variables:
 #   DATACORE_A2A_URL       gateway URL (default https://gateway.datacore.vn)
 #   DATACORE_MAX_FIRMS     firms in the sample (default 100)
 #   DATACORE_MAX_REQUESTS  most requests this run may spend (default 250)
 #
-# Only what the article needs is saved: the dividend events and each stock's
-# returns over its events' estimation and event windows, not full histories.
+# Only what the article needs is saved: the dividend events, each stock's
+# returns over its events' estimation and event windows (not full histories)
+# and the panel of firm-years that could raise the dividend.
 pkgload::load_all(".", quiet = TRUE)
 
 first_year <- 2018 # a year of returns and previous dividends before the first events
@@ -32,10 +36,6 @@ n_firms <- as.integer(Sys.getenv("DATACORE_MAX_FIRMS", "100"))
 seed <- 1
 cols <- es_columns()
 out <- file.path("vignettes", "articles", "data", "vn_dividends.rds")
-
-if (!nzchar(Sys.getenv("DATACORE_API_KEY"))) {
-  stop("DATACORE_API_KEY is not set. Add it to ~/.Renviron and restart R.", call. = FALSE)
-}
 
 # 1. DataCore gateway ---------------------------------------------------------------
 gateway <- Sys.getenv("DATACORE_A2A_URL", "https://gateway.datacore.vn")
@@ -72,6 +72,9 @@ fail <- function(resp, what) {
 # itself and rejects requests that already carry one
 get_mandate <- function(force = FALSE) {
   if (force || is.null(mandate$token) || mandate$expires < Sys.time() + 60) {
+    if (!nzchar(Sys.getenv("DATACORE_API_KEY"))) {
+      stop("DATACORE_API_KEY is not set. Add it to ~/.Renviron and restart R.", call. = FALSE)
+    }
     resp <- post("mandate/issue", c(`X-Datacore-Credential` = Sys.getenv("DATACORE_API_KEY")))
     if (httr2::resp_status(resp) >= 300) fail(resp, "mandate")
     m <- httr2::resp_body_json(resp)
@@ -176,15 +179,49 @@ has_stock <- function(lo, hi) {
 div$stock_same <- has_stock(div$event_date - 3, div$event_date + 3)
 div$stock_between <- has_stock(div$prev_date + 4, div$event_date - 4)
 
-# A random sample of the firms with a classified announcement keeps the price
-# pull within the request quota
+# 4. Firm-years that could raise the dividend ----------------------------------------
+# A firm can raise its cash dividend in year t if it announced one in t - 1.
+# It raises when a notice in t is classified as an increase. The panel holds
+# every such HOSE firm-year, raisers and the rest, for the selection model.
+div$year <- as.integer(format(div$event_date, "%Y"))
+div$id <- paste(div$firm, div$year)
+paid <- stats::aggregate(amount ~ firm + year, div, sum)
+panel <- data.frame(firm = paid$firm, year = paid$year + 1L, prev_paid = paid$amount)
+panel <- panel[panel$year >= as.integer(format(first_event, "%Y")) & panel$year <= as.integer(format(to, "%Y")), ]
+panel$id <- paste(panel$firm, panel$year)
+panel$announce <- panel$id %in% div$id[div$news %in% "Increase"]
+
+# Accounts at the end of fiscal year t - 1, the year whose profit the final
+# dividend announced in t distributes
+message("Pulling annual fundamentals ...")
+fund_fields <- c(
+  "symbol", "year", "icb_code", "total_asset", "total_cfo", "capex",
+  "is_shareholders_eat", "e_undistribued_profit", "e_owner_cap"
+)
+fund <- query("fundamental_annual", fund_fields, since)
+fund[fund_fields[-1]] <- lapply(fund[fund_fields[-1]], as.numeric)
+fund <- fund[!duplicated(fund[c("symbol", "year")]), ]
+k <- match(paste(panel$firm, panel$year - 1), paste(toupper(trimws(fund$symbol)), fund$year))
+# ICB industry 30 is Financials: banks need the State Bank's approval to pay cash
+panel$financial <- fund$icb_code[k] %/% 1e6 == 30
+panel$assets <- fund$total_asset[k]
+panel$fcf <- (fund$total_cfo[k] - fund$capex[k]) / panel$assets
+panel$roa <- fund$is_shareholders_eat[k] / panel$assets
+# Undistributed after-tax profit, the legal source of dividends, over charter
+# capital: the largest cash dividend the books allow, as a fraction of par
+panel$headroom <- fund$e_undistribued_profit[k] / fund$e_owner_cap[k]
+
+# A random sample of the firms in the panel keeps the price pull within the
+# request quota. Sampling firms rather than announcements leaves the firm-years
+# without a raise in the sample with the ones that have one.
 div <- div[div$event_date >= first_event, ]
-eligible <- sort(unique(div$firm[!is.na(div$news)]))
+eligible <- sort(unique(panel$firm))
 set.seed(seed)
 syms <- sort(if (length(eligible) > n_firms) sample(eligible, n_firms) else eligible)
 div <- div[div$firm %in% syms, ]
+panel$sampled <- panel$firm %in% syms
 
-# 4. Prices ---------------------------------------------------------------------
+# 5. Prices ---------------------------------------------------------------------
 message(sprintf(
   "Pulling daily prices for %d of %d eligible HOSE stocks and the VN-Index (%d requests so far) ...",
   length(syms), length(eligible), used
@@ -212,7 +249,7 @@ div$close <- vapply(seq_len(nrow(div)), function(k) {
 div$yield <- div$amount / div$close
 div$dchange <- (div$amount - div$prev_amount) / div$close
 
-# 5. Keep each stock's returns over its events' windows ---------------------------
+# 6. Keep each stock's returns over its events' windows ---------------------------
 market <- prices[prices$firm == "VNINDEX", c("date", "ret")]
 names(market)[2] <- "market"
 rets <- prices[prices$firm %in% syms, c("firm", "date", "ret")]
@@ -227,16 +264,24 @@ rets <- rets[keep, ]
 rets$ret <- round(rets$ret, 6)
 
 div <- div[order(div$event_date, div$firm), c(
-  "firm", "event_date", "ex_date", "kind", "amount", "prev_amount", "news",
+  "firm", "id", "event_date", "ex_date", "kind", "amount", "prev_amount", "news",
   "close", "yield", "dchange", "stock_same", "stock_between", "title"
 )]
-rownames(div) <- rownames(rets) <- rownames(market) <- NULL
+panel <- panel[order(panel$firm, panel$year), c(
+  "firm", "year", "id", "announce", "sampled", "financial", "prev_paid",
+  "assets", "fcf", "roa", "headroom"
+)]
+rownames(div) <- rownames(rets) <- rownames(market) <- rownames(panel) <- NULL
 vn <- list(
   events = tibble::as_tibble(div), returns = tibble::as_tibble(rets),
+  panel = tibble::as_tibble(panel),
   market = tibble::as_tibble(market[market$date >= from, ]),
   meta = list(
     source = "DataCore (https://datacore.vn)",
-    datasets = c(prices = "dataset_historical_price", events = "dataset_stock_events"),
+    datasets = c(
+      prices = "dataset_historical_price", events = "dataset_stock_events",
+      fundamentals = "fundamental_annual"
+    ),
     exchange = "HOSE", from = first_event, to = to, pulled = Sys.Date(),
     firms = length(syms), eligible = length(eligible), seed = seed
   )
@@ -245,8 +290,8 @@ dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
 saveRDS(vn, out, compress = "xz")
 
 message(sprintf(
-  "Saved %s (%.0f KB): %d dividend events (%s), %d firms, %d return rows, %d market days. %d requests this run.",
+  "Saved %s (%.0f KB): %d dividend events (%s), %d firms, %d return rows, %d market days, %d firm-years (%d raises). %d requests this run.",
   out, file.size(out) / 1024, nrow(div),
   paste(names(table(div$news)), table(div$news), sep = " ", collapse = ", "),
-  length(syms), nrow(rets), nrow(vn$market), used
+  length(syms), nrow(rets), nrow(vn$market), nrow(panel), sum(panel$announce), used
 ))

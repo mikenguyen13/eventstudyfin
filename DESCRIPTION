@@ -28,7 +28,8 @@ Description: Tools for finance event studies in the tradition of Fama,
     event-date clustered inference, plus simulation tools to check size,
     power, bias and coverage. The optional 'datacore' client for Vietnamese
     market data is available from
-    <https://github.com/DataCore-VietNam/datacore-r>.
+    <https://github.com/DataCore-VietNam/datacore-r>, and 'synthdid', used
+    only in tests, from <https://github.com/synth-inference/synthdid>.
 License: MIT + file LICENSE
 URL: https://mikenguyen13.github.io/eventstudyfin/, https://github.com/mikenguyen13/eventstudyfin
 BugReports: https://github.com/mikenguyen13/eventstudyfin/issues
@@ -54,6 +55,7 @@ Suggests:
     frenchdata,
     knitr,
     gt,
+    gsynth,
     HonestDiD,
     lmtest,
     modelsummary,
@@ -63,7 +65,9 @@ Suggests:
     readxl,
     rmarkdown,
     rugarch,
+    sampleSelection,
     Synth,
+    synthdid,
     sandwich,
     RSQLite,
     testthat (>= 3.0.0),

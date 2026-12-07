@@ -117,8 +117,8 @@ reference:
       - residual_correlation
   - title: Analyses
     desc: >
-      Cross-sectional regressions, subsamples, trading volume, volatility
-      and the money value of events.
+      Cross-sectional regressions, subsamples, trading volume, volatility,
+      the speed of price adjustment and the money value of events.
     contents:
       - es_cross_section
       - es_cross_section_days
@@ -126,6 +126,7 @@ reference:
       - es_portfolio
       - es_volume
       - es_volatility
+      - es_adjustment
       - es_value
       - es_intraday_returns
       - es_intraday_test

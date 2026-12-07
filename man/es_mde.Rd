@@ -71,6 +71,7 @@ the statistical power of experimental designs. \emph{Evaluation Review},
 }
 \seealso{
 Other robustness: 
+\code{\link{es_adjustment}()},
 \code{\link{es_bootstrap}()},
 \code{\link{es_placebo}()},
 \code{\link{es_power}()},

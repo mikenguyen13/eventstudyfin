@@ -307,8 +307,11 @@ allowed.
 adds variance but no signal (Brown and Warner 1985). Use `(0, 0)` or
 `(0, 1)` when the date is precise, `(-1, 1)` when news may arrive a day
 early or late, and wider or separate pre- and post-event windows to check
-leakage and drift. `es_windows()` returns the standard set that fits inside
-the event window:
+leakage and drift. Picking the window that looks best on the same events
+that then test it overstates significance, so `es_adjustment()` chooses it
+on half the events and tests it on the other half (Section
+[10.1](#mechanisms)). `es_windows()` returns the standard set that fits
+inside the event window:
 
 ```{r}
 es_windows(d)
@@ -812,6 +815,21 @@ es_table(es_test(fit_good,
 
 Neither leakage nor drift appears, as simulated: the market absorbs the
 news within two days.
+
+**How fast, and for how long?** `es_adjustment()` reads the speed of
+adjustment off the CAAR path. It reports the share of the reaction that
+arrives after the first two days (the delayed response ratio of DellaVigna
+and Pollet 2009), the half-life of a partial-adjustment curve (Amihud and
+Mendelson 1987), and the last day whose AAR lies outside a sup-t band. The
+band controls the familywise error rate, so that day is a lower confidence
+bound on how long the effect lasts. With mixed good and bad news, pass the
+surprise through `surprise =` so the two do not cancel.
+
+```{r}
+adj <- es_adjustment(fit_good, window = c(0, 20), n_boot = 499, seed = 1)
+adj
+autoplot(adj)
+```
 
 ## 10.2 Information versus disagreement: volume and volatility {#volume-volatility}
 

@@ -25,12 +25,14 @@ es_data(
   nontrading_event = c("next", "previous", "drop"),
   overlap = c("mask", "flag", "drop", "error"),
   after_close = NULL,
+  exchange = NULL,
   return_type = c("simple", "log"),
   excess = FALSE,
   price = NULL,
   dividend = NULL,
   adjust = NULL,
   volume = NULL,
+  zero_volume = c("keep", "missing"),
   trade_to_trade = FALSE,
   market_by = NULL,
   winsorize = NULL,
@@ -357,6 +359,7 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 \code{\link[=es_returns_from_prices]{es_returns_from_prices()}}.
 
 Other pipeline: 
+\code{\link{es_check_calendar}()},
 \code{\link{es_event_time}()},
 \code{\link{es_fit}()},
 \code{\link{es_read_arc}()},
