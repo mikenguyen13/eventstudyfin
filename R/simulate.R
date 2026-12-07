@@ -213,7 +213,7 @@ with_seed <- function(seed, code) {
 #' @examples
 #' \donttest{
 #' bw <- es_brown_warner(
-#'   n_sims = 20, abnormal = c(0, 0.01),
+#'   n_sims = 10, n_events = 20, abnormal = c(0, 0.01),
 #'   test = c("t", "bmp", "corrado"), seed = 42
 #' )
 #' bw

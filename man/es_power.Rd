@@ -39,8 +39,8 @@ use \code{\link[=es_placebo]{es_placebo()}} with \code{abnormal > 0}.
 \examples{
 \donttest{
 pw <- es_power(
-  n_events = c(20, 50), abnormal = c(0, 0.005, 0.01),
-  n_sims = 20, test = c("t", "bmp"), seed = 1
+  n_events = c(10, 30), abnormal = c(0, 0.01),
+  n_sims = 5, test = c("t", "bmp"), seed = 1
 )
 pw
 autoplot(pw)

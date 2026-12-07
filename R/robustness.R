@@ -316,7 +316,7 @@ autoplot.es_bootstrap <- function(object, ...) {
 #'   estimation_window = c(-120, -11)
 #' )
 #' pl <- es_placebo(d,
-#'   n_sims = 20, abnormal = c(0, 0.01),
+#'   n_sims = 10, abnormal = c(0, 0.01),
 #'   test = c("t", "bmp"), seed = 1
 #' )
 #' pl
@@ -569,8 +569,8 @@ es_sensitivity <- function(x, lengths = c(60L, 120L, 240L), gaps = c(0L, 10L, 30
 #' @examples
 #' \donttest{
 #' pw <- es_power(
-#'   n_events = c(20, 50), abnormal = c(0, 0.005, 0.01),
-#'   n_sims = 20, test = c("t", "bmp"), seed = 1
+#'   n_events = c(10, 30), abnormal = c(0, 0.01),
+#'   n_sims = 5, test = c("t", "bmp"), seed = 1
 #' )
 #' pw
 #' autoplot(pw)
