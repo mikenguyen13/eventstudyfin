@@ -77,6 +77,7 @@ of Financial Markets}, chapter 1. Princeton University Press.
 \seealso{
 Other analyses: 
 \code{\link{es_cross_section}()},
+\code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_test}()},
 \code{\link{es_market_event}()},
 \code{\link{es_model_check}()},
