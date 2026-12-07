@@ -188,8 +188,12 @@ head(events, 3)
 
 Other date rules: event dates that are not trading days roll to the next
 trading day (`nontrading_event = "next"`, or `"previous"`, or `"drop"`).
-Overlapping events of the same firm are flagged in `$events$overlap`, or
-dropped with `overlap = "drop"`.
+Overlapping events of the same firm are flagged in `$events$overlap`. By
+default (`overlap = "mask"`) a firm's other event windows are left out of
+its estimation window, so every event is kept; `overlap = "drop"` drops
+them instead, which with quarterly events keeps only each firm's first.
+`es_exclusion_sim()` shows what each choice, and excluding events with
+confounding news, does to bias, size and power.
 
 ## 3.3 Building the sample
 

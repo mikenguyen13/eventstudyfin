@@ -1,7 +1,8 @@
 # Size and power beyond the daily CAR tests covered by es_brown_warner():
 # BHARs, cross-sectional regressions, group splits, volume, volatility,
-# bootstrap, money values and calendar-time portfolios. Each replication
-# draws a fresh sample with no effect (size) or a known effect (power).
+# bootstrap, money values, calendar-time portfolios and the overlap actions
+# of es_data(). Each replication draws a fresh sample with no effect (size)
+# or a known effect (power).
 
 size_sample <- function(seed, n = 40, ...) {
   sim <- es_simulate(
@@ -133,4 +134,20 @@ test_that("cross-sectional slopes and group differences detect a real determinan
   }))
   rate <- colMeans(p < 0.05)
   expect_equal(names(rate)[rate < 0.7], character())
+})
+
+test_that("masking keeps nominal size and beats dropping on power", {
+  skip_if_not_slow()
+  base <- list(
+    n_events = 60, events_per_firm = 4, test = c("t", "bmp"),
+    estimation_window = c(-250, -11), event_window = c(-5, 5), event_variance = 3
+  )
+  size <- do.call(es_exclusion_sim, c(base, list(n_sims = 120, abnormal = 0, seed = 31)))$summary
+  # 120 replications: a 5% rate has a Monte Carlo sd of 2%
+  expect_true(all(size$rejection_rate[size$overlap == "mask"] <= 0.11))
+  pw <- do.call(es_exclusion_sim, c(base, list(n_sims = 40, abnormal = 0.01, seed = 32)))$summary
+  expect_equal(unique(pw$n_events[pw$overlap == "mask"]), 60)
+  get <- function(o, v) pw[[v]][pw$overlap == o]
+  expect_true(all(get("mask", "rmse") < 0.75 * get("drop", "rmse")))
+  expect_true(all(get("mask", "rejection_rate") > get("drop", "rejection_rate")))
 })

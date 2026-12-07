@@ -58,6 +58,22 @@ test_that("es_simulate injects one abnormal return per event", {
   expect_error(es_simulate(n_events = 3, abnormal = c(0.01, 0.02)), "one per event")
 })
 
+test_that("es_simulate spaces repeated events of a firm", {
+  s <- es_simulate(
+    n_events = 7, events_per_firm = 3, event_spacing = 40, abnormal = 0.05,
+    volume = TRUE, abnormal_volume = 1, seed = 2, pre_days = 130, post_days = 5
+  )
+  expect_equal(as.vector(table(s$events$firm)), c(3, 3, 1))
+  expect_equal(nrow(s$params), 3)
+  expect_equal(s$events$true_beta, round(s$params$beta[match(s$events$firm, s$params$firm)], 3))
+  pos <- match(paste(s$events$firm, s$events$event_date), paste(s$returns$firm, s$returns$date))
+  expect_true(all(diff(pos)[s$events$firm[-1] == s$events$firm[-7]] == 40))
+  expect_equal(pos[1:3] - match("F001", s$returns$firm), c(130, 170, 210))
+  # every event, not only a firm's first, gets the abnormal return and volume
+  expect_gt(mean(s$returns$ret[pos]), 0.04)
+  expect_gt(mean(log(s$returns$turnover[pos])) - mean(log(s$returns$turnover)), 0.7)
+})
+
 test_that("tests keep nominal size under clustering and event-induced variance", {
   skip_on_cran()
   base <- list(n_events = 30, estimation_window = c(-130, -11), event_window = c(-5, 5))

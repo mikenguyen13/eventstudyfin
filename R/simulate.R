@@ -21,10 +21,15 @@
 #' floored at -0.99 (limited liability), which binds only for extreme
 #' fat-tailed draws.
 #'
-#' @param n_events Number of events (each on a different firm).
+#' With `events_per_firm > 1` each firm has that many events,
+#' `event_spacing` trading days apart (quarterly earnings, serial
+#' acquisitions), so later events have earlier ones in their estimation
+#' window: the setting of `es_data(overlap = )` and [es_exclusion_sim()].
+#'
+#' @param n_events Number of events.
 #' @param abnormal Total abnormal return injected over `abnormal_window`,
-#'   one number for all events or one per event
-#'   (decimal, e.g. 0.01 = 1%).
+#'   one number for all events or one per event, in the order of
+#'   `$events` (decimal, e.g. 0.01 = 1%).
 #' @param abnormal_window Relative days `c(start, end)` receiving the
 #'   abnormal return and extra variance. Default `c(0, 0)`.
 #' @param event_variance Variance multiplier in `abnormal_window`
@@ -45,14 +50,18 @@
 #'   \eqn{m_t \sim N(0, 0.25^2)} and \eqn{e_{it} \sim N(0, 0.4^2)}.
 #' @param abnormal_volume Log-turnover increase on each day of
 #'   `abnormal_window` (e.g. 0.5 = about 65% more trading).
+#' @param events_per_firm Events per firm. The last firm has fewer if
+#'   `n_events` is not a multiple.
+#' @param event_spacing Trading days between consecutive events of a firm
+#'   (63, about a quarter, by default).
 #' @param seed Optional integer seed. The global random-number state is
 #'   restored afterwards, so the call has no side effects.
 #'
 #' @return A list with tibbles `returns` (`firm`, `date`, `ret`, `mkt`,
 #'   `rf`, `smb`, `hml`, `rmw`, `cma`, `umd`, plus `turnover` when
 #'   `volume = TRUE`), `events` (`firm`,
-#'   `event_date`, `size`, `true_beta`) and the true firm parameters
-#'   `params`.
+#'   `event_date`, `size`, `true_beta`; ordered by firm, then date) and the
+#'   true firm parameters `params`.
 #' @family simulation
 #' @export
 #' @examples
@@ -64,8 +73,11 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
                         cross_correlation = 0, dist = c("normal", "t"),
                         t_df = 4, pre_days = 260L, post_days = 30L,
                         start = as.Date("2015-01-01"), volume = FALSE,
-                        abnormal_volume = 0, seed = NULL) {
+                        abnormal_volume = 0, events_per_firm = 1L, event_spacing = 63L,
+                        seed = NULL) {
   n_events <- check_count(n_events, "n_events", min = 1)
+  events_per_firm <- check_count(events_per_firm, "events_per_firm", min = 1)
+  event_spacing <- check_count(event_spacing, "event_spacing", min = 1)
   pre_days <- check_count(pre_days, "pre_days", min = 2)
   post_days <- check_count(post_days, "post_days", min = 0)
   abnormal_window <- check_window(abnormal_window, "abnormal_window")
@@ -85,8 +97,11 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
     "`t_df` must exceed 2 so the variance exists."
   )
   with_seed(seed, {
-    spread <- if (clustered) 0L else max(250L, n_events * 5L)
-    n_days <- pre_days + spread + post_days + 1L
+    n_firms <- ceiling(n_events / events_per_firm)
+    of <- rep(seq_len(n_firms), each = events_per_firm)[seq_len(n_events)]
+    k <- sequence(tabulate(of, n_firms))
+    spread <- if (clustered) 0L else max(250L, n_firms * 5L)
+    n_days <- pre_days + spread + event_spacing * (events_per_firm - 1L) + post_days + 1L
     cal <- trading_days(as.Date(start), n_days)
     rf <- rep(0.0001, n_days)
     mkt <- stats::rnorm(n_days, 0.0004, 0.01)
@@ -94,33 +109,38 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
       dimnames = list(NULL, c("smb", "hml", "rmw", "cma", "umd"))
     )
     common <- stats::rnorm(n_days)
-    ev_day <- if (clustered) {
-      rep(pre_days + 1L, n_events)
+    first <- if (clustered) {
+      rep(pre_days + 1L, n_firms)
     } else {
-      pre_days + sample.int(spread + 1L, n_events, replace = TRUE)
+      pre_days + sample.int(spread + 1L, n_firms, replace = TRUE)
     }
-    firms <- sprintf("F%03d", seq_len(n_events))
-    alpha <- stats::rnorm(n_events, 0, 0.0003)
-    beta <- stats::runif(n_events, 0.5, 1.5)
-    s_l <- stats::rnorm(n_events, 0, 0.3)
-    h_l <- stats::rnorm(n_events, 0, 0.3)
-    sig <- stats::runif(n_events, 0.01, 0.03)
-    rows <- lapply(seq_len(n_events), function(i) {
+    ev_day <- first[of] + event_spacing * (k - 1L)
+    firms <- sprintf("F%03d", seq_len(n_firms))
+    alpha <- stats::rnorm(n_firms, 0, 0.0003)
+    beta <- stats::runif(n_firms, 0.5, 1.5)
+    s_l <- stats::rnorm(n_firms, 0, 0.3)
+    h_l <- stats::rnorm(n_firms, 0, 0.3)
+    sig <- stats::runif(n_firms, 0.01, 0.03)
+    rows <- lapply(seq_len(n_firms), function(i) {
       u <- if (dist == "normal") {
         stats::rnorm(n_days)
       } else {
         stats::rt(n_days, t_df) * sqrt((t_df - 2) / t_df)
       }
       e <- sig[i] * (sqrt(cross_correlation) * common + sqrt(1 - cross_correlation) * u)
-      rel <- seq_len(n_days) - ev_day[i]
-      inw <- rel >= abnormal_window[1] & rel <= abnormal_window[2]
-      e[inw] <- e[inw] * sqrt(event_variance)
+      shock <- 0
+      for (j in which(of == i)) {
+        rel <- seq_len(n_days) - ev_day[j]
+        inw <- rel >= abnormal_window[1] & rel <= abnormal_window[2]
+        e[inw] <- e[inw] * sqrt(event_variance)
+        shock <- shock + inw * abnormal[j] / sum(inw)
+      }
       r <- rf + alpha[i] + beta[i] * (mkt - rf) + s_l[i] * fac[, "smb"] +
-        h_l[i] * fac[, "hml"] + e
-      r[inw] <- r[inw] + abnormal[i] / sum(inw)
+        h_l[i] * fac[, "hml"] + e + shock
       # limited liability: a stock cannot lose more than 100%
       r <- pmax(r, -0.99)
-      keep <- rel >= -pre_days & rel <= post_days
+      days <- range(ev_day[of == i])
+      keep <- seq_len(n_days) >= days[1] - pre_days & seq_len(n_days) <= days[2] + post_days
       data.frame(
         firm = firms[i], date = cal[keep], ret = r[keep],
         stringsAsFactors = FALSE
@@ -132,11 +152,13 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
     ret$rf <- rf[m]
     for (f in colnames(fac)) ret[[f]] <- fac[m, f]
     # Drawn after the returns, so volume = TRUE leaves the returns unchanged.
-    if (volume) ret$turnover <- sim_turnover(ret, firms, cal[ev_day], abnormal_window, abnormal_volume)
+    if (volume) {
+      ret$turnover <- sim_turnover(ret, firms, firms[of], cal[ev_day], abnormal_window, abnormal_volume)
+    }
     events <- tibble::tibble(
-      firm = firms, event_date = cal[ev_day],
+      firm = firms[of], event_date = cal[ev_day],
       size = round(stats::rnorm(n_events, 7, 1.5), 2),
-      true_beta = round(beta, 3)
+      true_beta = round(beta[of], 3)
     )
     list(
       returns = tibble::as_tibble(ret), events = events,
@@ -337,11 +359,15 @@ autoplot.es_brown_warner <- function(object, ...) {
 
 # Daily turnover with a firm level, a common market component and noise,
 # raised by `abnormal` log points in the event window.
-sim_turnover <- function(ret, firms, ev_date, window, abnormal) {
+sim_turnover <- function(ret, firms, ev_firm, ev_date, window, abnormal) {
   dates <- sort(unique(ret$date))
-  m <- stats::rnorm(length(dates), 0, 0.25)[match(ret$date, dates)]
+  pos <- match(ret$date, dates)
+  m <- stats::rnorm(length(dates), 0, 0.25)[pos]
   mu <- stats::rnorm(length(firms), log(0.004), 0.5)[match(ret$firm, firms)]
-  rel <- match(ret$date, dates) - match(ev_date[match(ret$firm, firms)], dates)
-  bump <- ifelse(rel >= window[1] & rel <= window[2], abnormal, 0)
+  bump <- 0
+  for (j in seq_along(ev_date)) {
+    rel <- pos - match(ev_date[j], dates)
+    bump <- bump + abnormal * (ret$firm == ev_firm[j] & rel >= window[1] & rel <= window[2])
+  }
   exp(mu + 0.6 * m + stats::rnorm(nrow(ret), 0, 0.4) + bump)
 }
