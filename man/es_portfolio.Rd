@@ -77,6 +77,7 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 }
 \seealso{
 Other analyses: 
+\code{\link{es_adjustment}()},
 \code{\link{es_cross_section}()},
 \code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},

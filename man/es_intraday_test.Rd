@@ -200,6 +200,7 @@ intraday event studies. \emph{European Accounting Review}, 28(3), 605-619.
 }
 \seealso{
 Other analyses: 
+\code{\link{es_adjustment}()},
 \code{\link{es_cross_section}()},
 \code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},

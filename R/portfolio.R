@@ -131,13 +131,14 @@ es_portfolio <- function(x, by = "event_date", weights = NULL) {
   for (b in setdiff(by, names(pev))) pev[[b]] <- ev[[b]][match(ids, grp)]
   pev$n_members <- as.integer(table(factor(grp, ids)))
   pev$overlap <- "none"
-  pev <- apply_count_rules(pev, out, x$spec)
+  # portfolio days carry a date only when every member shares it
+  spec <- x$spec
+  spec$layout <- "event_time"
+  pev <- apply_count_rules(pev, out, spec)
   es_check(any(pev$status == "ok"),
     sprintf("No usable portfolios: all %d were dropped (%s).", nrow(pev), summarise_reasons(pev)),
     type = "no_events", fix = "Relax `min_estimation` or `max_missing_event` in es_data()."
   )
-  spec <- x$spec
-  spec$layout <- "event_time"
   spec$portfolio <- list(by = by, weights = weights)
   members <- data.frame(
     portfolio = grp, event_id = ev$event_id, firm = ev$firm,

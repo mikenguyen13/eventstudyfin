@@ -12,6 +12,15 @@ Functions marked experimental in their help pages may still change.
   with the new constrained-lasso control model `"classo"`.
 * `es_cross_section_days()`: cross-sectional regressions for one event date
   tested against placebo days (Cohn, Johnson, Liu and Wardlaw 2026).
+* `es_adjustment()`: how fast prices absorb an event and how long the
+  effect lasts. Reports the partial-adjustment half-life (Amihud and
+  Mendelson 1987), the delayed response ratio (DellaVigna and Pollet
+  2009), times to 50% and 90% of the response, a sup-t lower bound on the
+  duration, the weighted price contribution (Barclay and Warner 1993) and
+  unbiasedness slopes (Biais, Hillion and Spatt 1999), with bootstrap
+  intervals. It picks the most powerful event window on half the events
+  and tests it on the other half. With `surprise`, the response is the
+  slope on each event's news, so good and bad news do not cancel.
 * `es_market_response()`: the response of market prices to announcement
   news by heteroskedasticity identification (Rigobon and Sack 2004) or the
   unobserved-news factor model of Gurkaynak, Kisacikoglu and Wright (2020).
@@ -48,8 +57,34 @@ Functions marked experimental in their help pages may still change.
   `es_event_types()` and `es_example_files()`.
 * `es_limit_hits()` flags limit-up and limit-down days with the limit each
   exchange had in force on each date.
+* Trading calendars in any country: `es_check_calendar()` flags calendars
+  that trade on all seven days of the week, hold holidays filled with zero
+  market returns, or skip more than 20 days, without assuming which days
+  are the weekend. `es_data()` runs it on each calendar it infers, and
+  warns when a firm return falls on a date missing from its calendar, so a
+  day missing from the market data cannot shift event time unnoticed.
+* `es_data(exchange = )` reads announcement date-times in the exchange's
+  time zone and takes its closing time as the default `after_close`, with
+  one exchange per event if needed. News after the close goes to the next
+  session whatever `nontrading_event` says. `after_close` may name a
+  column of `events` for half-day sessions, Ramadan hours or a changed
+  close, and `zero_volume = "missing"` treats days without volume as days
+  without a trade. Overlap rules compare calendar dates, so they hold when
+  a firm's events use different calendars (`market_by`).
 * `es_source_yahoo(exchange = )` covers markets worldwide with the
-  exchange's Yahoo index and ticker suffix.
+  exchange's Yahoo index and ticker suffix. Empty rows that Yahoo inserts
+  on some holidays are skipped, so the next return spans the gap.
+* Factors for any country. `es_french_factors(region = )` reads the
+  library's developed, developed ex US, European, Japanese, Asia Pacific ex
+  Japan, North American and emerging-market factors, and turns its
+  missing-value codes into `NA`. `es_jkp_factors()` downloads the market,
+  153 factors and 13 themes of Jensen, Kelly and Pedersen (2023) for more
+  than 90 countries and five regions. `es_aqr_factors()` downloads AQR's
+  betting against beta, quality minus junk and HML Devil factors, with
+  market, size, value and momentum, for 24 countries and five aggregates.
+* New case study "Global: automakers and the 2025 US auto tariff", with
+  prices, tickers and exchange rates from quantmod, tidyfinance and FRED
+  and benchmarks from all three factor libraries.
 * The test suite reproduces the QE1 Treasury yield responses of
   Krishnamurthy and Vissing-Jorgensen (2011, Table 1) from public FRED data.
 

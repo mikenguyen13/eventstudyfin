@@ -47,6 +47,7 @@ es_market_return(r, weights = "equal")
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},
@@ -55,6 +56,7 @@ Other data sources:
 \code{\link{es_events_earnings}},
 \code{\link{es_example_files}()},
 \code{\link{es_french_factors}()},
+\code{\link{es_jkp_factors}()},
 \code{\link{es_lag_returns}()},
 \code{\link{es_read}()},
 \code{\link{es_rf_from_yield}()},

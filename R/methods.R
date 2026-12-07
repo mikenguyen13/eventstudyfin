@@ -16,8 +16,10 @@ ggplot2::autoplot
 #'
 #' `tidy()` returns the main table of an object as a tibble; `glance()`
 #' returns a one-row summary. Both follow the broom conventions, so
-#' `modelsummary::modelsummary()`, `texreg`, `parameters` and `gtsummary`
-#' read them directly.
+#' `modelsummary::modelsummary()`, `texreg` and `gtsummary` read them
+#' directly, and `causalverse::journal_table()` sets them in a journal's
+#' style. texreg skips the text columns of `glance()` (such as `model`) and
+#' warns that it did.
 #'
 #' Coefficient-like tables use broom's column names (`term`, `estimate`,
 #' `std.error`, `statistic`, `p.value`, and `conf.low`/`conf.high` with

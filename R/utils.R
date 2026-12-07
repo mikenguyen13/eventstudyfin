@@ -214,14 +214,13 @@ as_date_strict <- function(x, col, arg) {
   out
 }
 
-# Calendar date / clock time of a date-time in its own time zone, not UTC:
+# Calendar date of a date-time in its own time zone, not UTC:
 # an announcement at 21:00 New York time on 2 March is a 2 March event.
 posix_tz <- function(x) {
   tz <- attr(as.POSIXct(x), "tzone")
   if (is.null(tz) || !nzchar(tz[1])) "" else tz[1]
 }
 posix_to_date <- function(x) as.Date(format(as.POSIXct(x), "%Y-%m-%d", tz = posix_tz(x)))
-posix_hhmm <- function(x) format(as.POSIXct(x), "%H:%M", tz = posix_tz(x))
 
 # ---------------------------------------------------------------------------
 # Inference helpers

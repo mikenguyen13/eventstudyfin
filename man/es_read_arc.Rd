@@ -133,6 +133,7 @@ EventStudyTools. Instructions for the event study calculators.
 \code{\link[=es_write_arc]{es_write_arc()}}, \code{\link[=es_data]{es_data()}}.
 
 Other pipeline: 
+\code{\link{es_check_calendar}()},
 \code{\link{es_data}()},
 \code{\link{es_event_time}()},
 \code{\link{es_fit}()},
