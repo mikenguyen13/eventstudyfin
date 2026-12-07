@@ -54,7 +54,7 @@ jobs:
         with:
           dependencies: ${{ matrix.config.deps || '"all"' }}
           extra-packages: >-
-            any::rcmdcheck${{ matrix.config.deps && ', any::testthat, any::withr, any::knitr, any::rmarkdown' || '' }}
+            any::rcmdcheck${{ matrix.config.deps && ', any::testthat, any::withr, any::knitr, any::rmarkdown' || ', github::DataCore-VietNam/datacore-r' }}
           needs: check
 
       - uses: r-lib/actions/check-r-package@v2
