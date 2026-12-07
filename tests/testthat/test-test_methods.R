@@ -562,3 +562,63 @@ test_that("kp_overlap equals kp under full clustering and BMP without overlap", 
   expect_gt(length(keep), 5)
   expect_equal(r2$statistic[1], r2$statistic[2], tolerance = 1e-10)
 })
+
+crs_ctx <- function(values, dates) {
+  ev <- data.frame(event_id = seq_along(values), trading_date = dates)
+  list(values = values, table = ev["event_id"], fit = list(events = ev))
+}
+
+test_that("CRS sign changes over event dates match a hand computation", {
+  ev <- sim_events
+  u <- sort(unique(ev$event_date))
+  ev$event_date <- u[c(20, 24, 28, 32)][rep(1:4, length.out = nrow(ev))]
+  fit <- es_fit(es_data(sim_returns, ev, market = "mkt", quiet = TRUE), quiet = TRUE)
+  car <- es_car(fit, window = c(-1, 1))
+  S <- as.vector(tapply(car$car, fit$events$trading_date[match(car$event_id, fit$events$event_id)], mean))
+  expect_length(S, 4)
+  tq <- function(s) sqrt(4) * mean(s) / sd(s)
+  tg <- apply(as.matrix(expand.grid(rep(list(c(-1, 1)), 4))), 1, function(e) tq(e * S))
+  p <- mean(abs(tg) >= abs(tq(S)) - 1e-12)
+  one <- function(...) es_test(fit, test = "crs", window = c(-1, 1), ...)
+  r <- one()
+  expect_equal(r$estimate, mean(S))
+  expect_equal(r$statistic, sign(tq(S)) * qnorm(1 - p / 2))
+  expect_equal(r$p_value, p)
+  up <- if (tq(S) > 0) p / 2 else 1 - p / 2
+  expect_equal(one(alternative = "greater")$p_value, up)
+  expect_equal(one(alternative = "less")$p_value, 1 - up)
+})
+
+test_that("CRS keeps its size when returns share a shock within each date", {
+  skip_on_cran()
+  fn <- es_test_crs()$fn
+  g <- rep(1:8, each = 5)
+  set.seed(11)
+  p <- vapply(1:1000, function(i) {
+    x <- (rnorm(8) * c(1, 1, 2, 2, 3, 3, 4, 4))[g] + rnorm(40, sd = 0.3)
+    c(crs = 2 * pnorm(-abs(fn(crs_ctx(x, g))$statistic)), t = t.test(x)$p.value)
+  }, c(crs = 0, t = 0))
+  expect_gt(mean(p["crs", ] < 0.05), 0.02)
+  expect_lt(mean(p["crs", ] < 0.05), 0.08)
+  expect_gt(mean(p["t", ] < 0.05), 0.25)
+})
+
+test_that("CRS draws random sign changes reproducibly and needs two dates", {
+  g <- rep(1:8, each = 3)
+  x <- rnorm(24) + 0.5
+  fn <- es_test_crs(n_perm = 199, seed = 4)$fn
+  set.seed(5)
+  before <- .Random.seed
+  a <- fn(crs_ctx(x, g))
+  expect_identical(.Random.seed, before)
+  expect_identical(a, fn(crs_ctx(x, g)))
+  expect_false(a$extra$exact)
+  expect_equal(a$extra$n_clusters, 8)
+  expect_true(es_test_crs()$fn(crs_ctx(x, g))$extra$exact)
+  expect_warning(one <- fn(crs_ctx(x, rep(1, 24))), "at least two event dates")
+  expect_true(is.na(one$statistic))
+  ctx <- crs_ctx(x, g)
+  ctx$fit$events$trading_date <- NULL
+  expect_error(fn(ctx), class = "eventstudyfin_error_test")
+  expect_true("crs" %in% es_list_tests()$name)
+})

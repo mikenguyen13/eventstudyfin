@@ -62,7 +62,9 @@ the surprise across events, \eqn{\sum_k y_{e+k} = c + \gamma s_e + u_e}
 with HC1 errors: the response to news, as for monetary policy surprises
 measured from futures prices (Kuttner 2001; Gurkaynak, Sack and Swanson
 2005) or macro surprises against survey medians (Andersen, Bollerslev,
-Diebold and Vega 2003; see \code{\link[=es_surprise]{es_surprise()}}).
+Diebold and Vega 2003; see \code{\link[=es_surprise]{es_surprise()}}). When other news lands in
+the same window or the surprise is noisy, \code{\link[=es_market_response]{es_market_response()}}
+estimates the response by heteroskedasticity-based identification.
 }
 \examples{
 set.seed(1)
@@ -105,6 +107,7 @@ Other analyses:
 \code{\link{es_cross_section}()},
 \code{\link{es_intraday_returns}()},
 \code{\link{es_intraday_test}()},
+\code{\link{es_market_response}()},
 \code{\link{es_model_check}()},
 \code{\link{es_operating}()},
 \code{\link{es_outcome}()},

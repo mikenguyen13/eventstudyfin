@@ -698,6 +698,9 @@ es_bib <- function() {
     "Cameron, Gelbach and Miller (2008)" =
       "Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for
       inference with clustered errors. *Review of Economics and Statistics*, 90(3), 414-427.",
+    "Canay, Romano and Shaikh (2017)" =
+      "Canay, I. A., Romano, J. P., & Shaikh, A. M. (2017). Randomization tests under an approximate
+      symmetry assumption. *Econometrica*, 85(3), 1013-1030.",
     "Carhart (1997)" =
       "Carhart, M. M. (1997). On persistence in mutual fund performance. *Journal of Finance*, 52(1),
       57-82.",
@@ -780,6 +783,9 @@ es_bib <- function() {
     "Kothari and Warner (2007)" =
       "Kothari, S. P., & Warner, J. B. (2007). Econometrics of event studies. In B. E. Eckbo (Ed.),
       *Handbook of Empirical Corporate Finance* (Vol. 1, pp. 3-36). Elsevier.",
+    "Lamb (1995)" =
+      "Lamb, R. P. (1995). An exposure-based analysis of property-liability insurer stock values around
+      Hurricane Andrew. *Journal of Risk and Insurance*, 62(1), 111-123.",
     "Lyon, Barber and Tsai (1999)" =
       "Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for tests of long-run
       abnormal stock returns. *Journal of Finance*, 54(1), 165-201.",
@@ -804,6 +810,10 @@ es_bib <- function() {
     "Romano (1990)" =
       "Romano, J. P. (1990). On the behavior of randomization tests without a group invariance
       assumption. *Journal of the American Statistical Association*, 85(411), 686-692.",
+    "Sanders and Robins (1991)" =
+      "Sanders, R. W., Jr., & Robins, R. P. (1991). Discriminating between wealth and information
+      effects in event studies in accounting and finance research. *Review of Quantitative Finance
+      and Accounting*, 1(3), 307-329.",
     "Savickas (2003)" =
       "Savickas, R. (2003). Event-induced volatility and tests for abnormal performance. *Journal of
       Financial Research*, 26(2), 165-178.",
