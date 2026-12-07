@@ -199,6 +199,16 @@ reference:
       - es_spread_changes
       - es_read_arc
       - es_write_arc
+  - title: Form 8-K events
+    desc: >
+      U.S. current reports coded by what triggered them (Bochkay, Chychyla,
+      Joffre and Krupa 2026): trailing counts of event-driven and
+      disclosure-driven items, and a screen for confounding events dated by
+      the event or by the filing.
+    contents:
+      - es_event_count
+      - es_confound_screen
+      - es_8k_items
   - title: Exchanges
     desc: >
       Market rules keyed by ISO 10383 MIC: currency, time zone, trading
