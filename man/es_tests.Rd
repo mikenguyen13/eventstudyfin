@@ -24,6 +24,8 @@
 \alias{es_test_permutation}
 \alias{es_test_crs}
 \alias{es_test_dutta}
+\alias{es_test_pooled}
+\alias{es_test_fama_macbeth}
 \title{Event-study test statistics}
 \usage{
 es_test_t()
@@ -69,6 +71,10 @@ es_test_permutation(n_perm = 9999L, seed = 1L, B = deprecated())
 es_test_crs(n_perm = 9999L, seed = 1L)
 
 es_test_dutta()
+
+es_test_pooled()
+
+es_test_fama_macbeth()
 }
 \arguments{
 \item{overlap}{For \code{es_test_kp()}: weight each pair's correlation by the
@@ -130,6 +136,8 @@ event's estimation regression, \eqn{T} the estimation-window length.\tabular{lll
    \code{"dutta"} \tab pooled mean abnormal standardised return, two-way (date, firm) clustered \tab \eqn{t_{G-1}} \tab cross-correlation, volatility clustering (long horizons) \cr
    \code{"date_portfolio"} \tab \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date \tab \eqn{N(0,1)}; \eqn{t_{T-1}} for one date \tab cross-correlation of same-date events, heteroskedasticity across dates \cr
    \code{"crs"} \tab t statistic of the \eqn{q} event-date mean CARs, against its \eqn{2^q} sign changes \tab exact randomization (as normal z) \tab cross-correlation of same-date events, few event dates, heteroskedasticity across dates \cr
+   \code{"pooled"} \tab mean of the event-period ARs in the window over its standard error clustered by calendar date \tab \eqn{t_{G-1}} \tab cross-correlation, heteroskedasticity (long horizons) \cr
+   \code{"fama_macbeth"} \tab \eqn{\bar a/(s_a/\sqrt{G})}, \eqn{a_g} the mean AR of the events on calendar date \eqn{g} \tab \eqn{t_{G-1}} \tab cross-correlation, heteroskedasticity (long horizons) \cr
 }
 
 
@@ -280,6 +288,21 @@ alternative works; as the smallest attainable p-value is \eqn{2/2^q}
 dates (5 one-sided). Its \code{estimate} is the mean of the date means. \code{NA}
 (with a warning) for one date. Use \code{\link[=es_test_crs]{es_test_crs()}} to change \code{n_perm}
 or \code{seed}.
+\item \strong{pooled}: every abnormal return of an event in the window (one per
+event and period, e.g. event-month) counts once; their mean is tested
+with CR1 standard errors clustered by calendar date (Petersen 2009), so
+events sharing a month are not treated as independent. Bessembinder,
+Cooper and Zhang (2019) test long-run monthly abnormal returns this
+way. Serial correlation of one event's abnormal returns is ignored.
+\item \strong{fama_macbeth}: the abnormal returns of the events on each calendar
+date are averaged, and the time-series mean of these \eqn{G} averages
+is tested with its time-series standard error (Fama and MacBeth 1973):
+each period counts once however many events it holds, while \code{"pooled"}
+gives busy periods more weight. Bessembinder, Cooper and Zhang (2019)
+report both.
+
+For both, \code{estimate} is the mean abnormal return per period (e.g. per
+month), not a CAR, and both need calendar dates.
 }
 
 The Corrado rank test above is also the cumulative rank test of Campbell
@@ -295,6 +318,10 @@ es_list_tests()
 es_test_bmp()
 }
 \references{
+Bessembinder, H., Cooper, M. J., & Zhang, F. (2019). Characteristic-based
+benchmark returns and corporate events. \emph{Review of Financial Studies},
+32(1), 75-125. \doi{10.1093/rfs/hhy037}
+
 Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. \emph{Journal of
 Financial Economics}, 30(2), 253-272.
@@ -327,6 +354,9 @@ Quantitative Finance and Accounting}, 2(4), 343-358.
 Dutta, A., Knif, J., Kolari, J. W., & Pynnonen, S. (2018). A robust and
 powerful test of abnormal stock returns in long-horizon event studies.
 \emph{Journal of Empirical Finance}, 47, 1-24.
+
+Fama, E. F., & MacBeth, J. D. (1973). Risk, return, and equilibrium:
+Empirical tests. \emph{Journal of Political Economy}, 81(3), 607-636.
 
 Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
 
@@ -366,6 +396,10 @@ tests of long-run abnormal stock returns. \emph{Journal of Finance}, 54(1),
 Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
 price behavior: Empirical tests. \emph{Journal of Accounting Research}, 14(2),
 246-276.
+
+Petersen, M. A. (2009). Estimating standard errors in finance panel data
+sets: Comparing approaches. \emph{Review of Financial Studies}, 22(1),
+435-480.
 
 Romano, J. P. (1990). On the behavior of randomization tests without a
 group invariance assumption. \emph{Journal of the American Statistical

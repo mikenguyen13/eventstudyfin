@@ -100,6 +100,7 @@ data. \emph{Journal of Financial Economics}, 5(3), 309-327.
 \seealso{
 Other models: 
 \code{\link{es_beta_path}()},
+\code{\link{es_char_benchmark}()},
 \code{\link{es_control_models}},
 \code{\link{es_linear_model}()},
 \code{\link{es_list_models}()},

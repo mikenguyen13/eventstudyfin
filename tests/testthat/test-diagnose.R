@@ -89,10 +89,11 @@ test_that("same-date correlated events are flagged and only robust tests recomme
   # the tests that keep their size under clustering in es_brown_warner()
   # kp_overlap and grank_z equal kp and grank on one date; sq's null windows
   # share calendar dates too, so they carry the same correlation; lamb
-  # scales by the spread of estimation-window AARs, as crude does
+  # scales by the spread of estimation-window AARs, as crude does, and pooled
+  # and fama_macbeth take their variance across calendar dates
   expect_setequal(dg$recommended, c(
     "crude", "kp", "adj_patell", "corrado", "cz_sign", "grank", "dutta",
-    "date_portfolio", "kp_overlap", "grank_z", "sq", "lamb"
+    "date_portfolio", "kp_overlap", "grank_z", "sq", "lamb", "pooled", "fama_macbeth"
   ))
 })
 

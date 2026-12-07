@@ -223,6 +223,7 @@ with interactive fixed effects models. \emph{Political Analysis}, 25(1),
 \seealso{
 Other models: 
 \code{\link{es_beta_path}()},
+\code{\link{es_char_benchmark}()},
 \code{\link{es_linear_model}()},
 \code{\link{es_list_models}()},
 \code{\link{es_model}()},

@@ -40,6 +40,8 @@
 #' | `"dutta"` | pooled mean abnormal standardised return, two-way (date, firm) clustered | \eqn{t_{G-1}} | cross-correlation, volatility clustering (long horizons) |
 #' | `"date_portfolio"` | \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date | \eqn{N(0,1)}; \eqn{t_{T-1}} for one date | cross-correlation of same-date events, heteroskedasticity across dates |
 #' | `"crs"` | t statistic of the \eqn{q} event-date mean CARs, against its \eqn{2^q} sign changes | exact randomization (as normal z) | cross-correlation of same-date events, few event dates, heteroskedasticity across dates |
+#' | `"pooled"` | mean of the event-period ARs in the window over its standard error clustered by calendar date | \eqn{t_{G-1}} | cross-correlation, heteroskedasticity (long horizons) |
+#' | `"fama_macbeth"` | \eqn{\bar a/(s_a/\sqrt{G})}, \eqn{a_g} the mean AR of the events on calendar date \eqn{g} | \eqn{t_{G-1}} | cross-correlation, heteroskedasticity (long horizons) |
 # nolint end
 #'
 #' Details:
@@ -192,6 +194,21 @@
 #'   dates (5 one-sided). Its `estimate` is the mean of the date means. `NA`
 #'   (with a warning) for one date. Use [es_test_crs()] to change `n_perm`
 #'   or `seed`.
+#' * **pooled**: every abnormal return of an event in the window (one per
+#'   event and period, e.g. event-month) counts once; their mean is tested
+#'   with CR1 standard errors clustered by calendar date (Petersen 2009), so
+#'   events sharing a month are not treated as independent. Bessembinder,
+#'   Cooper and Zhang (2019) test long-run monthly abnormal returns this
+#'   way. Serial correlation of one event's abnormal returns is ignored.
+#' * **fama_macbeth**: the abnormal returns of the events on each calendar
+#'   date are averaged, and the time-series mean of these \eqn{G} averages
+#'   is tested with its time-series standard error (Fama and MacBeth 1973):
+#'   each period counts once however many events it holds, while `"pooled"`
+#'   gives busy periods more weight. Bessembinder, Cooper and Zhang (2019)
+#'   report both.
+#'
+#'   For both, `estimate` is the mean abnormal return per period (e.g. per
+#'   month), not a CAR, and both need calendar dates.
 #'
 #' The Corrado rank test above is also the cumulative rank test of Campbell
 #' and Wasley (1993) and Cowan (1992) with the Corrado and Zivney (1992)
@@ -202,6 +219,10 @@
 #' equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is the `"t"` test.
 #'
 #' @references
+#' Bessembinder, H., Cooper, M. J., & Zhang, F. (2019). Characteristic-based
+#' benchmark returns and corporate events. *Review of Financial Studies*,
+#' 32(1), 75-125. \doi{10.1093/rfs/hhy037}
+#'
 #' Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
 #' methodology under conditions of event-induced variance. *Journal of
 #' Financial Economics*, 30(2), 253-272.
@@ -234,6 +255,9 @@
 #' Dutta, A., Knif, J., Kolari, J. W., & Pynnonen, S. (2018). A robust and
 #' powerful test of abnormal stock returns in long-horizon event studies.
 #' *Journal of Empirical Finance*, 47, 1-24.
+#'
+#' Fama, E. F., & MacBeth, J. D. (1973). Risk, return, and equilibrium:
+#' Empirical tests. *Journal of Political Economy*, 81(3), 607-636.
 #'
 #' Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd.
 #'
@@ -273,6 +297,10 @@
 #' Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
 #' price behavior: Empirical tests. *Journal of Accounting Research*, 14(2),
 #' 246-276.
+#'
+#' Petersen, M. A. (2009). Estimating standard errors in finance panel data
+#' sets: Comparing approaches. *Review of Financial Studies*, 22(1),
+#' 435-480.
 #'
 #' Romano, J. P. (1990). On the behavior of randomization tests without a
 #' group invariance assumption. *Journal of the American Statistical
@@ -936,6 +964,53 @@ es_test_dutta <- function() {
   )
 }
 
+#' @rdname es_tests
+#' @export
+es_test_pooled <- function() {
+  es_test_method("pooled", function(ctx) {
+    a <- period_ars(ctx)
+    G <- length(unique(a$date))
+    if (G < 2) es_warn("The pooled test needs abnormal returns on at least two dates; it is NA.")
+    se <- cluster_se(a$ar, rep(1, nrow(a)), as.numeric(a$date))
+    list(statistic = mean(a$ar) / se, distribution = "t", df = max(G - 1, 1), estimate = mean(a$ar))
+  },
+  label = "Pooled period AR, clustered by date",
+  reference = "Bessembinder, Cooper and Zhang (2019); Petersen (2009)"
+  )
+}
+
+#' @rdname es_tests
+#' @export
+es_test_fama_macbeth <- function() {
+  es_test_method("fama_macbeth", function(ctx) {
+    a <- period_ars(ctx)
+    m <- tapply(a$ar, as.numeric(a$date), mean)
+    G <- length(m)
+    if (G < 2) es_warn("The Fama-MacBeth test needs abnormal returns on at least two dates; it is NA.")
+    list(
+      statistic = if (G > 1) mean(m) / (stats::sd(m) / sqrt(G)) else NA_real_,
+      distribution = "t", df = max(G - 1, 1), estimate = mean(m)
+    )
+  },
+  label = "Fama-MacBeth mean of date-average ARs",
+  reference = "Bessembinder, Cooper and Zhang (2019); Fama and MacBeth (1973)"
+  )
+}
+
+# Event-window abnormal returns of the tested events, one row per event and
+# period, for the tests that work with calendar periods.
+period_ars <- function(ctx) {
+  w <- ctx$window
+  a <- ctx$ar
+  keep <- a$window == "event" & a$event_id %in% ctx$table$event_id & !is.na(a$ar) &
+    a$event_time >= w[1] & a$event_time <= w[2]
+  a <- a[keep, , drop = FALSE]
+  es_check(!anyNA(a$date), "The pooled and Fama-MacBeth tests need calendar dates.",
+    type = "test", fix = "Use the calendar layout of es_data()."
+  )
+  a
+}
+
 es_test_date_portfolio <- function() {
   es_test_method("date_portfolio", function(ctx) {
     ev <- ctx$fit$events
@@ -983,7 +1058,8 @@ builtin_tests <- function() {
     dutta = es_test_dutta, date_portfolio = es_test_date_portfolio,
     kp_overlap = function() es_test_kp(overlap = TRUE), pw = es_test_pw, sq = es_test_sq,
     grank_z = function() es_test_grank("z"), egls = es_test_egls,
-    egls_z = function() es_test_egls("z"), lamb = es_test_lamb, crs = es_test_crs
+    egls_z = function() es_test_egls("z"), lamb = es_test_lamb, crs = es_test_crs,
+    pooled = es_test_pooled, fama_macbeth = es_test_fama_macbeth
   )
 }
 
