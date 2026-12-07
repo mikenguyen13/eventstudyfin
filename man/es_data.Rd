@@ -23,7 +23,7 @@ es_data(
   max_missing_event = 0L,
   calendar = NULL,
   nontrading_event = c("next", "previous", "drop"),
-  overlap = c("flag", "drop", "error"),
+  overlap = c("mask", "flag", "drop", "error"),
   after_close = NULL,
   return_type = c("simple", "log"),
   excess = FALSE,
@@ -108,11 +108,16 @@ event.}
 
 \item{overlap}{How to treat events of the same firm whose event windows
 overlap, or whose estimation window contains another event's event
-window: \code{"flag"} (keep, mark in \verb{$events$overlap} as
-\code{"overlapping_event_window"}, \code{"contaminated_estimation"} or \code{"both"}),
-\code{"drop"} (drop every event whose estimation window is contaminated, and
+window. The two conditions are checked independently and marked in
+\verb{$events$overlap} as \code{"overlapping_event_window"},
+\code{"contaminated_estimation"} or \code{"both"}. \code{"mask"} keeps every event and
+sets to missing the estimation-window returns (and \code{volume}) that fall in
+another event window of the same firm; \code{"flag"} keeps and marks only;
+\code{"drop"} drops every event whose estimation window is contaminated, and
 every event whose event window overlaps an earlier event of the same
-firm), or \code{"error"}. The two conditions are checked independently.}
+firm; \code{"error"} stops. Masked days count as missing for
+\code{min_estimation}. Overlapping event windows are kept under \code{"mask"} and
+\code{"flag"}: their abnormal returns mix both events.}
 
 \item{after_close}{Optional exchange closing time \code{"HH:MM"}. When
 \code{event_date} holds date-times (POSIXct), events at or after this local
@@ -198,7 +203,7 @@ requirements. \code{NULL} for the event-time layout.}
 \code{es_data()} is step one of the pipeline \code{es_data()} -> \code{\link[=es_fit]{es_fit()}} ->
 \code{\link[=es_test]{es_test()}}. It validates long-format return data, places every event on a
 trading calendar, builds the estimation and event windows, applies the
-minimum-observation and missing-data rules, and flags overlapping events.
+minimum-observation and missing-data rules, and handles overlapping events.
 Nothing is estimated here.
 }
 \section{Two input layouts}{
@@ -297,8 +302,13 @@ missing, so every CAR covers the same number of days.
 \item \code{nontrading_event = "next"}: an event dated on a non-trading day is
 first priced on the next trading day. Announcements after the close are
 moved to the next day only if you supply date-times and \code{after_close}.
-\item \code{overlap = "flag"}: overlapping events of the same firm are kept but
-flagged in \verb{$events$overlap}, so the decision stays visible.
+\item \code{overlap = "mask"}: a firm's other events stay out of its benchmark
+without losing any event. The estimation-window days that fall in
+another event window of the same firm are set to missing, the effect of
+one dummy per contaminated day (Karafiath 1988). Dropping such events
+instead costs power (Aktas, de Bodt and Cousin 2007) and, with periodic
+events, keeps only each firm's first one (\code{\link[=es_exclusion_sim]{es_exclusion_sim()}}).
+Overlaps stay flagged in \verb{$events$overlap}, so the decision stays visible.
 }
 }
 
@@ -320,6 +330,10 @@ d_ff <- es_data(
 et <- es_data(sim_event_time, event_time = "event_time", market = "mkt")
 }
 \references{
+Aktas, N., de Bodt, E., & Cousin, J.-G. (2007). Event studies with a
+contaminated estimation period. \emph{Journal of Corporate Finance}, 13(1),
+129-145.
+
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
 
@@ -328,6 +342,9 @@ of Financial Markets}. Princeton University Press.
 
 Jensen, M. C. (1968). The performance of mutual funds in the period
 1945-1964. \emph{Journal of Finance}, 23(2), 389-416.
+
+Karafiath, I. (1988). Using dummy variables in the event methodology.
+\emph{Financial Review}, 23(3), 351-357.
 
 Lesmond, D. A., Ogden, J. P., & Trzcinka, C. A. (1999). A new estimate of
 transaction costs. \emph{Review of Financial Studies}, 12(5), 1113-1141.

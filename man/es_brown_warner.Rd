@@ -76,6 +76,7 @@ of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
 \seealso{
 Other simulation: 
 \code{\link{es_causal_sim}()},
+\code{\link{es_exclusion_sim}()},
 \code{\link{es_simulate}()},
 \code{\link{es_simulate_panel}()}
 }
