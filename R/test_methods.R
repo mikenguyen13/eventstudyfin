@@ -36,6 +36,7 @@
 #' | `"permutation"` | sign-flip permutation of the t statistic | exact (as normal z) | non-normality (symmetric) |
 #' | `"dutta"` | pooled mean abnormal standardised return, two-way (date, firm) clustered | \eqn{t_{G-1}} | cross-correlation, volatility clustering (long horizons) |
 #' | `"date_portfolio"` | \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date | \eqn{N(0,1)}; \eqn{t_{T-1}} for one date | cross-correlation of same-date events, heteroskedasticity across dates |
+#' | `"crs"` | t statistic of the \eqn{q} event-date mean CARs, against its \eqn{2^q} sign changes | exact randomization (as normal z) | cross-correlation of same-date events, few event dates, heteroskedasticity across dates |
 # nolint end
 #'
 #' Details:
@@ -150,6 +151,22 @@
 #'   by the portfolio; portfolios on different dates are treated as
 #'   independent. With a single event date it is the `"crude"` test.
 #'
+#' * **crs**: Canay, Romano and Shaikh (2017) randomization test with event
+#'   dates as clusters. Events on one date share market shocks, so each of
+#'   the \eqn{q} dates gives one estimate \eqn{S_j}, the mean CAR of its
+#'   events, and \eqn{t = \sqrt q\, \bar S / s_S} is compared with its values
+#'   over all \eqn{2^q} sign changes of the \eqn{S_j} (enumerated when
+#'   \eqn{2^q \le} `n_perm`, otherwise `n_perm` random sign changes drawn with
+#'   `seed`). Valid however few the dates, provided the date estimates are
+#'   independent across dates and (approximately) symmetric about zero under
+#'   the null; their variances may differ. The two-sided p-value \eqn{p} is
+#'   reported as \eqn{z = \mathrm{sign}(t)\,\Phi^{-1}(1 - p/2)}, so every
+#'   alternative works; as the smallest attainable p-value is \eqn{2/2^q}
+#'   (\eqn{1/2^q} one-sided), a 5% test can reject only with at least 6
+#'   dates (5 one-sided). Its `estimate` is the mean of the date means. `NA`
+#'   (with a warning) for one date. Use [es_test_crs()] to change `n_perm`
+#'   or `seed`.
+#'
 #' The Corrado rank test above is also the cumulative rank test of Campbell
 #' and Wasley (1993) and Cowan (1992) with the Corrado and Zivney (1992)
 #' scaling for missing returns, as written by Kolari and Pynnonen (2011);
@@ -172,6 +189,10 @@
 #' Campbell, C. J., & Wasley, C. E. (1993). Measuring security price
 #' performance using daily NASDAQ returns. *Journal of Financial Economics*,
 #' 33(1), 73-92.
+#'
+#' Canay, I. A., Romano, J. P., & Shaikh, A. M. (2017). Randomization tests
+#' under an approximate symmetry assumption. *Econometrica*, 85(3),
+#' 1013-1030. \doi{10.3982/ECTA13081}
 #'
 #' Corrado, C. J. (1989). A nonparametric test for abnormal security-price
 #' performance in event studies. *Journal of Financial Economics*, 23(2),
@@ -719,7 +740,9 @@ es_test_hall <- function() {
 }
 
 #' @rdname es_tests
-#' @param n_perm Number of sign-flip draws for `es_test_permutation()`.
+#' @param n_perm Number of sign-flip draws for `es_test_permutation()` and
+#'   `es_test_crs()` (which enumerates all sign changes when there are no
+#'   more than `n_perm`).
 #' @param seed Seed for the draws (restored afterwards), so results are
 #'   reproducible.
 #' @param B `r lifecycle::badge("deprecated")` Use `n_perm`.
@@ -750,6 +773,51 @@ es_test_permutation <- function(n_perm = 9999L, seed = 1L, B = deprecated()) {
   },
   measures = c("car", "bhar"), label = "Sign-flip permutation t",
   reference = "Fisher (1935); Romano (1990)"
+  )
+}
+
+#' @rdname es_tests
+#' @export
+es_test_crs <- function(n_perm = 9999L, seed = 1L) {
+  n_perm <- check_count(n_perm, "n_perm", min = 99)
+  es_test_method("crs", function(ctx) {
+    ev <- ctx$fit$events
+    g <- ev$trading_date[match(ctx$table$event_id, ev$event_id)]
+    es_check(!is.null(g) && !anyNA(g), "The CRS test needs the trading date of every event.",
+      type = "test", fix = "Use the calendar layout of es_data(), or another test such as \"permutation\"."
+    )
+    S <- as.vector(tapply(ctx$values, format(g), mean))
+    q <- length(S)
+    if (q < 2) {
+      es_warn("The CRS test needs at least two event dates; it is NA.")
+      return(list(statistic = NA_real_, distribution = "normal", extra = list(n_clusters = q)))
+    }
+    # sum(S^2) is fixed under sign changes, so each t needs only its mean
+    ss <- sum(S^2)
+    tstat <- function(m) m / sqrt((ss - q * m^2) / (q - 1) / q)
+    exact <- 2^q <= n_perm
+    draws <- if (exact) {
+      abs(tstat(drop(as.matrix(expand.grid(rep(list(c(-1, 1)), q))) %*% S) / q))
+    } else {
+      with_seed(seed, unlist(lapply(split(seq_len(n_perm), ceiling(seq_len(n_perm) / 1000)), function(b) {
+        abs(tstat(colSums(S * matrix(sample(c(-1, 1), q * length(b), TRUE), q)) / q))
+      })))
+    }
+    obs <- tstat(sum(S) / q)
+    # the identity and its mirror image tie with |t| up to rounding
+    hit <- sum(draws >= abs(obs) * (1 - 1e-12))
+    p <- if (exact) hit / length(draws) else (1 + hit) / (n_perm + 1)
+    # The sign-change distribution of t is symmetric, so p / 2 is the
+    # one-sided p-value in the direction of t; as a normal z every
+    # alternative works.
+    list(
+      statistic = if (is.na(obs) || obs == 0) obs else sign(obs) * stats::qnorm(1 - p / 2),
+      distribution = "normal", estimate = mean(S),
+      extra = list(n_clusters = q, t = obs, draws = length(draws), exact = exact)
+    )
+  },
+  measures = c("car", "bhar"), label = "Canay-Romano-Shaikh sign changes over event dates",
+  reference = "Canay, Romano and Shaikh (2017)"
   )
 }
 
@@ -831,7 +899,7 @@ builtin_tests <- function() {
     skew_adj_t = es_test_skew_adj_t, hall = es_test_hall, permutation = es_test_permutation,
     dutta = es_test_dutta, date_portfolio = es_test_date_portfolio,
     kp_overlap = function() es_test_kp(overlap = TRUE), pw = es_test_pw, sq = es_test_sq,
-    grank_z = function() es_test_grank("z")
+    grank_z = function() es_test_grank("z"), crs = es_test_crs
   )
 }
 

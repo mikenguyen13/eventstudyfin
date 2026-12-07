@@ -41,14 +41,14 @@ against the diagnostics.
 \strong{Rules.} Diagnostic rules fire exactly when \code{\link[=es_diagnose]{es_diagnose()}} flags their
 check, so they share its thresholds.\tabular{llll}{
    rule \tab fires when \tab advice \tab category \cr
-   \code{cross_correlation} \tab \code{correlation} flagged \tab KP, clustered or date-portfolio tests; calendar time \tab test choice \cr
+   \code{cross_correlation} \tab \code{correlation} flagged \tab KP, clustered, CRS or date-portfolio tests; calendar time \tab test choice \cr
    \code{kp_miscalibrated} \tab \code{kp_calibration} flagged \tab clustered, date-portfolio, crude or BMP tests \tab test choice \cr
    \code{event_induced_variance} \tab \code{event_variance} flagged \tab BMP, KP, t, generalized rank \tab test choice \cr
    \code{autocorrelation} \tab \code{autocorrelation} flagged \tab cross-sectional variance; HAC calendar time \tab test choice \cr
    \code{fat_tails} \tab \code{tails} flagged \tab rank and sign tests \tab test choice \cr
    \code{skewness} \tab \code{skewness} flagged \tab skewness-adjusted and Hall t, sign tests, bootstrap \tab test choice \cr
    \code{few_events} \tab \code{sample_size} flagged \tab permutation, generalized rank, bootstrap \tab test choice \cr
-   \code{few_event_dates} \tab \code{event_dates} flagged \tab date portfolios, wild cluster bootstrap \tab test choice \cr
+   \code{few_event_dates} \tab \code{event_dates} flagged \tab CRS, date portfolios, wild cluster bootstrap \tab test choice \cr
    \code{thin_trading} \tab \code{thin_trading} flagged \tab Scholes-Williams, Dimson or trade-to-trade models \tab robustness \cr
    \code{low_r_squared} \tab median R-squared below 0.10 \tab a richer or better-matched benchmark \tab robustness \cr
    \code{constant_mean} \tab constant-mean model \tab the market model \tab robustness \cr

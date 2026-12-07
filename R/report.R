@@ -698,6 +698,9 @@ es_bib <- function() {
     "Cameron, Gelbach and Miller (2008)" =
       "Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for
       inference with clustered errors. *Review of Economics and Statistics*, 90(3), 414-427.",
+    "Canay, Romano and Shaikh (2017)" =
+      "Canay, I. A., Romano, J. P., & Shaikh, A. M. (2017). Randomization tests under an approximate
+      symmetry assumption. *Econometrica*, 85(3), 1013-1030.",
     "Carhart (1997)" =
       "Carhart, M. M. (1997). On persistence in mutual fund performance. *Journal of Finance*, 52(1),
       57-82.",

@@ -111,6 +111,7 @@ Other analyses:
 \code{\link{es_intraday_returns}()},
 \code{\link{es_intraday_test}()},
 \code{\link{es_market_event}()},
+\code{\link{es_market_response}()},
 \code{\link{es_model_check}()},
 \code{\link{es_outcome}()},
 \code{\link{es_portfolio}()},

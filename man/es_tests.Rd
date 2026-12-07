@@ -20,6 +20,7 @@
 \alias{es_test_cz_sign}
 \alias{es_test_hall}
 \alias{es_test_permutation}
+\alias{es_test_crs}
 \alias{es_test_dutta}
 \title{Event-study test statistics}
 \usage{
@@ -59,6 +60,8 @@ es_test_hall()
 
 es_test_permutation(n_perm = 9999L, seed = 1L, B = deprecated())
 
+es_test_crs(n_perm = 9999L, seed = 1L)
+
 es_test_dutta()
 }
 \arguments{
@@ -69,7 +72,9 @@ Pynnonen 2018)? Default \code{FALSE} (\code{"kp"}).}
 \item{type}{For \code{es_test_grank()}: \code{"t"} (GRANK-T, default, \code{"grank"}) or
 \code{"z"} (GRANK-Z, \code{"grank_z"}).}
 
-\item{n_perm}{Number of sign-flip draws for \code{es_test_permutation()}.}
+\item{n_perm}{Number of sign-flip draws for \code{es_test_permutation()} and
+\code{es_test_crs()} (which enumerates all sign changes when there are no
+more than \code{n_perm}).}
 
 \item{seed}{Seed for the draws (restored afterwards), so results are
 reproducible.}
@@ -114,6 +119,7 @@ event's estimation regression, \eqn{T} the estimation-window length.\tabular{lll
    \code{"permutation"} \tab sign-flip permutation of the t statistic \tab exact (as normal z) \tab non-normality (symmetric) \cr
    \code{"dutta"} \tab pooled mean abnormal standardised return, two-way (date, firm) clustered \tab \eqn{t_{G-1}} \tab cross-correlation, volatility clustering (long horizons) \cr
    \code{"date_portfolio"} \tab \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date \tab \eqn{N(0,1)}; \eqn{t_{T-1}} for one date \tab cross-correlation of same-date events, heteroskedasticity across dates \cr
+   \code{"crs"} \tab t statistic of the \eqn{q} event-date mean CARs, against its \eqn{2^q} sign changes \tab exact randomization (as normal z) \tab cross-correlation of same-date events, few event dates, heteroskedasticity across dates \cr
 }
 
 
@@ -226,6 +232,21 @@ date); the \eqn{G} portfolio statistics are then combined as in the
 Patell test. Correlation between events on the same date is absorbed
 by the portfolio; portfolios on different dates are treated as
 independent. With a single event date it is the \code{"crude"} test.
+\item \strong{crs}: Canay, Romano and Shaikh (2017) randomization test with event
+dates as clusters. Events on one date share market shocks, so each of
+the \eqn{q} dates gives one estimate \eqn{S_j}, the mean CAR of its
+events, and \eqn{t = \sqrt q\, \bar S / s_S} is compared with its values
+over all \eqn{2^q} sign changes of the \eqn{S_j} (enumerated when
+\eqn{2^q \le} \code{n_perm}, otherwise \code{n_perm} random sign changes drawn with
+\code{seed}). Valid however few the dates, provided the date estimates are
+independent across dates and (approximately) symmetric about zero under
+the null; their variances may differ. The two-sided p-value \eqn{p} is
+reported as \eqn{z = \mathrm{sign}(t)\,\Phi^{-1}(1 - p/2)}, so every
+alternative works; as the smallest attainable p-value is \eqn{2/2^q}
+(\eqn{1/2^q} one-sided), a 5\% test can reject only with at least 6
+dates (5 one-sided). Its \code{estimate} is the mean of the date means. \code{NA}
+(with a warning) for one date. Use \code{\link[=es_test_crs]{es_test_crs()}} to change \code{n_perm}
+or \code{seed}.
 }
 
 The Corrado rank test above is also the cumulative rank test of Campbell
@@ -254,6 +275,10 @@ of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
 Campbell, C. J., & Wasley, C. E. (1993). Measuring security price
 performance using daily NASDAQ returns. \emph{Journal of Financial Economics},
 33(1), 73-92.
+
+Canay, I. A., Romano, J. P., & Shaikh, A. M. (2017). Randomization tests
+under an approximate symmetry assumption. \emph{Econometrica}, 85(3),
+1013-1030. \doi{10.3982/ECTA13081}
 
 Corrado, C. J. (1989). A nonparametric test for abnormal security-price
 performance in event studies. \emph{Journal of Financial Economics}, 23(2),

@@ -10,22 +10,24 @@
 #' **Rules.** Diagnostic rules fire exactly when [es_diagnose()] flags their
 #' check, so they share its thresholds.
 #'
+# nolint start: line_length_linter.
 #' | rule | fires when | advice | category |
 #' |---|---|---|---|
-#' | `cross_correlation` | `correlation` flagged | KP, clustered or date-portfolio tests; calendar time | test choice |
+#' | `cross_correlation` | `correlation` flagged | KP, clustered, CRS or date-portfolio tests; calendar time | test choice |
 #' | `kp_miscalibrated` | `kp_calibration` flagged | clustered, date-portfolio, crude or BMP tests | test choice |
 #' | `event_induced_variance` | `event_variance` flagged | BMP, KP, t, generalized rank | test choice |
 #' | `autocorrelation` | `autocorrelation` flagged | cross-sectional variance; HAC calendar time | test choice |
 #' | `fat_tails` | `tails` flagged | rank and sign tests | test choice |
 #' | `skewness` | `skewness` flagged | skewness-adjusted and Hall t, sign tests, bootstrap | test choice |
 #' | `few_events` | `sample_size` flagged | permutation, generalized rank, bootstrap | test choice |
-#' | `few_event_dates` | `event_dates` flagged | date portfolios, wild cluster bootstrap | test choice |
+#' | `few_event_dates` | `event_dates` flagged | CRS, date portfolios, wild cluster bootstrap | test choice |
 #' | `thin_trading` | `thin_trading` flagged | Scholes-Williams, Dimson or trade-to-trade models | robustness |
 #' | `low_r_squared` | median R-squared below 0.10 | a richer or better-matched benchmark | robustness |
 #' | `constant_mean` | constant-mean model | the market model | robustness |
 #' | `dropped_events` | any event dropped | check the screens with [es_attrition()] | robustness |
 #' | `bhar` | measure is BHAR | skewness-robust tests; cumulative measures for causal claims | robustness |
 #' | `check_size` | any check flagged | measure sizes with [es_placebo()] | robustness |
+# nolint end
 #'
 #' A rule recommends those of its candidate tests that survive every
 #' flagged problem (`es_diagnose()$recommended`), so it never names a test
@@ -326,7 +328,7 @@ advice_rules <- function() {
         recommend_tests(
           ctx, c(
             if (!ck_flag(ctx, "kp_calibration")) "kp",
-            if (!ck_flag(ctx, "event_dates")) "cluster", "date_portfolio", "crude"
+            if (!ck_flag(ctx, "event_dates")) "cluster", "crs", "date_portfolio", "crude"
           ),
           "Calendar-time portfolios (es_calendar_time()) avoid the problem."
         )
@@ -444,11 +446,11 @@ advice_rules <- function() {
       },
       recommendation = function(ctx) {
         recommend_tests(
-          ctx, c("date_portfolio", "crude", "kp"),
+          ctx, c("crs", "date_portfolio", "crude", "kp"),
           "es_bootstrap(fit, method = \"wild\", cluster = \"date\") stays accurate with few clusters."
         )
       },
-      reference = "Cameron, Gelbach and Miller (2008); Webb (2023)"
+      reference = "Canay, Romano and Shaikh (2017); Cameron, Gelbach and Miller (2008); Webb (2023)"
     ),
     rule("thin_trading", "robustness", "thin_trading",
       severity = function(ctx) if (thin_model(ctx)) "info" else "warning",

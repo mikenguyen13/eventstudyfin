@@ -158,7 +158,9 @@ es_spillover <- function(returns, events, firm = "firm", date = "date", ret = "r
 #' with HC1 errors: the response to news, as for monetary policy surprises
 #' measured from futures prices (Kuttner 2001; Gurkaynak, Sack and Swanson
 #' 2005) or macro surprises against survey medians (Andersen, Bollerslev,
-#' Diebold and Vega 2003; see [es_surprise()]).
+#' Diebold and Vega 2003; see [es_surprise()]). When other news lands in
+#' the same window or the surprise is noisy, [es_market_response()]
+#' estimates the response by heteroskedasticity-based identification.
 #'
 #' @param data Date-level data frame with `date` and the outcome column(s).
 #' @param events Event dates: a Date vector, or a data frame with
@@ -237,8 +239,8 @@ es_market_event <- function(data, events, outcome, date = "date", event_date = "
   data <- data[o, , drop = FALSE]
   dts <- dts[o]
   ed <- as_date_strict(events[[event_date]], event_date, "event_date")
-  idx <- findInterval(as.numeric(ed) - 0.5, as.numeric(dts)) + 1L
-  ok <- !is.na(idx) & idx <= length(dts)
+  idx <- date_rows(dts, ed)
+  ok <- !is.na(idx)
   es_check(any(ok), "No event date falls inside the dates of `data`.", type = "no_events")
   events <- events[ok, , drop = FALSE]
   idx <- idx[ok]
