@@ -23,7 +23,8 @@ build the sample, choose the normal-return model and the test statistics,
 and report the average reaction and its value in **dollars**. We then ask
 which firms react more (heterogeneity) and why (mechanisms: timing, trading
 volume, volatility and channel tests). A causal section covers control-firm
-estimators that do not rely on a correct factor model. The guide closes
+estimators that do not rely on a correct factor model, and events whose
+occurrence or timing the firm chooses. The guide closes
 with robustness checks, long-horizon methods, publication tables, data
 sources, how the package is validated and how to extend it. For a
 five-minute start, see `vignette("eventstudyfin")`.
@@ -52,8 +53,8 @@ A credible study answers six questions, and this guide follows them:
    destroyed (section 8).
 3. **For whom?** Heterogeneity across firms and events (section 9).
 4. **Why?** Mechanisms (section 10).
-5. **Is it causal?** Identification when the factor model is wrong
-   (section 11).
+5. **Is it causal?** Identification when the factor model is wrong or the
+   firm chooses whether and when to announce (section 11).
 6. **Is it robust?** Models, tests, windows, inference and sample choices
    (section 12).
 
@@ -194,6 +195,10 @@ its estimation window, so every event is kept; `overlap = "drop"` drops
 them instead, which with quarterly events keeps only each firm's first.
 `es_exclusion_sim()` shows what each choice, and excluding events with
 confounding news, does to bias, size and power.
+
+The announcement date is also the firm's choice. Firms with bad news tend
+to announce late, which changes what a window around the announcement
+measures (section 11.7).
 
 ## 3.3 Building the sample
 
@@ -763,6 +768,11 @@ es_table(list(
   from the estimation-window returns of a portfolio of event firms, which
   is robust to heavy event clustering.
 
+None of these choices helps when the event is itself a decision, such as a
+dividend change, a buyback or a merger. Slopes on characteristics that
+also drive the decision are then biased, whatever the standard errors
+(Prabhala 1997). Section 11.6 shows why and how to correct them.
+
 The scatter behind column (2): two-day CARs rise with SUE, more steeply
 for small firms.
 
@@ -837,6 +847,11 @@ es_table(es_test(fit_good,
 
 Neither leakage nor drift appears, as simulated: the market absorbs the
 news within two days.
+
+A negative CAR before bad news need not be leakage either. When firms can
+delay bad news, the market reads silence as bad news and the price drifts
+down until the firm speaks (Back, Carlin, Kazempour and Xie 2026). Section
+11.7 shows how to tell the two apart.
 
 ## 10.2 Information versus disagreement: volume and volatility {#volume-volatility}
 
@@ -976,7 +991,7 @@ firms to compare with. `es_market_event()` regresses index returns or
 yield changes on event-day dummies and, given news surprises, on the
 surprise (Savor and Wilson 2013; Kuttner 2001).
 
-# 11. Identification: when the factor model is wrong {#causal}
+# 11. Identification: wrong factor models and chosen events {#causal}
 
 ## 11.1 The problem
 
@@ -1185,7 +1200,233 @@ ggplot(
   theme(legend.position = "bottom")
 ```
 
-## 11.6 Practical guidance
+## 11.6 Firms that choose whether to announce {#selection}
+
+Dividend changes, buybacks, equity issues and mergers happen because
+managers choose them, often on information the market does not have. The
+price then reacts to what the choice reveals. Prabhala (1997) shows that
+the average reaction and its tests (sections 6 and 7) stay valid: they
+measure how much the firms that chose to announce gained. The
+cross-sectional regressions of section 9 do not. If firm \(i\) announces
+when \(W_i'\delta + \eta_i > 0\), with \(\eta_i\) news only the manager
+knows, then
+
+\[
+E[CAR_i \mid \text{announce}, X_i] = X_i'\gamma + \pi\,\lambda(W_i'\delta),
+\]
+
+where \(\lambda\) is the inverse Mills ratio and \(\pi\) the part of the
+reaction that comes from the private news. A regression of CARs on
+\(X_i\) leaves \(\lambda\) out, and \(\lambda\) moves with \(X_i\) whenever
+\(X_i\) also drives the decision. The conditional models of Acharya (1988,
+1993) and Eckbo, Maksimovic and Williams (1990), and the two-step estimator
+of Heckman (1979), put it back. Li and Prabhala (2007) survey them.
+
+These models need two things an event study does not usually collect. The
+first is the firm-periods in which the firm could have announced and did
+not. The second is at least one variable that moves the decision but not
+the reaction, the exclusion restriction. Without one, \(\lambda\) is
+identified only by the curvature of the probit, it is nearly collinear with
+\(X_i\), and the estimates fall apart (Lennox, Francis and Wang 2012).
+Matching announcers to non-announcers on observables (MatchIt, WeightIt)
+does not help, because the bias comes from the news the observables leave
+out.
+
+Here 1,500 firm-years could raise the dividend. A firm raises it when free
+cash flow (`fcf`), a variable `z` and its private news are high enough. The
+two-day reaction rises by 1 percentage point per standard deviation of
+`fcf` and also reflects the private news. By construction `z` moves the
+decision only. In real data that exclusion has to be argued, not assumed.
+
+```{r}
+set.seed(31)
+n_fy <- 1500
+fy <- data.frame(id = seq_len(n_fy), fcf = round(rnorm(n_fy), 2), z = round(rnorm(n_fy), 2))
+eta <- rnorm(n_fy) # private news, seen by the market only through the decision
+fy$raise <- 0.6 * fy$fcf + 0.8 * fy$z + eta > 0.6
+reaction <- 0.002 + 0.01 * fy$fcf + 0.015 * eta
+dsim <- es_simulate(
+  n_events = sum(fy$raise), abnormal = reaction[fy$raise],
+  abnormal_window = c(0, 1), seed = 32
+)
+raises <- cbind(dsim$events[c("firm", "event_date")], fy[fy$raise, c("id", "fcf")])
+fit_div <- es_fit(es_data(dsim$returns, raises, market = "mkt", quiet = TRUE), quiet = TRUE)
+es_table(es_test(fit_div, test = c("t", "bmp"), window = c(0, 1)))
+```
+
+A third of the firm-years raise the dividend, and their average reaction is
+large and significant. That answer is correct for the question it asks.
+The slope on `fcf` is not. `es_car()` keeps every column of the event
+table, so the CARs merge back onto the firm-year panel by `id`, and
+sampleSelection (Toomet and Henningsen 2008) estimates the conditional
+model:
+
+```{r, eval = requireNamespace("sampleSelection", quietly = TRUE)}
+ols_div <- es_cross_section(fit_div, car ~ fcf, window = c(0, 1))
+cars <- es_car(fit_div, window = c(0, 1))
+fy$car <- cars$car[match(fy$id, cars$id)] # NA in years without a raise
+heck_z <- sampleSelection::selection(raise ~ fcf + z, car ~ fcf, data = fy, method = "2step")
+heck_0 <- sampleSelection::selection(raise ~ fcf, car ~ fcf, data = fy, method = "2step")
+fcf_slope <- function(h) {
+  c(coef(h, part = "outcome")["fcf"], sqrt(diag(vcov(h, part = "outcome")))["fcf"])
+}
+round(rbind(
+  "OLS on the raisers" = unlist(ols_div$coef[2, c("estimate", "std_error")]),
+  "Heckman, z excluded" = fcf_slope(heck_z),
+  "Heckman, no exclusion" = fcf_slope(heck_0)
+), 4)
+```
+
+The regression on the raisers finds about two thirds of the true slope of
+0.01. Firms with low free cash flow raise only when their private news is
+very good, so their reactions are high, which flattens the line. The
+two-step estimator with `z` excluded recovers the slope. Without the
+exclusion restriction its standard error is many times larger and the
+estimate says nothing. One sample can mislead, so here are 100 more (the
+second stage only, with the noise of a two-day CAR at 2% daily volatility):
+
+```{r, eval = requireNamespace("sampleSelection", quietly = TRUE)}
+set.seed(5)
+sel_mc <- t(replicate(100, {
+  d <- data.frame(fcf = rnorm(n_fy), z = rnorm(n_fy), eta = rnorm(n_fy))
+  d$raise <- 0.6 * d$fcf + 0.8 * d$z + d$eta > 0.6
+  d$car <- ifelse(d$raise, 0.002 + 0.01 * d$fcf + 0.015 * d$eta + rnorm(n_fy, 0, 0.028), NA)
+  ols <- lm(car ~ fcf, d)
+  c(c(coef(ols)[[2]], sqrt(vcov(ols)[2, 2])), fcf_slope(sampleSelection::selection(
+    raise ~ fcf + z, car ~ fcf, data = d, method = "2step"
+  )))
+}))
+data.frame(
+  estimator = c("OLS on the raisers", "Heckman, z excluded"),
+  bias = round(colMeans(sel_mc[, c(1, 3)]) - 0.01, 4),
+  sd = round(apply(sel_mc[, c(1, 3)], 2, sd), 4),
+  coverage = colMeans(abs(sel_mc[, c(1, 3)] - 0.01) <= 1.96 * sel_mc[, c(2, 4)]),
+  row.names = NULL
+)
+```
+
+The bias of OLS is about a third of the effect and its 95% intervals cover
+the truth in a minority of samples. The two-step estimator is unbiased
+and covers at close to the nominal rate. How large the bias is depends on
+how strongly \(X_i\) drives the decision. With a real exclusion restriction,
+report the first-stage probit, the case for the restriction and the
+correlation between \(\lambda\) and \(X_i\). `method = "ml"` gives the
+maximum likelihood estimates. Without one, describe the OLS slope as an
+association among the firms that chose to announce.
+
+## 11.7 Firms that choose when to announce {#timing}
+
+Earnings must be announced, but the firm picks the day. Givoly and Palmon
+(1982), Chambers and Penman (1984) and Bagnoli, Kross and Watts (2002) find
+that firms with bad news announce later than expected. DellaVigna and
+Pollet (2009), deHaan, Shevlin and Thornock (2015) and Michaely, Rubin and
+Vedrashko (2016) find that bad news is moved to Fridays and after the
+close. Johnson and So (2018) show that a date later than expected predicts
+low returns.
+
+Back, Carlin, Kazempour and Xie (2026) work out what this does to returns.
+While a firm that could announce stays silent, the market grows more
+pessimistic and the price drifts down. At the announcement it jumps,
+upward on average. Betas rise before the announcement, so a beta estimated
+from earlier returns is too low, and part of the announcement return is
+compensation for risk rather than news. The effects are stronger when
+firms with correlated news all have discretion over timing.
+
+For an event study this means three things. A negative CAR before the
+announcement can be silence rather than leakage (section 10.1). A window
+around the actual date misses the news priced during the silence. And the
+beta in the event window is not the beta in the estimation window.
+
+In the simulation below each of 300 firms has an expected announcement
+date. Firms whose news (`sue`) is below -0.5 delay by 5 to 15 trading
+days. While they are silent, the price drifts down by the expected value of
+late news (1.5% per unit of SUE, as in section 3) and the beta rises by
+0.5. At the announcement the price moves by the rest of the news, so the
+total reaction is 1.5% per unit of SUE for every firm. With real data the
+expected date comes from the firm's own history, such as the date of the
+same fiscal quarter a year earlier, or from a date announced in advance.
+
+```{r}
+set.seed(41)
+n_ea <- 300
+tsim <- es_simulate(n_events = n_ea, post_days = 60, seed = 42)
+sue_t <- rnorm(n_ea)
+delay <- ifelse(sue_t < -0.5, sample(5:15, n_ea, replace = TRUE), 0L)
+late_mean <- -dnorm(-0.5) / pnorm(-0.5) # mean news of late firms
+cal_t <- sort(unique(tsim$returns$date))
+expected <- match(tsim$events$event_date, cal_t)
+timing <- data.frame(
+  firm = tsim$events$firm, expected = cal_t[expected],
+  announced = cal_t[expected + delay], delay = delay, sue = round(sue_t, 2)
+)
+# Silence: drift and a higher beta. Announcement: the rest of the news over two days.
+ret_t <- tsim$returns
+j <- match(ret_t$firm, timing$firm)
+rel <- match(ret_t$date, cal_t) - expected[j]
+silent <- rel >= 0 & rel < delay[j]
+jump <- 0.015 * (sue_t - ifelse(delay > 0, late_mean, 0))
+ret_t$ret <- ret_t$ret +
+  silent * (0.015 * late_mean / pmax(delay[j], 1) + 0.5 * (ret_t$mkt - ret_t$rf)) +
+  (rel >= delay[j] & rel <= delay[j] + 1) * jump[j] / 2
+fit_timing <- function(date) {
+  d <- es_data(ret_t, transform(timing, event_date = timing[[date]]),
+    market = "mkt", rf = "rf",
+    estimation_window = c(-250, -21), event_window = c(-20, 20), quiet = TRUE
+  )
+  es_fit(d, quiet = TRUE)
+}
+f_act <- fit_timing("announced")
+f_exp <- fit_timing("expected")
+f_act$events$timing <- ifelse(f_act$events$delay > 0, "Late", "On time")
+es_table(es_split(f_act, by = "timing", test = "t", window = list(c(-20, -2), c(0, 1))))
+```
+
+Measured from the actual date, late announcers lose about 2% before day 0.
+Read naively it is leaked bad news. Here it is the market reading the
+silence. Their positive reaction on days 0 and 1 is noise, since the
+simulated jump has mean zero. The earnings response coefficient from the
+usual window is too small, because late firms' news is partly priced
+before day 0. Measuring each reaction from the expected date to the day
+after the announcement captures all of it. `as_tibble()` gives the abnormal returns by event day,
+and `es_cross_section()` takes any table of event-level CARs:
+
+```{r}
+ar_exp <- tibble::as_tibble(f_exp)
+ar_exp$delay <- f_exp$events$delay[match(ar_exp$event_id, f_exp$events$event_id)]
+span <- ar_exp[ar_exp$event_time >= 0 & ar_exp$event_time <= ar_exp$delay + 1, ]
+car_span <- aggregate(cbind(car = ar) ~ event_id, span, sum)
+car_span$sue <- f_exp$events$sue[match(car_span$event_id, f_exp$events$event_id)]
+es_table(list(
+  "Actual date, (0, 1)" = es_cross_section(f_act, car ~ sue, window = c(0, 1)),
+  "Expected date to day +1" = es_cross_section(car_span, car ~ sue)
+), stat = "std_error")
+```
+
+A beta that rises during the silence shows up in a regression of daily
+returns on the market with a shift on silent days, the approach of Ball
+and Kothari (1991) and Patton and Verardo (2012). The abnormal-return panel
+has each day's return and market return, ready for fixest:
+
+```{r, eval = requireNamespace("fixest", quietly = TRUE)}
+ar_act <- tibble::as_tibble(f_act)
+ar_act$delay <- f_act$events$delay[match(ar_act$event_id, f_act$events$event_id)]
+ar_act$silent <- ar_act$event_time >= -ar_act$delay & ar_act$event_time < 0
+fixest::feols(ret ~ market + market:silent | event_id, ar_act, cluster = ~event_id)
+```
+
+The shift is close to the simulated 0.5. Neither a post-event estimation
+window nor `es_model_rolling()` removes it, because it lasts only as long
+as the silence. In this simulation the market premium is small, so the low
+beta adds noise but little bias. Back, Carlin, Kazempour and Xie (2026)
+show that with betas estimated from past returns, average announcement
+returns can look too large relative to market risk, and Savor and Wilson
+(2016) find that firms announcing earnings carry more market risk. Report
+the shift next to the CARs. When firms with correlated news have
+discretion, their announcements cluster in calendar time (Acharya,
+DeMarzo and Kremer 2011), so use date-clustered or placebo inference
+(sections 6 and 11.3).
+
+## 11.8 Practical guidance
 
 * Put the **whole universe** in `returns`.
 * Report a factor-model CAR **and** a control-firm estimate; a large gap
@@ -1197,6 +1438,12 @@ ggplot(
 * With one treated firm or one event date, use `es_conformal()`.
 * Avoid BHARs for causal claims, or benchmark them against control firms
   with skewness-robust tests.
+* When firms choose whether to announce, keep the average CAR but estimate
+  CAR regressions with a selection model on the firm-periods without an
+  event, and state the exclusion restriction.
+* When firms choose when to announce, test pre-event windows, measure the
+  reaction from the expected date as well as the actual one, and check the
+  beta for a shift before the announcement.
 
 # 12. Robustness {#robustness}
 
@@ -1610,7 +1857,9 @@ date-clustered standard errors.*
 6. Mechanisms: timing, volume and volatility, and pre-registered channel
    tests with a placebo channel.
 7. Identification: a control-firm estimate next to the factor-model CAR
-   when treated firms or event dates are not random.
+   when treated firms or event dates are not random, and a selection model
+   or an expected-date window when firms choose whether or when to
+   announce.
 8. Robustness in an appendix: models, tests, windows, estimation windows,
    bootstrap, placebo dates, outliers, power.
 
@@ -2134,6 +2383,17 @@ Acemoglu, D., Johnson, S., Kermani, A., Kwak, J., and Mitton, T. (2016).
 The value of connections in turbulent times: Evidence from the United
 States. *Journal of Financial Economics*, 121(2), 368-391.
 
+Acharya, S. (1988). A generalized econometric model and tests of a
+signalling hypothesis with two discrete signals. *Journal of Finance*,
+43(2), 413-429.
+
+Acharya, S. (1993). Value of latent information: Alternative event study
+methods. *Journal of Finance*, 48(1), 363-385.
+
+Acharya, V. V., DeMarzo, P., and Kremer, I. (2011). Endogenous
+information flows and the clustering of announcements. *American Economic
+Review*, 101(7), 2955-2979.
+
 Ajinkya, B. B., and Jain, P. C. (1989). The behavior of daily stock market
 trading volume. *Journal of Accounting and Economics*, 11(4), 331-359.
 
@@ -2141,8 +2401,19 @@ Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., and Wager, S.
 (2021). Synthetic difference-in-differences. *American Economic Review*,
 111(12), 4088-4118.
 
+Back, K., Carlin, B. I., Kazempour, S. M., and Xie, C. L. (2026).
+Discretionary announcement timing and stock returns. *Journal of
+Finance*, 81(6), 3845-3906.
+
+Bagnoli, M., Kross, W., and Watts, S. G. (2002). The information in
+management's expected earnings report date: A day late, a penny short.
+*Journal of Accounting Research*, 40(5), 1275-1296.
+
 Ball, R., and Brown, P. (1968). An empirical evaluation of accounting
 income numbers. *Journal of Accounting Research*, 6(2), 159-178.
+
+Ball, R., and Kothari, S. P. (1991). Security returns around earnings
+announcements. *The Accounting Review*, 66(4), 718-738.
 
 Barber, B. M., and Lyon, J. D. (1996). Detecting abnormal operating
 performance: The empirical power and specification of test statistics.
@@ -2192,6 +2463,10 @@ volume for samples of NYSE/ASE and NASDAQ securities using parametric and
 nonparametric test statistics. *Review of Quantitative Finance and
 Accounting*, 6(3), 309-326.
 
+Chambers, A. E., and Penman, S. H. (1984). Timeliness of reporting and
+the stock price reaction to earnings announcements. *Journal of
+Accounting Research*, 22(1), 21-47.
+
 Chernozhukov, V., Wuthrich, K., and Zhu, Y. (2021). An exact and robust
 conformal inference method for counterfactual and synthetic controls.
 *Journal of the American Statistical Association*, 116(536), 1849-1864.
@@ -2203,8 +2478,16 @@ performance in event studies. *Journal of Financial Economics*, 23(2),
 Cowan, A. R. (1992). Nonparametric event study tests. *Review of
 Quantitative Finance and Accounting*, 2(4), 343-358.
 
+deHaan, E., Shevlin, T. J., and Thornock, J. R. (2015). Market
+(in)attention and the strategic scheduling and timing of earnings
+announcements. *Journal of Accounting and Economics*, 60(1), 36-55.
+
 DellaVigna, S., and Pollet, J. M. (2009). Investor inattention and Friday
 earnings announcements. *Journal of Finance*, 64(2), 709-749.
+
+Eckbo, B. E., Maksimovic, V., and Williams, J. R. (1990). Consistent
+estimation of cross-sectional models in event studies. *Review of
+Financial Studies*, 3(3), 343-365.
 
 Efron, B., and Tibshirani, R. J. (1993). *An Introduction to the
 Bootstrap*. Chapman & Hall.
@@ -2225,8 +2508,15 @@ Fama, E. F., and French, K. R. (2015). A five-factor asset pricing model.
 Fisman, R. (2001). Estimating the value of political connections.
 *American Economic Review*, 91(4), 1095-1102.
 
+Givoly, D., and Palmon, D. (1982). Timeliness of annual earnings
+announcements: Some empirical evidence. *The Accounting Review*, 57(3),
+486-508.
+
 Goldsmith-Pinkham, P., and Lyu, T. (2025). Causal inference in financial
 event studies. arXiv:2511.15123.
+
+Heckman, J. J. (1979). Sample selection bias as a specification error.
+*Econometrica*, 47(1), 153-161.
 
 Hull, J., Predescu, M., and White, A. (2004). The relationship between
 credit default swap spreads, bond yields, and credit rating announcements.
@@ -2234,6 +2524,10 @@ credit default swap spreads, bond yields, and credit rating announcements.
 
 Jaffe, J. F. (1974). Special information and insider trading. *Journal of
 Business*, 47(3), 410-428.
+
+Johnson, T. L., and So, E. C. (2018). Time will tell: Information in the
+timing of scheduled earnings news. *Journal of Financial and Quantitative
+Analysis*, 53(6), 2431-2464.
 
 Karafiath, I. (1994). On the efficiency of least squares regression with
 security abnormal returns as the dependent variable. *Journal of Financial
@@ -2280,12 +2574,19 @@ Lee, C. M. C., Mucklow, B., and Ready, M. J. (1993). Spreads, depths, and
 the impact of earnings information: An intraday analysis. *Review of
 Financial Studies*, 6(2), 345-374.
 
+Lennox, C. S., Francis, J. R., and Wang, Z. T. (2012). Selection models in
+accounting research. *The Accounting Review*, 87(2), 589-616.
+
 Lesmond, D. A., Ogden, J. P., and Trzcinka, C. A. (1999). A new estimate of
 transaction costs. *Review of Financial Studies*, 12(5), 1113-1141.
 
 Lamb, R. P. (1995). An exposure-based analysis of property-liability
 insurer stock values around Hurricane Andrew. *Journal of Risk and
 Insurance*, 62(1), 111-123.
+
+Li, K., and Prabhala, N. R. (2007). Self-selection models in corporate
+finance. In B. E. Eckbo (Ed.), *Handbook of Empirical Corporate Finance*,
+Vol. 1 (pp. 37-86). Elsevier.
 
 Lyon, J. D., Barber, B. M., and Tsai, C.-L. (1999). Improved methods for
 tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
@@ -2301,6 +2602,10 @@ covariance matrix estimators with improved finite sample properties.
 Malatesta, P. H. (1983). The wealth effect of merger activity and the
 objective functions of merging firms. *Journal of Financial Economics*,
 11(1-4), 155-181.
+
+Michaely, R., Rubin, A., and Vedrashko, A. (2016). Further evidence on
+the strategic timing of earnings news: Joint analysis of weekdays and
+times of day. *Journal of Accounting and Economics*, 62(1), 24-45.
 
 Mitchell, M. L., and Stafford, E. (2000). Managerial decisions and
 long-term stock price performance. *Journal of Business*, 73(3), 287-329.
@@ -2323,12 +2628,23 @@ settings. *Strategic Management Journal*, 25(7), 655-668.
 Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
 price behavior. *Journal of Accounting Research*, 14(2), 246-276.
 
+Patton, A. J., and Verardo, M. (2012). Does beta move with news?
+Firm-specific information flows and learning about profitability.
+*Review of Financial Studies*, 25(9), 2789-2839.
+
 Petersen, M. A. (2009). Estimating standard errors in finance panel data
 sets. *Review of Financial Studies*, 22(1), 435-480.
+
+Prabhala, N. R. (1997). Conditional methods in event studies and an
+equilibrium justification for standard event-study procedures. *Review of
+Financial Studies*, 10(1), 1-38.
 
 Savor, P., and Wilson, M. (2013). How much do investors care about
 macroeconomic risk? Evidence from scheduled economic announcements.
 *Journal of Financial and Quantitative Analysis*, 48(2), 343-375.
+
+Savor, P., and Wilson, M. (2016). Earnings announcements and systematic
+risk. *Journal of Finance*, 71(1), 83-138.
 
 Scholes, M., and Williams, J. (1977). Estimating betas from nonsynchronous
 data. *Journal of Financial Economics*, 5(3), 309-327.
@@ -2339,6 +2655,9 @@ dependent variable. *Journal of Accounting Research*, 24(2), 316-334.
 
 Shumway, T. (1997). The delisting bias in CRSP data. *Journal of Finance*,
 52(1), 327-340.
+
+Toomet, O., and Henningsen, A. (2008). Sample selection models in R:
+Package sampleSelection. *Journal of Statistical Software*, 27(7).
 
 White, H. (1980). A heteroskedasticity-consistent covariance matrix
 estimator and a direct test for heteroskedasticity. *Econometrica*, 48(4),

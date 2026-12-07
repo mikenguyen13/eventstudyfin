@@ -66,6 +66,11 @@ change only through the deprecation steps in `CONTRIBUTING.md`.
   exchange's Yahoo index and ticker suffix.
 * The test suite reproduces the QE1 Treasury yield responses of
   Krishnamurthy and Vissing-Jorgensen (2011, Table 1) from public FRED data.
+* The complete guide covers events that firms choose (sections 11.6 and
+  11.7): selection models for CAR regressions when firms choose whether
+  to announce, estimated with sampleSelection on `es_car()` output, and
+  checks for discretionary announcement timing (Back, Carlin, Kazempour
+  and Xie 2026), including a beta-shift regression in fixest.
 
 ## Renamed functions and arguments
 

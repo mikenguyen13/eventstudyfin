@@ -66,6 +66,7 @@ Suggests:
     readxl,
     rmarkdown,
     rugarch,
+    sampleSelection,
     Synth,
     sandwich,
     RSQLite,
