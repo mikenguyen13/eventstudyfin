@@ -26,7 +26,9 @@ Description: Tools for finance event studies in the tradition of Fama,
     difference in differences, synthetic control, synthetic difference in
     differences, generalized synthetic control) and placebo or
     event-date clustered inference, plus simulation tools to check size,
-    power, bias and coverage.
+    power, bias and coverage. The optional 'datacore' client for Vietnamese
+    market data is available from
+    <https://github.com/DataCore-VietNam/datacore-r>.
 License: MIT + file LICENSE
 URL: https://mikenguyen13.github.io/eventstudyfin/, https://github.com/mikenguyen13/eventstudyfin
 BugReports: https://github.com/mikenguyen13/eventstudyfin/issues
@@ -67,8 +69,6 @@ Suggests:
     withr,
     writexl,
     zoo
-Remotes:
-    datacore=DataCore-VietNam/datacore-r
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Encoding: UTF-8
