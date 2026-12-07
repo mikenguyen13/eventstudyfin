@@ -32,7 +32,9 @@ test_that("es_honest() equals direct HonestDiD calls on the same estimates", {
   expect_equal(names(h$betahat), c("-3", "-2", "0", "1", "2"))
   expect_equal(h$target$weight, avg)
   covers <- h$robust$conf_low <= 0 & h$robust$conf_high >= 0
-  expect_equal(h$breakdown, if (any(covers)) min(h$robust$m[covers]) else NA_real_)
+  m <- sort(h$robust$m)
+  ok <- cumsum(covers[order(h$robust$m)]) == 0
+  expect_equal(h$breakdown, if (ok[1]) max(m[ok]) else NA_real_)
 
   # relative magnitudes for one event time, at another level
   h <- es_honest(x, m = 1, target = 1, method = "Conditional", level = 0.9, gridPoints = 20)

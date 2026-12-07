@@ -21,10 +21,11 @@
 #'
 #' For each value in `m` the robust interval covers \eqn{\theta} with
 #' probability at least `level` for every \eqn{\delta} in the set. The
-#' breakdown value is the smallest `m` whose interval contains zero: how
-#' large a violation of parallel trends must be before the effect is no
-#' longer significant. It is only as fine as the grid, and `NA` when every
-#' interval on the grid excludes zero.
+#' breakdown value (Rambachan and Roth 2023) is the largest `m` up to which
+#' every interval excludes zero: how large a violation of parallel trends
+#' the conclusion survives. It is only as fine as the grid, a lower bound
+#' when every interval on the grid excludes zero, and `NA` when the first
+#' one already contains zero.
 #'
 #' @section Inputs:
 #' `x` is an [es_panel()] event study or an [es_att()] path.
@@ -78,7 +79,8 @@
 #'     `delta` (HonestDiD's name of the restriction set).}
 #'   \item{original}{one-row tibble: `estimate`, `std_error`, `conf_low`,
 #'     `conf_high` under parallel trends.}
-#'   \item{breakdown}{the smallest `m` whose interval contains zero.}
+#'   \item{breakdown}{the largest `m` up to which every interval excludes
+#'     zero.}
 #'   \item{target}{tibble of post-treatment `rel_time` and `weight`.}
 #'   \item{betahat, sigma}{the estimates and covariance passed to
 #'     HonestDiD, named by event time.}
@@ -160,10 +162,11 @@ es_honest <- function(x, type = c("relative_magnitude", "smoothness"), m = NULL,
   se <- sqrt(drop(l %*% inp$sigma[!pre, !pre, drop = FALSE] %*% l))
   q <- stats::qnorm(1 - (1 - level) / 2)
   covers <- robust$conf_low <= 0 & robust$conf_high >= 0
+  first <- match(TRUE, covers[order(robust$m)])
   structure(list(
     robust = robust,
     original = tibble::tibble(estimate = est, std_error = se, conf_low = est - q * se, conf_high = est + q * se),
-    breakdown = if (any(covers)) min(robust$m[covers]) else NA_real_,
+    breakdown = if (is.na(first)) max(robust$m) else if (first > 1) sort(robust$m)[first - 1] else NA_real_,
     target = tibble::tibble(rel_time = as.integer(post_rel), weight = l),
     betahat = stats::setNames(inp$beta, rel),
     sigma = matrix(inp$sigma, length(rel), dimnames = list(rel, rel)),
@@ -303,9 +306,12 @@ print.es_honest <- function(x, ...) {
     x$label, o$estimate, o$std_error, 100 * s$level, o$conf_low, o$conf_high
   ))
   cat(if (is.na(x$breakdown)) {
-    sprintf("  Breakdown: every robust interval excludes 0 (up to %s = %.3g)\n", sym, max(x$robust$m))
+    sprintf("  Breakdown: the robust interval includes 0 already at %s = %.3g\n", sym, min(x$robust$m))
   } else {
-    sprintf("  Breakdown: the robust interval first includes 0 at %s = %.3g\n", sym, x$breakdown)
+    sprintf(
+      "  Breakdown: the robust interval excludes 0 up to %s = %.3g%s\n", sym, x$breakdown,
+      if (x$breakdown == max(x$robust$m)) " (the end of the grid)" else ""
+    )
   })
   r <- as.data.frame(x$robust[c("m", "conf_low", "conf_high")])
   names(r)[1] <- sym
@@ -366,7 +372,7 @@ autoplot.es_honest <- function(object, ...) {
       ),
       subtitle = sprintf(
         "%s%s", object$label,
-        if (is.na(object$breakdown)) "" else sprintf("; the interval first includes 0 at %.3g", object$breakdown)
+        if (is.na(object$breakdown)) "" else sprintf("; breakdown value %.3g", object$breakdown)
       )
     )
 }

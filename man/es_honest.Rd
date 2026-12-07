@@ -59,7 +59,8 @@ An object of class \code{es_honest}: a list with
 \code{delta} (HonestDiD's name of the restriction set).}
 \item{original}{one-row tibble: \code{estimate}, \code{std_error}, \code{conf_low},
 \code{conf_high} under parallel trends.}
-\item{breakdown}{the smallest \code{m} whose interval contains zero.}
+\item{breakdown}{the largest \code{m} up to which every interval excludes
+zero.}
 \item{target}{tibble of post-treatment \code{rel_time} and \code{weight}.}
 \item{betahat, sigma}{the estimates and covariance passed to
 HonestDiD, named by event time.}
@@ -91,10 +92,11 @@ estimates.
 
 For each value in \code{m} the robust interval covers \eqn{\theta} with
 probability at least \code{level} for every \eqn{\delta} in the set. The
-breakdown value is the smallest \code{m} whose interval contains zero: how
-large a violation of parallel trends must be before the effect is no
-longer significant. It is only as fine as the grid, and \code{NA} when every
-interval on the grid excludes zero.
+breakdown value (Rambachan and Roth 2023) is the largest \code{m} up to which
+every interval excludes zero: how large a violation of parallel trends
+the conclusion survives. It is only as fine as the grid, a lower bound
+when every interval on the grid excludes zero, and \code{NA} when the first
+one already contains zero.
 }
 \section{Inputs}{
 
