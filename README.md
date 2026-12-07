@@ -3,7 +3,7 @@
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/mikenguyen13/eventstudyfin/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mikenguyen13/eventstudyfin/actions/workflows/R-CMD-check.yaml)
 [![pkgdown](https://github.com/mikenguyen13/eventstudyfin/actions/workflows/pkgdown.yaml/badge.svg)](https://mikenguyen13.github.io/eventstudyfin/)
-[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 <!-- badges: end -->
 
 Finance event studies in R: abnormal returns, CAR, CAAR, BHAR,

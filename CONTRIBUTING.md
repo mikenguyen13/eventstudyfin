@@ -33,8 +33,8 @@ or another implementation to check it against.
    `devtools::test()` and `devtools::check()`. The check must give 0 errors,
    0 warnings and 0 notes.
 5. Push and open a pull request (`usethis::pr_push()`). Describe what
-   changed and why, and link the issue (`Closes #123`). The package is
-   experimental, so there is no changelog to update.
+   changed and why, and link the issue (`Closes #123`). Add a bullet for
+   any user-facing change at the top of `NEWS.md`.
 
 ## Code style
 
@@ -125,9 +125,8 @@ that tidyverse and r-lib packages use:
 
 Test that the old call still works and warns with
 `lifecycle::expect_deprecated()`. Mark new functions whose interface may
-still change with `` `r lifecycle::badge("experimental")` ``. Until 1.0 the
-whole package is experimental (see the README badge), but these steps still
-apply.
+still change with `` `r lifecycle::badge("experimental")` ``; the rest of
+the API is stable.
 
 ## Data
 

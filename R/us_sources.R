@@ -240,7 +240,7 @@ es_source_crsp <- function(con, stock_table = NULL, index_table = NULL, delist_t
   }
   filter_on <- common_stock || length(exchanges) > 0
   es_source("crsp",
-    label = "CRSP via DBI", version = "0.2.0",
+    label = "CRSP via DBI", version = "1.0.0",
     description = "CRSP returns, market index and delisting returns from a DBI connection.",
     fetch = function(events = NULL, ...) {
       es_check(!is.null(events), "The CRSP source needs `events` (firm = PERMNO, event_date).",
@@ -384,7 +384,7 @@ es_source_yahoo <- function(market = "^GSPC", buffer_days = 420L, get = NULL, ca
     }
   }
   es_source("yahoo",
-    label = "Yahoo Finance", version = "0.2.0",
+    label = "Yahoo Finance", version = "1.0.0",
     description = "Adjusted daily closes from Yahoo Finance (free; survivorship-biased).",
     fetch = function(events = NULL, ...) {
       es_check(!is.null(events), "The Yahoo source needs `events` (firm = ticker, event_date).",
