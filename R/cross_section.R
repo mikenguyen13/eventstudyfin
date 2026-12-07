@@ -63,8 +63,8 @@
 #' @return An object of class `es_cross_section` with `coef` (tibble:
 #'   `term`, `estimate`, `std_error`, `statistic`, `df`, `p_value`,
 #'   `stars`), `vcov`, `vif` (variance inflation factor
-#'   \eqn{1/(1-R_j^2)} of each regressor; above 10 is the usual
-#'   multicollinearity flag), `n`, `r_squared`, `adj_r_squared`, `data` (the
+#'   \eqn{1/(1-R_j^2)} of each regressor, uncentred without an intercept;
+#'   above 10 is the usual multicollinearity flag), `n`, `r_squared`, `adj_r_squared`, `data` (the
 #'   estimation sample), `formula` and the settings. `tidy()`, `glance()`,
 #'   `print()`; combine several in [es_table()] for a regression table.
 #'   `autoplot()` draws the coefficients with confidence intervals.
