@@ -347,11 +347,16 @@ crsp_universe <- function(q, names_table, ciz, ids, permno, ev_date, common_stoc
 #'
 #' An [es_source()] adapter that downloads adjusted daily closes from Yahoo
 #' Finance with \pkg{quantmod} and computes simple returns, using an index
-#' (default the S&P 500, `"^GSPC"`) as the market. Free and convenient for
-#' teaching and quick checks; for research, Yahoo data have survivorship
-#' bias (delisted firms are missing) and occasional errors, so prefer CRSP.
+#' as the market. Yahoo covers most of the world's exchanges: with
+#' `exchange` (see [es_exchange()]) the market defaults to the exchange's
+#' Yahoo index and the exchange's Yahoo suffix is added to tickers that lack
+#' it, so `firm = "7203"` with `exchange = "XTKS"` downloads `"7203.T"`.
+#' Free and convenient for teaching and quick checks; for research, Yahoo
+#' data have survivorship bias (delisted firms are missing) and occasional
+#' errors, so prefer a research database.
 #'
-#' @param market Ticker of the market index.
+#' @param market Ticker of the market index. Default: the Yahoo index of
+#'   `exchange`, or the S&P 500 (`"^GSPC"`).
 #' @param buffer_days Calendar days fetched before the first and after the
 #'   last event.
 #' @param get Function `(symbol, from, to)` returning a data frame with
@@ -360,6 +365,8 @@ crsp_universe <- function(q, names_table, ciz, ids, permno, ev_date, common_stoc
 #'   downloads, such as [es_cache_dir()]. Each symbol and date range is
 #'   stored once.
 #' @param refresh Download again even when a cached copy exists?
+#' @param exchange Optional exchange (MIC, acronym or [es_exchange()]) of
+#'   all firms.
 #' @return An `es_source`; `fetch(events)` needs `events` with `firm`
 #'   (ticker) and `event_date`.
 #' @family data sources
@@ -371,9 +378,21 @@ crsp_universe <- function(q, names_table, ciz, ids, permno, ev_date, common_stoc
 #'   event_date = as.Date(c("2023-08-03", "2023-07-25"))
 #' )
 #' d <- es_data(events = ev, source = es_source_yahoo(cache = es_cache_dir()))
+#'
+#' # Tokyo: Toyota and Sony against the Nikkei 225
+#' jp <- data.frame(firm = c("7203", "6758"), event_date = as.Date(c("2024-05-08", "2024-05-14")))
+#' d_jp <- es_data(events = jp, source = es_source_yahoo(exchange = "XTKS"))
 #' }
-es_source_yahoo <- function(market = "^GSPC", buffer_days = 420L, get = NULL, cache = NULL,
-                            refresh = FALSE) {
+es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache = NULL,
+                            refresh = FALSE, exchange = NULL) {
+  ex <- if (!is.null(exchange)) es_exchange(exchange)
+  market <- market %||% if (is.null(ex)) "^GSPC" else ex$yahoo_index
+  es_check(is.character(market) && length(market) == 1 && !is.na(market),
+    sprintf("No Yahoo index is known for %s.", ex$mic),
+    type = "source", fix = "Pass the index ticker as `market`."
+  )
+  suffix <- if (is.null(ex) || is.na(ex$yahoo_suffix)) "" else ex$yahoo_suffix
+  ticker <- function(s) if (nzchar(suffix) && !endsWith(toupper(s), toupper(suffix))) paste0(s, suffix) else s
   if (is.null(get)) {
     get <- function(symbol, from, to) {
       es_check(requireNamespace("quantmod", quietly = TRUE), "es_source_yahoo() needs the quantmod package.",
@@ -393,9 +412,10 @@ es_source_yahoo <- function(market = "^GSPC", buffer_days = 420L, get = NULL, ca
       es_validate(events, "events")
       rng <- range(as_date_strict(events$event_date, "event_date", "event_date")) + c(-1, 1) * buffer_days
       px <- lapply(unique(c(as.character(events$firm), market)), function(s) {
+        y <- if (s == market) s else ticker(s)
         p <- cached(
-          cache, paste("yahoo", s, rng[1], rng[2], sep = "_"), refresh,
-          function() get(s, rng[1], rng[2])
+          cache, paste("yahoo", y, rng[1], rng[2], sep = "_"), refresh,
+          function() get(y, rng[1], rng[2])
         )
         p <- p[order(p$date), , drop = FALSE]
         data.frame(

@@ -5,15 +5,17 @@
 \title{Yahoo Finance data source (free)}
 \usage{
 es_source_yahoo(
-  market = "^GSPC",
+  market = NULL,
   buffer_days = 420L,
   get = NULL,
   cache = NULL,
-  refresh = FALSE
+  refresh = FALSE,
+  exchange = NULL
 )
 }
 \arguments{
-\item{market}{Ticker of the market index.}
+\item{market}{Ticker of the market index. Default: the Yahoo index of
+\code{exchange}, or the S&P 500 (\code{"^GSPC"}).}
 
 \item{buffer_days}{Calendar days fetched before the first and after the
 last event.}
@@ -26,6 +28,9 @@ downloads, such as \code{\link[=es_cache_dir]{es_cache_dir()}}. Each symbol and 
 stored once.}
 
 \item{refresh}{Download again even when a cached copy exists?}
+
+\item{exchange}{Optional exchange (MIC, acronym or \code{\link[=es_exchange]{es_exchange()}}) of
+all firms.}
 }
 \value{
 An \code{es_source}; \code{fetch(events)} needs \code{events} with \code{firm}
@@ -34,9 +39,13 @@ An \code{es_source}; \code{fetch(events)} needs \code{events} with \code{firm}
 \description{
 An \code{\link[=es_source]{es_source()}} adapter that downloads adjusted daily closes from Yahoo
 Finance with \pkg{quantmod} and computes simple returns, using an index
-(default the S&P 500, \code{"^GSPC"}) as the market. Free and convenient for
-teaching and quick checks; for research, Yahoo data have survivorship
-bias (delisted firms are missing) and occasional errors, so prefer CRSP.
+as the market. Yahoo covers most of the world's exchanges: with
+\code{exchange} (see \code{\link[=es_exchange]{es_exchange()}}) the market defaults to the exchange's
+Yahoo index and the exchange's Yahoo suffix is added to tickers that lack
+it, so \code{firm = "7203"} with \code{exchange = "XTKS"} downloads \code{"7203.T"}.
+Free and convenient for teaching and quick checks; for research, Yahoo
+data have survivorship bias (delisted firms are missing) and occasional
+errors, so prefer a research database.
 }
 \examples{
 \dontrun{
@@ -45,26 +54,29 @@ ev <- data.frame(
   event_date = as.Date(c("2023-08-03", "2023-07-25"))
 )
 d <- es_data(events = ev, source = es_source_yahoo(cache = es_cache_dir()))
+
+# Tokyo: Toyota and Sony against the Nikkei 225
+jp <- data.frame(firm = c("7203", "6758"), event_date = as.Date(c("2024-05-08", "2024-05-14")))
+d_jp <- es_data(events = jp, source = es_source_yahoo(exchange = "XTKS"))
 }
 }
 \seealso{
 Other data sources: 
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
+\code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},
+\code{\link{es_event_types}()},
 \code{\link{es_events_earnings}},
+\code{\link{es_example_files}()},
 \code{\link{es_french_factors}()},
 \code{\link{es_lag_returns}()},
 \code{\link{es_market_return}()},
+\code{\link{es_read}()},
 \code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},
-\code{\link{es_source_vn}()},
-\code{\link{es_spread_changes}()},
-\code{\link{vn_backends}},
-\code{\link{vn_columns}()},
-\code{\link{vn_example_files}()},
-\code{\link{vn_index_symbols}()},
-\code{\link{vn_limit_hits}()},
-\code{\link{vn_prices}()}
+\code{\link{es_source_files}()},
+\code{\link{es_source_tables}()},
+\code{\link{es_spread_changes}()}
 }
 \concept{data sources}

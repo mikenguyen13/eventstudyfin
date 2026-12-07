@@ -8,7 +8,7 @@
 \usage{
 es_register_model(model, overwrite = FALSE)
 
-es_unregister(name, what = c("model", "test", "source"))
+es_unregister(name, what = c("model", "test", "source", "exchange"))
 
 es_register_test(test, overwrite = FALSE)
 }
@@ -17,9 +17,9 @@ es_register_test(test, overwrite = FALSE)
 
 \item{overwrite}{Replace an existing user registration of the same name?}
 
-\item{name}{Name to remove.}
+\item{name}{Name to remove (the MIC for an exchange).}
 
-\item{what}{\code{"model"}, \code{"test"} or \code{"source"}.}
+\item{what}{\code{"model"}, \code{"test"}, \code{"source"} or \code{"exchange"}.}
 
 \item{test}{An \code{es_test_method} (see \code{\link[=es_test_method]{es_test_method()}}).}
 }

@@ -157,21 +157,22 @@ reference:
       - es_autoplot
   - title: Data sources and factors
     desc: >
-      Adapters for CRSP, IBES and Compustat earnings dates, Yahoo Finance and
-      Vietnamese exchanges; Fama-French factors and factors built from your
-      own stock data; multi-country, currency and credit-spread helpers.
+      Adapters named after the data provider: CRSP, IBES and Compustat
+      earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor's
+      price and event tables in local files or object storage; Fama-French
+      factors and factors built from your own stock data; multi-country,
+      currency and credit-spread helpers.
     contents:
       - es_source_crsp
       - es_events_earnings
       - es_source_yahoo
+      - es_source_tables
+      - es_source_files
+      - es_columns
+      - es_read
+      - es_event_types
+      - es_example_files
       - es_cache_dir
-      - es_source_vn
-      - vn_backends
-      - vn_prices
-      - vn_columns
-      - vn_index_symbols
-      - vn_example_files
-      - vn_limit_hits
       - es_french_factors
       - es_build_factors
       - es_market_return
@@ -181,6 +182,16 @@ reference:
       - es_spread_changes
       - es_read_arc
       - es_write_arc
+  - title: Exchanges
+    desc: >
+      Market rules keyed by ISO 10383 MIC: currency, time zone, trading
+      hours, settlement cycle, dated daily price limits, indices and Yahoo
+      tickers, each with a cited source; add or correct an exchange and check
+      it with the conformance kit.
+    contents:
+      - es_exchange
+      - es_exchange_profile
+      - es_limit_hits
   - title: Text and news
     desc: >
       Event dates found in text, dictionary counts with wildcards and
