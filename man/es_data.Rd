@@ -227,7 +227,8 @@ mapped to \emph{roles} that models refer to:
 \code{market} (total market return), \code{rf} (risk-free rate), and the names of
 \code{factors}, e.g. \code{factors = c(mktrf = "Mkt-RF", smb = "SMB", hml = "HML")}.
 Built-in models use the roles \code{market}, \code{rf}, \code{mktrf}, \code{smb}, \code{hml}, \code{rmw},
-\code{cma} and \code{umd}. If \code{market} and \code{rf} are supplied and no \code{mktrf} factor
+\code{cma} and \code{umd}, and the further roles that \code{\link[=es_factor_roles]{es_factor_roles()}} lists
+for each model. If \code{market} and \code{rf} are supplied and no \code{mktrf} factor
 is, \code{mktrf} is derived as \code{market - rf}. All returns must be \strong{simple
 returns in decimal units} (0.01 = 1\%); see "Return definitions" for log
 and excess returns and for building returns from prices.

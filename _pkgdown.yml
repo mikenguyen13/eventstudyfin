@@ -50,13 +50,16 @@ reference:
       - es_calendar_time
   - title: Expected-return models
     desc: >
-      Factor, thin-trading and volatility models for normal returns, the
-      characteristic-based benchmark of Bessembinder, Cooper and Zhang
-      (2019), and constructors for your own.
+      Factor models from Fama-French to the q-factor, mispricing and
+      behavioural families, the factor zoo, thin-trading and volatility
+      models, the characteristic-based benchmark of Bessembinder, Cooper
+      and Zhang (2019), and constructors for your own.
     contents:
       - es_models
       - es_models_extra
       - es_models_tv
+      - es_model_zoo
+      - es_factor_roles
       - es_model_world
       - es_beta_path
       - es_char_benchmark
@@ -169,8 +172,9 @@ reference:
     desc: >
       Adapters named after the data provider: CRSP, IBES and Compustat
       earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor's
-      price and event tables in local files or object storage; Fama-French
-      factors and factors built from your own stock data; multi-country,
+      price and event tables in local files or object storage; factors from
+      their authors' libraries, the Jensen-Kelly-Pedersen factor zoo, and
+      factors built from your own stock data; multi-country,
       currency and credit-spread helpers.
     contents:
       - es_source_crsp
@@ -183,7 +187,10 @@ reference:
       - es_event_types
       - es_example_files
       - es_cache_dir
+      - es_factors
       - es_french_factors
+      - es_jkp_factors
+      - es_cz_factors
       - es_build_factors
       - es_market_return
       - es_rf_from_yield

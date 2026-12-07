@@ -5,8 +5,22 @@ change only through the deprecation steps in `CONTRIBUTING.md`.
 
 ## New
 
-Functions marked experimental in their help pages may still change.
-
+* Factor models beyond Fama-French: `"ff6"` (Fama and French 2018), the
+  q-factor `"q4"` (Hou, Xue and Zhang 2015) and `"q5"` (Hou, Mo, Xue and
+  Zhang 2021), the mispricing `"sy4"` (Stambaugh and Yuan 2017), the
+  behavioural `"dhs3"` (Daniel, Hirshleifer and Sun 2020) and `"bs6"`
+  (Barillas and Shanken 2018). `es_factors()` downloads the factors of
+  any of them from their authors' libraries in the package's role names,
+  and `es_factor_roles()` lists the roles a model needs.
+* The factor zoo: `es_jkp_factors()` downloads the 153 factors of Jensen,
+  Kelly and Pedersen (2023) for any country or region, daily or monthly,
+  `es_cz_factors()` the monthly predictors of Chen and Zimmermann (2022),
+  and `es_model_zoo()` fits the market and the first principal components
+  of any set of factors in each estimation window, with the exact
+  prediction-error variance.
+* `es_french_factors(region = )` reads the regional factors of the French
+  library (developed, Europe, Japan, Asia Pacific, North America,
+  emerging) and sets the library's -99.99 missing values to `NA`.
 * `es_conformal()`: exact conformal tests and confidence intervals for a
   single treated firm or event date (Chernozhukov, Wuthrich and Zhu 2021),
   with the new constrained-lasso control model `"classo"`.

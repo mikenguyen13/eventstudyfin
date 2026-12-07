@@ -351,7 +351,9 @@ es_list_models()
 | `market_adjusted` | market return | No clean estimation window; no beta adjustment. |
 | `market` (default) | \(\alpha_i + \beta_i R_{mt}\) | Standard for short windows (MacKinlay 1997). |
 | `capm` | \(R_f + \beta_i(R_m - R_f)\) | Imposes the CAPM restriction. |
-| `ff3`, `carhart`, `ff5` | Fama-French factors (+ momentum, + RMW and CMA) | Long windows; size, value or momentum tilted samples. |
+| `ff3`, `carhart`, `ff5`, `ff6` | Fama-French factors (+ momentum, + RMW and CMA, + both) | Long windows; size, value or momentum tilted samples. |
+| `q4`, `q5`, `sy4`, `dhs3`, `bs6` | q-factor, mispricing, behavioural and Barillas-Shanken factors | Long windows where the sample tilts toward an anomaly (investment, profitability, issuance, earnings drift). |
+| `zoo` | market + principal components of many factors | Robustness across the factor zoo without overfitting the firm regression. |
 | `control`, `did` | mean of control firms (+ pre-event gap) | Treatment as good as random across firms. |
 | `synth`, `sdid`, `gsynth` | weighted control firms or latent factors | Treated firms differ from the market (section 11). |
 
@@ -370,6 +372,29 @@ sapply(
   c(mean = "mean", market = "market", ff3 = "ff3"),
   function(m) median(es_fit(d, m)$params$sigma)
 )
+```
+
+**Factor data from their authors.** `es_factors()` downloads the factors
+of any named model from the French library, global-q.org, Stambaugh's and
+Daniel's websites and AQR, in the role names the models use, so several
+models compare on one `es_data()`. The factor zoo has its own loaders:
+`es_jkp_factors()` (153 factors in more than 90 countries, daily) and
+`es_cz_factors()` (Chen-Zimmermann predictors, monthly). Fitting 150
+factors to 250 days of one firm's returns would overfit, so
+`es_model_zoo()` regresses on the market and the first principal
+components of the zoo, computed in each estimation window. The
+abnormal-return variance stays the exact OLS formula.
+
+```{r, eval = FALSE}
+fac <- es_factors(c("ff6", "q5", "sy4", "bs6"), cache = es_cache_dir())
+zoo <- es_jkp_factors("usa", cache = es_cache_dir())
+md <- merge(fac, zoo[names(zoo) != "mktrf"], by = "date")
+zoo_roles <- setdiff(names(zoo), c("date", "mktrf"))
+d_us <- es_data(my_returns, my_events,
+  market_data = md, market = "market", rf = "rf",
+  factors = c(es_factor_roles(c("ff6", "q5", "sy4", "bs6")), zoo_roles)
+)
+es_compare(d_us, models = list("market", "ff6", "q5", "sy4", "bs6", es_model_zoo(zoo_roles, k = "er")))
 ```
 
 # 6. Statistical inference {#inference}

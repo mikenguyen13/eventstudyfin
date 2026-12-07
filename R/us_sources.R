@@ -4,15 +4,22 @@
 #' date-level table in the package's role names and units: `mktrf`, `smb`,
 #' `hml`, `rmw`, `cma`, `umd`, `rf` and `market` (= `mktrf + rf`), all
 #' converted from percent to decimals. Pass the result to [es_data()] as
-#' `market_data`, or to a source's `factors`.
+#' `market_data`, or to a source's `factors`. [es_factors()] calls it for
+#' the Fama-French part of any model.
 #'
 #' The library is revised about monthly. With `cache`, each dataset is
 #' downloaded once and read from disk afterwards; `refresh = TRUE` fetches
-#' it again.
+#' it again. Regional factors use the US one-month Treasury bill as `rf`,
+#' as the library does. Emerging-market factors are monthly only and come
+#' in the five-factor file. Values the library codes as missing (-99.99)
+#' become `NA`.
 #'
 #' @param dataset One or more of `"ff3_daily"`, `"ff5_daily"`,
 #'   `"mom_daily"`, `"ff3_monthly"`, `"ff5_monthly"`, `"mom_monthly"`; several
 #'   are merged by date. Monthly dates are month ends.
+#' @param region `"US"` (default), `"Developed"`, `"Developed ex US"`,
+#'   `"Europe"`, `"Japan"`, `"Asia Pacific ex Japan"`, `"North America"` or
+#'   `"Emerging"`.
 #' @param download Function taking a library dataset name and returning
 #'   what [frenchdata::download_french_data()] returns. Replace it in tests.
 #' @param cache `NULL` (default, nothing is stored) or a folder for cached
@@ -29,23 +36,22 @@
 #' ff <- es_french_factors(c("ff5_daily", "mom_daily"), cache = es_cache_dir())
 #' d <- es_data(my_returns, my_events,
 #'   market_data = ff, market = "market",
-#'   rf = "rf", factors = c(
-#'     smb = "smb", hml = "hml", rmw = "rmw",
-#'     cma = "cma", umd = "umd"
-#'   )
+#'   rf = "rf", factors = es_factor_roles("ff6")
 #' )
+#' eu <- es_french_factors("ff3_daily", region = "Europe")
 #' }
-es_french_factors <- function(dataset = "ff3_daily", download = NULL, cache = NULL,
+es_french_factors <- function(dataset = "ff3_daily", region = "US", download = NULL, cache = NULL,
                               refresh = FALSE) {
-  names_map <- c(
-    ff3_daily = "Fama/French 3 Factors [Daily]",
-    ff5_daily = "Fama/French 5 Factors (2x3) [Daily]",
-    mom_daily = "Momentum Factor (Mom) [Daily]",
-    ff3_monthly = "Fama/French 3 Factors",
-    ff5_monthly = "Fama/French 5 Factors (2x3)",
-    mom_monthly = "Momentum Factor (Mom)"
+  region <- match_choice(region, names(french_regions), "region")
+  for (d in dataset) match_choice(d, names(french_files), "dataset")
+  names_map <- vapply(dataset, french_name, "", region = region)
+  bad <- dataset[is.na(names_map)]
+  es_check(!length(bad),
+    sprintf("The French library has no %s file for region \"%s\".", fmt_vec(bad), region),
+    fix = if (region == "Emerging") {
+      "Use \"ff5_monthly\" or \"mom_monthly\": emerging factors are monthly, in the five-factor file."
+    }
   )
-  for (d in dataset) match_choice(d, names(names_map), "dataset")
   if (is.null(download)) {
     es_check(requireNamespace("frenchdata", quietly = TRUE),
       "es_french_factors() needs the frenchdata package.",
@@ -54,20 +60,22 @@ es_french_factors <- function(dataset = "ff3_daily", download = NULL, cache = NU
     )
     download <- frenchdata::download_french_data
   }
+  # International momentum files call the factor WML
   roles <- c(
     "Mkt-RF" = "mktrf", SMB = "smb", HML = "hml", RMW = "rmw", CMA = "cma",
-    Mom = "umd", RF = "rf"
+    Mom = "umd", WML = "umd", RF = "rf"
   )
   tabs <- lapply(dataset, function(d) {
-    raw <- cached(
-      cache, paste0("french_", d), refresh,
-      function() as.data.frame(download(names_map[[d]])$subsets$data[[1]])
-    )
+    key <- paste0("french_", if (region != "US") paste0(region, "_"), d)
+    raw <- cached(cache, key, refresh, function() as.data.frame(download(names_map[[d]])$subsets$data[[1]]))
     x <- raw
     names(x) <- trimws(names(x))
     keep <- intersect(names(roles), names(x))
     out <- data.frame(date = french_date(x$date))
-    out[roles[keep]] <- lapply(x[keep], function(v) as.numeric(v) / 100) # files quote percent
+    out[roles[keep]] <- lapply(x[keep], function(v) {
+      v <- as.numeric(v)
+      ifelse(v <= -99.99, NA_real_, v / 100) # files quote percent, -99.99 is missing
+    })
     out[!is.na(out$date), , drop = FALSE]
   })
   # several datasets repeat mktrf and rf: keep the first copy
@@ -77,6 +85,32 @@ es_french_factors <- function(dataset = "ff3_daily", download = NULL, cache = NU
   }, tabs)
   if (all(c("mktrf", "rf") %in% names(out))) out$market <- out$mktrf + out$rf
   tibble::as_tibble(out[order(out$date), , drop = FALSE])
+}
+
+# Library names: <prefix><region> <file>, with " [Daily]" for daily files.
+french_files <- c(
+  ff3_daily = "3 Factors", ff5_daily = "5 Factors", mom_daily = "Momentum Factor (Mom)",
+  ff3_monthly = "3 Factors", ff5_monthly = "5 Factors", mom_monthly = "Momentum Factor (Mom)"
+)
+french_regions <- c(
+  US = "", Developed = "Developed", "Developed ex US" = "Developed ex US", Europe = "European",
+  Japan = "Japanese", "Asia Pacific ex Japan" = "Asia Pacific ex Japan",
+  "North America" = "North American", Emerging = "Emerging"
+)
+french_name <- function(dataset, region) {
+  daily <- grepl("_daily$", dataset)
+  if (region == "Emerging" && (daily || startsWith(dataset, "ff3"))) {
+    return(NA_character_)
+  }
+  file <- french_files[[dataset]]
+  if (region == "US" && startsWith(dataset, "ff5")) file <- "5 Factors (2x3)"
+  adj <- french_regions[[region]]
+  name <- if (startsWith(dataset, "mom")) {
+    trimws(paste(adj, file))
+  } else {
+    paste("Fama/French", trimws(paste(adj, file)))
+  }
+  if (daily) paste(name, "[Daily]") else name
 }
 
 # French dates are yyyymmdd (daily) or yyyymm (monthly, mapped to month end).

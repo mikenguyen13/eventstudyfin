@@ -14,6 +14,34 @@
 #' | `"ff3"` | \eqn{R_{ft} + \alpha_i + b'(MKT,SMB,HML)} | \eqn{\alpha_i, b} | `mktrf`, `smb`, `hml`, `rf` |
 #' | `"carhart"` | FF3 + \eqn{UMD} | \eqn{\alpha_i, b} | FF3 roles + `umd` |
 #' | `"ff5"` | FF3 + \eqn{RMW, CMA} | \eqn{\alpha_i, b} | FF3 roles + `rmw`, `cma` |
+#' | `"ff6"` | FF5 + \eqn{UMD} | \eqn{\alpha_i, b} | FF5 roles + `umd` |
+#' | `"q4"` | MKT + \eqn{ME, IA, ROE} | \eqn{\alpha_i, b} | `mktrf`, `me`, `ia`, `roe`, `rf` |
+#' | `"q5"` | q4 + \eqn{EG} | \eqn{\alpha_i, b} | q4 roles + `eg` |
+#' | `"sy4"` | MKT + \eqn{SMB_{SY}, MGMT, PERF} | \eqn{\alpha_i, b} | `mktrf`, `smb_sy`, `mgmt`, `perf`, `rf` |
+#' | `"dhs3"` | MKT + \eqn{PEAD, FIN} | \eqn{\alpha_i, b} | `mktrf`, `pead`, `fin`, `rf` |
+#' | `"bs6"` | \eqn{MKT,SMB,IA,ROE,UMD,HML_m} | \eqn{\alpha_i, b} | `mktrf`, `smb`, `ia`, `roe`, `umd`, `hml_m`, `rf` |
+#'
+#' The Carhart model is the four-factor model, sometimes called FF4. FF6 adds
+#' momentum to FF5 (Fama and French 2018). The q-factor model (`"q4"`)
+#' prices returns by investment and profitability (Hou, Xue and Zhang 2015)
+#' and `"q5"` adds expected growth (Hou, Mo, Xue and Zhang 2021).
+#' `"sy4"` is the mispricing model of Stambaugh and Yuan (2017), `"dhs3"`
+#' the behavioural model of Daniel, Hirshleifer and Sun (2020), and `"bs6"`
+#' the six-factor model Barillas and Shanken (2018) select across these
+#' families, with the timely value factor of Asness and Frazzini (2013).
+#' [es_factors()] downloads the factors of any of these models in the role
+#' names above, so several models can be compared on one [es_data()]. All
+#' use the Fama-French market factor `mktrf`: the q-factor market of Hou,
+#' Xue and Zhang correlates 0.9999 with it in daily data from 1967 to 2025.
+#' The Stambaugh-Yuan size factor is built differently from the Fama-French
+#' one (daily correlation 0.88) and has its own role, `smb_sy`. DHS factors
+#' are published monthly only. For a model on many factors at once, see
+#' [es_model_zoo()].
+#'
+#' Which model to use matters little over short daily windows, where the
+#' abnormal return is dominated by the event-day move, and much more for
+#' long-horizon buy-and-hold returns and calendar-time alphas (Kothari and
+#' Warner 2007).
 #'
 #' All estimated models are fitted by OLS on the estimation window. The
 #' market model is the default throughout the package, following MacKinlay
@@ -28,11 +56,20 @@
 #' factor models, which estimate an intercept as is standard.
 #'
 #' @references
+#' Asness, C., & Frazzini, A. (2013). The devil in HML's details. *Journal
+#' of Portfolio Management*, 39(4), 49-68.
+#'
+#' Barillas, F., & Shanken, J. (2018). Comparing asset pricing models.
+#' *Journal of Finance*, 73(2), 715-754.
+#'
 #' Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 #' of event studies. *Journal of Financial Economics*, 14(1), 3-31.
 #'
 #' Carhart, M. M. (1997). On persistence in mutual fund performance.
 #' *Journal of Finance*, 52(1), 57-82.
+#'
+#' Daniel, K., Hirshleifer, D., & Sun, L. (2020). Short- and long-horizon
+#' behavioral factors. *Review of Financial Studies*, 33(4), 1673-1736.
 #'
 #' Fama, E. F., & French, K. R. (1993). Common risk factors in the returns on
 #' stocks and bonds. *Journal of Financial Economics*, 33(1), 3-56.
@@ -40,11 +77,27 @@
 #' Fama, E. F., & French, K. R. (2015). A five-factor asset pricing model.
 #' *Journal of Financial Economics*, 116(1), 1-22.
 #'
+#' Fama, E. F., & French, K. R. (2018). Choosing factors. *Journal of
+#' Financial Economics*, 128(2), 234-252.
+#'
+#' Hou, K., Mo, H., Xue, C., & Zhang, L. (2021). An augmented q-factor model
+#' with expected growth. *Review of Finance*, 25(1), 1-41.
+#'
+#' Hou, K., Xue, C., & Zhang, L. (2015). Digesting anomalies: An investment
+#' approach. *Review of Financial Studies*, 28(3), 650-705.
+#'
+#' Kothari, S. P., & Warner, J. B. (2007). Econometrics of event studies. In
+#' B. E. Eckbo (Ed.), *Handbook of Empirical Corporate Finance* (Vol. 1,
+#' pp. 3-36). Elsevier.
+#'
 #' MacKinlay, A. C. (1997). Event studies in economics and finance.
 #' *Journal of Economic Literature*, 35(1), 13-39.
 #'
 #' Sharpe, W. F. (1964). Capital asset prices: A theory of market equilibrium
 #' under conditions of risk. *Journal of Finance*, 19(3), 425-442.
+#'
+#' Stambaugh, R. F., & Yuan, Y. (2017). Mispricing factors. *Review of
+#' Financial Studies*, 30(4), 1270-1315.
 #'
 #' @name es_models
 #' @family models
@@ -121,6 +174,66 @@ es_model_ff5 <- function() {
     regressors = c("mktrf", "smb", "hml", "rmw", "cma"),
     excess = TRUE, label = "Fama-French five-factor",
     reference = "Fama and French (2015)"
+  )
+}
+
+#' @rdname es_models
+#' @export
+es_model_ff6 <- function() {
+  es_linear_model("ff6",
+    regressors = c("mktrf", "smb", "hml", "rmw", "cma", "umd"),
+    excess = TRUE, label = "Fama-French six-factor",
+    reference = "Fama and French (2018)"
+  )
+}
+
+#' @rdname es_models
+#' @export
+es_model_q4 <- function() {
+  es_linear_model("q4",
+    regressors = c("mktrf", "me", "ia", "roe"),
+    excess = TRUE, label = "Hou-Xue-Zhang q-factor",
+    reference = "Hou, Xue and Zhang (2015)"
+  )
+}
+
+#' @rdname es_models
+#' @export
+es_model_q5 <- function() {
+  es_linear_model("q5",
+    regressors = c("mktrf", "me", "ia", "roe", "eg"),
+    excess = TRUE, label = "Hou-Mo-Xue-Zhang q5",
+    reference = "Hou, Mo, Xue and Zhang (2021)"
+  )
+}
+
+#' @rdname es_models
+#' @export
+es_model_sy4 <- function() {
+  es_linear_model("sy4",
+    regressors = c("mktrf", "smb_sy", "mgmt", "perf"),
+    excess = TRUE, label = "Stambaugh-Yuan mispricing four-factor",
+    reference = "Stambaugh and Yuan (2017)"
+  )
+}
+
+#' @rdname es_models
+#' @export
+es_model_dhs3 <- function() {
+  es_linear_model("dhs3",
+    regressors = c("mktrf", "pead", "fin"),
+    excess = TRUE, label = "Daniel-Hirshleifer-Sun behavioural three-factor",
+    reference = "Daniel, Hirshleifer and Sun (2020)"
+  )
+}
+
+#' @rdname es_models
+#' @export
+es_model_bs6 <- function() {
+  es_linear_model("bs6",
+    regressors = c("mktrf", "smb", "ia", "roe", "umd", "hml_m"),
+    excess = TRUE, label = "Barillas-Shanken six-factor",
+    reference = "Barillas and Shanken (2018); Asness and Frazzini (2013)"
   )
 }
 
@@ -328,7 +441,9 @@ builtin_models <- function() {
   list(
     mean = es_model_mean, market_adjusted = es_model_market_adjusted,
     market = es_model_market, capm = es_model_capm, ff3 = es_model_ff3,
-    carhart = es_model_carhart, ff5 = es_model_ff5, control = es_model_control,
+    carhart = es_model_carhart, ff5 = es_model_ff5, ff6 = es_model_ff6,
+    q4 = es_model_q4, q5 = es_model_q5, sy4 = es_model_sy4, dhs3 = es_model_dhs3,
+    bs6 = es_model_bs6, zoo = es_model_zoo, control = es_model_control,
     did = es_model_did, synth = es_model_synth, classo = es_model_classo, sdid = es_model_sdid,
     gsynth = es_model_gsynth, scholes_williams = es_model_scholes_williams,
     dimson = es_model_dimson, trade_to_trade = es_model_trade_to_trade,

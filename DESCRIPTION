@@ -11,9 +11,11 @@ Description: Tools for finance event studies in the tradition of Fama,
     <https://www.jstor.org/stable/2729691>. Builds estimation and event
     windows on a trading calendar, estimates expected returns with
     pluggable models (constant mean, market-adjusted, market model, CAPM,
-    Fama-French three- and five-factor, Carhart four-factor, or user
-    supplied), and computes abnormal returns, cumulative and buy-and-hold
-    abnormal returns, and calendar-time portfolio alphas. Provides
+    Fama-French three-, five- and six-factor, Carhart four-factor,
+    q-factor, mispricing and behavioural factor models, principal
+    components of a factor zoo, or user supplied), and computes abnormal
+    returns, cumulative and buy-and-hold abnormal returns, and
+    calendar-time portfolio alphas. Provides
     pluggable test statistics including the cross-sectional t test, Patell
     (1976) <doi:10.2307/2490543>, Boehmer, Musumeci and Poulsen (1991)
     <doi:10.1016/0304-405X(91)90032-F>, Kolari and Pynnonen (2010)
@@ -57,6 +59,7 @@ Suggests:
     HonestDiD,
     lmtest,
     modelsummary,
+    nanoparquet,
     nnls,
     openxlsx,
     quantmod,
