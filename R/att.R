@@ -203,6 +203,26 @@ placebo_candidates <- function(x, busy, dates) {
 # unit x day abnormal-return matrix, unit weights (N_s) and clusters (dates).
 # `busy` lists every treated firm-date, so none serves as a control nearby.
 att_fit <- function(x, model, by, firms, dates, busy) {
+  tu <- treated_units(x, by, firms, dates, busy)
+  n_s <- tu$n_s
+  fit <- es_fit(tu$data, model = model, quiet = TRUE)
+  ar <- fit$ar[fit$ar$window == "event", , drop = FALSE]
+  ids <- fit$params$event_id
+  days <- sort(unique(ar$event_time))
+  A <- matrix(NA_real_, length(ids), length(days), dimnames = list(ids, days))
+  A[cbind(match(ar$event_id, ids), match(ar$event_time, days))] <- ar$ar
+  w <- if (is.null(n_s)) rep(1, length(ids)) else unname(n_s[fit$params$firm])
+  att <- apply(A, 2, function(a) stats::weighted.mean(a, w, na.rm = TRUE))
+  list(
+    path = data.frame(event_time = days, att = unname(att)), A = A, w = w,
+    cluster = format(fit$events$trading_date[match(ids, fit$events$event_id)]), fit = fit
+  )
+}
+
+# es_data() rebuilt around the treated units: with `by = "cohort"` one
+# equal-weighted portfolio per event date (firm "cohort_<date>", N_s firms in
+# `n_s`), else the events themselves. `busy` marks treated firm-dates.
+treated_units <- function(x, by, firms, dates, busy) {
   r <- x$returns[c("firm", "date", "ret")]
   if (by == "cohort") {
     members <- split(firms, format(dates))
@@ -228,18 +248,7 @@ att_fit <- function(x, model, by, firms, dates, busy) {
   }
   d <- rebuild_data(x, r, events)
   d$exclude_events <- busy
-  fit <- es_fit(d, model = model, quiet = TRUE)
-  ar <- fit$ar[fit$ar$window == "event", , drop = FALSE]
-  ids <- fit$params$event_id
-  days <- sort(unique(ar$event_time))
-  A <- matrix(NA_real_, length(ids), length(days), dimnames = list(ids, days))
-  A[cbind(match(ar$event_id, ids), match(ar$event_time, days))] <- ar$ar
-  w <- if (is.null(n_s)) rep(1, length(ids)) else unname(n_s[fit$params$firm])
-  att <- apply(A, 2, function(a) stats::weighted.mean(a, w, na.rm = TRUE))
-  list(
-    path = data.frame(event_time = days, att = unname(att)), A = A, w = w,
-    cluster = format(fit$events$trading_date[match(ids, fit$events$event_id)]), fit = fit
-  )
+  list(data = d, n_s = n_s)
 }
 
 # es_data() again with new returns/events but the original settings,

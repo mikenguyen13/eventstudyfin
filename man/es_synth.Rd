@@ -249,6 +249,7 @@ Programming}, 11(1), 128-149.
 \seealso{
 Other causal: 
 \code{\link{es_bacon}()},
+\code{\link{es_conformal}()},
 \code{\link{es_match_controls}()},
 \code{\link{es_panel}()},
 \code{\link{es_synth_in_time}()},
