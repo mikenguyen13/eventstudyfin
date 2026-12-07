@@ -18,15 +18,17 @@ es_simulate(
   start = as.Date("2015-01-01"),
   volume = FALSE,
   abnormal_volume = 0,
+  events_per_firm = 1L,
+  event_spacing = 63L,
   seed = NULL
 )
 }
 \arguments{
-\item{n_events}{Number of events (each on a different firm).}
+\item{n_events}{Number of events.}
 
 \item{abnormal}{Total abnormal return injected over \code{abnormal_window},
-one number for all events or one per event
-(decimal, e.g. 0.01 = 1\%).}
+one number for all events or one per event, in the order of
+\verb{$events} (decimal, e.g. 0.01 = 1\%).}
 
 \item{abnormal_window}{Relative days \code{c(start, end)} receiving the
 abnormal return and extra variance. Default \code{c(0, 0)}.}
@@ -58,6 +60,12 @@ event date (\code{pre_days} must cover the estimation window).}
 \item{abnormal_volume}{Log-turnover increase on each day of
 \code{abnormal_window} (e.g. 0.5 = about 65\% more trading).}
 
+\item{events_per_firm}{Events per firm. The last firm has fewer if
+\code{n_events} is not a multiple.}
+
+\item{event_spacing}{Trading days between consecutive events of a firm
+(63, about a quarter, by default).}
+
 \item{seed}{Optional integer seed. The global random-number state is
 restored afterwards, so the call has no side effects.}
 }
@@ -65,8 +73,8 @@ restored afterwards, so the call has no side effects.}
 A list with tibbles \code{returns} (\code{firm}, \code{date}, \code{ret}, \code{mkt},
 \code{rf}, \code{smb}, \code{hml}, \code{rmw}, \code{cma}, \code{umd}, plus \code{turnover} when
 \code{volume = TRUE}), \code{events} (\code{firm},
-\code{event_date}, \code{size}, \code{true_beta}) and the true firm parameters
-\code{params}.
+\code{event_date}, \code{size}, \code{true_beta}; ordered by firm, then date) and the
+true firm parameters \code{params}.
 }
 \description{
 Generates daily returns for event firms from a known factor model, with
@@ -90,6 +98,11 @@ In the event window \code{abnormal_window}, a total abnormal return of
 standard deviation is multiplied by \code{sqrt(event_variance)}. Simulated returns are
 floored at -0.99 (limited liability), which binds only for extreme
 fat-tailed draws.
+
+With \code{events_per_firm > 1} each firm has that many events,
+\code{event_spacing} trading days apart (quarterly earnings, serial
+acquisitions), so later events have earlier ones in their estimation
+window: the setting of \code{es_data(overlap = )} and \code{\link[=es_exclusion_sim]{es_exclusion_sim()}}.
 }
 \examples{
 sim <- es_simulate(n_events = 20, abnormal = 0.02, seed = 1)
@@ -100,6 +113,7 @@ es
 Other simulation: 
 \code{\link{es_brown_warner}()},
 \code{\link{es_causal_sim}()},
+\code{\link{es_exclusion_sim}()},
 \code{\link{es_simulate_panel}()}
 }
 \concept{simulation}

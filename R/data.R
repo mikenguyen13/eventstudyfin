@@ -3,7 +3,7 @@
 #' `es_data()` is step one of the pipeline `es_data()` -> [es_fit()] ->
 #' [es_test()]. It validates long-format return data, places every event on a
 #' trading calendar, builds the estimation and event windows, applies the
-#' minimum-observation and missing-data rules, and flags overlapping events.
+#' minimum-observation and missing-data rules, and handles overlapping events.
 #' Nothing is estimated here.
 #'
 #' @section Two input layouts:
@@ -90,8 +90,13 @@
 #' * `nontrading_event = "next"`: an event dated on a non-trading day is
 #'   first priced on the next trading day. Announcements after the close are
 #'   moved to the next day only if you supply date-times and `after_close`.
-#' * `overlap = "flag"`: overlapping events of the same firm are kept but
-#'   flagged in `$events$overlap`, so the decision stays visible.
+#' * `overlap = "mask"`: a firm's other events stay out of its benchmark
+#'   without losing any event. The estimation-window days that fall in
+#'   another event window of the same firm are set to missing, the effect of
+#'   one dummy per contaminated day (Karafiath 1988). Dropping such events
+#'   instead costs power (Aktas, de Bodt and Cousin 2007) and, with periodic
+#'   events, keeps only each firm's first one ([es_exclusion_sim()]).
+#'   Overlaps stay flagged in `$events$overlap`, so the decision stays visible.
 #'
 #' @param returns Data frame of returns in long format.
 #' @param events Data frame of events (calendar layout) with columns `firm`
@@ -144,11 +149,16 @@
 #'   event.
 #' @param overlap How to treat events of the same firm whose event windows
 #'   overlap, or whose estimation window contains another event's event
-#'   window: `"flag"` (keep, mark in `$events$overlap` as
-#'   `"overlapping_event_window"`, `"contaminated_estimation"` or `"both"`),
-#'   `"drop"` (drop every event whose estimation window is contaminated, and
+#'   window. The two conditions are checked independently and marked in
+#'   `$events$overlap` as `"overlapping_event_window"`,
+#'   `"contaminated_estimation"` or `"both"`. `"mask"` keeps every event and
+#'   sets to missing the estimation-window returns (and `volume`) that fall in
+#'   another event window of the same firm; `"flag"` keeps and marks only;
+#'   `"drop"` drops every event whose estimation window is contaminated, and
 #'   every event whose event window overlaps an earlier event of the same
-#'   firm), or `"error"`. The two conditions are checked independently.
+#'   firm; `"error"` stops. Masked days count as missing for
+#'   `min_estimation`. Overlapping event windows are kept under `"mask"` and
+#'   `"flag"`: their abnormal returns mix both events.
 #' @param after_close Optional exchange closing time `"HH:MM"`. When
 #'   `event_date` holds date-times (POSIXct), events at or after this local
 #'   time are moved to the next calendar day before rolling to a trading day.
@@ -217,6 +227,10 @@
 #' }
 #'
 #' @references
+#' Aktas, N., de Bodt, E., & Cousin, J.-G. (2007). Event studies with a
+#' contaminated estimation period. *Journal of Corporate Finance*, 13(1),
+#' 129-145.
+#'
 #' Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 #' of event studies. *Journal of Financial Economics*, 14(1), 3-31.
 #'
@@ -225,6 +239,9 @@
 #'
 #' Jensen, M. C. (1968). The performance of mutual funds in the period
 #' 1945-1964. *Journal of Finance*, 23(2), 389-416.
+#'
+#' Karafiath, I. (1988). Using dummy variables in the event methodology.
+#' *Financial Review*, 23(3), 351-357.
 #'
 #' Lesmond, D. A., Ogden, J. P., & Trzcinka, C. A. (1999). A new estimate of
 #' transaction costs. *Review of Financial Studies*, 12(5), 1113-1141.
@@ -263,7 +280,7 @@ es_data <- function(returns = NULL, events = NULL,
                     min_estimation = 100L, max_missing_event = 0L,
                     calendar = NULL,
                     nontrading_event = c("next", "previous", "drop"),
-                    overlap = c("flag", "drop", "error"),
+                    overlap = c("mask", "flag", "drop", "error"),
                     after_close = NULL,
                     return_type = c("simple", "log"), excess = FALSE,
                     price = NULL, dividend = NULL, adjust = NULL, volume = NULL,
@@ -300,7 +317,7 @@ es_data <- function(returns = NULL, events = NULL,
     nontrading_event, c("next", "previous", "drop"),
     "nontrading_event"
   )
-  overlap <- match_choice(overlap, c("flag", "drop", "error"), "overlap")
+  overlap <- match_choice(overlap, c("mask", "flag", "drop", "error"), "overlap")
   per_event <- is.character(estimation_window) || is.character(event_window)
   if (per_event) {
     es_check(is.null(event_time) && is.data.frame(events),
@@ -428,13 +445,14 @@ es_data <- function(returns = NULL, events = NULL,
       sum(flagged), fmt_vec(ev$event_id[flagged])
     ),
     type = "overlap",
-    fix = "Use `overlap = \"flag\"` to keep and mark them, or `overlap = \"drop\"`."
+    fix = "Use `overlap = \"mask\"` or `\"flag\"` to keep and mark them, or `overlap = \"drop\"`."
   )
   if (overlap == "drop") {
     drop <- flagged & ev$overlap_drop
     ev$status[drop] <- "dropped"
     ev$reason[drop] <- paste0("overlap: ", ev$overlap[drop])
   }
+  if (overlap == "mask") built$panel <- mask_overlaps(built$panel, ev, spec)
   ev$overlap_drop <- ev$event_day <- NULL
   ev <- apply_count_rules(ev, built$panel, spec)
   es_check(any(ev$status == "ok"),
@@ -445,7 +463,7 @@ es_data <- function(returns = NULL, events = NULL,
       "firm ids and date formats between `returns` and `events`."
     )
   )
-  report_drops(ev, quiet)
+  report_drops(ev, quiet, attr(built$panel, "n_masked"))
 
   panel <- built$panel[built$panel$event_id %in% ev$event_id[ev$status == "ok"], , drop = FALSE]
   structure(
@@ -1040,6 +1058,34 @@ flag_overlaps <- function(ev, spec) {
   ev
 }
 
+# Set to NA the estimation days that fall in another event window of the same
+# firm. OLS then fits as with one dummy per such day (Karafiath 1988), and the
+# event is kept. `attr(, "n_masked")` counts the returns masked.
+mask_overlaps <- function(panel, ev, spec) {
+  ok <- ev$status == "ok" & !is.na(ev$event_day)
+  ew <- if (isTRUE(spec$per_event)) {
+    cbind(ev$event_start, ev$event_end)
+  } else {
+    matrix(spec$event_window, nrow(ev), 2, byrow = TRUE)
+  }
+  a <- ev$event_day + ew[, 1]
+  b <- ev$event_day + ew[, 2]
+  rows <- split(seq_len(nrow(panel)), panel$event_id)
+  n <- 0L
+  for (j in which(ok & ev$overlap %in% c("contaminated_estimation", "both"))) {
+    o <- setdiff(which(ok & ev$firm == ev$firm[j]), j)
+    i <- rows[[ev$event_id[j]]]
+    i <- i[panel$window[i] == "estimation"]
+    day <- ev$event_day[j] + panel$event_time[i]
+    i <- i[vapply(day, function(t) any(a[o] <= t & b[o] >= t), NA)]
+    n <- n + sum(!is.na(panel$ret[i]))
+    panel$ret[i] <- NA
+    if (!is.null(panel$volume)) panel$volume[i] <- NA
+  }
+  attr(panel, "n_masked") <- n
+  panel
+}
+
 apply_count_rules <- function(ev, panel, spec) {
   is_est <- panel$window == "estimation"
   n_est <- tapply(!is.na(panel$ret[is_est]), panel$event_id[is_est], sum)
@@ -1079,7 +1125,7 @@ summarise_reasons <- function(ev) {
   paste(sprintf("%s: %d", names(tab), as.integer(tab)), collapse = "; ")
 }
 
-report_drops <- function(ev, quiet) {
+report_drops <- function(ev, quiet, n_masked = NULL) {
   nd <- sum(ev$status == "dropped")
   nf <- sum(ev$status == "ok" & ev$overlap != "none")
   if (nd) {
@@ -1090,8 +1136,12 @@ report_drops <- function(ev, quiet) {
   }
   if (nf) {
     es_inform(sprintf(
-      "%d kept events overlap another event of the same firm (see `$events$overlap`).",
-      nf
+      "%d kept events overlap another event of the same firm (see `$events$overlap`)%s.",
+      nf, if (isTRUE(n_masked > 0)) {
+        sprintf("; %d estimation-window returns in another event window were masked", n_masked)
+      } else {
+        ""
+      }
     ), quiet)
   }
 }
@@ -1127,7 +1177,7 @@ print.es_data <- function(x, ...) {
   }
   if (!all(ok)) cat(sprintf("  Dropped:           %s\n", summarise_reasons(ev)))
   nf <- sum(ok & ev$overlap != "none")
-  if (nf) cat(sprintf("  Overlap flags:     %d events\n", nf))
+  if (nf) cat(sprintf("  Overlap flags:     %d events (overlap = \"%s\")\n", nf, sp$overlap))
   invisible(x)
 }
 

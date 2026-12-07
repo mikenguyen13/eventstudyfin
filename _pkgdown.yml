@@ -196,6 +196,7 @@ reference:
       - es_brown_warner
       - es_simulate_panel
       - es_causal_sim
+      - es_exclusion_sim
   - title: For developers
     desc: >
       The input contract, validators, data-source adapters, result classes

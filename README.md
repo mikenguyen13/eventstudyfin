@@ -74,7 +74,7 @@ and in the package:
 | Robustness | `es_bootstrap()` (bootstrap-t, percentile, skewness-adjusted, wild cluster), `es_placebo()`, `es_sensitivity()`, `es_power()`, `es_pseudo_portfolio()` (Ikenberry); `es_match_controls()` (size/book-to-market matching); calendar time with value weights, WLS by portfolio size, firm-level loadings and Newey-West errors |
 | Reporting | `es_table()` (data frame, Markdown, HTML, LaTeX, gt), `es_attrition()`, `print()`, `summary()`; broom `tidy()`/`glance()`/`augment()`, so modelsummary, texreg and lmtest work; `autoplot()` and `fortify()` for ggplot2 |
 | Data sources | Multi-country samples (per-exchange calendars via `market_by`, `es_convert_currency()`, `es_lag_returns()`); Vietnam (`es_source_vn()`, price-limit flags `vn_limit_hits()`); CRSP via DBI (legacy or CIZ format, daily or monthly, common-stock and exchange filters, delisting returns); IBES and Compustat earnings dates (`es_events_ibes()`, `es_events_compustat()`); bond and CDS spread changes (`es_spread_changes()`); Kenneth French factors; Yahoo; opt-in download cache (`es_cache_dir()`); local factors, market and risk-free rate with `es_build_factors()`, `es_market_return()`, `es_rf_from_yield()` |
-| Validation | `es_simulate()`, `es_brown_warner()` size/power simulation; `es_simulate_panel()`, `es_causal_sim()` bias and coverage under factor-model misspecification |
+| Validation | `es_simulate()`, `es_brown_warner()` size/power simulation; `es_simulate_panel()`, `es_causal_sim()` bias and coverage under factor-model misspecification; `es_exclusion_sim()` what masking, dropping or keeping overlapping and confounded events does |
 
 ## Design
 

@@ -4,7 +4,7 @@
 
 ## Pipeline (all functions return tibbles or documented S3 objects)
 
-1. `d <- es_data(returns, events, firm = "firm", date = "date", ret = "ret", market = NULL, rf = NULL, factors = NULL, market_data = NULL, event_date = "event_date", event_id = NULL, event_time = NULL, estimation_window = c(-250, -11), event_window = c(-10, 10), min_estimation = 100, max_missing_event = 0, calendar = NULL, nontrading_event = "next", overlap = "flag", quiet = FALSE)`
+1. `d <- es_data(returns, events, firm = "firm", date = "date", ret = "ret", market = NULL, rf = NULL, factors = NULL, market_data = NULL, event_date = "event_date", event_id = NULL, event_time = NULL, estimation_window = c(-250, -11), event_window = c(-10, 10), min_estimation = 100, max_missing_event = 0, calendar = NULL, nontrading_event = "next", overlap = "mask", quiet = FALSE)`
 2. `fit <- es_fit(d, model = "market")`
 3. `es_test(fit, test = NULL, window = c(-1, 1), alternative = "two.sided", measure = "car", benchmark = "model")`
 
@@ -71,7 +71,7 @@ Guidance: event-induced variance -> bmp/t/grank; clustered event dates (cross-co
 
 ## Simulation
 
-`es_simulate(n_events, abnormal, abnormal_window, event_variance, clustered, cross_correlation, dist = "normal"|"t", seed)` returns list(returns, events, params) ready for es_data(market = "mkt", rf = "rf", factors = c(smb="smb", hml="hml", rmw="rmw", cma="cma", umd="umd")). `es_brown_warner(n_sims, n_events, abnormal, model, test, measure = "car"|"bhar", window, alpha, ...)` returns rejection rates. Seeds never alter the global RNG state.
+`es_simulate(n_events, abnormal, abnormal_window, event_variance, clustered, cross_correlation, dist = "normal"|"t", events_per_firm = 1, event_spacing = 63, seed)` returns list(returns, events, params) ready for es_data(market = "mkt", rf = "rf", factors = c(smb="smb", hml="hml", rmw="rmw", cma="cma", umd="umd")). `es_brown_warner(n_sims, n_events, abnormal, model, test, measure = "car"|"bhar", window, alpha, ...)` returns rejection rates. `es_exclusion_sim(n_sims, n_events, abnormal (one per event order), events_per_firm, event_spacing, confounded, confound_return, confound_sd, confound_abnormal, model, test, window)` compares overlap = "mask"|"flag"|"drop" and keeping or excluding confounded events: `$summary` with n_events kept, truth, truth_kept, bias, rmse, rejection_rate. Seeds never alter the global RNG state.
 
 ## Errors
 

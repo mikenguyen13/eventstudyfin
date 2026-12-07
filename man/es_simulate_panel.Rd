@@ -99,6 +99,7 @@ event studies. arXiv:2511.15123.
 Other simulation: 
 \code{\link{es_brown_warner}()},
 \code{\link{es_causal_sim}()},
+\code{\link{es_exclusion_sim}()},
 \code{\link{es_simulate}()}
 }
 \concept{simulation}

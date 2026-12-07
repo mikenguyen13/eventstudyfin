@@ -202,6 +202,33 @@ test_that("overlapping events are flagged, dropped or rejected", {
   expect_equal(d3$events$overlap[1], "contaminated_estimation")
 })
 
+test_that("overlap = \"mask\" keeps the event and fits as with dummies", {
+  sim <- small_sim()
+  ev <- sim$events
+  cal <- sort(unique(sim$returns$date))
+  extra <- ev[1, ]
+  extra$event_date <- cal[match(ev$event_date[1], cal) - 60]
+  args <- list(sim$returns, rbind(ev, extra),
+    market = "mkt",
+    estimation_window = c(-130, -11), min_estimation = 50, quiet = TRUE
+  )
+  m <- do.call(es_data, args)
+  f <- do.call(es_data, c(args, overlap = "flag"))
+  expect_identical(m$spec$overlap, "mask")
+  expect_true(all(m$events$status == "ok"))
+  later <- m$events$event_id[1]
+  gone <- m$panel$event_id == later & is.na(m$panel$ret)
+  expect_equal(range(m$panel$event_time[gone]), c(-70, -50))
+  expect_equal(m$events$n_estimation, f$events$n_estimation - c(21, rep(0, nrow(ev))))
+  # Karafiath (1988): one dummy per contaminated day gives the same fit
+  p <- f$panel[f$panel$event_id == later & f$panel$window == "estimation", ]
+  dummy <- stats::relevel(factor(ifelse(p$event_time %in% -70:-50, p$event_time, 0)), "0")
+  ols <- stats::coef(stats::lm(ret ~ market + dummy, data = p))[1:2]
+  fit <- es_fit(m, quiet = TRUE)$params
+  expect_equal(unname(ols), unlist(fit[fit$event_id == later, c("alpha", "beta_market")], use.names = FALSE))
+  expect_message(do.call(es_data, utils::modifyList(args, list(quiet = FALSE))), "21 estimation-window returns")
+})
+
 test_that("market_data and repeated-column inputs give identical panels", {
   sim <- small_sim()
   fac <- unique(sim$returns[c("date", "mkt", "rf", "smb", "hml")])
