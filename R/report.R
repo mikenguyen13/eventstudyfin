@@ -704,6 +704,10 @@ es_bib <- function() {
     "Carhart (1997)" =
       "Carhart, M. M. (1997). On persistence in mutual fund performance. *Journal of Finance*, 52(1),
       57-82.",
+    "Chernozhukov, Wuthrich and Zhu (2021)" =
+      "Chernozhukov, V., Wuthrich, K., & Zhu, Y. (2021). An exact and robust conformal inference method
+      for counterfactual and synthetic controls. *Journal of the American Statistical Association*,
+      116(536), 1849-1864.",
     "Chow (1960)" =
       "Chow, G. C. (1960). Tests of equality between sets of coefficients in two linear regressions.
       *Econometrica*, 28(3), 591-605.",

@@ -258,6 +258,7 @@ Econometrics}, 225(2), 175-199.
 \seealso{
 Other causal: 
 \code{\link{es_bacon}()},
+\code{\link{es_conformal}()},
 \code{\link{es_match_controls}()},
 \code{\link{es_synth}()},
 \code{\link{es_synth_in_time}()},

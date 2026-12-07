@@ -17,6 +17,7 @@
 #' | `"control"` | \eqn{\bar R_{Ct}} (mean of the controls) | nothing |
 #' | `"did"` | \eqn{\hat\alpha_i + \bar R_{Ct}} | \eqn{\hat\alpha_i} |
 #' | `"synth"` | \eqn{\sum_j w_j R_{jt}}, \eqn{w_j \ge 0} | \eqn{w} |
+#' | `"classo"` | \eqn{\hat\alpha_i + \sum_j w_j R_{jt}}, \eqn{\sum_j |w_j| \le} `bound` | \eqn{\hat\alpha_i, w} |
 #' | `"sdid"` | \eqn{\sum_j \omega_j R_{jt} + \sum_s \lambda_s (R_{is} - \sum_j \omega_j R_{js})} | \eqn{\omega, \lambda} |
 #' | `"gsynth"` | \eqn{\hat\alpha_i + \hat\lambda_i' \hat F_t} | \eqn{\hat F} from controls, \eqn{\hat\alpha_i, \hat\lambda_i} |
 # nolint end
@@ -42,6 +43,12 @@
 #'   picks the penalty by exact leave-one-day-out cross-validation. Residual
 #'   degrees of freedom then use the effective number of parameters,
 #'   \eqn{\mathrm{tr}(H)}.
+#' * **classo**: the constrained lasso of Chernozhukov, Wuthrich and Zhu
+#'   (2021): least squares with an intercept and weights of any sign whose
+#'   absolute values sum to at most `bound`. With `bound = 1` it nests
+#'   difference in differences (equal weights) and the synthetic control
+#'   with `sum_to_one = TRUE`, needs no tuning, and is their estimator of
+#'   choice for [es_conformal()].
 #' * **sdid**: synthetic difference in differences (Arkhangelsky et al.
 #'   2021) for one treated firm: unit weights \eqn{\omega} on the simplex
 #'   with an intercept and ridge penalty \eqn{\zeta^2 T_0 \|\omega\|^2},
@@ -106,6 +113,7 @@
 #'   `"cv"` chooses it by leave-one-day-out cross-validation.
 #' @param negative For `"synth"`: allow negative weights (ridge-regularised
 #'   least squares)? Default `FALSE`.
+#' @param bound For `"classo"`: largest sum of the absolute weights.
 #' @param zeta For `"sdid"`: unit-weight regularisation; `NULL` uses the
 #'   Arkhangelsky et al. (2021) default above.
 #' @param r For `"gsynth"`: number of factors, or `NULL` to cross-validate.
@@ -126,6 +134,10 @@
 #' Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., & Wager, S.
 #' (2021). Synthetic difference-in-differences. *American Economic Review*,
 #' 111(12), 4088-4118.
+#'
+#' Chernozhukov, V., Wuthrich, K., & Zhu, Y. (2021). An exact and robust
+#' conformal inference method for counterfactual and synthetic controls.
+#' *Journal of the American Statistical Association*, 116(536), 1849-1864.
 #'
 #' Doudchenko, N., & Imbens, G. W. (2016). Balancing, regression,
 #' difference-in-differences and synthetic control methods: A synthesis.
@@ -293,6 +305,52 @@ ridge_weights <- function(A, b, penalty, n) {
 
 #' @rdname es_control_models
 #' @export
+es_model_classo <- function(bound = 1, controls = NULL, min_controls = 10L) {
+  es_check(is.numeric(bound) && length(bound) == 1 && is.finite(bound) && bound > 0,
+    "`bound` must be a positive number.",
+    type = "model", fix = "Use e.g. `bound = 1`."
+  )
+  fit <- function(data, Yc, ...) {
+    y <- data$ret
+    n <- length(y)
+    # The free intercept is profiled out by demeaning over time.
+    m <- colMeans(Yc)
+    w <- nnls_fista(sweep(Yc, 2, m), y - mean(y), project = function(v) l1_ball(v, bound))
+    a <- mean(y) - sum(m * w)
+    keep <- which(abs(w) > 1e-8)
+    e <- as.vector(y - a - Yc[, keep, drop = FALSE] %*% w[keep])
+    # As for synth, the intercept and each non-zero weight are parameters.
+    k <- length(keep) + 1L
+    es_check(n > k, "The constrained lasso uses as many parameters as estimation days.",
+      type = "model", fix = "Use a longer estimation window or a smaller `bound`."
+    )
+    list(
+      coef = c(alpha = a, n_donors = length(keep)), sigma = sqrt(sum(e^2) / (n - k)),
+      df = n - k, residuals = e, keep = colnames(Yc)[keep], w = w[keep], a = a
+    )
+  }
+  predict <- function(fitted, Yc, ...) as.vector(fitted$a + Yc[, fitted$keep, drop = FALSE] %*% fitted$w)
+  es_control_model("classo", fit, predict, NULL, controls, min_controls,
+    label = sprintf("Constrained lasso (sum |w| <= %g, intercept)", bound),
+    reference = "Chernozhukov, Wuthrich and Zhu (2021)"
+  )
+}
+
+# Euclidean projection onto the L1 ball {w: sum |w| <= r} (Duchi et al. 2008):
+# soft-threshold at the tau that brings the sum of |w| down to r.
+l1_ball <- function(v, r) {
+  a <- abs(v)
+  if (sum(a) <= r) {
+    return(v)
+  }
+  u <- sort(a, decreasing = TRUE)
+  cs <- cumsum(u)
+  k <- max(which(u > (cs - r) / seq_along(u)))
+  sign(v) * pmax(a - (cs[k] - r) / k, 0)
+}
+
+#' @rdname es_control_models
+#' @export
 es_model_sdid <- function(zeta = NULL, controls = NULL, min_controls = 10L) {
   fit <- function(data, Yc, Yc_post, ...) {
     y <- data$ret
@@ -367,8 +425,8 @@ es_model_gsynth <- function(r = NULL, r_max = 5L, force = c("unit", "two-way"),
     list(
       coef = c(alpha = b[[1]], r = rr), sigma = sqrt(sum(e^2) / (n - ncol(X))),
       df = n - ncol(X), residuals = e, b = b, XtX_inv = XtX_inv,
-      F_post = cbind(1, Fhat[-pre, seq_len(rr), drop = FALSE]), xi_post = xi[-pre],
-      pseudo = if (variance == "pseudo") pseudo_errors(Y, n, rr, force, n_pseudo)
+      F_post = cbind(rep(1, nrow(Y) - n), Fhat[-pre, seq_len(rr), drop = FALSE]), xi_post = xi[-pre],
+      pseudo = if (variance == "pseudo" && nrow(Y) > n) pseudo_errors(Y, n, rr, force, n_pseudo)
     )
   }
   # Factors exist only on the dates they were estimated on, so prediction
@@ -448,7 +506,9 @@ es_control_model <- function(name, fit, predict, forecast_cov, controls, min_con
     fit = unprepared, predict = unprepared, label = label,
     reference = reference
   )
-  m$control <- list(controls = controls, min_controls = min_controls)
+  # The raw fit and predict, on a treated series and a matrix of control
+  # returns, also serve es_conformal(), which refits on its own periods.
+  m$control <- list(controls = controls, min_controls = min_controls, fit = fit, predict = predict)
   m$prepare <- function(x) {
     pool <- control_pool(x, controls)
     m$fit <- function(data) {
@@ -525,8 +585,9 @@ control_pool <- function(x, controls) {
 
 # min ||b - A w||^2 + pen ||w||^2 subject to w >= 0, by accelerated
 # projected gradient (FISTA) on the Gram matrix; the problem is convex, so
-# any stationary point is a global optimum.
-nnls_fista <- function(A, b, pen = 0, max_iter = 20000L, tol = 1e-8) {
+# any stationary point is a global optimum. `project` swaps in another convex
+# set, such as the L1 ball of the constrained lasso.
+nnls_fista <- function(A, b, pen = 0, max_iter = 20000L, tol = 1e-8, project = function(w) pmax(0, w)) {
   G <- crossprod(A)
   diag(G) <- diag(G) + pen
   h <- as.vector(crossprod(A, b))
@@ -537,7 +598,7 @@ nnls_fista <- function(A, b, pen = 0, max_iter = 20000L, tol = 1e-8) {
   w <- y <- numeric(ncol(G))
   t <- 1
   for (i in seq_len(max_iter)) {
-    w_new <- pmax(0, y - (as.vector(G %*% y) - h) / L)
+    w_new <- project(y - (as.vector(G %*% y) - h) / L)
     t_new <- (1 + sqrt(1 + 4 * t^2)) / 2
     # Gradient-mapping restart (O'Donoghue and Candes 2015): drop momentum
     # when it points against the projected-gradient step.

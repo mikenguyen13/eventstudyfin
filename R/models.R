@@ -328,7 +328,7 @@ builtin_models <- function() {
     mean = es_model_mean, market_adjusted = es_model_market_adjusted,
     market = es_model_market, capm = es_model_capm, ff3 = es_model_ff3,
     carhart = es_model_carhart, ff5 = es_model_ff5, control = es_model_control,
-    did = es_model_did, synth = es_model_synth, sdid = es_model_sdid,
+    did = es_model_did, synth = es_model_synth, classo = es_model_classo, sdid = es_model_sdid,
     gsynth = es_model_gsynth, scholes_williams = es_model_scholes_williams,
     dimson = es_model_dimson, trade_to_trade = es_model_trade_to_trade,
     garch = es_model_garch, gjr_garch = function() es_model_garch("gjr"),
