@@ -21,15 +21,28 @@ navbar:
         href: articles/eventstudyfin.html
       - text: Complete guide
         href: articles/complete-guide.html
+      - text: -------
+      - text: Case studies
+      - text: "US: FOMC announcements and industry returns"
+        href: articles/fomc-industries.html
+      - text: "Vietnam: cash dividend announcements"
+        href: articles/vietnam-dividends.html
 
-# Two documents only. Replications and worked cases, if added, go under
-# vignettes/articles/ in a separate "Case studies" section, never here.
+# Two documents only. Replications and worked cases go under
+# vignettes/articles/ in the "Case studies" section, never here.
 articles:
   - title: Documentation
     navbar: ~
     contents:
       - eventstudyfin
       - complete-guide
+  - title: Case studies
+    desc: >
+      Published results reproduced on real data that anyone can download.
+    navbar: ~
+    contents:
+      - fomc-industries
+      - vietnam-dividends
 
 reference:
   - title: Pipeline
