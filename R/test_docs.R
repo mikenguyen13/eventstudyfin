@@ -17,7 +17,10 @@ test_docs <- function() {
     "precision-weighted CAAR over its cross-sectional standard error", r"(\eqn{t_{N-1}})",
     "heteroskedasticity across firms, event-induced variance",
     "egls", "es_test_egls", "cs",
-    r"(EGLS mean \eqn{\widehat{CAR}} over \eqn{\sqrt{\sum_i w_i(CAR_i-\widehat{CAR})^2/((N-1)\sum_i w_i)}}, \eqn{w_i = 1/\hat\sigma^2(CAR_i)})",
+    paste(
+      r"(EGLS mean \eqn{\widehat{CAR}} over \eqn{\sqrt{\sum_i w_i(CAR_i-\widehat{CAR})^2/((N-1)\sum_i w_i)}},)",
+      r"(\eqn{w_i = 1/\hat\sigma^2(CAR_i)})"
+    ),
     r"(\eqn{t_{N-1}})", "heteroskedasticity across firms, event-induced variance",
     "egls_z", "es_test_egls", "cs",
     r"(\eqn{\widehat{CAR}\sqrt{\sum_i w_i}})", r"(\eqn{N(0,1)})",
