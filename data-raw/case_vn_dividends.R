@@ -10,18 +10,21 @@
 # The key is read from the environment only, never written in code or printed.
 #
 # DataCore allows 1,000 requests per account in any 30 days, shared by all of
-# its keys and Claude Connect, and a request returns at most 1,000 rows. Daily
-# prices of every HOSE dividend payer would take more than that, so the script
-# draws a random sample of firms. It counts its requests, stops at a budget
-# and caches every answer, so a rerun spends nothing on what it already has.
+# its keys and Claude Connect, and a request returns at most 1,000 rows (some
+# tables fewer). Daily prices of every HOSE dividend payer would take more
+# than that, so the script draws a random sample of firms. It counts its
+# requests, stops at a budget and caches every answer, so a rerun spends
+# nothing on what it already has. A full run takes about three requests a
+# firm: two for prices and one for charter capital.
 #
 # Optional environment variables:
 #   DATACORE_A2A_URL       gateway URL (default https://gateway.datacore.vn)
 #   DATACORE_MAX_FIRMS     firms in the sample (default 100)
-#   DATACORE_MAX_REQUESTS  most requests this run may spend (default 250)
+#   DATACORE_MAX_REQUESTS  most requests this run may spend (default 400)
 #
-# Only what the article needs is saved: the dividend events and each stock's
-# returns over its events' estimation and event windows, not full histories.
+# Only what the article needs is saved: the dividend events with each firm's
+# market value, each stock's returns over its events' estimation and event
+# windows (not full histories), annual VND per USD and the US CPI.
 pkgload::load_all(".", quiet = TRUE)
 
 first_year <- 2018 # a year of returns and previous dividends before the first events
@@ -39,9 +42,10 @@ if (!nzchar(Sys.getenv("DATACORE_API_KEY"))) {
 
 # 1. DataCore gateway ---------------------------------------------------------------
 gateway <- Sys.getenv("DATACORE_A2A_URL", "https://gateway.datacore.vn")
-budget <- as.integer(Sys.getenv("DATACORE_MAX_REQUESTS", "250"))
+budget <- as.integer(Sys.getenv("DATACORE_MAX_REQUESTS", "400"))
 cache <- file.path(tools::R_user_dir("eventstudyfin", "cache"), "datacore")
 used <- 0L
+row_cap <- list()
 mandate <- list(token = NULL, expires = Sys.time())
 
 post <- function(path, header, body = NULL) {
@@ -98,7 +102,11 @@ query_page <- function(args, retried = FALSE) {
   used <<- used + 1L
   p <- httr2::resp_body_json(resp)$payload
   if (is.character(p)) p <- jsonlite::fromJSON(p, simplifyVector = FALSE)
-  if (!is.null(p$error)) stop("DataCore query failed: ", p$error, call. = FALSE)
+  if (!is.null(p$error)) {
+    cap <- regmatches(p$error, regexpr("(?<=limit must be <= )[0-9]+", p$error, perl = TRUE))
+    if (length(cap)) rlang::abort(p$error, class = "datacore_limit", cap = as.integer(cap))
+    stop("DataCore query failed: ", p$error, call. = FALSE)
+  }
   p$data
 }
 
@@ -114,9 +122,16 @@ query <- function(dataset, fields, ...) {
     return(readRDS(path))
   }
   page <- function(i) {
-    query_page(list(dataSetCode = dataset, selectFields = fields, conditions = conditions, limit = 1000, page = i))
+    query_page(list(
+      dataSetCode = dataset, selectFields = fields, conditions = conditions,
+      limit = row_cap[[dataset]] %||% 1000, page = i
+    ))
   }
-  first <- page(1)
+  # a table that serves fewer rows a request says how many, so remember it
+  first <- tryCatch(page(1), datacore_limit = function(e) {
+    row_cap[[dataset]] <<- e$cap
+    page(1)
+  })
   rows <- unlist(lapply(c(list(first), lapply(seq_len(first$totalPage %||% 1)[-1], page)), `[[`, "dataDetail"),
     recursive = FALSE
   )
@@ -212,7 +227,37 @@ div$close <- vapply(seq_len(nrow(div)), function(k) {
 div$yield <- div$amount / div$close
 div$dchange <- (div$amount - div$prev_amount) / div$close
 
-# 5. Keep each stock's returns over its events' windows ---------------------------
+# 5. Market value, VND per USD and US prices ---------------------------------------
+# Shares in issue at the previous fiscal year end are charter capital over the
+# VND 10,000 par value. Banks report in a table of their own
+message(sprintf("Pulling charter capital, VND per USD and US CPI (%d requests so far) ...", used))
+capital <- do.call(rbind, lapply(syms, function(s) {
+  x <- query("fundamental_annual", c("symbol", "year", "e_owner_cap"), eq("symbol", s), since)
+  if (nrow(x)) x else query("bank_fundamentals_annual", c("symbol", "year", "e_owner_cap"), eq("symbol", s), since)
+}))
+k <- match(
+  paste(div$firm, as.integer(format(div$event_date, "%Y")) - 1L),
+  paste(toupper(capital$symbol), as.integer(capital$year))
+)
+div$mcap_vnd <- div$close * as.numeric(capital$e_owner_cap)[k] / 1e4
+
+# DataCore has no daily exchange rates. GDP in dong over GDP in dollars (IMF
+# data) is the annual average VND per USD. Dated 1 January, it converts each
+# year's events at that year's rate. The tables repeat rows, and values from
+# the current year on are projections, so both are dropped
+macro <- function(dataset, iso, fields) {
+  x <- query(dataset, c("country_iso", "year", fields), eq("country_iso", iso), since)
+  x <- x[!duplicated(x$year) & as.integer(x$year) < as.integer(format(to, "%Y")), ]
+  x[fields] <- lapply(x[fields], as.numeric)
+  x$date <- as.Date(paste0(x$year, "-01-01"))
+  x[order(x$date), ]
+}
+gdp <- macro("gross_domestic_product_dataset_ds", "VNM", c("gdp_current_lcu", "gdp_current_usd"))
+fx <- data.frame(date = gdp$date, currency = "VND", rate = gdp$gdp_current_lcu / gdp$gdp_current_usd)
+cpi <- macro("inflation_dataset_ds", "USA", "cpi_avg_index")
+cpi <- data.frame(date = cpi$date, index = cpi$cpi_avg_index)
+
+# 6. Keep each stock's returns over its events' windows ---------------------------
 market <- prices[prices$firm == "VNINDEX", c("date", "ret")]
 names(market)[2] <- "market"
 rets <- prices[prices$firm %in% syms, c("firm", "date", "ret")]
@@ -228,15 +273,20 @@ rets$ret <- round(rets$ret, 6)
 
 div <- div[order(div$event_date, div$firm), c(
   "firm", "event_date", "ex_date", "kind", "amount", "prev_amount", "news",
-  "close", "yield", "dchange", "stock_same", "stock_between", "title"
+  "close", "mcap_vnd", "yield", "dchange", "stock_same", "stock_between", "title"
 )]
 rownames(div) <- rownames(rets) <- rownames(market) <- NULL
 vn <- list(
   events = tibble::as_tibble(div), returns = tibble::as_tibble(rets),
   market = tibble::as_tibble(market[market$date >= from, ]),
+  fx = tibble::as_tibble(fx), cpi = tibble::as_tibble(cpi),
   meta = list(
     source = "DataCore (https://datacore.vn)",
-    datasets = c(prices = "dataset_historical_price", events = "dataset_stock_events"),
+    datasets = c(
+      prices = "dataset_historical_price", events = "dataset_stock_events",
+      capital = "fundamental_annual", bank_capital = "bank_fundamentals_annual",
+      fx = "gross_domestic_product_dataset_ds", cpi = "inflation_dataset_ds"
+    ),
     exchange = "HOSE", from = first_event, to = to, pulled = Sys.Date(),
     firms = length(syms), eligible = length(eligible), seed = seed
   )
@@ -245,8 +295,8 @@ dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
 saveRDS(vn, out, compress = "xz")
 
 message(sprintf(
-  "Saved %s (%.0f KB): %d dividend events (%s), %d firms, %d return rows, %d market days. %d requests this run.",
+  "Saved %s (%.0f KB): %d dividend events (%s, %d with a market value), %d firms, %d return rows, %d market days. %d requests this run.",
   out, file.size(out) / 1024, nrow(div),
   paste(names(table(div$news)), table(div$news), sep = " ", collapse = ", "),
-  length(syms), nrow(rets), nrow(vn$market), used
+  sum(!is.na(div$mcap_vnd)), length(syms), nrow(rets), nrow(vn$market), used
 ))
