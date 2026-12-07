@@ -20,9 +20,10 @@
 #'   closes unchanged, so these are usually holidays filled with the last
 #'   close.
 #' * **Long gaps.** More than `max_gap` calendar days between two trading
-#'   dates. The longest regular closures (Lunar New Year, Golden Week, Eid)
-#'   stay within about two weeks, so a longer gap means missing data unless
-#'   the market was shut, as Athens was in 2015.
+#'   dates of daily data (weekly and monthly calendars skip this check). The
+#'   longest regular closures (Lunar New Year, Golden Week, Eid) stay within
+#'   about two weeks, so a longer gap means missing data unless the market
+#'   was shut, as Athens was in 2015.
 #'
 #' @param dates Trading dates: a Date vector or ISO date strings.
 #' @param market Optional market returns, one per date, for the zero-return
@@ -66,7 +67,7 @@ es_check_calendar <- function(dates, market = NULL, max_gap = 20) {
     status = ifelse(names(chk) %in% names(fail), "fail", "pass"),
     message = ifelse(names(chk) %in% names(fail), unname(fail[names(chk)]), "")
   )
-  if (is.null(market)) out$status[2] <- "skip"
+  out$status[c(FALSE, is.null(market), !is_daily(d[o]))] <- "skip"
   class(out) <- c("es_source_check", class(out))
   out
 }
@@ -79,18 +80,18 @@ calendar_checks <- function(cal, market = NULL, max_gap = 20, what = "The tradin
   full <- colSums(table(factor(lt$wday, 0:6), lt$year + 1900L) >= 10) == 7
   if (any(full)) {
     out["seven_days"] <- sprintf(
-      "%s has dates on all seven days of the week in %s, so weekends were probably filled in and count as trading days.",
-      what, fmt_vec(names(full)[full], 3)
+      "%s has dates on all seven days of the week in %s, %s.", what, fmt_vec(names(full)[full], 3),
+      "so weekends were probably filled in and count as trading days"
     )
   }
   z <- which(market %in% 0)
   if (length(z) > max(2, 0.01 * length(cal))) {
     out["zero_market"] <- sprintf(
-      "%s has a market return of exactly 0 on %d of %d dates (e.g. %s), the usual sign of holidays filled with the last close.",
-      what, length(z), length(cal), fmt_vec(format(cal[z]), 3)
+      "%s has a market return of exactly 0 on %d of %d dates (e.g. %s), %s.", what, length(z), length(cal),
+      fmt_vec(format(cal[z]), 3), "the usual sign of holidays filled with the last close"
     )
   }
-  gap <- which(diff(as.numeric(cal)) > max_gap)
+  gap <- if (is_daily(cal)) which(diff(as.numeric(cal)) > max_gap) else integer()
   if (length(gap)) {
     out["long_gap"] <- sprintf(
       "%s skips more than %d calendar days after %s, so market data are probably missing.",
@@ -100,12 +101,15 @@ calendar_checks <- function(cal, market = NULL, max_gap = 20, what = "The tradin
   out
 }
 
+# The gap rule is for daily data: weekly or monthly calendars are spaced wider.
+is_daily <- function(cal) length(cal) < 2 || stats::median(diff(as.numeric(cal))) <= 4
+
 # es_data() warns once per failed check of each calendar it infers.
 warn_calendar <- function(cal, market, what) {
   fail <- calendar_checks(cal, market, what = what)
   fix <- c(
     seven_days = "Drop the filled-in rows from the market data, or pass `calendar =` with the exchange's trading days.",
-    zero_market = "Drop the filled-in rows from the market data, or pass `calendar =` (check it with es_check_calendar()).",
+    zero_market = "Drop the filled-in rows from the market data, or pass a checked `calendar =`.",
     long_gap = "Fill the gap in the market data. If the market was closed, pass `calendar =` to keep these dates."
   )
   for (k in names(fail)) es_warn(paste0(fail[[k]], "\ni Fix: ", fix[[k]]), type = "calendar")
@@ -120,11 +124,11 @@ event_exchange <- function(exchange, events) {
   if (is.null(exchange)) {
     return(NULL)
   }
-  col <- is.character(exchange) && length(exchange) == 1 && exchange %in% names(events)
-  es_check(col || inherits(exchange, "es_exchange") ||
-    is.character(exchange) && length(exchange) == 1 && toupper(exchange) %in% names(exchange_aliases()),
-  "`exchange` must be an exchange (MIC or acronym) or a column of `events` naming one per event.",
-  type = "exchange", fix = "Use e.g. `exchange = \"HOSE\"` (see es_exchanges()) or `exchange = \"listing\"`."
+  one <- is.character(exchange) && length(exchange) == 1
+  col <- one && exchange %in% names(events)
+  es_check(col || inherits(exchange, "es_exchange") || one && toupper(exchange) %in% names(exchange_aliases()),
+    "`exchange` must be an exchange (MIC or acronym) or a column of `events` naming one per event.",
+    type = "exchange", fix = "Use e.g. `exchange = \"HOSE\"` (see es_exchanges()) or `exchange = \"listing\"`."
   )
   code <- if (col) as.character(events[[exchange]]) else rep("", nrow(events))
   keys <- unique(code[!is.na(code)])
@@ -146,7 +150,10 @@ event_close <- function(after_close, events) {
   v <- as.character(events[[after_close]])
   bad <- !is.na(v) & !is_hhmm(v)
   es_check(!any(bad),
-    sprintf("Column `%s` (`after_close`) must hold closing times \"HH:MM\", e.g. not %s.", after_close, fmt_vec(unique(v[bad]), 3)),
+    sprintf(
+      "Column `%s` (`after_close`) must hold closing times \"HH:MM\", e.g. not %s.",
+      after_close, fmt_vec(unique(v[bad]), 3)
+    ),
     type = "column_type", fix = "Use 24-hour local times such as \"13:00\", and NA for events without one."
   )
   v
@@ -171,17 +178,17 @@ announce_time <- function(raw, tz = NULL) {
 }
 
 # Event dates from announcement date-times: read in each exchange's zone, and
-# moved to the next calendar day at or after its close.
+# moved to the next calendar day at or after its close (attribute `late`).
 announcement_dates <- function(raw, events, spec, quiet) {
   ex <- event_exchange(spec$exchange, events)
   own <- event_close(spec$after_close, events)
   close <- if (is.null(ex)) own else ifelse(is.na(own), ex$close, own)
-  if (is.null(ex) && !is.null(spec$after_close) &&
-    posix_tz(raw) %in% c("UTC", "GMT", "Etc/UTC", "Etc/GMT", "Etc/Universal", "Zulu")) {
+  utc <- posix_tz(raw) %in% c("UTC", "GMT", "Etc/UTC", "Etc/GMT", "Etc/Universal", "Zulu")
+  if (utc && is.null(ex) && !is.null(spec$after_close)) {
     es_warn(paste0(
-      "Event date-times are in UTC, but `after_close` is a local closing time, so announcements near the close may land on the wrong day.",
-      "
-i Fix: Pass `exchange =` (e.g. \"NYSE\") to read them in the exchange's time zone."
+      "Event date-times are in UTC, but `after_close` is a local closing time, ",
+      "so announcements near the close may land on the wrong day.",
+      "\ni Fix: Pass `exchange =` (e.g. \"NYSE\") to read them in the exchange's time zone."
     ), type = "timezone")
   }
   # Profile hours stand in for missing closing times: say which, as they are today's.
@@ -189,20 +196,22 @@ i Fix: Pass `exchange =` (e.g. \"NYSE\") to read them in the exchange's time zon
   none <- unique(ex$mic[from_ex & is.na(ex$close)])
   if (length(none)) {
     es_warn(paste0(
-      sprintf("No closing time is recorded for %s, so their announcements are not moved after the close.", fmt_vec(none)),
-      "
-i Fix: Pass `after_close = \"HH:MM\"`, or a column of `events` with each event's close."
+      sprintf("No closing time is recorded for %s, so ", fmt_vec(none)),
+      "their announcements are not moved after the close.",
+      "\ni Fix: Pass `after_close = \"HH:MM\"`, or a column of `events` with each event's close."
     ), type = "exchange")
   }
   used <- unique(sprintf("%s %s %s", ex$mic, ex$close, ex$tz)[from_ex & !is.na(ex$close)])
   if (length(used)) {
     es_inform(sprintf(
-      "Announcements at or after the close (%s) move to the next trading day. These are today's hours, so pass `after_close` where your sample had others (half-day sessions, Ramadan hours, a changed close).",
-      paste(used, collapse = ", ")
+      paste(
+        "Announcements at or after the close (%s) move to the next trading day. These are today's hours,",
+        "so pass `after_close` where your sample had others (half-day sessions, Ramadan hours, a changed close)."
+      ), paste(used, collapse = ", ")
     ), quiet)
   }
   tm <- announce_time(raw, ex$tz)
   late <- !is.na(close) & !is.na(tm$hhmm) & tm$hhmm >= close
   tm$date[late] <- tm$date[late] + 1L
-  tm$date
+  structure(tm$date, late = late)
 }

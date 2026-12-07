@@ -58,7 +58,10 @@
 #' non-missing estimation returns; `max_zero_returns` also drops events
 #' whose share of zero returns in the estimation window is too high, the
 #' usual sign of a stock that rarely trades (Lesmond, Ogden and Trzcinka
-#' 1999). The share is reported in `$events$zero_share`.
+#' 1999). The share is reported in `$events$zero_share`. Where vendors carry
+#' the last close forward on days without a trade, as in many emerging
+#' markets, `zero_volume = "missing"` with `volume` turns those days into
+#' missing returns, and `trade_to_trade = TRUE` then spans them.
 #'
 #' @section Trading calendar:
 #' Event time is measured on the trading calendar. By default it is the set
@@ -69,6 +72,45 @@
 #' missing (thin trading), not skipped, so a stock that did not trade does not
 #' shift its own event clock. In multi-country samples with `market_by`, each
 #' event uses the calendar of its own index.
+#'
+#' Taking the calendar from the market index works in every country: it holds
+#' the days that market actually traded, whatever its weekend (Sunday to
+#' Thursday in Egypt and Bangladesh), its holidays (Lunar New Year, Eid,
+#' Diwali) or its unscheduled closures. Event and estimation windows of the
+#' same firm are compared in calendar dates, so overlap rules hold when a
+#' firm's events are counted on different calendars.
+#'
+#' Data problems shift this clock without any error, so `es_data()` warns
+#' when
+#' * a firm return falls on a date its calendar lacks, inside the
+#'   calendar's span. That return is dropped, and if the market data simply
+#'   miss a day the market was open, every later day moves one step in
+#'   event time.
+#' * a calendar it infers fails [es_check_calendar()]: trading on all seven
+#'   days of the week (weekends filled in), many exactly zero market returns
+#'   (holidays filled with the last close), or a gap of more than 20
+#'   calendar days. A calendar you pass as `calendar` is taken as given.
+#'
+#' Drop reasons in `$events$reason` count the days a window reaches outside
+#' the trading calendar, where more data, not a looser rule, is the fix.
+#'
+#' @section Announcement times:
+#' Give `event_date` as date-times (POSIXct) to place announcements made
+#' after the close on the next trading day. Day 0 then depends on the local
+#' clock of the exchange, which `exchange` supplies: each announcement is
+#' read in the exchange's time zone (so times stored in UTC, as most news
+#' feeds store them, land on the right local day, daylight saving
+#' included), and its closing time from [es_exchange()] is the default for
+#' `after_close`. A date-time without a time zone is read as the exchange's
+#' local clock. In multi-country samples, name a column of `events` that
+#' holds each event's exchange.
+#'
+#' The profiles hold today's hours. Where your sample had others, give
+#' `after_close` as a column of `events` with each event's close: half-day
+#' sessions before holidays (the NYSE closes at 13:00 the day after
+#' Thanksgiving), shorter sessions during Ramadan in Pakistan and
+#' Bangladesh, a late close on Korea's college entrance exam day, or a
+#' changed close (Tokyo moved from 15:00 to 15:30 on 5 November 2024).
 #'
 #' @section Defaults and their sources:
 #' * `estimation_window = c(-250, -11)`: 240 trading days ending ten days
@@ -89,7 +131,8 @@
 #'   missing, so every CAR covers the same number of days.
 #' * `nontrading_event = "next"`: an event dated on a non-trading day is
 #'   first priced on the next trading day. Announcements after the close are
-#'   moved to the next day only if you supply date-times and `after_close`.
+#'   moved to the next day only if you supply date-times and `after_close`
+#'   or `exchange`.
 #' * `overlap = "mask"`: a firm's other events stay out of its benchmark
 #'   without losing any event. The estimation-window days that fall in
 #'   another event window of the same firm are set to missing, the effect of
@@ -159,11 +202,17 @@
 #'   firm; `"error"` stops. Masked days count as missing for
 #'   `min_estimation`. Overlapping event windows are kept under `"mask"` and
 #'   `"flag"`: their abnormal returns mix both events.
-#' @param after_close Optional exchange closing time `"HH:MM"`. When
-#'   `event_date` holds date-times (POSIXct), events at or after this local
-#'   time are moved to the next calendar day before rolling to a trading day.
-#'   Date-times are converted to dates in their own time zone (`tzone`
-#'   attribute), never in UTC.
+#' @param after_close Optional exchange closing time `"HH:MM"`, or a column
+#'   of `events` holding each event's close (`NA` falls back to the
+#'   exchange's close). When `event_date` holds date-times (POSIXct), events
+#'   at or after this local time are moved to the next trading day, whatever
+#'   `nontrading_event` says. Date-times are converted to dates in the
+#'   exchange's time zone if `exchange` is given, else in their own (`tzone`
+#'   attribute), never in UTC. See the section "Announcement times".
+#' @param exchange Optional exchange of the events: a MIC or acronym from
+#'   [es_exchanges()], an [es_exchange_profile()], or a column of `events`
+#'   naming each event's exchange. Announcement date-times are read in its
+#'   time zone, and its closing time is the default `after_close`.
 #' @param return_type `"simple"` (default) or `"log"` returns for the
 #'   analysis. See the section "Return definitions".
 #' @param excess If `TRUE`, analyse returns in excess of the `rf` role.
@@ -176,6 +225,10 @@
 #' @param volume Optional column of trading volume, preferably share
 #'   turnover (shares traded / shares outstanding), carried into the panel
 #'   for [es_volume()].
+#' @param zero_volume What a day with zero `volume` means: `"keep"` its
+#'   return (default), or treat it as a day without a trade and set its
+#'   return (or its price, with `price`) to missing, so the thin-trading
+#'   rules and `trade_to_trade` see it.
 #' @param trade_to_trade If `TRUE`, a missing firm return marks a day without a
 #'   trade: the next return spans the gap, the market and factor returns on
 #'   that day are compounded over the same days, and a `gap` column records
@@ -660,7 +713,9 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   )
   # A calendar you pass is taken as given; one inferred from data is checked.
   if (!is.null(cals) && !is.list(calendar)) {
-    for (k in names(cals)) warn_calendar(cals[[k]], dtab[[k]][match(cals[[k]], dtab$date)], sprintf("The calendar of `%s`", k))
+    for (k in names(cals)) {
+      warn_calendar(cals[[k]], dtab[[k]][match(cals[[k]], dtab$date)], sprintf("The calendar of `%s`", k))
+    }
   } else if (is.null(calendar)) {
     warn_calendar(cal, if ("market" %in% names(roles)) dtab$market[match(cal, dtab$date)], "The trading calendar")
   }
@@ -693,6 +748,8 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   } else {
     as_date_strict(raw, event_date, "event_date")
   }
+  late <- attr(ed, "late") %||% logical(length(ed))
+  attr(ed, "late") <- NULL
   es_check(!anyNA(ed), sprintf("Column `%s` (`event_date`) in `events` has missing dates.", event_date),
     type = "missing_value", fix = "Remove events without a date."
   )
@@ -731,6 +788,9 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
       previous = findInterval(as.numeric(ed[i]), as.numeric(cl)),
       drop = match(ed[i], cl)
     )
+    # news after the close is priced in the next session, whatever the rule
+    nx <- late[i]
+    j[nx] <- findInterval(as.numeric(ed[i][nx]) - 0.5, as.numeric(cl)) + 1L
     out <- (ed[i] < cl[1] | ed[i] > cl[length(cl)]) & is.na(match(ed[i], cl))
     j[out | j < 1L | j > length(cl)] <- NA_integer_
     idx[i] <- j
@@ -764,9 +824,11 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
         if (sum(off) == 1) "is" else "are"
       ),
       " If the market data lack a day the market was open, that return is lost and later days shift in event time.",
-      "
-i Fix: ", if (is.null(cals)) {
-        "Fill the missing days in the market data, pass `calendar =` with every trading day, or use `market_by =` for firms on other exchanges."
+      "\ni Fix: ", if (is.null(cals)) {
+        paste(
+          "Fill the missing days in the market data, pass `calendar =` with every trading day,",
+          "or use `market_by =` for firms on other exchanges."
+        )
       } else {
         "Check each index's return column for missing days, or pass `calendar =` as a list of exchange calendars."
       }
@@ -1166,7 +1228,9 @@ apply_count_rules <- function(ev, panel, spec) {
     i <- panel$window == w
     as.integer(tapply(is.na(panel$date[i]), panel$event_id[i], sum)[ev$event_id])
   }
-  outside <- function(n) ifelse(n %in% 0 | is.na(n), "", sprintf(", %d day%s outside the trading calendar", n, ifelse(n == 1, "", "s")))
+  outside <- function(n) {
+    ifelse(n %in% 0 | is.na(n), "", sprintf(", %d day%s outside the trading calendar", n, ifelse(n == 1, "", "s")))
+  }
   low <- !is.na(ev$n_estimation) & ev$n_estimation < spec$min_estimation
   ev <- set_drop(ev, low, sprintf(
     "insufficient estimation data (%d < min_estimation = %d%s)",

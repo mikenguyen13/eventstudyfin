@@ -204,13 +204,18 @@ es_adjustment <- function(fit, window = NULL, surprise = NULL, immediate = 2L,
     ))
   }
 
+  inc_se <- adj_se(M, s, cl)
   with_seed(seed, {
+    # Sup-t band on the increments as in es_aar(band = "uniform"): a
+    # studentized multiplier bootstrap of the cluster influences. The
+    # pairs-bootstrap max-t rejects too often with few events.
+    crit <- sup_t_crit(list(sweep(G * adj_influence(M, s, cl), 2, est$inc, "+")), list(est$inc), list(inc_se), level, n_boot)
     draws <- replicate(n_boot, {
       ix <- unlist(groups[sample.int(G, G, replace = TRUE)], use.names = FALSE)
       sb <- s[ix]
-      if (!is.null(sb) && stats::var(sb) == 0) return(rep(NA_real_, 4 * L + length(est$terms)))
+      if (!is.null(sb) && stats::var(sb) == 0) return(rep(NA_real_, 2 * L + length(est$terms)))
       b <- adj_measures(M[ix, , drop = FALSE], C[ix, , drop = FALSE], sb, immediate, share)
-      c(b$R, b$share, b$inc, b$slope, b$terms)
+      c(b$share, b$slope, b$terms)
     })
     # Honest window choice: pick the end on one half of the clusters, test on the other
     half <- sample.int(G) <= G %/% 2
@@ -220,16 +225,9 @@ es_adjustment <- function(fit, window = NULL, surprise = NULL, immediate = 2L,
   blk <- function(j) t(draws[(j - 1) * L + seq_len(L), , drop = FALSE])
   a <- (1 - level) / 2
   pct <- function(D) apply(D, 2, stats::quantile, c(a, 1 - a), na.rm = TRUE, names = FALSE)
+  sig <- is.finite(inc_se) & inc_se > 0 & abs(est$inc) > crit * inc_se
 
-  # Sup-t band on the increments from the bootstrap draws
-  D <- blk(3)
-  inc_se <- apply(D, 2, stats::sd, na.rm = TRUE)
-  ok <- is.finite(inc_se) & inc_se > 0
-  tmax <- apply(abs(sweep(D[, ok, drop = FALSE], 2, est$inc[ok])) / rep(inc_se[ok], each = nrow(D)), 1, max)
-  crit <- stats::quantile(tmax, level, na.rm = TRUE, names = FALSE)
-  sig <- ok & abs(est$inc) > crit * inc_se
-
-  TD <- t(draws[4 * L + seq_along(est$terms), , drop = FALSE])
+  TD <- t(draws[2 * L + seq_along(est$terms), , drop = FALSE])
   tci <- pct(TD)
   last <- if (any(sig)) max(days[sig]) else NA_real_
   summ <- tibble::tibble(
@@ -245,8 +243,8 @@ es_adjustment <- function(fit, window = NULL, surprise = NULL, immediate = 2L,
   tt <- grepl("^time_to_", summ$term)
   summ[tt, c("estimate", "conf_low", "conf_high")] <- summ[tt, c("estimate", "conf_low", "conf_high")] + window[1] - 1
 
-  sci <- pct(blk(2))
-  bci <- pct(blk(4))
+  sci <- pct(blk(1))
+  bci <- pct(blk(2))
   path <- tibble::tibble(
     event_time = days, response = est$R, std_error = se, statistic = est$R / se,
     share = est$share, share_low = sci[1, ], share_high = sci[2, ],
@@ -284,19 +282,25 @@ adj_path <- function(C, s) {
   unname(drop(crossprod(x, C))) / sum(x^2)
 }
 
-# Cluster-robust standard error of each period's response: the influence of
-# each event on the mean (or slope), summed within clusters. With one event
-# per cluster and no surprise this is the cross-sectional sd / sqrt(N).
-adj_se <- function(C, s, cl) {
-  dev <- sweep(C, 2, colMeans(C))
+# Influence of each cluster on the response per period: each event's
+# influence on the mean (or the OLS slope on the surprise), summed within
+# clusters. Rows come in sorted cluster order, as es_aar() orders events.
+adj_influence <- function(X, s, cl) {
+  dev <- sweep(X, 2, colMeans(X))
   psi <- if (is.null(s)) {
-    dev / nrow(C)
+    dev / nrow(X)
   } else {
     x <- s - mean(s)
-    x * (dev - outer(x, adj_path(C, s))) / sum(x^2)
+    x * (dev - outer(x, adj_path(X, s))) / sum(x^2)
   }
+  rowsum(psi, cl)
+}
+
+# Cluster-robust standard error of each period's response. With one event
+# per cluster and no surprise this is the cross-sectional sd / sqrt(N).
+adj_se <- function(X, s, cl) {
   G <- length(unique(cl))
-  unname(sqrt(G / (G - 1) * colSums(rowsum(psi, cl)^2)))
+  unname(sqrt(G / (G - 1) * colSums(adj_influence(X, s, cl)^2)))
 }
 
 # Every measure of one (re)sample: the path, its increments and shares, the

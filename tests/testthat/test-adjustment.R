@@ -41,6 +41,10 @@ test_that("path, WPC, unbiasedness slopes and ratios match hand computations", {
   expect_equal(s[["time_to_90"]], p$event_time[which(p$share >= 0.9)[1]])
   expect_equal(s[["last_significant"]], max(p$event_time[p$significant]))
   expect_true(all(p$inc_low <= p$increment & p$increment <= p$inc_high))
+  # same multiplier draws as es_aar(), so the same uniform band
+  u <- es_aar(fit, window = w, band = "uniform", n_boot = 99, seed = 1)
+  expect_equal(p$inc_low, u$conf_low)
+  expect_equal(p$inc_high, u$conf_high)
 })
 
 test_that("with a surprise the response is the OLS slope with a robust SE", {

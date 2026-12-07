@@ -1912,6 +1912,33 @@ Both models recover the 2% reaction here, because each firm loads only on
 its home index. The world model earns its place when firms also price
 global or currency news that their local index misses.
 
+**Factors for any country.** Three free libraries build factors the same
+way in every country, and each has an adapter that returns a date-level
+table for `market_data`. Their returns are in US dollars, so pair them
+with dollar stock returns from `es_convert_currency()`. These need a
+network connection and are not run here:
+
+```{r, eval = FALSE}
+# Kenneth French: US, developed, developed ex US, Europe, Japan,
+# Asia Pacific ex Japan, North America (daily), emerging (monthly)
+jp_ff <- es_french_factors(c("ff5_daily", "mom_daily"), region = "japan", cache = es_cache_dir())
+
+# Jensen, Kelly and Pedersen: the market, 153 factors and 13 themes for
+# more than 90 countries; value weights for a market model's market
+home <- es_jkp_factors(c("jpn", "deu", "usa"), "mkt", weighting = "vw", cache = es_cache_dir())
+themes <- es_jkp_factors("world", c("mkt", "all_themes"), cache = es_cache_dir())
+
+# AQR: betting against beta, quality minus junk and HML Devil, with
+# market, size, value and momentum, for 24 countries and five aggregates
+aqr <- es_aqr_factors("qmj_daily", c("JPN", "Global"), cache = es_cache_dir())
+```
+
+With several countries, columns are named by country (`jpn_mktrf`), so
+`market_by` can give each event its own country's market. The case study
+"Global: automakers and the 2025 US auto tariff" runs all of them on one
+sample, with prices from Yahoo through quantmod and tidyfinance and
+exchange rates from FRED.
+
 ## A.5 Bonds and credit default swaps {#credit}
 
 Credit markets react to the same news as stocks, often first. The outcome

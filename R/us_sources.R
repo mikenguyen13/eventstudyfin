@@ -6,9 +6,17 @@
 #' converted from percent to decimals. Pass the result to [es_data()] as
 #' `market_data`, or to a source's `factors`.
 #'
+#' **Regions.** Besides the US factors, the library has factors for
+#' developed markets as a whole, developed markets outside the US, Europe,
+#' Japan, Asia Pacific outside Japan and North America (Fama and French
+#' 2012, 2017), daily and monthly, and for emerging markets (monthly
+#' five-factor and momentum only). These are US-dollar returns, and `rf` is
+#' the US one-month Treasury bill rate, so pair them with stock returns in
+#' US dollars ([es_convert_currency()]).
+#'
 #' The library is revised about monthly. With `cache`, each dataset is
 #' downloaded once and read from disk afterwards; `refresh = TRUE` fetches
-#' it again.
+#' it again. Values the library codes as missing (-99.99, -999) become `NA`.
 #'
 #' @param dataset One or more of `"ff3_daily"`, `"ff5_daily"`,
 #'   `"mom_daily"`, `"ff3_monthly"`, `"ff5_monthly"`, `"mom_monthly"`; several
@@ -18,11 +26,23 @@
 #' @param cache `NULL` (default, nothing is stored) or a folder for cached
 #'   downloads, such as [es_cache_dir()].
 #' @param refresh Download again even when a cached copy exists?
+#' @param region `"us"` (default), `"developed"`, `"developed_ex_us"`,
+#'   `"europe"`, `"japan"`, `"asia_pacific_ex_japan"`, `"north_america"` or
+#'   `"emerging"`.
 #' @return A tibble with `date` and one column per role.
 #' @references
 #' French, K. R. Data Library.
 #' <https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html>
+#'
+#' Fama, E. F., & French, K. R. (2012). Size, value, and momentum in
+#' international stock returns. *Journal of Financial Economics*, 105(3),
+#' 457-472.
+#'
+#' Fama, E. F., & French, K. R. (2017). International tests of a
+#' five-factor asset pricing model. *Journal of Financial Economics*,
+#' 123(3), 441-463.
 #' @family data sources
+#' @family factor libraries
 #' @export
 #' @examples
 #' \dontrun{
@@ -34,9 +54,11 @@
 #'     cma = "cma", umd = "umd"
 #'   )
 #' )
+#' # Japanese factors, in US dollars
+#' jp <- es_french_factors(c("ff3_daily", "mom_daily"), region = "japan")
 #' }
 es_french_factors <- function(dataset = "ff3_daily", download = NULL, cache = NULL,
-                              refresh = FALSE) {
+                              refresh = FALSE, region = "us") {
   names_map <- c(
     ff3_daily = "Fama/French 3 Factors [Daily]",
     ff5_daily = "Fama/French 5 Factors (2x3) [Daily]",
@@ -46,6 +68,25 @@ es_french_factors <- function(dataset = "ff3_daily", download = NULL, cache = NU
     mom_monthly = "Momentum Factor (Mom)"
   )
   for (d in dataset) match_choice(d, names(names_map), "dataset")
+  regions <- c(
+    us = "", developed = "Developed", developed_ex_us = "Developed ex US", europe = "European",
+    japan = "Japanese", asia_pacific_ex_japan = "Asia Pacific ex Japan", north_america = "North American",
+    emerging = "Emerging"
+  )
+  region <- match_choice(region, names(regions), "region")
+  if (region != "us") {
+    es_check(region != "emerging" || all(dataset %in% c("ff5_monthly", "mom_monthly")),
+      "The library has only monthly five-factor and momentum files for emerging markets.",
+      type = "source", fix = "Use `dataset = c(\"ff5_monthly\", \"mom_monthly\")`."
+    )
+    # international files drop "(2x3)" and put the region in the name
+    r <- regions[[region]]
+    daily <- ifelse(endsWith(names(names_map), "_daily"), " [Daily]", "")
+    names_map[] <- ifelse(startsWith(names(names_map), "mom"),
+      sprintf("%s Momentum Factor (Mom)%s", r, daily),
+      sprintf("Fama/French %s %s Factors%s", r, substr(names(names_map), 3, 3), daily)
+    )
+  }
   if (is.null(download)) {
     es_check(requireNamespace("frenchdata", quietly = TRUE),
       "es_french_factors() needs the frenchdata package.",
@@ -56,27 +97,35 @@ es_french_factors <- function(dataset = "ff3_daily", download = NULL, cache = NU
   }
   roles <- c(
     "Mkt-RF" = "mktrf", SMB = "smb", HML = "hml", RMW = "rmw", CMA = "cma",
-    Mom = "umd", RF = "rf"
+    Mom = "umd", WML = "umd", RF = "rf"
   )
   tabs <- lapply(dataset, function(d) {
-    raw <- cached(
-      cache, paste0("french_", d), refresh,
-      function() as.data.frame(download(names_map[[d]])$subsets$data[[1]])
+    x <- cached(
+      cache, paste0("french_", if (region != "us") paste0(region, "_"), d), refresh,
+      function() as.data.frame(suppressMessages(download(names_map[[d]]))$subsets$data[[1]])
     )
-    x <- raw
     names(x) <- trimws(names(x))
     keep <- intersect(names(roles), names(x))
     out <- data.frame(date = french_date(x$date))
-    out[roles[keep]] <- lapply(x[keep], function(v) as.numeric(v) / 100) # files quote percent
+    out[roles[keep]] <- lapply(x[keep], function(v) {
+      v <- as.numeric(v)
+      ifelse(v <= -99.99, NA, v / 100) # files quote percent and code missing as -99.99 or -999
+    })
     out[!is.na(out$date), , drop = FALSE]
   })
-  # several datasets repeat mktrf and rf: keep the first copy
+  out <- merge_by_date(tabs)
+  if (all(c("mktrf", "rf") %in% names(out))) out$market <- out$mktrf + out$rf
+  tibble::as_tibble(out)
+}
+
+# Merge date-level tables; a column several tables share (mktrf, rf) keeps
+# its first copy.
+merge_by_date <- function(tabs) {
   out <- Reduce(function(a, b) {
     dup <- setdiff(intersect(names(a), names(b)), "date")
     merge(a, b[setdiff(names(b), dup)], by = "date", all = TRUE)
   }, tabs)
-  if (all(c("mktrf", "rf") %in% names(out))) out$market <- out$mktrf + out$rf
-  tibble::as_tibble(out[order(out$date), , drop = FALSE])
+  out[order(out$date), , drop = FALSE]
 }
 
 # French dates are yyyymmdd (daily) or yyyymm (monthly, mapped to month end).
@@ -417,6 +466,9 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
           cache, paste("yahoo", y, rng[1], rng[2], sep = "_"), refresh,
           function() get(y, rng[1], rng[2])
         )
+        # Yahoo pads some holidays with empty rows: skip them, so the next
+        # return spans the gap instead of two returns going missing
+        p <- p[!is.na(p$adjusted), , drop = FALSE]
         p <- p[order(p$date), , drop = FALSE]
         data.frame(
           firm = s, date = as.Date(p$date)[-1],

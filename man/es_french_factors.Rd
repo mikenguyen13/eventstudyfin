@@ -8,7 +8,8 @@ es_french_factors(
   dataset = "ff3_daily",
   download = NULL,
   cache = NULL,
-  refresh = FALSE
+  refresh = FALSE,
+  region = "us"
 )
 }
 \arguments{
@@ -23,6 +24,10 @@ what \code{\link[frenchdata:download_french_data]{frenchdata::download_french_da
 downloads, such as \code{\link[=es_cache_dir]{es_cache_dir()}}.}
 
 \item{refresh}{Download again even when a cached copy exists?}
+
+\item{region}{\code{"us"} (default), \code{"developed"}, \code{"developed_ex_us"},
+\code{"europe"}, \code{"japan"}, \code{"asia_pacific_ex_japan"}, \code{"north_america"} or
+\code{"emerging"}.}
 }
 \value{
 A tibble with \code{date} and one column per role.
@@ -35,9 +40,17 @@ converted from percent to decimals. Pass the result to \code{\link[=es_data]{es_
 \code{market_data}, or to a source's \code{factors}.
 }
 \details{
+\strong{Regions.} Besides the US factors, the library has factors for
+developed markets as a whole, developed markets outside the US, Europe,
+Japan, Asia Pacific outside Japan and North America (Fama and French
+2012, 2017), daily and monthly, and for emerging markets (monthly
+five-factor and momentum only). These are US-dollar returns, and \code{rf} is
+the US one-month Treasury bill rate, so pair them with stock returns in
+US dollars (\code{\link[=es_convert_currency]{es_convert_currency()}}).
+
 The library is revised about monthly. With \code{cache}, each dataset is
 downloaded once and read from disk afterwards; \code{refresh = TRUE} fetches
-it again.
+it again. Values the library codes as missing (-99.99, -999) become \code{NA}.
 }
 \examples{
 \dontrun{
@@ -49,14 +62,25 @@ d <- es_data(my_returns, my_events,
     cma = "cma", umd = "umd"
   )
 )
+# Japanese factors, in US dollars
+jp <- es_french_factors(c("ff3_daily", "mom_daily"), region = "japan")
 }
 }
 \references{
 French, K. R. Data Library.
 \url{https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html}
+
+Fama, E. F., & French, K. R. (2012). Size, value, and momentum in
+international stock returns. \emph{Journal of Financial Economics}, 105(3),
+457-472.
+
+Fama, E. F., & French, K. R. (2017). International tests of a
+five-factor asset pricing model. \emph{Journal of Financial Economics},
+123(3), 441-463.
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},
@@ -64,6 +88,7 @@ Other data sources:
 \code{\link{es_event_types}()},
 \code{\link{es_events_earnings}},
 \code{\link{es_example_files}()},
+\code{\link{es_jkp_factors}()},
 \code{\link{es_lag_returns}()},
 \code{\link{es_market_return}()},
 \code{\link{es_read}()},
@@ -73,5 +98,10 @@ Other data sources:
 \code{\link{es_source_tables}()},
 \code{\link{es_source_yahoo}()},
 \code{\link{es_spread_changes}()}
+
+Other factor libraries: 
+\code{\link{es_aqr_factors}()},
+\code{\link{es_jkp_factors}()}
 }
 \concept{data sources}
+\concept{factor libraries}

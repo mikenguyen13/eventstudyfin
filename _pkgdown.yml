@@ -27,6 +27,8 @@ navbar:
         href: articles/fomc-industries.html
       - text: "Vietnam: cash dividend announcements"
         href: articles/vietnam-dividends.html
+      - text: "Global: automakers and the 2025 US auto tariff"
+        href: articles/global-autos.html
 
 # Two documents only. Replications and worked cases go under
 # vignettes/articles/ in the "Case studies" section, never here.
@@ -43,6 +45,7 @@ articles:
     contents:
       - articles/fomc-industries
       - articles/vietnam-dividends
+      - articles/global-autos
 
 reference:
   - title: Pipeline
@@ -52,6 +55,7 @@ reference:
     contents:
       - event_study
       - es_data
+      - es_check_calendar
       - es_fit
       - es_test
       - es_event_time
@@ -183,9 +187,10 @@ reference:
     desc: >
       Adapters named after the data provider: CRSP, IBES and Compustat
       earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor's
-      price and event tables in local files or object storage; Fama-French
-      factors and factors built from your own stock data; multi-country,
-      currency and credit-spread helpers.
+      price and event tables in local files or object storage; factors for
+      any country from the French, Jensen-Kelly-Pedersen and AQR libraries,
+      and factors built from your own stock data; multi-country, currency
+      and credit-spread helpers.
     contents:
       - es_source_crsp
       - es_events_earnings
@@ -198,6 +203,8 @@ reference:
       - es_example_files
       - es_cache_dir
       - es_french_factors
+      - es_jkp_factors
+      - es_aqr_factors
       - es_build_factors
       - es_market_return
       - es_rf_from_yield

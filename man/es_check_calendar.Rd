@@ -42,9 +42,10 @@ vendor filled in the weekends.
 closes unchanged, so these are usually holidays filled with the last
 close.
 \item \strong{Long gaps.} More than \code{max_gap} calendar days between two trading
-dates. The longest regular closures (Lunar New Year, Golden Week, Eid)
-stay within about two weeks, so a longer gap means missing data unless
-the market was shut, as Athens was in 2015.
+dates of daily data (weekly and monthly calendars skip this check). The
+longest regular closures (Lunar New Year, Golden Week, Eid) stay within
+about two weeks, so a longer gap means missing data unless the market
+was shut, as Athens was in 2015.
 }
 }
 \examples{

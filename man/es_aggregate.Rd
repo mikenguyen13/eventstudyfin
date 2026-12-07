@@ -42,8 +42,9 @@ for \code{es_bhar()} it is the post-event part of the event window.}
 
 \item{band}{For \code{es_aar()}: \code{"pointwise"} (default) intervals hold day by day;
 \code{"uniform"} (sup-t) bands cover the whole AAR and CAAR paths jointly at
-\code{level}, from a Rademacher multiplier bootstrap over events (Montiel
-Olea and Plagborg-Moller 2019). Use uniform bands to read a path, e.g.
+\code{level}, from a Rademacher multiplier bootstrap over events with each
+draw studentized by its own standard error (Montiel Olea and
+Plagborg-Moller 2019). Use uniform bands to read a path, e.g.
 "no pre-event drift on any day".}
 
 \item{n_boot, seed}{For \code{band = "uniform"}: bootstrap draws and seed.}
