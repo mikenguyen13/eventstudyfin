@@ -683,6 +683,9 @@ es_bib <- function() {
     "Barber and Lyon (1997)" =
       "Barber, B. M., & Lyon, J. D. (1997). Detecting long-run abnormal stock returns: The empirical
       power and specification of test statistics. *Journal of Financial Economics*, 43(3), 341-372.",
+    "Bessembinder, Cooper and Zhang (2019)" =
+      "Bessembinder, H., Cooper, M. J., & Zhang, F. (2019). Characteristic-based benchmark returns and
+      corporate events. *Review of Financial Studies*, 32(1), 75-125.",
     "Boehmer, Musumeci and Poulsen (1991)" =
       "Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study methodology under conditions of
       event-induced variance. *Journal of Financial Economics*, 30(2), 253-272.",
@@ -744,6 +747,9 @@ es_bib <- function() {
     "Fama and French (2015)" =
       "Fama, E. F., & French, K. R. (2015). A five-factor asset pricing model. *Journal of Financial
       Economics*, 116(1), 1-22.",
+    "Fama and MacBeth (1973)" =
+      "Fama, E. F., & MacBeth, J. D. (1973). Risk, return, and equilibrium: Empirical tests. *Journal
+      of Political Economy*, 81(3), 607-636.",
     "Fisher (1935)" =
       "Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd.",
     "Gelbach, Helland and Klick (2013)" =
@@ -801,6 +807,9 @@ es_bib <- function() {
     "Patell (1976)" =
       "Patell, J. M. (1976). Corporate forecasts of earnings per share and stock price behavior:
       Empirical tests. *Journal of Accounting Research*, 14(2), 246-276.",
+    "Petersen (2009)" =
+      "Petersen, M. A. (2009). Estimating standard errors in finance panel data sets: Comparing
+      approaches. *Review of Financial Studies*, 22(1), 435-480.",
     "Romano (1990)" =
       "Romano, J. P. (1990). On the behavior of randomization tests without a group invariance
       assumption. *Journal of the American Statistical Association*, 85(411), 686-692.",

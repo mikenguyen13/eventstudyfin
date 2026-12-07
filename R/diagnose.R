@@ -143,7 +143,7 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   # sign-flip and signed-rank tests assume symmetry, so skewness breaks them too
   mean_based <- c(
     "t", "crude", "patell", "adj_patell", "bmp", "kp", "kp_overlap", "cluster", "dutta",
-    "wilcoxon", "date_portfolio", "permutation", "pw"
+    "wilcoxon", "date_portfolio", "permutation", "pw", "pooled", "fama_macbeth"
   )
   normal_ref <- c(
     "patell", "adj_patell", "corrado", "cz_sign", "sign", "gen_sign", "skew_adj_t",
@@ -211,8 +211,10 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
       rho1 <- mean(num / tapply(e^2, factor(est$event_id, levels = ids), sum), na.rm = TRUE)
       v_ac <- 1 + 2 * sum((1 - seq_len(L - 1) / L) * rho1^seq_len(L - 1))
       s_ac <- size(v_ac)
+      # pooled and Fama-MacBeth take their variance from dates treated as independent
       add(
-        "autocorrelation", "residual lag-1 autocorrelation", rho1, s_ac, too_big(s_ac), ignores_ev,
+        "autocorrelation", "residual lag-1 autocorrelation", rho1, s_ac, too_big(s_ac),
+        c(ignores_ev, "pooled", "fama_macbeth"),
         sprintf(
           paste(
             "Residuals are autocorrelated (%.3f), so a %d-day variance built from daily variances",
