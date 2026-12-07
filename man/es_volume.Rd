@@ -80,6 +80,7 @@ quarterly earnings announcements declined in the past three decades?
 }
 \seealso{
 Other analyses: 
+\code{\link{es_adjustment}()},
 \code{\link{es_cross_section}()},
 \code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},

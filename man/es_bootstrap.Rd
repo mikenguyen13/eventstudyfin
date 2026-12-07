@@ -128,7 +128,6 @@ clustered errors. \emph{Canadian Journal of Economics}, 56(3), 839-858.
 }
 \seealso{
 Other robustness: 
-\code{\link{es_adjustment}()},
 \code{\link{es_mde}()},
 \code{\link{es_placebo}()},
 \code{\link{es_power}()},

@@ -207,6 +207,7 @@ prices. \emph{Journal of Monetary Economics}, 51(8), 1553-1575.
 surprise regression.
 
 Other analyses: 
+\code{\link{es_adjustment}()},
 \code{\link{es_cross_section}()},
 \code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},

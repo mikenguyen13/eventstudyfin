@@ -39,7 +39,7 @@ together and needs the calendar layout.}
 
 \item{level}{Confidence level of the intervals and the sup-t band.}
 
-\item{seed}{Optional seed for the bootstrap and the sample split; the
+\item{seed}{Optional seed for the bootstrap and the sample split. The
 global RNG state is restored afterwards.}
 }
 \value{
@@ -50,9 +50,9 @@ An object of class \code{es_adjustment} with \code{summary} (tibble:
 \code{inc_low}, \code{inc_high}, \code{significant}, \code{fitted}, \code{wpc}, \code{cum_wpc},
 \code{unbiased_slope}, \code{slope_low}, \code{slope_high}) and \code{window_choice}
 (tibble: \code{window}, \code{n_select}, \code{n_test}, \code{estimate}, \code{std_error},
-\code{statistic}, \code{p_value}). \code{tidy()} returns \code{summary} (or \code{path} with
-\code{what = "path"}); \code{autoplot()} draws the path, the WPC or the
-unbiasedness slopes.
+\code{statistic}, \code{p_value}). \code{tidy()} returns \code{summary}, or \code{path} with
+\code{what = "path"}. \code{autoplot()} draws the path (\code{type = "path"}), the
+WPC (\code{"wpc"}) or the unbiasedness slopes (\code{"unbiased"}).
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
@@ -177,12 +177,21 @@ confidence bands: Theory, implementation, and an application to SVARs.
 \emph{Journal of Applied Econometrics}, 34(1), 1-17.
 }
 \seealso{
-Other robustness: 
-\code{\link{es_bootstrap}()},
-\code{\link{es_mde}()},
-\code{\link{es_placebo}()},
-\code{\link{es_power}()},
-\code{\link{es_pseudo_portfolio}()},
-\code{\link{es_sensitivity}()}
+Other analyses: 
+\code{\link{es_cross_section}()},
+\code{\link{es_cross_section_days}()},
+\code{\link{es_intraday_returns}()},
+\code{\link{es_intraday_test}()},
+\code{\link{es_market_event}()},
+\code{\link{es_market_response}()},
+\code{\link{es_model_check}()},
+\code{\link{es_operating}()},
+\code{\link{es_outcome}()},
+\code{\link{es_portfolio}()},
+\code{\link{es_spillover}()},
+\code{\link{es_split}()},
+\code{\link{es_value}()},
+\code{\link{es_volatility}()},
+\code{\link{es_volume}()}
 }
-\concept{robustness}
+\concept{analyses}

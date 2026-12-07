@@ -104,7 +104,7 @@ any other class with a method listed under Usage.}
 
 \item{type}{For fits: \code{"caar"}, \code{"aar"}, \code{"car_dist"}, \code{"ar"}, \code{"car"},
 \code{"residuals"}, \code{"qq"} or \code{"acf"}. For \code{es_data}: \code{"cumulative"} or
-\code{"returns"}.}
+\code{"returns"}. For \code{es_adjustment}: \code{"path"}, \code{"wpc"} or \code{"unbiased"}.}
 
 \item{...}{Passed from \code{plot()} to \code{autoplot()}.}
 
