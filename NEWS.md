@@ -13,3 +13,8 @@ The old names keep working with a deprecation warning.
 * `es_panel()`: `conf` is now `level`.
 * `es_test_permutation()`: `B` is now `n_perm`.
 * `es_spread_changes()`: `level` is now `cols`.
+
+## Experimental
+
+* The Vietnamese data helpers, `es_source_vn()` and the `vn_*()` functions,
+  are experimental: their names and arguments may still change.

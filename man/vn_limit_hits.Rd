@@ -30,14 +30,16 @@ these to match your sample.}
 when the return or the exchange is missing).
 }
 \description{
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+}
+\details{
 Vietnamese exchanges cap each day's move at a share of the reference
 price: +/-7\% on HOSE, +/-10\% on HNX and +/-15\% on UPCoM. A stock that
 closes at its limit has not finished reacting, so its event-day return
 understates the news and the rest arrives on later days. Use the flags to
 count such events, to widen the event window for them, or to report
 results with and without them.
-}
-\details{
+
 A day is flagged when its close-to-close return is within \code{tolerance} of
 the limit. The flag is approximate: rounding to the price tick keeps the
 largest possible move a little under the limit, and the UPCoM reference

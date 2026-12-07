@@ -15,10 +15,11 @@ vn_example_files(n_firms = 20L, seed = 1L)
 The folder path.
 }
 \description{
-Writes small synthetic tables in the default \code{\link[=vn_columns]{vn_columns()}} layout to a
-temporary folder, for examples and tests that must run offline:
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
 \details{
+Writes small synthetic tables in the default \code{\link[=vn_columns]{vn_columns()}} layout to a
+temporary folder, for examples and tests that must run offline:
 \itemize{
 \item \code{prices.csv}: daily \code{symbol}, \code{date}, \code{close_price} (thousand VND),
 \code{adj_ratio}, \code{unit}, from January 2021 to December 2023, plus a

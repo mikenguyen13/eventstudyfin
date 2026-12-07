@@ -17,6 +17,9 @@ vn_prices(backend, columns = vn_columns(), indices = FALSE)
 A tibble.
 }
 \description{
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+}
+\details{
 Reads the \code{prices} table of a backend and returns \code{firm}, \code{date},
 \code{adj_close} (close times the adjustment factor) and the simple return
 \code{ret}, computed as in \code{\link[=es_source_vn]{es_source_vn()}}. Use it to build stock universes,

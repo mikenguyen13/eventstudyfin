@@ -36,6 +36,9 @@ while trading dates are ISO, so each has its own format.}
 A named list.
 }
 \description{
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+}
+\details{
 Names of the columns \code{\link[=es_source_vn]{es_source_vn()}} reads. The defaults are common
 Vietnamese data-vendor names; change any of them to match your files.
 }
