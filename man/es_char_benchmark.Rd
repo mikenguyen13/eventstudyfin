@@ -230,7 +230,10 @@ bench
 tidy(bench)
 
 # 40 events without any effect, 12 months after each
-events <- data.frame(firm = sample(unique(panel$firm), 40), event_date = sample(months[40:55], 40, TRUE))
+events <- data.frame(
+  firm = sample(unique(panel$firm), 40),
+  event_date = sample(months[40:55], 40, TRUE)
+)
 d <- es_data(panel[c("firm", "date", "ret")], events,
   estimation_window = c(-12, -1), event_window = c(0, 12), min_estimation = 10, quiet = TRUE
 )
