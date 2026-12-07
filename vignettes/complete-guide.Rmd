@@ -1056,6 +1056,30 @@ es_test(es_fit(d_panel3, "gsynth", quiet = TRUE),
 )
 ```
 
+Placebo and clustered inference both need many treated firms or event
+dates. With one event date, or one firm, `es_conformal()` gives an exact
+test (Chernozhukov, Wuthrich and Zhu 2021): it refits the control model
+with the hypothesised effect removed from the event days and compares the
+event-day residuals with their values under every cyclic shift in time.
+Inverting the test over a grid of effects gives a confidence interval.
+Here the 30 treated firms share one event date and form one portfolio:
+
+```{r}
+conf <- lapply(c("synth", "did"), function(m) {
+  es_conformal(d_panel, model = m, window = c(0, 0), theta = seq(-0.02, 0.08, by = 0.005))$tests
+})
+do.call(rbind, conf)[, c("unit", "estimate", "p_value", "conf_low", "conf_high")]
+```
+
+Both reject a zero effect. The synthetic control centres its interval on
+the true 3%, while difference in differences, which ignores the latent
+factor, estimates about twice that: the test is exact for whatever
+counterfactual the model gives, so a biased model gives an exact test of
+the wrong null.
+The test assumes the residuals are exchangeable over time, so an event
+that only raises volatility can also reject; `autoplot(x, "residuals")`
+helps check.
+
 ## 11.4 Monte Carlo: bias, RMSE and coverage
 
 `causal_sim_results` holds 50 replications of 500 firms in two scenarios:
@@ -1141,6 +1165,7 @@ ggplot(
   events cluster on volatile days; `did` or `control` when treatment is
   plausibly random.
 * With shared event dates, use placebo or date-clustered inference.
+* With one treated firm or one event date, use `es_conformal()`.
 * Avoid BHARs for causal claims, or benchmark them against control firms
   with skewness-robust tests.
 
@@ -2066,6 +2091,10 @@ Campbell, C. J., and Wasley, C. E. (1996). Measuring abnormal daily trading
 volume for samples of NYSE/ASE and NASDAQ securities using parametric and
 nonparametric test statistics. *Review of Quantitative Finance and
 Accounting*, 6(3), 309-326.
+
+Chernozhukov, V., Wuthrich, K., and Zhu, Y. (2021). An exact and robust
+conformal inference method for counterfactual and synthetic controls.
+*Journal of the American Statistical Association*, 116(536), 1849-1864.
 
 Corrado, C. J. (1989). A nonparametric test for abnormal security-price
 performance in event studies. *Journal of Financial Economics*, 23(2),

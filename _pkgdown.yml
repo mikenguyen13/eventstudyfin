@@ -50,34 +50,42 @@ reference:
       - es_calendar_time
   - title: Expected-return models
     desc: >
-      Factor, thin-trading and volatility models for normal returns, and
-      constructors for your own.
+      Factor, thin-trading and volatility models for normal returns, the
+      characteristic-based benchmark of Bessembinder, Cooper and Zhang
+      (2019), and constructors for your own.
     contents:
       - es_models
       - es_models_extra
       - es_models_tv
       - es_model_world
       - es_beta_path
+      - es_char_benchmark
       - es_linear_model
       - es_model
       - es_list_models
   - title: Control-firm (causal) models
     desc: >
       Counterfactuals built from control firms' returns, valid when the
-      factor model is wrong (Goldsmith-Pinkham and Lyu 2025).
+      factor model is wrong (Goldsmith-Pinkham and Lyu 2025). Conformal
+      inference (Chernozhukov, Wuthrich and Zhu 2021) gives exact tests for
+      a single treated firm or event date.
     contents:
       - es_control_models
       - es_att
+      - es_conformal
       - es_match_controls
   - title: "Panel designs: difference-in-differences and synthetic control"
     desc: >
       Event-study designs on unit-by-period panels: dynamic TWFE,
       Sun-Abraham, Callaway-Sant'Anna, de Chaisemartin-D'Haultfoeuille,
-      Borusyak-Jaravel-Spiess imputation, the Goodman-Bacon decomposition,
-      and Abadie-Diamond-Hainmueller synthetic control with placebo inference.
+      Borusyak-Jaravel-Spiess imputation, stacked DiD (Cengiz et al.; Wing,
+      Freedman and Hollingsworth), the Goodman-Bacon decomposition,
+      Rambachan-Roth sensitivity to parallel-trends violations, and
+      Abadie-Diamond-Hainmueller synthetic control with placebo inference.
     contents:
       - es_panel
       - es_bacon
+      - es_honest
       - es_synth
       - es_synth_in_time
       - es_synth_loo
@@ -100,6 +108,7 @@ reference:
       and the money value of events.
     contents:
       - es_cross_section
+      - es_cross_section_days
       - es_split
       - es_portfolio
       - es_volume
@@ -126,6 +135,7 @@ reference:
       - es_operating
       - es_spillover
       - es_market_event
+      - es_market_response
   - title: Robustness and inference
     desc: >
       Bootstrap and placebo inference, estimation-window sensitivity, power
