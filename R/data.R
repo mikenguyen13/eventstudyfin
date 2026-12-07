@@ -24,7 +24,8 @@
 #' `market` (total market return), `rf` (risk-free rate), and the names of
 #' `factors`, e.g. `factors = c(mktrf = "Mkt-RF", smb = "SMB", hml = "HML")`.
 #' Built-in models use the roles `market`, `rf`, `mktrf`, `smb`, `hml`, `rmw`,
-#' `cma` and `umd`. If `market` and `rf` are supplied and no `mktrf` factor
+#' `cma` and `umd`, and the further roles that [es_factor_roles()] lists
+#' for each model. If `market` and `rf` are supplied and no `mktrf` factor
 #' is, `mktrf` is derived as `market - rf`. All returns must be **simple
 #' returns in decimal units** (0.01 = 1%); see "Return definitions" for log
 #' and excess returns and for building returns from prices.

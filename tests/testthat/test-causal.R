@@ -183,9 +183,18 @@ test_that("es_att weights cohorts by size and reports a cumulative path", {
 
 test_that("es_att event level equals the AAR", {
   x <- panel_data()
-  a <- es_att(x$d, "synth", level = "event", inference = "none")
+  a <- es_att(x$d, "synth", by = "event", inference = "none")
   aar <- es_aar(es_fit(x$d, "synth"))
   expect_equal(a$path$att, aar$aar[match(a$path$event_time, aar$event_time)])
+})
+
+test_that("es_att keeps the pre-1.0 level and conf arguments working", {
+  x <- panel_data(n_firms = 120, n_cohorts = 2)
+  new <- es_att(x$d, "synth", by = "event", inference = "cluster", level = 0.9)
+  lifecycle::expect_deprecated(old <- es_att(x$d, "synth", level = "event", inference = "cluster"))
+  expect_equal(old$settings$by, "event")
+  lifecycle::expect_deprecated(old <- es_att(x$d, "synth", by = "event", inference = "cluster", conf = 0.9))
+  expect_equal(old$estimate, new$estimate)
 })
 
 test_that("placebo inference is reproducible and sized by draws", {
@@ -217,7 +226,7 @@ test_that("es_simulate_panel without selection or shocks has no omitted-factor b
 })
 
 test_that("new models and tests are listed", {
-  expect_true(all(c("control", "did", "synth", "sdid", "gsynth") %in% es_list_models()$name))
+  expect_true(all(c("control", "did", "synth", "classo", "sdid", "gsynth") %in% es_list_models()$name))
   expect_true("cluster" %in% es_list_tests()$name)
 })
 
@@ -311,4 +320,31 @@ test_that("es_att tidies its path and glances its settings", {
   expect_equal(g$n_cohorts, 2)
   expect_equal(g$catt, a$estimate$catt)
   expect_equal(g$model, "control")
+})
+
+test_that("the constrained lasso solves L1-bounded least squares with an intercept", {
+  expect_equal(l1_ball(c(3, -1, 0.5), 2), c(2, 0, 0))
+  expect_equal(l1_ball(c(0.5, -0.2), 1), c(0.5, -0.2))
+  set.seed(2)
+  A <- matrix(rnorm(60 * 8), 60, dimnames = list(NULL, paste0("c", 1:8)))
+  b <- as.vector(A %*% c(0.8, -0.6, 0.4, rep(0, 5)) + rnorm(60, 0, 0.3))
+  f <- es_model_classo()$control$fit(list(ret = b), A)
+  w <- setNames(numeric(8), colnames(A))
+  w[f$keep] <- f$w
+  expect_lte(sum(abs(w)), 1 + 1e-8)
+  # KKT on demeaned data: gradient -lambda * sign(w) on the support, |g| <= lambda off it
+  Ac <- sweep(A, 2, colMeans(A))
+  g <- as.vector(crossprod(Ac, Ac %*% w - (b - mean(b))))
+  on <- abs(w) > 1e-8
+  lambda <- -g[on] / sign(w[on])
+  expect_lt(diff(range(lambda)), 1e-5 * max(abs(g)))
+  expect_true(all(abs(g[!on]) <= mean(lambda) + 1e-5 * max(abs(g))))
+  expect_equal(f$a, mean(b) - sum(colMeans(A) * w))
+  # a slack bound gives OLS with an intercept
+  ols <- es_model_classo(bound = 100)$control$fit(list(ret = b), A)
+  expect_equal(unname(ols$w), unname(coef(lm(b ~ A))[-1]), tolerance = 1e-6)
+  x <- panel_data()
+  fit <- es_fit(x$d, "classo")
+  expect_true(all(fit$params$n_donors >= 1))
+  expect_error(es_model_classo(bound = 0), "`bound`", class = "eventstudyfin_error_model")
 })

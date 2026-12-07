@@ -9,6 +9,12 @@
 \alias{es_model_ff3}
 \alias{es_model_carhart}
 \alias{es_model_ff5}
+\alias{es_model_ff6}
+\alias{es_model_q4}
+\alias{es_model_q5}
+\alias{es_model_sy4}
+\alias{es_model_dhs3}
+\alias{es_model_bs6}
 \title{Expected-return models}
 \usage{
 es_model_mean()
@@ -24,6 +30,18 @@ es_model_ff3()
 es_model_carhart()
 
 es_model_ff5()
+
+es_model_ff6()
+
+es_model_q4()
+
+es_model_q5()
+
+es_model_sy4()
+
+es_model_dhs3()
+
+es_model_bs6()
 }
 \value{
 An \code{es_model} object.
@@ -44,8 +62,36 @@ object (\code{model = es_model_market()}). Build your own with
    \code{"ff3"} \tab \eqn{R_{ft} + \alpha_i + b'(MKT,SMB,HML)} \tab \eqn{\alpha_i, b} \tab \code{mktrf}, \code{smb}, \code{hml}, \code{rf} \cr
    \code{"carhart"} \tab FF3 + \eqn{UMD} \tab \eqn{\alpha_i, b} \tab FF3 roles + \code{umd} \cr
    \code{"ff5"} \tab FF3 + \eqn{RMW, CMA} \tab \eqn{\alpha_i, b} \tab FF3 roles + \code{rmw}, \code{cma} \cr
+   \code{"ff6"} \tab FF5 + \eqn{UMD} \tab \eqn{\alpha_i, b} \tab FF5 roles + \code{umd} \cr
+   \code{"q4"} \tab MKT + \eqn{ME, IA, ROE} \tab \eqn{\alpha_i, b} \tab \code{mktrf}, \code{me}, \code{ia}, \code{roe}, \code{rf} \cr
+   \code{"q5"} \tab q4 + \eqn{EG} \tab \eqn{\alpha_i, b} \tab q4 roles + \code{eg} \cr
+   \code{"sy4"} \tab MKT + \eqn{SMB_{SY}, MGMT, PERF} \tab \eqn{\alpha_i, b} \tab \code{mktrf}, \code{smb_sy}, \code{mgmt}, \code{perf}, \code{rf} \cr
+   \code{"dhs3"} \tab MKT + \eqn{PEAD, FIN} \tab \eqn{\alpha_i, b} \tab \code{mktrf}, \code{pead}, \code{fin}, \code{rf} \cr
+   \code{"bs6"} \tab \eqn{MKT,SMB,IA,ROE,UMD,HML_m} \tab \eqn{\alpha_i, b} \tab \code{mktrf}, \code{smb}, \code{ia}, \code{roe}, \code{umd}, \code{hml_m}, \code{rf} \cr
 }
 
+
+The Carhart model is the four-factor model, sometimes called FF4. FF6 adds
+momentum to FF5 (Fama and French 2018). The q-factor model (\code{"q4"})
+prices returns by investment and profitability (Hou, Xue and Zhang 2015)
+and \code{"q5"} adds expected growth (Hou, Mo, Xue and Zhang 2021).
+\code{"sy4"} is the mispricing model of Stambaugh and Yuan (2017), \code{"dhs3"}
+the behavioural model of Daniel, Hirshleifer and Sun (2020), and \code{"bs6"}
+the six-factor model Barillas and Shanken (2018) select across these
+families, with the timely value factor of Asness and Frazzini (2013).
+\code{\link[=es_factors]{es_factors()}} downloads the factors of any of these models in the role
+names above, so several models can be compared on one \code{\link[=es_data]{es_data()}}. All
+use the Fama-French market factor \code{mktrf}: the q-factor market of Hou,
+Xue and Zhang correlates 0.9999 with it in daily data from 1967 to 2025.
+The Stambaugh-Yuan size factor is built differently from the Fama-French
+one (daily correlation 0.88) and has its own role, \code{smb_sy}. DHS factors
+are published monthly only. For a model on many factors at once, see
+\code{\link[=es_model_zoo]{es_model_zoo()}}.
+
+Which model to use matters little over short daily windows, where the
+abnormal return is dominated by the event-day move, and much more for
+long-horizon buy-and-hold returns and calendar-time alphas (Kothari and
+Warner 2007).
 
 All estimated models are fitted by OLS on the estimation window. The
 market model is the default throughout the package, following MacKinlay
@@ -64,11 +110,20 @@ es_model_market()
 es_list_models()
 }
 \references{
+Asness, C., & Frazzini, A. (2013). The devil in HML's details. \emph{Journal
+of Portfolio Management}, 39(4), 49-68.
+
+Barillas, F., & Shanken, J. (2018). Comparing asset pricing models.
+\emph{Journal of Finance}, 73(2), 715-754.
+
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
 
 Carhart, M. M. (1997). On persistence in mutual fund performance.
 \emph{Journal of Finance}, 52(1), 57-82.
+
+Daniel, K., Hirshleifer, D., & Sun, L. (2020). Short- and long-horizon
+behavioral factors. \emph{Review of Financial Studies}, 33(4), 1673-1736.
 
 Fama, E. F., & French, K. R. (1993). Common risk factors in the returns on
 stocks and bonds. \emph{Journal of Financial Economics}, 33(1), 3-56.
@@ -76,20 +131,39 @@ stocks and bonds. \emph{Journal of Financial Economics}, 33(1), 3-56.
 Fama, E. F., & French, K. R. (2015). A five-factor asset pricing model.
 \emph{Journal of Financial Economics}, 116(1), 1-22.
 
+Fama, E. F., & French, K. R. (2018). Choosing factors. \emph{Journal of
+Financial Economics}, 128(2), 234-252.
+
+Hou, K., Mo, H., Xue, C., & Zhang, L. (2021). An augmented q-factor model
+with expected growth. \emph{Review of Finance}, 25(1), 1-41.
+
+Hou, K., Xue, C., & Zhang, L. (2015). Digesting anomalies: An investment
+approach. \emph{Review of Financial Studies}, 28(3), 650-705.
+
+Kothari, S. P., & Warner, J. B. (2007). Econometrics of event studies. In
+B. E. Eckbo (Ed.), \emph{Handbook of Empirical Corporate Finance} (Vol. 1,
+pp. 3-36). Elsevier.
+
 MacKinlay, A. C. (1997). Event studies in economics and finance.
 \emph{Journal of Economic Literature}, 35(1), 13-39.
 
 Sharpe, W. F. (1964). Capital asset prices: A theory of market equilibrium
 under conditions of risk. \emph{Journal of Finance}, 19(3), 425-442.
+
+Stambaugh, R. F., & Yuan, Y. (2017). Mispricing factors. \emph{Review of
+Financial Studies}, 30(4), 1270-1315.
 }
 \seealso{
 Other models: 
 \code{\link{es_beta_path}()},
+\code{\link{es_char_benchmark}()},
 \code{\link{es_control_models}},
+\code{\link{es_factor_roles}()},
 \code{\link{es_linear_model}()},
 \code{\link{es_list_models}()},
 \code{\link{es_model}()},
 \code{\link{es_model_world}()},
+\code{\link{es_model_zoo}()},
 \code{\link{es_models_extra}},
 \code{\link{es_models_tv}}
 }

@@ -452,7 +452,7 @@ test_that("es_panel validates its input", {
   expect_error(fit_panel(d, "dynamic", leads = 2, base = -3), "outside the event window")
   expect_error(fit_panel(d, "callaway_santanna", n_boot = 1), "at least 2")
   expect_error(fit_panel(d, "twfe", leads = -1), class = "eventstudyfin_error_input")
-  expect_error(fit_panel(d, "twfe", conf = 2), class = "eventstudyfin_error_input")
+  expect_error(fit_panel(d, "twfe", level = 2), class = "eventstudyfin_error_input")
   none <- d
   none$first <- 0
   expect_error(es_panel(none, "id", "t", "y", "first"), class = "eventstudyfin_error_no_events")
@@ -494,4 +494,136 @@ test_that("print, tidy, glance and autoplot", {
   b <- es_bacon(d, "id", "t", "y", "first")
   expect_output(print(b), "Goodman-Bacon decomposition")
   expect_s3_class(autoplot(b), "ggplot")
+})
+
+# Stacked difference in differences ------------------------------------------
+
+# The stack and weights as in Wing, Freedman and Hollingsworth's example code
+# (create_sub_exp() and compute_weights()), built independently of es_panel.
+build_stack <- function(d, leads, lags, never_only = FALSE, anticipation = 0) {
+  g <- ifelse(d$first > 0, d$first, Inf)
+  per <- range(d$t)
+  subs <- lapply(sort(unique(g[is.finite(g)])), function(a) {
+    if (a - leads < per[1] || a + lags > per[2]) {
+      return(NULL)
+    }
+    clean <- if (never_only) is.infinite(g) else g > a + lags + anticipation
+    s <- d[(g == a | clean) & d$t >= a - leads & d$t <= a + lags, ]
+    s$treat <- as.numeric(s$first == a)
+    s$rel <- s$t - a
+    s$sub_exp <- a
+    s
+  })
+  st <- do.call(rbind, subs)
+  count <- function(u) length(unique(u[u > 0]))
+  n_d <- tapply(st$id * st$treat, st$sub_exp, count)
+  n_c <- tapply(st$id * (1 - st$treat), st$sub_exp, count)
+  q <- (n_d / sum(n_d)) / (n_c / sum(n_c))
+  st$w <- ifelse(st$treat == 1, 1, q[as.character(st$sub_exp)])
+  st
+}
+
+test_that("stacked weights match a hand computation on a tiny panel", {
+  # cohorts 3 (units 1-2), 4 (3), 5 (4), 6 (5; trimmed, no period 7), never (6-7)
+  first <- c(3, 3, 4, 5, 6, 0, 0)
+  d <- expand.grid(t = 1:6, id = 1:7)[c("id", "t")]
+  d$first <- first[d$id]
+  d$y <- withr::with_seed(1, stats::rnorm(nrow(d)))
+  x <- fit_panel(d, "stacked", leads = 1, lags = 1)
+  s <- x$details$sub_experiments
+  expect_equal(s$cohort, 3:6)
+  expect_equal(s$included, c(TRUE, TRUE, TRUE, FALSE))
+  expect_equal(s$n_treated, c(2L, 1L, 1L, 1L))
+  # clean controls first treated after a + 1: cohort 3 -> 5, 6, never; 4 -> 6, never; 5 -> never
+  expect_equal(s$n_control[1:3], c(4L, 3L, 2L))
+  # (N_a^D / N^D) / (N_a^C / N^C) with N^D = 4, N^C = 9
+  expect_equal(s$weight, c((2 / 4) / (4 / 9), (1 / 4) / (3 / 9), (1 / 4) / (2 / 9), NA))
+  st <- x$details$stack
+  expect_equal(nrow(st), (6 + 4 + 3) * 3)
+  expect_equal(st$weight[st$treated], rep(1, sum(st$treated)))
+  expect_equal(unique(st$weight[!st$treated & st$sub_experiment == 4]), 3 / 4)
+  expect_output(print(x), "Stacked 3 of 4 cohorts \\(39 rows\\); trimmed: 6")
+  # each coefficient is the treated-share average of the sub-experiment DiDs
+  Y <- matrix(d$y, 7, 6, byrow = TRUE)
+  did <- function(a, e) {
+    tr <- which(first == a)
+    co <- which(first == 0 | first > a + 1)
+    dy <- Y[, a + e] - Y[, a - 1]
+    mean(dy[tr]) - mean(dy[co])
+  }
+  theta <- vapply(0:1, function(e) sum(c(2, 1, 1) / 4 * vapply(3:5, did, 0, e = e)), 0)
+  expect_equal(x$estimates$estimate, c(0, theta), tolerance = 1e-10)
+  expect_equal(x$att$estimate, mean(theta), tolerance = 1e-10)
+  xn <- fit_panel(d, "stacked", leads = 1, lags = 1, control = "never")
+  expect_equal(xn$details$sub_experiments$n_control[1:3], c(2L, 2L, 2L))
+  expect_equal(xn$control_group, "never treated")
+})
+
+test_that("stacked equals the weighted fixest regression on the stacked data", {
+  skip_if_not_installed("fixest")
+  d <- sim_staggered(
+    n = 90, periods = 1:10, cohorts = c(3, 5, 7, 9, Inf),
+    tau = function(e, g) 1 + e * g / 4, sd = 1, seed = 5
+  )
+  for (never in c(FALSE, TRUE)) {
+    st <- build_stack(d, leads = 2, lags = 2, never_only = never)
+    x <- fit_panel(d, "stacked", leads = 2, lags = 2, control = if (never) "never" else "notyet")
+    expect_equal(sort(unique(st$sub_exp)), c(3, 5, 7))
+    m <- fixest::feols(y ~ i(rel, treat, ref = -1) | id^sub_exp + t^sub_exp, st, weights = ~w, cluster = ~id)
+    e <- x$estimates[x$estimates$rel_time != -1, ]
+    expect_equal(e$estimate, unname(stats::coef(m)), tolerance = 1e-10, info = paste("never only:", never))
+    expect_equal(e$std_error, as.vector(fixest::se(m)), tolerance = 1e-8, info = paste("never only:", never))
+    expect_equal(x$settings$df, length(unique(st$id)) - 1L)
+    # the authors' saturated regression has the same coefficients on a balanced panel
+    m2 <- fixest::feols(y ~ i(rel, treat, ref = -1) | treat + rel, st, weights = ~w)
+    expect_equal(e$estimate, unname(stats::coef(m2)), tolerance = 1e-10, info = paste("never only:", never))
+    k <- e$rel_time >= 0
+    w <- rep(1 / 3, 3)
+    expect_equal(x$att$estimate, sum(w * e$estimate[k]), tolerance = 1e-12)
+    expect_equal(x$att$std_error, sqrt(drop(w %*% stats::vcov(m)[k, k] %*% w)), tolerance = 1e-8)
+  }
+  # coarser clusters
+  d$state <- (d$id - 1) %/% 3
+  x <- fit_panel(d, "stacked", leads = 2, lags = 2, cluster = "state")
+  m <- fixest::feols(y ~ i(rel, treat, ref = -1) | id^sub_exp + t^sub_exp, build_stack(d, 2, 2),
+    weights = ~w, cluster = ~state
+  )
+  expect_equal(x$estimates$std_error[x$estimates$rel_time != -1], as.vector(fixest::se(m)), tolerance = 1e-8)
+  # one period of anticipation: clean controls stay untreated through a + lags + 1
+  x <- fit_panel(d, "stacked", leads = 2, lags = 1, base = -2)
+  st <- build_stack(d, leads = 2, lags = 1, anticipation = 1)
+  expect_equal(sort(unique(st$sub_exp)), c(3, 5, 7, 9))
+  m <- fixest::feols(y ~ i(rel, treat, ref = -2) | id^sub_exp + t^sub_exp, st, weights = ~w, cluster = ~id)
+  expect_equal(x$estimates$estimate[x$estimates$rel_time != -2], unname(stats::coef(m)), tolerance = 1e-10)
+  # unbalanced: the weighted projection is still exact
+  u <- d[withr::with_seed(6, stats::runif(nrow(d))) > 0.15, ]
+  x <- fit_panel(u, "stacked", leads = 2, lags = 2)
+  m <- fixest::feols(outcome ~ i(rel_time, treated, ref = -1) | unit^sub_experiment + time^sub_experiment,
+    x$details$stack,
+    weights = ~weight, cluster = ~unit
+  )
+  e <- x$estimates[x$estimates$rel_time != -1, ]
+  expect_equal(e$estimate, unname(stats::coef(m)), tolerance = 1e-10)
+  expect_equal(e$std_error, as.vector(fixest::se(m)), tolerance = 1e-8)
+})
+
+test_that("stacked recovers the trimmed aggregate ATT under heterogeneous effects", {
+  tau <- function(e, g) (e + 1) * ifelse(g == 3, 2, 0.5)
+  d <- sim_staggered(n = 90, periods = 1:9, tau = tau, sd = 0, seed = 7)
+  x <- fit_panel(d, "stacked", leads = 2, lags = 2)
+  s <- x$details$sub_experiments
+  expect_true(all(s$included))
+  theta <- vapply(0:2, function(e) sum(s$n_treated / sum(s$n_treated) * tau(e, s$cohort)), 0)
+  expect_equal(x$estimates$estimate, c(0, 0, theta), tolerance = 1e-8)
+  expect_equal(x$att$estimate, mean(theta), tolerance = 1e-8)
+})
+
+test_that("stacked validates its window and arguments", {
+  d <- sim_staggered(n = 30)
+  expect_error(fit_panel(d, "stacked", leads = 3, lags = 4), "No cohort has clean controls",
+    class = "eventstudyfin_error_no_events"
+  )
+  expect_error(fit_panel(d, "stacked", leads = 1, lags = 1, bin = TRUE), "does not apply")
+  expect_error(fit_panel(d, "stacked", leads = 2, base = -3), "outside the event window")
+  expect_equal(fit_panel(d, "stacked", leads = 1, lags = 1)$settings$control, "notyet")
 })

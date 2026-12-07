@@ -61,6 +61,8 @@ treatment timing. \emph{Journal of Econometrics}, 225(2), 254-277.
 }
 \seealso{
 Other causal: 
+\code{\link{es_conformal}()},
+\code{\link{es_honest}()},
 \code{\link{es_match_controls}()},
 \code{\link{es_panel}()},
 \code{\link{es_synth}()},

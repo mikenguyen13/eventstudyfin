@@ -63,8 +63,8 @@
 #' @return An object of class `es_cross_section` with `coef` (tibble:
 #'   `term`, `estimate`, `std_error`, `statistic`, `df`, `p_value`,
 #'   `stars`), `vcov`, `vif` (variance inflation factor
-#'   \eqn{1/(1-R_j^2)} of each regressor; above 10 is the usual
-#'   multicollinearity flag), `n`, `r_squared`, `adj_r_squared`, `data` (the
+#'   \eqn{1/(1-R_j^2)} of each regressor, uncentred without an intercept;
+#'   above 10 is the usual multicollinearity flag), `n`, `r_squared`, `adj_r_squared`, `data` (the
 #'   estimation sample), `formula` and the settings. `tidy()`, `glance()`,
 #'   `print()`; combine several in [es_table()] for a regression table.
 #'   `autoplot()` draws the coefficients with confidence intervals.
@@ -204,15 +204,19 @@ event_variance <- function(tab, x, measure) {
 }
 
 # Variance inflation factors 1 / (1 - R_j^2) of the non-intercept columns,
-# each regressed on the others (with an intercept).
+# each regressed on the others with an intercept. Without an intercept in the
+# model the centred R_j^2 is meaningless (dummies for every level sum to one),
+# so the uncentred VIF of Belsley, Kuh and Welsch (1980) is used instead.
 vif <- function(X) {
+  centred <- "(Intercept)" %in% colnames(X)
   X <- X[, colnames(X) != "(Intercept)", drop = FALSE]
   if (ncol(X) < 2) {
     return(stats::setNames(rep(1, ncol(X)), colnames(X)))
   }
   stats::setNames(vapply(seq_len(ncol(X)), function(j) {
-    e <- stats::lm.fit(cbind(1, X[, -j, drop = FALSE]), X[, j])$residuals
-    sum((X[, j] - mean(X[, j]))^2) / sum(e^2)
+    Z <- X[, -j, drop = FALSE]
+    e <- stats::lm.fit(if (centred) cbind(1, Z) else Z, X[, j])$residuals
+    sum((X[, j] - centred * mean(X[, j]))^2) / sum(e^2)
   }, 0), colnames(X))
 }
 
@@ -275,7 +279,8 @@ glance.es_cross_section <- function(x, ...) {
 }
 
 #' @rdname es_autoplot
-#' @param intercept For `es_cross_section`: show the intercept (default `FALSE`).
+#' @param intercept For `es_cross_section` and `es_cross_section_days`: show
+#'   the intercept (default `FALSE`).
 #' @exportS3Method ggplot2::autoplot
 autoplot.es_cross_section <- function(object, level = 0.95, intercept = FALSE, ...) {
   cf <- object$coef

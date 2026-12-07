@@ -75,7 +75,8 @@ and the sample skewness together, so \code{skew_adj_t} over-rejects.
 \item \strong{sample_size}: fewer than 30 events, where tests with a normal
 reference distribution are approximate (sign tests turn conservative).
 \item \strong{event_dates}: fewer than 20 distinct event dates, too few clusters
-for the event-date clustered test.
+for the event-date clustered test; with \eqn{G} dates and
+\eqn{2/2^G > \alpha}, also too few for the CRS test to reject.
 \item \strong{thin_trading}: more than 10\% zero returns in the estimation window
 bias betas and variances (Scholes and Williams 1977; Maynes and Rumsey
 1993). It names no test; screen with \code{es_data(max_zero_returns = )}.

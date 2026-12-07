@@ -6,19 +6,20 @@
 \usage{
 es_spread_changes(
   data,
-  level = "spread",
+  cols = "spread",
   firm = "firm",
   date = "date",
   unit = c("bp", "percent", "decimal"),
-  change = c("absolute", "relative")
+  change = c("absolute", "relative"),
+  level = deprecated()
 )
 }
 \arguments{
 \item{data}{Quotes in long format: firm-level spreads, or date-level index
 levels (\code{firm = NULL}).}
 
-\item{level}{Columns holding the levels; each gains a column
-\verb{<level>_change}.}
+\item{cols}{Columns holding the levels; each gains a column
+\verb{<col>_change}.}
 
 \item{firm}{Firm column, or \code{NULL} when every row is a date of the same
 series.}
@@ -29,6 +30,8 @@ series.}
 \code{"percent"} or \code{"decimal"}. Not used for relative changes.}
 
 \item{change}{\code{"absolute"} (default) or \code{"relative"}.}
+
+\item{level}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{cols}.}
 }
 \value{
 \code{data} with the change columns.
@@ -85,20 +88,22 @@ announcements. \emph{Journal of Banking and Finance}, 28(11), 2813-2843.
 Other data sources: 
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
+\code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},
+\code{\link{es_cz_factors}()},
+\code{\link{es_event_types}()},
 \code{\link{es_events_earnings}},
+\code{\link{es_example_files}()},
+\code{\link{es_factors}()},
 \code{\link{es_french_factors}()},
+\code{\link{es_jkp_factors}()},
 \code{\link{es_lag_returns}()},
 \code{\link{es_market_return}()},
+\code{\link{es_read}()},
 \code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},
-\code{\link{es_source_vn}()},
-\code{\link{es_source_yahoo}()},
-\code{\link{vn_backends}},
-\code{\link{vn_columns}()},
-\code{\link{vn_example_files}()},
-\code{\link{vn_index_symbols}()},
-\code{\link{vn_limit_hits}()},
-\code{\link{vn_prices}()}
+\code{\link{es_source_files}()},
+\code{\link{es_source_tables}()},
+\code{\link{es_source_yahoo}()}
 }
 \concept{data sources}

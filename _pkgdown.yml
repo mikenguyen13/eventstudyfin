@@ -50,34 +50,45 @@ reference:
       - es_calendar_time
   - title: Expected-return models
     desc: >
-      Factor, thin-trading and volatility models for normal returns, and
-      constructors for your own.
+      Factor models from Fama-French to the q-factor, mispricing and
+      behavioural families, the factor zoo, thin-trading and volatility
+      models, the characteristic-based benchmark of Bessembinder, Cooper
+      and Zhang (2019), and constructors for your own.
     contents:
       - es_models
       - es_models_extra
       - es_models_tv
+      - es_model_zoo
+      - es_factor_roles
       - es_model_world
       - es_beta_path
+      - es_char_benchmark
       - es_linear_model
       - es_model
       - es_list_models
   - title: Control-firm (causal) models
     desc: >
       Counterfactuals built from control firms' returns, valid when the
-      factor model is wrong (Goldsmith-Pinkham and Lyu 2025).
+      factor model is wrong (Goldsmith-Pinkham and Lyu 2025). Conformal
+      inference (Chernozhukov, Wuthrich and Zhu 2021) gives exact tests for
+      a single treated firm or event date.
     contents:
       - es_control_models
       - es_att
+      - es_conformal
       - es_match_controls
   - title: "Panel designs: difference-in-differences and synthetic control"
     desc: >
       Event-study designs on unit-by-period panels: dynamic TWFE,
       Sun-Abraham, Callaway-Sant'Anna, de Chaisemartin-D'Haultfoeuille,
-      Borusyak-Jaravel-Spiess imputation, the Goodman-Bacon decomposition,
-      and Abadie-Diamond-Hainmueller synthetic control with placebo inference.
+      Borusyak-Jaravel-Spiess imputation, stacked DiD (Cengiz et al.; Wing,
+      Freedman and Hollingsworth), the Goodman-Bacon decomposition,
+      Rambachan-Roth sensitivity to parallel-trends violations, and
+      Abadie-Diamond-Hainmueller synthetic control with placebo inference.
     contents:
       - es_panel
       - es_bacon
+      - es_honest
       - es_synth
       - es_synth_in_time
       - es_synth_loo
@@ -100,6 +111,7 @@ reference:
       and the money value of events.
     contents:
       - es_cross_section
+      - es_cross_section_days
       - es_split
       - es_portfolio
       - es_volume
@@ -126,6 +138,7 @@ reference:
       - es_operating
       - es_spillover
       - es_market_event
+      - es_market_response
   - title: Robustness and inference
     desc: >
       Bootstrap and placebo inference, estimation-window sensitivity, power
@@ -157,22 +170,27 @@ reference:
       - es_autoplot
   - title: Data sources and factors
     desc: >
-      Adapters for CRSP, IBES and Compustat earnings dates, Yahoo Finance and
-      Vietnamese exchanges; Fama-French factors and factors built from your
-      own stock data; multi-country, currency and credit-spread helpers.
+      Adapters named after the data provider: CRSP, IBES and Compustat
+      earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor's
+      price and event tables in local files or object storage; factors from
+      their authors' libraries, the Jensen-Kelly-Pedersen factor zoo, and
+      factors built from your own stock data; multi-country,
+      currency and credit-spread helpers.
     contents:
       - es_source_crsp
       - es_events_earnings
       - es_source_yahoo
+      - es_source_tables
+      - es_source_files
+      - es_columns
+      - es_read
+      - es_event_types
+      - es_example_files
       - es_cache_dir
-      - es_source_vn
-      - vn_backends
-      - vn_prices
-      - vn_columns
-      - vn_index_symbols
-      - vn_example_files
-      - vn_limit_hits
+      - es_factors
       - es_french_factors
+      - es_jkp_factors
+      - es_cz_factors
       - es_build_factors
       - es_market_return
       - es_rf_from_yield
@@ -181,6 +199,16 @@ reference:
       - es_spread_changes
       - es_read_arc
       - es_write_arc
+  - title: Exchanges
+    desc: >
+      Market rules keyed by ISO 10383 MIC: currency, time zone, trading
+      hours, settlement cycle, dated daily price limits, indices and Yahoo
+      tickers, each with a cited source; add or correct an exchange and check
+      it with the conformance kit.
+    contents:
+      - es_exchange
+      - es_exchange_profile
+      - es_limit_hits
   - title: Text and news
     desc: >
       Event dates found in text, dictionary counts with wildcards and

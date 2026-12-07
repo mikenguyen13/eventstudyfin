@@ -195,7 +195,7 @@ es_causal_sim <- function(n_sims = 50L,
           q <- if (tt$distribution == "t") stats::qt(1 - (1 - level) / 2, tt$df) else crit
           c(tt$estimate, abs(tt$estimate / tt$statistic), q)
         } else {
-          e <- es_att(d, m, window = window, n_placebo = n_placebo, conf = level)$estimate
+          e <- es_att(d, m, window = window, n_placebo = n_placebo, level = level)$estimate
           c(e$catt, e$se, crit)
         }, error = function(e) NULL)
         if (is.null(res)) {

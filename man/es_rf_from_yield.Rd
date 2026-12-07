@@ -52,20 +52,22 @@ es_rf_from_yield(y, dates = as.Date("2024-01-02") + 0:4)
 Other data sources: 
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
+\code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},
+\code{\link{es_cz_factors}()},
+\code{\link{es_event_types}()},
 \code{\link{es_events_earnings}},
+\code{\link{es_example_files}()},
+\code{\link{es_factors}()},
 \code{\link{es_french_factors}()},
+\code{\link{es_jkp_factors}()},
 \code{\link{es_lag_returns}()},
 \code{\link{es_market_return}()},
+\code{\link{es_read}()},
 \code{\link{es_source_crsp}()},
-\code{\link{es_source_vn}()},
+\code{\link{es_source_files}()},
+\code{\link{es_source_tables}()},
 \code{\link{es_source_yahoo}()},
-\code{\link{es_spread_changes}()},
-\code{\link{vn_backends}},
-\code{\link{vn_columns}()},
-\code{\link{vn_example_files}()},
-\code{\link{vn_index_symbols}()},
-\code{\link{vn_limit_hits}()},
-\code{\link{vn_prices}()}
+\code{\link{es_spread_changes}()}
 }
 \concept{data sources}

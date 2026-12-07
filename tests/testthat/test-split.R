@@ -34,3 +34,12 @@ test_that("es_split warns when tied quantiles merge groups", {
   expect_warning(sp <- es_split(f, by = "tied", groups = 4, test = "t"), class = "eventstudyfin_warning_groups")
   expect_equal(sort(unique(sp$results$group)), c("Q1", "Q2"))
 })
+
+test_that("es_split gives NA for difference tests a one-event group cannot support", {
+  f <- es_fit(small_data(n = 30, seed = 3), quiet = TRUE)
+  f$events$grp <- c("a", rep("b", nrow(f$events) - 1))
+  sp <- suppressWarnings(es_split(f, by = "grp", test = "t", window = c(-1, 1)))
+  expect_true(is.na(sp$difference$t_p_value))
+  expect_true(is.na(sp$difference$anova_p_value))
+  expect_false(is.na(sp$difference$w_p_value))
+})

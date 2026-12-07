@@ -53,10 +53,13 @@ multi-country settings. \emph{Strategic Management Journal}, 25(7), 655-668.
 \seealso{
 Other models: 
 \code{\link{es_beta_path}()},
+\code{\link{es_char_benchmark}()},
 \code{\link{es_control_models}},
+\code{\link{es_factor_roles}()},
 \code{\link{es_linear_model}()},
 \code{\link{es_list_models}()},
 \code{\link{es_model}()},
+\code{\link{es_model_zoo}()},
 \code{\link{es_models}},
 \code{\link{es_models_extra}},
 \code{\link{es_models_tv}}

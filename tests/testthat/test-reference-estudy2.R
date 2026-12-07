@@ -14,6 +14,8 @@
 #   plus the CAR window only; eventstudyfin ranks over the estimation window
 #   plus the whole event window (Corrado 1989; Cowan 1992). Setting
 #   event_window equal to the CAR window reproduces estudy2 exactly.
+# * The Lamb (1995) statistic, daily and over a CAR window, agrees to machine
+#   precision.
 
 ref_path <- test_path("fixtures", "estudy2_reference.rds")
 
@@ -62,4 +64,13 @@ test_that("CAR statistics match estudy2", {
     ref$car_nonparametric$statistic,
     tolerance = 1e-10
   )
+})
+
+test_that("the Lamb test matches estudy2 by day and over a CAR window", {
+  ref <- readRDS(ref_path)
+  f <- es_fit(es_data(ref$returns, ref$events, market = "mkt", quiet = TRUE))
+  daily <- vapply(-10:10, function(t) es_test(f, "lamb", window = c(t, t))$statistic, 0)
+  expect_equal(daily, ref$daily_parametric$lmb_stat, tolerance = 1e-10)
+  lamb <- ref$car_parametric$statistic[ref$car_parametric$name == "car_lamb"]
+  expect_equal(es_test(f, "lamb", window = c(0, 1))$statistic, lamb, tolerance = 1e-10)
 })

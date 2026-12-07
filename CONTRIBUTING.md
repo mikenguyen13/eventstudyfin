@@ -33,8 +33,8 @@ or another implementation to check it against.
    `devtools::test()` and `devtools::check()`. The check must give 0 errors,
    0 warnings and 0 notes.
 5. Push and open a pull request (`usethis::pr_push()`). Describe what
-   changed and why, and link the issue (`Closes #123`). The package is
-   experimental, so there is no changelog to update.
+   changed and why, and link the issue (`Closes #123`). Add a bullet for
+   any user-facing change at the top of `NEWS.md`.
 
 ## Code style
 
@@ -90,7 +90,7 @@ or another implementation to check it against.
 | Analyses | `cross_section.R`, `portfolio.R`, `split.R`, `volume.R`, `value.R`, `compare.R` |
 | Robustness | `robustness.R`, `matching.R`, `simulate.R`, `causal_sim.R` |
 | Reporting | `table.R`, `plot.R`, `methods.R`, `broom.R`, `attrition.R` |
-| Data | `contract.R` (input contract, source registry), `vn.R`, `us_sources.R`, `earnings.R`, `international.R`, `credit.R`, `factors.R`, `returns.R` |
+| Data | `contract.R` (input contract, source registry), `exchange.R` (exchange profiles), `tables.R` (price and event tables from any vendor), `us_sources.R`, `earnings.R`, `international.R`, `credit.R`, `factors.R`, `returns.R` |
 | Internals | `utils.R` (conditions and argument checks), `regression.R` (least squares and covariance estimators) |
 
 ## Extending the package
@@ -103,7 +103,33 @@ methods usually need no changes to the core:
 * a test statistic: `es_test_method()`, registered with
   `es_register_test()` (see `?es_test_method`);
 * a data source: `es_source()`, registered with `es_register_source()` and
-  checked with `es_check_source()` (see `?es_source` and `?es_contract`).
+  checked with `es_check_source()` (see `?es_source` and `?es_contract`);
+  for a vendor that delivers price and event tables, a `read()` function
+  passed to `es_source_tables()` is enough;
+* an exchange: `es_exchange_profile()`, registered with
+  `es_register_exchange()` and checked with `es_check_exchange()` (see
+  `?es_exchange_profile`).
+
+Name exported functions `es_<verb or noun>()`, and data adapters
+`es_source_<provider>()` after the data provider, never after a country:
+the country or exchange is an argument (`exchange =`), so the same code
+runs everywhere.
+
+### Adding or correcting an exchange
+
+Built-in profiles live in `data-raw/exchanges/exchanges.csv` (one row per
+exchange, keyed by its ISO 10383 MIC) and
+`data-raw/exchanges/exchange_limits.csv` (one row per dated daily price
+limit). Every value needs a source URL in the matching `src_*` column,
+preferably the exchange, its regulator or ISO; leave a value blank rather
+than guess. Use the segment MIC where the operator runs several markets
+(`XTKS`, not `XJPX`) and list other names in `acronym`, separated by `;`.
+`index` is the main index's name and `index_symbols` the symbols local data
+vendors use for indices in price tables. Write `none` in `yahoo_suffix` for
+a market whose Yahoo tickers carry no suffix, since a blank means unknown.
+Then run `Rscript data-raw/exchanges.R`, which rebuilds
+`R/sysdata.rda` and runs `es_check_exchange()` on every profile, and open a
+pull request.
 
 Appendix C of `vignette("complete-guide")` walks through each one.
 
@@ -124,10 +150,9 @@ that tidyverse and r-lib packages use:
    later, and remove the code one minor release after that.
 
 Test that the old call still works and warns with
-`lifecycle::expect_deprecated()`. Mark new functions whose interface may
-still change with `` `r lifecycle::badge("experimental")` ``. Until 1.0 the
-whole package is experimental (see the README badge), but these steps still
-apply.
+`lifecycle::expect_deprecated()`. Every exported function in 1.0.0 is
+stable. A new function whose interface may still change carries
+`` `r lifecycle::badge("experimental")` `` until a release confirms it.
 
 ## Data
 

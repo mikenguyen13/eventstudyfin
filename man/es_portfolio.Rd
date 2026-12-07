@@ -78,9 +78,11 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 \seealso{
 Other analyses: 
 \code{\link{es_cross_section}()},
+\code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},
 \code{\link{es_intraday_test}()},
 \code{\link{es_market_event}()},
+\code{\link{es_market_response}()},
 \code{\link{es_model_check}()},
 \code{\link{es_operating}()},
 \code{\link{es_outcome}()},

@@ -43,7 +43,8 @@
 #' * **sample_size**: fewer than 30 events, where tests with a normal
 #'   reference distribution are approximate (sign tests turn conservative).
 #' * **event_dates**: fewer than 20 distinct event dates, too few clusters
-#'   for the event-date clustered test.
+#'   for the event-date clustered test; with \eqn{G} dates and
+#'   \eqn{2/2^G > \alpha}, also too few for the CRS test to reject.
 #' * **thin_trading**: more than 10% zero returns in the estimation window
 #'   bias betas and variances (Scholes and Williams 1977; Maynes and Rumsey
 #'   1993). It names no test; screen with `es_data(max_zero_returns = )`.
@@ -137,17 +138,18 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   }
   ignores_corr <- c(
     "t", "patell", "bmp", "sign", "gen_sign", "skew_adj_t", "wilcoxon", "hall",
-    "permutation", "pw"
+    "permutation", "pw", "egls", "egls_z"
   )
-  ignores_ev <- c("patell", "adj_patell", "crude", "corrado", "cz_sign", "date_portfolio")
+  ignores_ev <- c("patell", "adj_patell", "crude", "corrado", "cz_sign", "date_portfolio", "egls_z", "lamb")
   # sign-flip and signed-rank tests assume symmetry, so skewness breaks them too
   mean_based <- c(
     "t", "crude", "patell", "adj_patell", "bmp", "kp", "kp_overlap", "cluster", "dutta",
-    "wilcoxon", "date_portfolio", "permutation", "pw"
+    "wilcoxon", "date_portfolio", "permutation", "pw", "crs", "egls", "egls_z", "lamb",
+    "pooled", "fama_macbeth"
   )
   normal_ref <- c(
     "patell", "adj_patell", "corrado", "cz_sign", "sign", "gen_sign", "skew_adj_t",
-    "wilcoxon", "hall", "date_portfolio", "grank_z"
+    "wilcoxon", "hall", "date_portfolio", "grank_z", "egls_z", "lamb"
   )
 
   # Correlation matters only on days two event windows share.
@@ -211,8 +213,10 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
       rho1 <- mean(num / tapply(e^2, factor(est$event_id, levels = ids), sum), na.rm = TRUE)
       v_ac <- 1 + 2 * sum((1 - seq_len(L - 1) / L) * rho1^seq_len(L - 1))
       s_ac <- size(v_ac)
+      # pooled and Fama-MacBeth take their variance from dates treated as independent
       add(
-        "autocorrelation", "residual lag-1 autocorrelation", rho1, s_ac, too_big(s_ac), ignores_ev,
+        "autocorrelation", "residual lag-1 autocorrelation", rho1, s_ac, too_big(s_ac),
+        c(ignores_ev, "pooled", "fama_macbeth"),
         sprintf(
           paste(
             "Residuals are autocorrelated (%.3f), so a %d-day variance built from daily variances",
@@ -250,9 +254,14 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   )
 
   G <- length(unique(stats::na.omit(fit$events$trading_date[match(ids, fit$events$event_id)])))
+  # the smallest two-sided p-value of the sign-change test is 2 / 2^G
+  crs_off <- 2 / 2^G > alpha
   add(
-    "event_dates", "distinct event dates", G, NA_real_, G < 20, "cluster",
-    sprintf("%d distinct event date%s: too few clusters for the event-date clustered test.", G, plural(G))
+    "event_dates", "distinct event dates", G, NA_real_, G < 20, c("cluster", if (crs_off) "crs"),
+    sprintf(
+      "%d distinct event date%s: too few clusters for the event-date clustered test%s.", G, plural(G),
+      if (crs_off) " and for the CRS test to reject" else ""
+    )
   )
 
   if (is_return_outcome(fit$spec)) {

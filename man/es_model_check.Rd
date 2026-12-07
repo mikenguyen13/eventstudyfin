@@ -72,9 +72,11 @@ normality (complete samples). \emph{Biometrika}, 52(3-4), 591-611.
 \seealso{
 Other analyses: 
 \code{\link{es_cross_section}()},
+\code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},
 \code{\link{es_intraday_test}()},
 \code{\link{es_market_event}()},
+\code{\link{es_market_response}()},
 \code{\link{es_operating}()},
 \code{\link{es_outcome}()},
 \code{\link{es_portfolio}()},

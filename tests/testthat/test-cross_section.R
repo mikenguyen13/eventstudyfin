@@ -108,3 +108,13 @@ test_that("es_cross_section reports variance inflation factors", {
   expect_equal(generics::glance(cs)$max_vif, max(cs$vif))
   expect_output(print(cs), "largest VIF")
 })
+
+test_that("without an intercept the VIFs are uncentred", {
+  fit <- es_fit(small_data(n = 30), quiet = TRUE)
+  cs <- es_cross_section(fit, car ~ 0 + size + true_beta, window = c(-1, 1))
+  ref <- 1 / (1 - summary(lm(size ~ 0 + true_beta, cs$data))$r.squared)
+  expect_equal(unname(cs$vif[["size"]]), ref, tolerance = 1e-10)
+  # dummies for every level are orthogonal, not collinear
+  fit$events$grp <- rep(c("a", "b"), length.out = nrow(fit$events))
+  expect_equal(unname(es_cross_section(fit, car ~ 0 + grp, window = c(-1, 1))$vif), c(1, 1))
+})

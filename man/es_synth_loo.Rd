@@ -40,6 +40,8 @@ Science}, 59(2), 495-510.
 \seealso{
 Other causal: 
 \code{\link{es_bacon}()},
+\code{\link{es_conformal}()},
+\code{\link{es_honest}()},
 \code{\link{es_match_controls}()},
 \code{\link{es_panel}()},
 \code{\link{es_synth}()},

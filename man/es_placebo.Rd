@@ -73,7 +73,7 @@ d <- es_data(sim_returns, sim_events,
   estimation_window = c(-120, -11)
 )
 pl <- es_placebo(d,
-  n_sims = 20, abnormal = c(0, 0.01),
+  n_sims = 10, abnormal = c(0, 0.01),
   test = c("t", "bmp"), seed = 1
 )
 pl

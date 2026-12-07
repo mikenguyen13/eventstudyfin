@@ -38,8 +38,9 @@ An object of class \code{es_split}: a list with \code{results} (tibble:
 \code{group} then the \code{\link[=es_test]{es_test()}} columns), \code{difference} (tibble, one row per
 window: \code{comparison}, \code{difference}, Welch \code{t_statistic}, \code{t_df},
 \code{t_p_value}, Wilcoxon \code{w_statistic}, \code{w_p_value}, Kruskal-Wallis
-\code{kw_p_value}, Welch ANOVA \code{anova_p_value}), \code{groups} (event id and
-group) and \code{fits} (one \code{es_fit}
+\code{kw_p_value}, Welch ANOVA \code{anova_p_value}, each \code{NA} when a group has
+too few events for it, as Welch's tests need two per group), \code{groups}
+(event id and group) and \code{fits} (one \code{es_fit}
 per group). \code{es_table()} makes a
 table of the group results; \code{autoplot()} draws the CAAR path of each
 group.
@@ -78,9 +79,11 @@ alternative approach. \emph{Biometrika}, 38(3-4), 330-336.
 \seealso{
 Other analyses: 
 \code{\link{es_cross_section}()},
+\code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},
 \code{\link{es_intraday_test}()},
 \code{\link{es_market_event}()},
+\code{\link{es_market_response}()},
 \code{\link{es_model_check}()},
 \code{\link{es_operating}()},
 \code{\link{es_outcome}()},

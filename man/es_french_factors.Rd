@@ -6,6 +6,7 @@
 \usage{
 es_french_factors(
   dataset = "ff3_daily",
+  region = "US",
   download = NULL,
   cache = NULL,
   refresh = FALSE
@@ -15,6 +16,10 @@ es_french_factors(
 \item{dataset}{One or more of \code{"ff3_daily"}, \code{"ff5_daily"},
 \code{"mom_daily"}, \code{"ff3_monthly"}, \code{"ff5_monthly"}, \code{"mom_monthly"}; several
 are merged by date. Monthly dates are month ends.}
+
+\item{region}{\code{"US"} (default), \code{"Developed"}, \code{"Developed ex US"},
+\code{"Europe"}, \code{"Japan"}, \code{"Asia Pacific ex Japan"}, \code{"North America"} or
+\code{"Emerging"}.}
 
 \item{download}{Function taking a library dataset name and returning
 what \code{\link[frenchdata:download_french_data]{frenchdata::download_french_data()}} returns. Replace it in tests.}
@@ -32,23 +37,25 @@ Downloads factor returns with \pkg{frenchdata} and returns them as a
 date-level table in the package's role names and units: \code{mktrf}, \code{smb},
 \code{hml}, \code{rmw}, \code{cma}, \code{umd}, \code{rf} and \code{market} (= \code{mktrf + rf}), all
 converted from percent to decimals. Pass the result to \code{\link[=es_data]{es_data()}} as
-\code{market_data}, or to a source's \code{factors}.
+\code{market_data}, or to a source's \code{factors}. \code{\link[=es_factors]{es_factors()}} calls it for
+the Fama-French part of any model.
 }
 \details{
 The library is revised about monthly. With \code{cache}, each dataset is
 downloaded once and read from disk afterwards; \code{refresh = TRUE} fetches
-it again.
+it again. Regional factors use the US one-month Treasury bill as \code{rf},
+as the library does. Emerging-market factors are monthly only and come
+in the five-factor file. Values the library codes as missing (-99.99)
+become \code{NA}.
 }
 \examples{
 \dontrun{
 ff <- es_french_factors(c("ff5_daily", "mom_daily"), cache = es_cache_dir())
 d <- es_data(my_returns, my_events,
   market_data = ff, market = "market",
-  rf = "rf", factors = c(
-    smb = "smb", hml = "hml", rmw = "rmw",
-    cma = "cma", umd = "umd"
-  )
+  rf = "rf", factors = es_factor_roles("ff6")
 )
+eu <- es_french_factors("ff3_daily", region = "Europe")
 }
 }
 \references{
@@ -59,20 +66,22 @@ French, K. R. Data Library.
 Other data sources: 
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
+\code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},
+\code{\link{es_cz_factors}()},
+\code{\link{es_event_types}()},
 \code{\link{es_events_earnings}},
+\code{\link{es_example_files}()},
+\code{\link{es_factors}()},
+\code{\link{es_jkp_factors}()},
 \code{\link{es_lag_returns}()},
 \code{\link{es_market_return}()},
+\code{\link{es_read}()},
 \code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},
-\code{\link{es_source_vn}()},
+\code{\link{es_source_files}()},
+\code{\link{es_source_tables}()},
 \code{\link{es_source_yahoo}()},
-\code{\link{es_spread_changes}()},
-\code{\link{vn_backends}},
-\code{\link{vn_columns}()},
-\code{\link{vn_example_files}()},
-\code{\link{vn_index_symbols}()},
-\code{\link{vn_limit_hits}()},
-\code{\link{vn_prices}()}
+\code{\link{es_spread_changes}()}
 }
 \concept{data sources}

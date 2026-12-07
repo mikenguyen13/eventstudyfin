@@ -8,9 +8,9 @@
 #' cumulative sum (CATT) over `window`. Any expected-return model works; the
 #' control-firm models of [es_control_models] are the point.
 #'
-#' With `level = "cohort"` (the paper's construction) the treated firms of
+#' With `by = "cohort"` (the paper's construction) the treated firms of
 #' each cohort are combined into one equal-weighted portfolio and the model
-#' is fitted once per cohort. With `level = "event"` the model is fitted per
+#' is fitted once per cohort. With `by = "event"` the model is fitted per
 #' event and \eqn{\theta_k} is the average abnormal return. Either way the
 #' controls are the clean controls of [es_control_models]: firms with no
 #' event of their own between the start of the estimation window and the
@@ -33,18 +33,22 @@
 #'   Undefined with one event date.
 #' * `"none"`: point estimates only.
 #'
+#' With placebo inference, [es_honest()] gauges how robust the path is to
+#' violations of parallel trends, using the covariance of the placebo paths.
+#'
 #' @param x An `es_data` object (calendar layout) whose `returns` include
 #'   control firms.
 #' @param model Expected-return model (name or `es_model`). Default
 #'   `"synth"`.
 #' @param window Window `c(start, end)` for the cumulative ATT. Default: the
 #'   post-event part of the event window.
-#' @param level `"cohort"` or `"event"`.
+#' @param by `"cohort"` or `"event"`.
 #' @param inference `"placebo"`, `"cluster"` or `"none"`.
 #' @param n_placebo Number of placebo draws.
-#' @param conf Confidence level.
+#' @param level Confidence level.
 #' @param seed Optional seed for the placebo draws; the global random state
 #'   is restored.
+#' @param conf `r lifecycle::badge("deprecated")` Use `level`.
 #' @return An object of class `es_att`: a list with
 #' \describe{
 #'   \item{estimate}{one-row tibble: `window`, `catt`, `se`, `statistic`,
@@ -56,7 +60,7 @@
 #'   \item{placebo}{matrix of placebo ATT paths (draws x event days), or
 #'     `NULL`.}
 #'   \item{fit}{the [es_fit()] object (of cohort portfolios when
-#'     `level = "cohort"`).}
+#'     `by = "cohort"`).}
 #'   \item{settings}{the arguments used.}
 #' }
 #' @references
@@ -69,16 +73,27 @@
 #' @family outputs
 #' @export
 #' @examples
-#' sim <- es_simulate_panel(n_firms = 120, n_cohorts = 2, seed = 1)
+#' sim <- es_simulate_panel(n_firms = 60, n_cohorts = 2, seed = 1)
 #' d <- es_data(sim$returns, sim$events,
 #'   market = "mkt", event_window = c(-5, 5),
 #'   quiet = TRUE
 #' )
-#' att <- es_att(d, model = "synth", n_placebo = 20, seed = 1)
+#' att <- es_att(d, model = "synth", n_placebo = 10, seed = 1)
 #' att
-es_att <- function(x, model = "synth", window = NULL, level = c("cohort", "event"),
+es_att <- function(x, model = "synth", window = NULL, by = c("cohort", "event"),
                    inference = c("placebo", "cluster", "none"), n_placebo = 100L,
-                   conf = 0.95, seed = NULL) {
+                   level = 0.95, seed = NULL, conf = deprecated()) {
+  if (is.character(level)) {
+    lifecycle::deprecate_warn("1.0.0", "es_att(level = 'must be a confidence level')",
+      details = "Pass the aggregation, `\"cohort\"` or `\"event\"`, as `by`."
+    )
+    by <- level
+    level <- 0.95
+  }
+  if (lifecycle::is_present(conf)) {
+    lifecycle::deprecate_warn("1.0.0", "es_att(conf)", "es_att(level)")
+    level <- conf
+  }
   es_check(inherits(x, "es_data"), "`x` must be an es_data object.",
     fix = "Create it with es_data(returns, events, ...)."
   )
@@ -90,7 +105,8 @@ es_att <- function(x, model = "synth", window = NULL, level = c("cohort", "event
     type = "window",
     fix = "Build es_data() with `estimation_window` and `event_window` as c(start, end)."
   )
-  level <- match_choice(level, c("cohort", "event"), "level")
+  by <- match_choice(by, c("cohort", "event"), "by")
+  check_level(level, "level")
   inference <- match_choice(inference, c("placebo", "cluster", "none"), "inference")
   n_placebo <- check_count(n_placebo, "n_placebo", min = 2)
   window <- check_sub_window(window %||% default_window(x$spec, "bhar"), x$spec)
@@ -99,7 +115,7 @@ es_att <- function(x, model = "synth", window = NULL, level = c("cohort", "event
   # Every event, kept or dropped, marks its firm as treated around its date.
   busy <- x$events[!is.na(x$events$trading_date), c("firm", "trading_date")]
 
-  est <- att_fit(x, model, level, ev$firm, ev$trading_date, busy)
+  est <- att_fit(x, model, by, ev$firm, ev$trading_date, busy)
   draws <- NULL
   if (inference == "placebo") {
     cand <- placebo_candidates(x, busy, ev$trading_date)
@@ -120,7 +136,7 @@ es_att <- function(x, model = "synth", window = NULL, level = c("cohort", "event
           }
           fdates <- rep(as.Date(names(cand)), vapply(cand, `[[`, 1L, "n"))
           att_fit(
-            x, model, level, fake, fdates,
+            x, model, by, fake, fdates,
             rbind(busy, data.frame(firm = fake, trading_date = fdates))
           )$path
         },
@@ -142,12 +158,12 @@ es_att <- function(x, model = "synth", window = NULL, level = c("cohort", "event
   }
   structure(
     c(
-      att_summary(est, draws, window, inference, conf),
+      att_summary(est, draws, window, inference, level),
       list(
         placebo = draws, fit = est$fit,
         settings = list(
-          model = model$name, level = level, inference = inference,
-          n_placebo = n_placebo, conf = conf, window = window,
+          model = model$name, by = by, inference = inference,
+          n_placebo = n_placebo, level = level, window = window,
           n_events = nrow(ev),
           n_cohorts = length(unique(ev$trading_date))
         )
@@ -189,9 +205,29 @@ placebo_candidates <- function(x, busy, dates) {
 # Fit `model` with treated `firms` on `dates` and return the ATT path, the
 # unit x day abnormal-return matrix, unit weights (N_s) and clusters (dates).
 # `busy` lists every treated firm-date, so none serves as a control nearby.
-att_fit <- function(x, model, level, firms, dates, busy) {
+att_fit <- function(x, model, by, firms, dates, busy) {
+  tu <- treated_units(x, by, firms, dates, busy)
+  n_s <- tu$n_s
+  fit <- es_fit(tu$data, model = model, quiet = TRUE)
+  ar <- fit$ar[fit$ar$window == "event", , drop = FALSE]
+  ids <- fit$params$event_id
+  days <- sort(unique(ar$event_time))
+  A <- matrix(NA_real_, length(ids), length(days), dimnames = list(ids, days))
+  A[cbind(match(ar$event_id, ids), match(ar$event_time, days))] <- ar$ar
+  w <- if (is.null(n_s)) rep(1, length(ids)) else unname(n_s[fit$params$firm])
+  att <- apply(A, 2, function(a) stats::weighted.mean(a, w, na.rm = TRUE))
+  list(
+    path = data.frame(event_time = days, att = unname(att)), A = A, w = w,
+    cluster = format(fit$events$trading_date[match(ids, fit$events$event_id)]), fit = fit
+  )
+}
+
+# es_data() rebuilt around the treated units: with `by = "cohort"` one
+# equal-weighted portfolio per event date (firm "cohort_<date>", N_s firms in
+# `n_s`), else the events themselves. `busy` marks treated firm-dates.
+treated_units <- function(x, by, firms, dates, busy) {
   r <- x$returns[c("firm", "date", "ret")]
-  if (level == "cohort") {
+  if (by == "cohort") {
     members <- split(firms, format(dates))
     # One equal-weighted portfolio per cohort, the paper's treated unit.
     ports <- do.call(rbind, lapply(names(members), function(k) {
@@ -215,18 +251,7 @@ att_fit <- function(x, model, level, firms, dates, busy) {
   }
   d <- rebuild_data(x, r, events)
   d$exclude_events <- busy
-  fit <- es_fit(d, model = model, quiet = TRUE)
-  ar <- fit$ar[fit$ar$window == "event", , drop = FALSE]
-  ids <- fit$params$event_id
-  days <- sort(unique(ar$event_time))
-  A <- matrix(NA_real_, length(ids), length(days), dimnames = list(ids, days))
-  A[cbind(match(ar$event_id, ids), match(ar$event_time, days))] <- ar$ar
-  w <- if (is.null(n_s)) rep(1, length(ids)) else unname(n_s[fit$params$firm])
-  att <- apply(A, 2, function(a) stats::weighted.mean(a, w, na.rm = TRUE))
-  list(
-    path = data.frame(event_time = days, att = unname(att)), A = A, w = w,
-    cluster = format(fit$events$trading_date[match(ids, fit$events$event_id)]), fit = fit
-  )
+  list(data = d, n_s = n_s)
 }
 
 # es_data() again with new returns/events but the original settings,
@@ -313,14 +338,14 @@ print.es_att <- function(x, ...) {
   s <- x$settings
   e <- x$estimate
   cat(sprintf(
-    "<es_att> %s, %s level: %d events in %d cohort%s\n", x$fit$model$label, s$level,
+    "<es_att> %s, %s level: %d events in %d cohort%s\n", x$fit$model$label, s$by,
     s$n_events, s$n_cohorts, plural(s$n_cohorts)
   ))
   cat(sprintf("  CATT%s = %.5f", e$window, e$catt))
   if (!is.na(e$se)) {
     cat(sprintf(
       " (SE %.5f, p = %.4f; %.0f%% CI %.5f to %.5f)", e$se, e$p_value,
-      100 * s$conf, e$conf_low, e$conf_high
+      100 * s$level, e$conf_low, e$conf_high
     ))
   }
   cat(sprintf(
@@ -357,7 +382,7 @@ glance.es_att <- function(x, ...) {
   s <- x$settings
   tibble::tibble(
     nobs = s$n_events, n_cohorts = s$n_cohorts, model = x$fit$model$name,
-    level = s$level, inference = s$inference, catt = x$estimate$catt,
+    by = s$by, inference = s$inference, catt = x$estimate$catt,
     p.value = x$estimate$p_value
   )
 }
@@ -379,7 +404,7 @@ autoplot.es_att <- function(object, cumulative = TRUE, ...) {
     ggplot2::labs(
       x = "Trading days relative to event",
       y = if (cumulative) "Cumulative ATT" else "ATT",
-      title = sprintf("%s (%s level)", object$fit$model$label, object$settings$level),
+      title = sprintf("%s (%s level)", object$fit$model$label, object$settings$by),
       subtitle = sprintf("%s inference", object$settings$inference)
     )
 }

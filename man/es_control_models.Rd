@@ -5,6 +5,7 @@
 \alias{es_model_control}
 \alias{es_model_did}
 \alias{es_model_synth}
+\alias{es_model_classo}
 \alias{es_model_sdid}
 \alias{es_model_gsynth}
 \title{Control-firm expected-return models}
@@ -21,6 +22,8 @@ es_model_synth(
   controls = NULL,
   min_controls = 10L
 )
+
+es_model_classo(bound = 1, controls = NULL, min_controls = 10L)
 
 es_model_sdid(zeta = NULL, controls = NULL, min_controls = 10L)
 
@@ -54,6 +57,8 @@ weights, as \eqn{\eta\, T_0 \|w\|^2}. Default 0. With \code{negative = TRUE},
 
 \item{negative}{For \code{"synth"}: allow negative weights (ridge-regularised
 least squares)? Default \code{FALSE}.}
+
+\item{bound}{For \code{"classo"}: largest sum of the absolute weights.}
 
 \item{zeta}{For \code{"sdid"}: unit-weight regularisation; \code{NULL} uses the
 Arkhangelsky et al. (2021) default above.}
@@ -93,6 +98,7 @@ returns difference those factors out.
    \code{"control"} \tab \eqn{\bar R_{Ct}} (mean of the controls) \tab nothing \cr
    \code{"did"} \tab \eqn{\hat\alpha_i + \bar R_{Ct}} \tab \eqn{\hat\alpha_i} \cr
    \code{"synth"} \tab \eqn{\sum_j w_j R_{jt}}, \eqn{w_j \ge 0} \tab \eqn{w} \cr
+   \code{"classo"} \tab \eqn{\hat\alpha_i + \sum_j w_j R_{jt}}, \eqn{\sum_j |w_j| \le} \code{bound} \tab \eqn{\hat\alpha_i, w} \cr
    \code{"sdid"} \tab \eqn{\sum_j \omega_j R_{jt} + \sum_s \lambda_s (R_{is} - \sum_j \omega_j R_{js})} \tab \eqn{\omega, \lambda} \cr
    \code{"gsynth"} \tab \eqn{\hat\alpha_i + \hat\lambda_i' \hat F_t} \tab \eqn{\hat F} from controls, \eqn{\hat\alpha_i, \hat\lambda_i} \cr
 }
@@ -119,6 +125,12 @@ such as a high-beta stock among low-beta controls; \code{penalty = "cv"}
 picks the penalty by exact leave-one-day-out cross-validation. Residual
 degrees of freedom then use the effective number of parameters,
 \eqn{\mathrm{tr}(H)}.
+\item \strong{classo}: the constrained lasso of Chernozhukov, Wuthrich and Zhu
+(2021): least squares with an intercept and weights of any sign whose
+absolute values sum to at most \code{bound}. With \code{bound = 1} it nests
+difference in differences (equal weights) and the synthetic control
+with \code{sum_to_one = TRUE}, needs no tuning, and is their estimator of
+choice for \code{\link[=es_conformal]{es_conformal()}}.
 \item \strong{sdid}: synthetic difference in differences (Arkhangelsky et al.
 2021) for one treated firm: unit weights \eqn{\omega} on the simplex
 with an intercept and ridge penalty \eqn{\zeta^2 T_0 \|\omega\|^2},
@@ -193,6 +205,10 @@ Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., & Wager, S.
 (2021). Synthetic difference-in-differences. \emph{American Economic Review},
 111(12), 4088-4118.
 
+Chernozhukov, V., Wuthrich, K., & Zhu, Y. (2021). An exact and robust
+conformal inference method for counterfactual and synthetic controls.
+\emph{Journal of the American Statistical Association}, 116(536), 1849-1864.
+
 Doudchenko, N., & Imbens, G. W. (2016). Balancing, regression,
 difference-in-differences and synthetic control methods: A synthesis.
 NBER Working Paper 22791.
@@ -207,10 +223,13 @@ with interactive fixed effects models. \emph{Political Analysis}, 25(1),
 \seealso{
 Other models: 
 \code{\link{es_beta_path}()},
+\code{\link{es_char_benchmark}()},
+\code{\link{es_factor_roles}()},
 \code{\link{es_linear_model}()},
 \code{\link{es_list_models}()},
 \code{\link{es_model}()},
 \code{\link{es_model_world}()},
+\code{\link{es_model_zoo}()},
 \code{\link{es_models}},
 \code{\link{es_models_extra}},
 \code{\link{es_models_tv}}

@@ -21,6 +21,9 @@
 #' | `"kp"` | BMP \eqn{\times\sqrt{(1-\bar r)/(1+(N-1)\bar r)}} | \eqn{t_{N-1}} | + cross-correlation |
 #' | `"kp_overlap"` | as `"kp"`, \eqn{\bar r} over the days event windows share | \eqn{t_{N-1}} | + partially overlapping windows |
 #' | `"pw"` | precision-weighted CAAR over its cross-sectional standard error | \eqn{t_{N-1}} | heteroskedasticity across firms, event-induced variance |
+#' | `"egls"` | EGLS mean \eqn{\widehat{CAR}} over \eqn{\sqrt{\sum_i w_i(CAR_i-\widehat{CAR})^2/((N-1)\sum_i w_i)}}, \eqn{w_i = 1/\hat\sigma^2(CAR_i)} | \eqn{t_{N-1}} | heteroskedasticity across firms, event-induced variance |
+#' | `"egls_z"` | \eqn{\widehat{CAR}\sqrt{\sum_i w_i}} | \eqn{N(0,1)} | heteroskedasticity across firms |
+#' | `"lamb"` | \eqn{\sum_{t\in w} z_t/\sqrt L}, \eqn{z_t = \overline{AR}_t/(s_{AAR}\sqrt{\bar c_t})} | \eqn{N(0,1)} | cross-correlation (same-date events) |
 #' | `"corrado"` | \eqn{\sum_{t\in w}\bar U_t/(\sqrt L\, S_U)} | \eqn{N(0,1)} | non-normality |
 #' | `"sign"` | \eqn{(w - N/2)/\sqrt{N/4}} | \eqn{N(0,1)} | non-normality |
 #' | `"gen_sign"` | \eqn{(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}} | \eqn{N(0,1)} | non-normality, skewness |
@@ -36,6 +39,9 @@
 #' | `"permutation"` | sign-flip permutation of the t statistic | exact (as normal z) | non-normality (symmetric) |
 #' | `"dutta"` | pooled mean abnormal standardised return, two-way (date, firm) clustered | \eqn{t_{G-1}} | cross-correlation, volatility clustering (long horizons) |
 #' | `"date_portfolio"` | \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date | \eqn{N(0,1)}; \eqn{t_{T-1}} for one date | cross-correlation of same-date events, heteroskedasticity across dates |
+#' | `"crs"` | t statistic of the \eqn{q} event-date mean CARs, against its \eqn{2^q} sign changes | exact randomization (as normal z) | cross-correlation of same-date events, few event dates, heteroskedasticity across dates |
+#' | `"pooled"` | mean of the event-period ARs in the window over its standard error clustered by calendar date | \eqn{t_{G-1}} | cross-correlation, heteroskedasticity (long horizons) |
+#' | `"fama_macbeth"` | \eqn{\bar a/(s_a/\sqrt{G})}, \eqn{a_g} the mean AR of the events on calendar date \eqn{g} | \eqn{t_{G-1}} | cross-correlation, heteroskedasticity (long horizons) |
 # nolint end
 #'
 #' Details:
@@ -76,6 +82,29 @@
 #'   standard error \eqn{\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j
 #'   CAR_j)^2}}, which stays valid under event-induced variance. Its
 #'   `estimate` is the precision-weighted CAAR.
+#' * **egls**, **egls_z**: Sanders and Robins (1991) estimated generalised
+#'   least squares mean, the same precision-weighted CAAR as `"pw"`, with
+#'   the formulas restated by Ryan, Besley and Lee (2000). `"egls_z"`
+#'   (conditional) takes \eqn{1/\sum_i w_i} as its variance, which assumes
+#'   the event leaves each firm's variance unchanged. `"egls"`
+#'   (unconditional) estimates the variance from the weighted cross-section
+#'   of CARs, so a variance increase on the event day (Sanders and Robins'
+#'   information effect) is not mistaken for a shift in the mean (their
+#'   wealth effect). `"pw"` differs only in using a heteroskedasticity-
+#'   robust standard error instead of one proportional to \eqn{1/\sum_i
+#'   w_i}.
+#' * **lamb**: the Lamb (1995) portfolio test for events that share a date,
+#'   as implemented in the estudy2 package (Rudnytskyi 2021), which it
+#'   matches to machine precision: each day's average abnormal return over
+#'   \eqn{s_{AAR}}, the estimation-window standard deviation of the average
+#'   residual (as in `"crude"`), and over \eqn{\sqrt{\bar c_t}}, the average
+#'   prediction-error correction \eqn{\hat\sigma^2(AR_{it})/\hat\sigma^2_i}
+#'   (\eqn{1 + 1/T + (R_{mt}-\bar R_m)^2/\sum_\tau (R_{m\tau}-\bar R_m)^2}
+#'   for the market model). Multi-day windows sum the daily \eqn{z_t} over
+#'   \eqn{\sqrt L}, treating days as independent. estudy2 notes that this
+#'   statistic does not appear in the sources Lamb cites, and Lamb's own
+#'   derivation is not public, so prefer `"crude"` or `"date_portfolio"`
+#'   unless you need to reproduce studies that report it.
 #' * **corrado**: Corrado (1989) rank test using the Corrado and Zivney
 #'   (1992) uniform ranks \eqn{U_{it} = rank_{it}/(T_i+1) - 1/2} over the
 #'   estimation and event windows, \eqn{\bar U_t} the cross-sectional mean
@@ -125,10 +154,10 @@
 #'   keeps the skewness correction monotone; \eqn{\hat\gamma} is the
 #'   bias-corrected sample skewness.
 #' * **permutation**: randomisation test under a symmetric null: the signs
-#'   of the CARs are flipped at random (`B` draws, fixed `seed`) and the
+#'   of the CARs are flipped at random (`n_perm` draws, fixed `seed`) and the
 #'   studentised mean compared with its permutation distribution. The
 #'   upper-tail p-value \eqn{p} is reported as \eqn{z = \Phi^{-1}(1-p)}, so
-#'   every alternative works. Use [es_test_permutation()] to change `B`.
+#'   every alternative works. Use [es_test_permutation()] to change `n_perm`.
 #'
 #' * **dutta**: Dutta, Knif, Kolari and Pynnonen (2018) long-horizon test. Over
 #'   the test window each event's log return and log expected (benchmark)
@@ -150,6 +179,37 @@
 #'   by the portfolio; portfolios on different dates are treated as
 #'   independent. With a single event date it is the `"crude"` test.
 #'
+#' * **crs**: Canay, Romano and Shaikh (2017) randomization test with event
+#'   dates as clusters. Events on one date share market shocks, so each of
+#'   the \eqn{q} dates gives one estimate \eqn{S_j}, the mean CAR of its
+#'   events, and \eqn{t = \sqrt q\, \bar S / s_S} is compared with its values
+#'   over all \eqn{2^q} sign changes of the \eqn{S_j} (enumerated when
+#'   \eqn{2^q \le} `n_perm`, otherwise `n_perm` random sign changes drawn with
+#'   `seed`). Valid however few the dates, provided the date estimates are
+#'   independent across dates and (approximately) symmetric about zero under
+#'   the null; their variances may differ. The two-sided p-value \eqn{p} is
+#'   reported as \eqn{z = \mathrm{sign}(t)\,\Phi^{-1}(1 - p/2)}, so every
+#'   alternative works; as the smallest attainable p-value is \eqn{2/2^q}
+#'   (\eqn{1/2^q} one-sided), a 5% test can reject only with at least 6
+#'   dates (5 one-sided). Its `estimate` is the mean of the date means. `NA`
+#'   (with a warning) for one date. Use [es_test_crs()] to change `n_perm`
+#'   or `seed`.
+#' * **pooled**: every abnormal return of an event in the window (one per
+#'   event and period, e.g. event-month) counts once; their mean is tested
+#'   with CR1 standard errors clustered by calendar date (Petersen 2009), so
+#'   events sharing a month are not treated as independent. Bessembinder,
+#'   Cooper and Zhang (2019) test long-run monthly abnormal returns this
+#'   way. Serial correlation of one event's abnormal returns is ignored.
+#' * **fama_macbeth**: the abnormal returns of the events on each calendar
+#'   date are averaged, and the time-series mean of these \eqn{G} averages
+#'   is tested with its time-series standard error (Fama and MacBeth 1973):
+#'   each period counts once however many events it holds, while `"pooled"`
+#'   gives busy periods more weight. Bessembinder, Cooper and Zhang (2019)
+#'   report both.
+#'
+#'   For both, `estimate` is the mean abnormal return per period (e.g. per
+#'   month), not a CAR, and both need calendar dates.
+#'
 #' The Corrado rank test above is also the cumulative rank test of Campbell
 #' and Wasley (1993) and Cowan (1992) with the Corrado and Zivney (1992)
 #' scaling for missing returns, as written by Kolari and Pynnonen (2011);
@@ -159,6 +219,10 @@
 #' equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is the `"t"` test.
 #'
 #' @references
+#' Bessembinder, H., Cooper, M. J., & Zhang, F. (2019). Characteristic-based
+#' benchmark returns and corporate events. *Review of Financial Studies*,
+#' 32(1), 75-125. \doi{10.1093/rfs/hhy037}
+#'
 #' Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
 #' methodology under conditions of event-induced variance. *Journal of
 #' Financial Economics*, 30(2), 253-272.
@@ -172,6 +236,10 @@
 #' Campbell, C. J., & Wasley, C. E. (1993). Measuring security price
 #' performance using daily NASDAQ returns. *Journal of Financial Economics*,
 #' 33(1), 73-92.
+#'
+#' Canay, I. A., Romano, J. P., & Shaikh, A. M. (2017). Randomization tests
+#' under an approximate symmetry assumption. *Econometrica*, 85(3),
+#' 1013-1030. \doi{10.3982/ECTA13081}
 #'
 #' Corrado, C. J. (1989). A nonparametric test for abnormal security-price
 #' performance in event studies. *Journal of Financial Economics*, 23(2),
@@ -187,6 +255,9 @@
 #' Dutta, A., Knif, J., Kolari, J. W., & Pynnonen, S. (2018). A robust and
 #' powerful test of abnormal stock returns in long-horizon event studies.
 #' *Journal of Empirical Finance*, 47, 1-24.
+#'
+#' Fama, E. F., & MacBeth, J. D. (1973). Risk, return, and equilibrium:
+#' Empirical tests. *Journal of Political Economy*, 81(3), 607-636.
 #'
 #' Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd.
 #'
@@ -215,6 +286,10 @@
 #' Kolari, J. W., & Pynnonen, S. (2011). Nonparametric rank tests for event
 #' studies. *Journal of Empirical Finance*, 18(5), 953-971.
 #'
+#' Lamb, R. P. (1995). An exposure-based analysis of property-liability
+#' insurer stock values around Hurricane Andrew. *Journal of Risk and
+#' Insurance*, 62(1), 111-123. \doi{10.2307/253695}
+#'
 #' Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
 #' tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
 #' 165-201.
@@ -223,9 +298,25 @@
 #' price behavior: Empirical tests. *Journal of Accounting Research*, 14(2),
 #' 246-276.
 #'
+#' Petersen, M. A. (2009). Estimating standard errors in finance panel data
+#' sets: Comparing approaches. *Review of Financial Studies*, 22(1),
+#' 435-480.
+#'
 #' Romano, J. P. (1990). On the behavior of randomization tests without a
 #' group invariance assumption. *Journal of the American Statistical
 #' Association*, 85(411), 686-692.
+#'
+#' Rudnytskyi, I. (2021). estudy2: An implementation of parametric and
+#' nonparametric event study. R package version 0.10.0, archived from CRAN.
+#'
+#' Ryan, P. A., Besley, S., & Lee, H. W. (2000). An empirical analysis of
+#' reactions to dividend policy changes for NASDAQ firms. *Journal of
+#' Financial and Strategic Decisions*, 13(1), 35-44.
+#'
+#' Sanders, R. W., Jr., & Robins, R. P. (1991). Discriminating between
+#' wealth and information effects in event studies in accounting and
+#' finance research. *Review of Quantitative Finance and Accounting*, 1(3),
+#' 307-329. \doi{10.1007/BF02408383}
 #'
 #' Wilcoxon, F. (1945). Individual comparisons by ranking methods.
 #' *Biometrics Bulletin*, 1(6), 80-83.
@@ -431,6 +522,46 @@ es_test_pw <- function() {
 
 #' @rdname es_tests
 #' @export
+es_test_egls <- function(type = c("t", "z")) {
+  type <- match_choice(type, c("t", "z"), "type")
+  es_test_method(if (type == "z") "egls_z" else "egls", function(ctx) {
+    tb <- ctx$table
+    w <- 1 / tb$var_car
+    est <- sum(w * tb$car) / sum(w)
+    if (type == "z") {
+      return(list(statistic = est * sqrt(sum(w)), distribution = "normal", estimate = est))
+    }
+    n <- nrow(tb)
+    # Variance from the cross-section of weighted CARs, so an event that
+    # raises variance does not pass for a shift in the mean.
+    s2 <- sum(w * (tb$car - est)^2) / ((n - 1) * sum(w))
+    list(statistic = est / sqrt(s2), distribution = "t", df = n - 1, estimate = est)
+  },
+  label = if (type == "z") "EGLS mean, conditional Z" else "EGLS mean, unconditional t",
+  reference = "Sanders and Robins (1991)"
+  )
+}
+
+#' @rdname es_tests
+#' @export
+es_test_lamb <- function() {
+  es_test_method("lamb", function(ctx) {
+    a <- ctx$ar[ctx$ar$event_id %in% ctx$table$event_id & !is.na(ctx$ar$ar), , drop = FALSE]
+    est <- a$window == "estimation"
+    # var_ar is the residual variance on estimation days and the prediction-
+    # error variance on event days; their ratio is the forecast correction.
+    s2 <- tapply(a$var_ar[est], a$event_id[est], `[`, 1)
+    ev <- a[!est & a$event_time >= ctx$window[1] & a$event_time <= ctx$window[2], , drop = FALSE]
+    c_t <- tapply(ev$var_ar / s2[as.character(ev$event_id)], ev$event_time, mean)
+    aar <- tapply(ev$ar, ev$event_time, mean)
+    s_aar <- stats::sd(tapply(a$ar[est], a$event_time[est], mean))
+    z <- aar / (s_aar * sqrt(c_t))
+    list(statistic = sum(z) / sqrt(length(z)), distribution = "normal")
+  }, label = "Lamb portfolio prediction error", reference = "Lamb (1995)")
+}
+
+#' @rdname es_tests
+#' @export
 es_test_sq <- function() {
   es_test_method("sq", function(ctx) {
     est <- est_rows(ctx)
@@ -570,7 +701,8 @@ es_test_gen_sign <- function() {
 
 #' @rdname es_tests
 #' @param type For `es_test_grank()`: `"t"` (GRANK-T, default, `"grank"`) or
-#'   `"z"` (GRANK-Z, `"grank_z"`).
+#'   `"z"` (GRANK-Z, `"grank_z"`). For `es_test_egls()`: `"t"` (unconditional,
+#'   default, `"egls"`) or `"z"` (conditional, `"egls_z"`).
 #' @export
 es_test_grank <- function(type = c("t", "z")) {
   type <- match_choice(type, c("t", "z"), "type")
@@ -719,12 +851,19 @@ es_test_hall <- function() {
 }
 
 #' @rdname es_tests
-#' @param B Number of sign-flip draws for `es_test_permutation()`.
+#' @param n_perm Number of sign-flip draws for `es_test_permutation()` and
+#'   `es_test_crs()` (which enumerates all sign changes when there are no
+#'   more than `n_perm`).
 #' @param seed Seed for the draws (restored afterwards), so results are
 #'   reproducible.
+#' @param B `r lifecycle::badge("deprecated")` Use `n_perm`.
 #' @export
-es_test_permutation <- function(B = 9999L, seed = 1L) {
-  B <- check_count(B, "B", min = 99)
+es_test_permutation <- function(n_perm = 9999L, seed = 1L, B = deprecated()) {
+  if (lifecycle::is_present(B)) {
+    lifecycle::deprecate_warn("1.0.0", "es_test_permutation(B)", "es_test_permutation(n_perm)")
+    n_perm <- B
+  }
+  n_perm <- check_count(n_perm, "n_perm", min = 99)
   es_test_method("permutation", function(ctx) {
     x <- ctx$values
     n <- length(x)
@@ -732,19 +871,64 @@ es_test_permutation <- function(B = 9999L, seed = 1L) {
     obs <- tstat(mean(x))
     # Under a symmetric null every sign pattern is equally likely; sum(x^2) is
     # fixed under flips, so each draw's t needs only its mean.
-    draws <- with_seed(seed, unlist(lapply(split(seq_len(B), ceiling(seq_len(B) / 1000)), function(b) {
+    draws <- with_seed(seed, unlist(lapply(split(seq_len(n_perm), ceiling(seq_len(n_perm) / 1000)), function(b) {
       m <- colMeans(x * matrix(sample(c(-1, 1), n * length(b), TRUE), n))
       tstat(m)
     })))
-    p_up <- (1 + sum(draws >= obs)) / (B + 1)
+    p_up <- (1 + sum(draws >= obs)) / (n_perm + 1)
     # report as a normal-equivalent z so es_test() can apply any alternative
     list(
       statistic = stats::qnorm(1 - p_up), distribution = "normal",
-      extra = list(t = obs, draws = B)
+      extra = list(t = obs, draws = n_perm)
     )
   },
   measures = c("car", "bhar"), label = "Sign-flip permutation t",
   reference = "Fisher (1935); Romano (1990)"
+  )
+}
+
+#' @rdname es_tests
+#' @export
+es_test_crs <- function(n_perm = 9999L, seed = 1L) {
+  n_perm <- check_count(n_perm, "n_perm", min = 99)
+  es_test_method("crs", function(ctx) {
+    ev <- ctx$fit$events
+    g <- ev$trading_date[match(ctx$table$event_id, ev$event_id)]
+    es_check(!is.null(g) && !anyNA(g), "The CRS test needs the trading date of every event.",
+      type = "test", fix = "Use the calendar layout of es_data(), or another test such as \"permutation\"."
+    )
+    S <- as.vector(tapply(ctx$values, format(g), mean))
+    q <- length(S)
+    if (q < 2) {
+      es_warn("The CRS test needs at least two event dates; it is NA.")
+      return(list(statistic = NA_real_, distribution = "normal", extra = list(n_clusters = q)))
+    }
+    # sum(S^2) is fixed under sign changes, so each t needs only its mean
+    ss <- sum(S^2)
+    tstat <- function(m) m / sqrt((ss - q * m^2) / (q - 1) / q)
+    exact <- 2^q <= n_perm
+    draws <- if (exact) {
+      abs(tstat(drop(as.matrix(expand.grid(rep(list(c(-1, 1)), q))) %*% S) / q))
+    } else {
+      with_seed(seed, unlist(lapply(split(seq_len(n_perm), ceiling(seq_len(n_perm) / 1000)), function(b) {
+        abs(tstat(colSums(S * matrix(sample(c(-1, 1), q * length(b), TRUE), q)) / q))
+      })))
+    }
+    obs <- tstat(sum(S) / q)
+    # the identity and its mirror image tie with |t| up to rounding
+    hit <- sum(draws >= abs(obs) * (1 - 1e-12))
+    p <- if (exact) hit / length(draws) else (1 + hit) / (n_perm + 1)
+    # The sign-change distribution of t is symmetric, so p / 2 is the
+    # one-sided p-value in the direction of t; as a normal z every
+    # alternative works.
+    list(
+      statistic = if (is.na(obs) || obs == 0) obs else sign(obs) * stats::qnorm(1 - p / 2),
+      distribution = "normal", estimate = mean(S),
+      extra = list(n_clusters = q, t = obs, draws = length(draws), exact = exact)
+    )
+  },
+  measures = c("car", "bhar"), label = "Canay-Romano-Shaikh sign changes over event dates",
+  reference = "Canay, Romano and Shaikh (2017)"
   )
 }
 
@@ -778,6 +962,53 @@ es_test_dutta <- function() {
   measures = c("car", "bhar"), label = "Dutta-Knif-Kolari-Pynnonen ASR",
   reference = "Dutta, Knif, Kolari and Pynnonen (2018)"
   )
+}
+
+#' @rdname es_tests
+#' @export
+es_test_pooled <- function() {
+  es_test_method("pooled", function(ctx) {
+    a <- period_ars(ctx)
+    G <- length(unique(a$date))
+    if (G < 2) es_warn("The pooled test needs abnormal returns on at least two dates; it is NA.")
+    se <- cluster_se(a$ar, rep(1, nrow(a)), as.numeric(a$date))
+    list(statistic = mean(a$ar) / se, distribution = "t", df = max(G - 1, 1), estimate = mean(a$ar))
+  },
+  label = "Pooled period AR, clustered by date",
+  reference = "Bessembinder, Cooper and Zhang (2019); Petersen (2009)"
+  )
+}
+
+#' @rdname es_tests
+#' @export
+es_test_fama_macbeth <- function() {
+  es_test_method("fama_macbeth", function(ctx) {
+    a <- period_ars(ctx)
+    m <- tapply(a$ar, as.numeric(a$date), mean)
+    G <- length(m)
+    if (G < 2) es_warn("The Fama-MacBeth test needs abnormal returns on at least two dates; it is NA.")
+    list(
+      statistic = if (G > 1) mean(m) / (stats::sd(m) / sqrt(G)) else NA_real_,
+      distribution = "t", df = max(G - 1, 1), estimate = mean(m)
+    )
+  },
+  label = "Fama-MacBeth mean of date-average ARs",
+  reference = "Bessembinder, Cooper and Zhang (2019); Fama and MacBeth (1973)"
+  )
+}
+
+# Event-window abnormal returns of the tested events, one row per event and
+# period, for the tests that work with calendar periods.
+period_ars <- function(ctx) {
+  w <- ctx$window
+  a <- ctx$ar
+  keep <- a$window == "event" & a$event_id %in% ctx$table$event_id & !is.na(a$ar) &
+    a$event_time >= w[1] & a$event_time <= w[2]
+  a <- a[keep, , drop = FALSE]
+  es_check(!anyNA(a$date), "The pooled and Fama-MacBeth tests need calendar dates.",
+    type = "test", fix = "Use the calendar layout of es_data()."
+  )
+  a
 }
 
 es_test_date_portfolio <- function() {
@@ -826,7 +1057,9 @@ builtin_tests <- function() {
     skew_adj_t = es_test_skew_adj_t, hall = es_test_hall, permutation = es_test_permutation,
     dutta = es_test_dutta, date_portfolio = es_test_date_portfolio,
     kp_overlap = function() es_test_kp(overlap = TRUE), pw = es_test_pw, sq = es_test_sq,
-    grank_z = function() es_test_grank("z")
+    grank_z = function() es_test_grank("z"), egls = es_test_egls,
+    egls_z = function() es_test_egls("z"), lamb = es_test_lamb, crs = es_test_crs,
+    pooled = es_test_pooled, fama_macbeth = es_test_fama_macbeth
   )
 }
 
