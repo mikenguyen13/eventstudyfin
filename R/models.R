@@ -322,6 +322,7 @@ print.es_model <- function(x, ...) {
 .es_registry$models <- list()
 .es_registry$tests <- list()
 .es_registry$sources <- list()
+.es_registry$exchanges <- list()
 
 builtin_models <- function() {
   list(
@@ -362,11 +363,11 @@ es_register_model <- function(model, overwrite = FALSE) {
 }
 
 #' @rdname es_register_model
-#' @param name Name to remove.
-#' @param what `"model"`, `"test"` or `"source"`.
+#' @param name Name to remove (the MIC for an exchange).
+#' @param what `"model"`, `"test"`, `"source"` or `"exchange"`.
 #' @export
-es_unregister <- function(name, what = c("model", "test", "source")) {
-  what <- match_choice(what, c("model", "test", "source"), "what")
+es_unregister <- function(name, what = c("model", "test", "source", "exchange")) {
+  what <- match_choice(what, c("model", "test", "source", "exchange"), "what")
   slot <- paste0(what, "s")
   .es_registry[[slot]][[name]] <- NULL
   invisible(NULL)

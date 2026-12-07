@@ -1592,9 +1592,43 @@ date-clustered standard errors.*
 # Appendix A. Data sources {#data-sources}
 
 Each source returns tables in the shape of `es_contract()`, so the event
-study code is identical whatever the source.
+study code is identical whatever the source. Sources are named after the
+data provider (`es_source_crsp()`, `es_source_yahoo()`,
+`es_source_datacore()`, `es_source_files()`); the rules of the market the
+data come from are in an exchange profile.
 
-## A.1 United States {#us-data}
+## A.1 Exchanges {#exchanges}
+
+An exchange profile holds the conventions an event study depends on,
+keyed by the exchange's ISO 10383 market identifier code (MIC): country,
+currency, time zone, trading hours, settlement cycle, dated daily price
+limits, main indices and Yahoo Finance tickers. Look one up by MIC or
+acronym, or list them by country:
+
+```{r}
+es_exchange("HOSE")
+es_exchanges(country = c("US", "VN"))[c("mic", "acronym", "tz", "close", "settlement", "limit", "index")]
+```
+
+Functions that need a market rule take `exchange` and read it from the
+profile, so the same code runs on any exchange: `es_limit_hits()` uses the
+price limit in force on each date, `es_source_yahoo()` the index and ticker
+suffix, and `es_source_tables()` the market index and the index symbols
+to keep out of stock returns. Each built-in value cites its source
+(`es_exchange("HOSE")$sources`), and values that could not be verified are
+`NA`. Rules change, so check them against your sample period; Appendix C
+shows how to correct or add an exchange.
+
+Yahoo Finance covers most exchanges, so a first pass needs no account
+anywhere; the exchange supplies the local index and ticker suffix
+(survivorship-biased, so not for publication):
+
+```{r, eval = FALSE}
+jp <- data.frame(firm = c("7203", "6758"), event_date = as.Date(c("2024-05-08", "2024-05-14")))
+d_jp <- es_data(events = jp, source = es_source_yahoo(exchange = "XTKS"))
+```
+
+## A.2 United States {#us-data}
 
 These need a network connection or a subscription and are not run here.
 
@@ -1656,20 +1690,24 @@ Compustat disagree on some dates; DellaVigna and Pollet (2009) take the
 earlier of the two, and a `(0, 1)` window absorbs an announcement dated a
 day early.
 
-## A.2 Vietnam {#vietnam}
+## A.3 Vietnam {#vietnam}
 
-`vn_example_files()` writes **synthetic** files laid out like vendor
-exports, so this runs offline. With your own data, point the backend at
-your files (`vn_files()`), at S3-compatible storage (`vn_s3()`, credentials
-from the `AWS_*` environment variables) or at the DataCore API
-(`vn_datacore()`, key from `DATACORE_API_KEY`), and map column names with
-`vn_columns()` if they differ.
+Vietnamese vendors deliver a daily price table with an adjustment factor
+and a corporate-event table, the layout `es_source_tables()` reads for any
+country. `es_example_files("VN")` writes **synthetic** files in that layout,
+so this runs offline. With your own data, point `es_source_files()` at your
+files, `es_source_s3()` at S3-compatible storage (credentials from the
+`AWS_*` environment variables) or `es_source_datacore()` at the DataCore
+API (free key in `DATACORE_API_KEY`), and map column names with
+`es_columns()` if they differ. `exchange = "HOSE"` makes the VN-Index the
+market and keeps the Vietnamese indices out of the stock returns.
 
 ```{r}
-vn_be <- vn_files(vn_example_files(n_firms = 60))
-head(vn_be("prices"), 3)
+vn_dir <- es_example_files("VN", n_firms = 60)
+vn_src <- es_source_files(vn_dir, exchange = "HOSE", event_codes = "DIV")
+head(es_read(vn_src, "prices"), 3)
 vn_d <- es_data(
-  source = es_source_vn(vn_be, event_codes = "DIV"),
+  source = vn_src,
   estimation_window = c(-120, -11), event_window = c(-5, 10),
   min_estimation = 60, quiet = TRUE
 )
@@ -1685,7 +1723,7 @@ Market features to handle:
 * **Price limits.** Daily moves are capped at +/-7% (HOSE), +/-10% (HNX)
   and +/-15% (UPCoM); a large reaction spreads over several days, so test
   `(0, 3)` as well as day 0, and count the events that closed at the limit
-  with `vn_limit_hits()` (below).
+  with `es_limit_hits()` (below).
 * **Thin trading.** Missing returns stay missing and never shift the
   event clock; allow some with `max_missing_event` and fill them with the
   benchmark in BHARs (`es_bhar(missing = "benchmark")`).
@@ -1696,7 +1734,7 @@ Market features to handle:
 with about 250 trading days a year:
 
 ```{r}
-rf_vn <- es_rf_from_yield(vn_be("yields"), yield = "yield_1y", periods = 250)
+rf_vn <- es_rf_from_yield(es_read(vn_src, "yields"), yield = "yield_1y", periods = 250)
 ```
 
 **Market capitalisation, a value-weighted market and price-limit hits.**
@@ -1704,17 +1742,18 @@ Market capitalisation is the adjusted close times shares outstanding
 (split-adjusted to the latest count). `es_market_return()` turns it into a
 value-weighted market of the sample's own stocks, weighted by the previous
 day's capitalisation, an alternative to the VN-Index
-(`es_source_vn(vn_be, market = mkt_vw[c("date", "market")])`);
-`vn_limit_hits()` flags the days a stock closed at its limit.
+(`es_source_files(vn_dir, exchange = "HOSE", market = mkt_vw[c("date", "market")])`);
+`es_limit_hits()` flags the days a stock closed at the limit its exchange
+had in force that day.
 
 ```{r}
-listings <- vn_be("listings")
-daily <- vn_prices(vn_be)
+listings <- es_read(vn_src, "listings")
+daily <- es_prices(vn_src)
 daily$mktcap <- daily$adj_close *
   as.numeric(listings$shares[match(daily$firm, listings$symbol)])
 mkt_vw <- es_market_return(daily)
 
-hits <- vn_limit_hits(daily, setNames(listings$exchange, listings$symbol))
+hits <- es_limit_hits(daily, setNames(listings$exchange, listings$symbol))
 day0 <- merge(vn_d$events[c("firm", "event_date")], hits,
   by.x = c("firm", "event_date"), by.y = c("firm", "date")
 )
@@ -1736,7 +1775,7 @@ month_end_cap <- function(month) {
 }
 june <- month_end_cap("06")
 dec <- month_end_cap("12")
-fund <- vn_be("fundamentals")
+fund <- es_read(vn_src, "fundamentals")
 fund[c("fiscal_year", "book_equity", "op", "inv")] <-
   lapply(fund[c("fiscal_year", "book_equity", "op", "inv")], as.numeric)
 
@@ -1756,8 +1795,8 @@ factors_vn <- es_build_factors(daily, chars,
   breakpoint_universe = "is_hose"
 )
 vn_d5 <- es_data(
-  source = es_source_vn(vn_be,
-    event_codes = "DIV",
+  source = es_source_files(vn_dir,
+    exchange = "HOSE", event_codes = "DIV",
     factors = factors_vn[c(
       "date", "rf", "mktrf", "smb",
       "hml", "rmw", "cma"
@@ -1771,7 +1810,7 @@ es_test(es_fit(vn_d5, model = "ff5"), test = c("t", "bmp"), window = c(0, 3))
 
 Sixty synthetic firms show the mechanics; real studies use hundreds.
 
-## A.3 Multi-country samples {#multi-country}
+## A.4 Multi-country samples {#multi-country}
 
 A sample of firms listed on several exchanges needs four decisions (Park
 2004; Campbell, Cowan and Salotti 2010):
@@ -1833,7 +1872,7 @@ Both models recover the 2% reaction here, because each firm loads only on
 its home index. The world model earns its place when firms also price
 global or currency news that their local index misses.
 
-## A.4 Bonds and credit default swaps {#credit}
+## A.5 Bonds and credit default swaps {#credit}
 
 Credit markets react to the same news as stocks, often first. The outcome
 is a *change* in a spread or yield rather than a return: a downgrade
@@ -2018,6 +2057,38 @@ src <- es_source("demo", fetch = function(events = NULL, ...) {
 })
 es_check_source(src)
 ```
+
+**A new country or data provider** plugs in at three points, each with a
+constructor, a registry and a conformance check, the same pattern as
+models and tests:
+
+1. *Data.* A vendor that delivers a price table and an event table needs
+   only a `read(table)` function passed to `es_source_tables()`, with
+   `es_columns()` naming its columns; any other shape is an `es_source()`
+   as above. Check either with `es_check_source()`.
+2. *Market rules.* `es_exchange_profile()` describes an exchange, keyed by
+   its ISO 10383 MIC, with ISO country and currency codes, an IANA time
+   zone and a source URL for every rule; `es_check_exchange()` checks it
+   and `es_register_exchange()` makes it available by MIC and acronym. To
+   add an exchange to the package, add a row with its sources to
+   `data-raw/exchanges/` and open a pull request.
+3. *Events.* Map the vendor's event codes to the standard types of
+   `es_event_types()` (the `event_types` argument of `es_source_tables()`),
+   so that `event_type == "dividend_cash"` means the same in Hanoi and New
+   York.
+
+```{r}
+bvc <- es_exchange_profile(
+  mic = "XBOG", name = "Bolsa de Valores de Colombia", country = "CO",
+  currency = "COP", tz = "America/Bogota", acronym = "BVC",
+  sources = c(identity = "https://www.iso20022.org/market-identifier-codes")
+)
+es_check_exchange(bvc)
+```
+
+Paid or heavy data clients can live in a small add-on package that calls
+`es_register_source()` and `es_register_exchange()` in its `.onLoad()`, so
+the core package stays light.
 
 **Errors** have class `eventstudyfin_error` plus a specific subclass, so
 pipelines can react to them:
