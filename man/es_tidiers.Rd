@@ -155,8 +155,10 @@ A tibble.
 \description{
 \code{tidy()} returns the main table of an object as a tibble; \code{glance()}
 returns a one-row summary. Both follow the broom conventions, so
-\code{modelsummary::modelsummary()}, \code{texreg}, \code{parameters} and \code{gtsummary}
-read them directly.
+\code{modelsummary::modelsummary()}, \code{texreg} and \code{gtsummary} read them
+directly, and \code{causalverse::journal_table()} sets them in a journal's
+style. texreg skips the text columns of \code{glance()} (such as \code{model}) and
+warns that it did.
 }
 \details{
 Coefficient-like tables use broom's column names (\code{term}, \code{estimate},

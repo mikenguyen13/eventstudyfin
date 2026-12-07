@@ -1576,6 +1576,28 @@ Results are tibbles, so dplyr verbs apply to `es_test()`, `es_car()` and
 `es_data()` take bare names as well as strings: `es_data(crsp, events,
 firm = permno, market = vwretd)`.
 
+Each journal has its own rules for tables and figures: whether stars are
+allowed and at which levels, what goes in parentheses, how captions and
+notes read, fonts and line weights.
+[causalverse](https://github.com/mikenguyen13/causalverse) applies them.
+Cross-sectional regressions go into `journal_table()` as models, other
+results through `tidy()`, and every `autoplot()` takes `theme_journal()`
+because it sets no theme of its own:
+
+```{r, eval = FALSE}
+library(causalverse)
+journal_table(list("OLS" = m2, "Date cluster" = m4),
+  journal = "jf", title = "CARs and earnings surprises"
+)
+journal_table(tidy(fit_good), journal = "aer")
+p <- autoplot(fit_good) + theme_journal("jf")
+journal_check(p, "jf", width = 6.5) # problems the journal would flag
+export_tab(list("OLS" = m2), "table_car", journal = "jf") # .tex, .docx, ...
+export_fig(p, "figure_caar", journal = "jf")
+```
+
+`journal_list()` shows the journals it covers.
+
 ## 14.4 The methods paragraph
 
 Filled in from the objects above: *We study
