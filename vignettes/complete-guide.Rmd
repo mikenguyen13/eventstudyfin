@@ -1065,20 +1065,20 @@ Inverting the test over a grid of effects gives a confidence interval.
 Here the 30 treated firms share one event date and form one portfolio:
 
 ```{r}
-conf <- lapply(c("synth", "did"), function(m) {
-  es_conformal(d_panel, model = m, window = c(0, 0), theta = seq(-0.02, 0.08, by = 0.005))$tests
-})
-do.call(rbind, conf)[, c("unit", "estimate", "p_value", "conf_low", "conf_high")]
+conf <- do.call(rbind, lapply(c("synth", "did"), function(m) {
+  theta <- seq(-0.02, 0.12, by = 0.005)
+  cbind(model = m, es_conformal(d_panel, model = m, window = c(0, 0), theta = theta)$tests)
+}))
+conf[, c("model", "estimate", "p_value", "conf_low", "conf_high")]
 ```
 
-Both reject a zero effect. The synthetic control centres its interval on
+Both reject a zero effect. The synthetic control's interval sits around
 the true 3%, while difference in differences, which ignores the latent
-factor, estimates about twice that: the test is exact for whatever
-counterfactual the model gives, so a biased model gives an exact test of
-the wrong null.
-The test assumes the residuals are exchangeable over time, so an event
-that only raises volatility can also reject; `autoplot(x, "residuals")`
-helps check.
+factor, estimates about twice the truth and its interval barely reaches
+it. The test is exact for whatever counterfactual the model gives, so a
+biased model gives an exact test of the wrong null. It also assumes the
+residuals are exchangeable over time, so an event that only raises
+volatility can reject too. `autoplot(x, "residuals")` helps check.
 
 ## 11.4 Monte Carlo: bias, RMSE and coverage
 
