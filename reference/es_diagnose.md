@@ -83,7 +83,9 @@ flagged when this implied size exceeds \\2\alpha\\:
 The other checks are rules of thumb:
 
 - **skewness**: sample skewness of the CARs (BHARs) beyond \\\pm 1\\
-  biases mean-based tests (Lyon, Barber and Tsai 1999).
+  biases mean-based tests (Lyon, Barber and Tsai 1999) and the plain
+  sign test, whose null assumes half the measures are positive (Cowan
+  1992).
 
 - **tails**: excess kurtosis above 3. One outlier then moves the mean
   and the sample skewness together, so `skew_adj_t` over-rejects.
@@ -109,6 +111,9 @@ measures the actual size of each test on your own data.
 Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. *Journal of
 Financial Economics*, 30(2), 253-272.
+
+Cowan, A. R. (1992). Nonparametric event study tests. *Review of
+Quantitative Finance and Accounting*, 2(4), 343-358.
 
 Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. *Review of Financial

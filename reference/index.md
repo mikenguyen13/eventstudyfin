@@ -132,30 +132,7 @@ Abadie-Diamond-Hainmueller synthetic control with placebo inference.
 Parametric and nonparametric tests, a check of their assumptions on your
 sample, and constructors for your own.
 
-- [`es_test_t()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_crude()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_patell()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_bmp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_kp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_pw()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_egls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_lamb()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_sq()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_corrado()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_sign()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_gen_sign()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_grank()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_skew_adj_t()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_cluster()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_adj_patell()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_wilcoxon()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_cz_sign()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_hall()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_permutation()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_crs()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_dutta()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_pooled()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
-  [`es_test_fama_macbeth()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+- [`es_tests`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
   : Event-study test statistics
 - [`es_default_tests()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_default_tests.md)
   : Default test batteries
@@ -172,6 +149,63 @@ sample, and constructors for your own.
   : Per-event model diagnostics
 - [`residual_correlation()`](https://mikenguyen13.github.io/eventstudyfin/reference/residual_correlation.md)
   : Average pairwise correlation of estimation-window residuals
+
+### One page per test
+
+Each test’s statistic, assumptions, references, and size and power in
+simulation. Grouped as in
+[`?es_tests`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md).
+
+- [`es_test_t()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_t.md)
+  : Cross-sectional t test
+- [`es_test_patell()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_patell.md)
+  : Patell standardised residual test
+- [`es_test_bmp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_bmp.md)
+  : Boehmer-Musumeci-Poulsen standardised cross-sectional test
+- [`es_test_pw()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_pw.md)
+  : Precision-weighted CAAR test
+- [`es_test_egls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_egls.md)
+  : Sanders-Robins EGLS test
+- [`es_test_crude()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_crude.md)
+  : Crude dependence adjustment test
+- [`es_test_kp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_kp.md)
+  : Kolari-Pynnonen adjusted BMP test
+- [`es_test_adj_patell()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_adj_patell.md)
+  : Kolari-Pynnonen adjusted Patell test
+- [`es_test_cluster()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_cluster.md)
+  : Cross-sectional t test clustered by event date
+- [`es_test_date_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_date_portfolio.md)
+  : Event-date portfolio test
+- [`es_test_crs()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_crs.md)
+  : Canay-Romano-Shaikh randomization test over event dates
+- [`es_test_lamb()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_lamb.md)
+  : Lamb portfolio test
+- [`es_test_corrado()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_corrado.md)
+  : Corrado rank test
+- [`es_test_cz_sign()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_cz_sign.md)
+  : Corrado-Zivney sign test
+- [`es_test_sign()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_sign.md)
+  : Sign test
+- [`es_test_gen_sign()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_gen_sign.md)
+  : Generalized sign test
+- [`es_test_grank()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_grank.md)
+  : Kolari-Pynnonen generalized rank test
+- [`es_test_wilcoxon()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_wilcoxon.md)
+  : Wilcoxon signed-rank test
+- [`es_test_permutation()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_permutation.md)
+  : Sign-flip permutation test
+- [`es_test_sq()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_sq.md)
+  : Sample-quantile test for one event or a few
+- [`es_test_skew_adj_t()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_skew_adj_t.md)
+  : Skewness-adjusted t test
+- [`es_test_hall()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_hall.md)
+  : Hall skewness-corrected t test
+- [`es_test_dutta()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_dutta.md)
+  : Dutta-Knif-Kolari-Pynnonen long-horizon test
+- [`es_test_pooled()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_pooled.md)
+  : Pooled test with calendar-clustered standard errors
+- [`es_test_fama_macbeth()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_fama_macbeth.md)
+  : Fama-MacBeth test over calendar periods
 
 ## Analyses
 

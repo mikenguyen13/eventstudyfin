@@ -125,7 +125,8 @@ the mean lag-1 autocorrelation of estimation residuals, and
 \(v = 1 + 2\sum_{k=1}^{L-1}(1-k/L)\bar\rho_1^k\) the error in a
 variance summed over \(L\) days as if they were independent.</p></li>
 </ul><p>The other checks are rules of thumb:</p><ul><li><p><strong>skewness</strong>: sample skewness of the CARs (BHARs) beyond \(\pm 1\)
-biases mean-based tests (Lyon, Barber and Tsai 1999).</p></li>
+biases mean-based tests (Lyon, Barber and Tsai 1999) and the plain sign
+test, whose null assumes half the measures are positive (Cowan 1992).</p></li>
 <li><p><strong>tails</strong>: excess kurtosis above 3. One outlier then moves the mean
 and the sample skewness together, so <code>skew_adj_t</code> over-rejects.</p></li>
 <li><p><strong>sample_size</strong>: fewer than 30 events, where tests with a normal
@@ -145,6 +146,8 @@ each test on your own data.</p>
     <p>Boehmer, E., Musumeci, J., &amp; Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. <em>Journal of
 Financial Economics</em>, 30(2), 253-272.</p>
+<p>Cowan, A. R. (1992). Nonparametric event study tests. <em>Review of
+Quantitative Finance and Accounting</em>, 2(4), 343-358.</p>
 <p>Kolari, J. W., &amp; Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. <em>Review of Financial
 Studies</em>, 23(11), 3996-4025.</p>

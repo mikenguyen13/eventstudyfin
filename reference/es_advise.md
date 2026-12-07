@@ -69,7 +69,7 @@ flags their check, so they share its thresholds.
 | `event_induced_variance` | `event_variance` flagged | BMP, KP, t, generalized rank | test choice |
 | `autocorrelation` | `autocorrelation` flagged | cross-sectional variance; HAC calendar time | test choice |
 | `fat_tails` | `tails` flagged | rank and sign tests | test choice |
-| `skewness` | `skewness` flagged | skewness-adjusted and Hall t, sign tests, bootstrap | test choice |
+| `skewness` | `skewness` flagged | skewness-adjusted and Hall t, generalized sign and rank tests, bootstrap | test choice |
 | `few_events` | `sample_size` flagged | permutation, generalized rank, bootstrap | test choice |
 | `few_event_dates` | `event_dates` flagged | CRS, date portfolios, wild cluster bootstrap | test choice |
 | `thin_trading` | `thin_trading` flagged | Scholes-Williams, Dimson or trade-to-trade models | robustness |

@@ -62,6 +62,14 @@ arguments change only through the deprecation steps in
 - Tests `"crs"` (Canay, Romano and Shaikh 2017 randomization test over
   event dates), `"egls"` and `"egls_z"` (Sanders and Robins 1991), and
   `"lamb"` (Lamb 1995, matching estudy2).
+- Every test constructor has its own help page
+  ([`?es_test_bmp`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_bmp.md)),
+  with the statistic, assumptions, references, and the test’s size and
+  power in `bw_results`.
+  [`?es_tests`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md)
+  groups the tests by the problem they address.
+  [`es_test_date_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_date_portfolio.md)
+  is now exported like the other constructors.
 - `es_data(overlap = "mask")`, now the default: estimation-window days
   that fall in another event window of the same firm are set to missing
   (the same fit as one dummy per contaminated day, Karafiath 1988) and
@@ -113,7 +121,7 @@ The old names keep working with a deprecation warning.
   `conf`).
 - [`es_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_panel.md):
   `conf` is now `level`.
-- [`es_test_permutation()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.md):
+- [`es_test_permutation()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test_permutation.md):
   `B` is now `n_perm`.
 - [`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md):
   `level` is now `cols`.

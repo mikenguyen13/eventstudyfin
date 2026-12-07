@@ -64,6 +64,7 @@
 <li>
 <code><a href="../reference/es_honest.html">es_honest()</a></code>: Rambachan and Roth (2023) confidence sets and breakdown values when parallel trends may fail, for <code><a href="../reference/es_panel.html">es_panel()</a></code> event studies and <code><a href="../reference/es_att.html">es_att()</a></code> paths (needs HonestDiD).</li>
 <li>Tests <code>"crs"</code> (Canay, Romano and Shaikh 2017 randomization test over event dates), <code>"egls"</code> and <code>"egls_z"</code> (Sanders and Robins 1991), and <code>"lamb"</code> (Lamb 1995, matching estudy2).</li>
+<li>Every test constructor has its own help page (<code><a href="../reference/es_test_bmp.html">?es_test_bmp</a></code>), with the statistic, assumptions, references, and the test’s size and power in <code>bw_results</code>. <code><a href="../reference/es_tests.html">?es_tests</a></code> groups the tests by the problem they address. <code><a href="../reference/es_test_date_portfolio.html">es_test_date_portfolio()</a></code> is now exported like the other constructors.</li>
 <li>
 <code>es_data(overlap = "mask")</code>, now the default: estimation-window days that fall in another event window of the same firm are set to missing (the same fit as one dummy per contaminated day, Karafiath 1988) and every event is kept. <code>"flag"</code>, <code>"drop"</code> and <code>"error"</code> remain.</li>
 <li>
@@ -84,7 +85,7 @@
 <li>
 <code><a href="../reference/es_panel.html">es_panel()</a></code>: <code>conf</code> is now <code>level</code>.</li>
 <li>
-<code><a href="../reference/es_tests.html">es_test_permutation()</a></code>: <code>B</code> is now <code>n_perm</code>.</li>
+<code><a href="../reference/es_test_permutation.html">es_test_permutation()</a></code>: <code>B</code> is now <code>n_perm</code>.</li>
 <li>
 <code><a href="../reference/es_spread_changes.html">es_spread_changes()</a></code>: <code>level</code> is now <code>cols</code>.</li>
 <li>The Vietnam-only data functions became country-neutral: <code><a href="../reference/vn_deprecated.html">es_source_vn()</a></code> is now <code><a href="../reference/es_source_tables.html">es_source_tables()</a></code>, <code><a href="../reference/vn_deprecated.html">vn_files()</a></code>, <code><a href="../reference/vn_deprecated.html">vn_s3()</a></code> and <code><a href="../reference/vn_deprecated.html">vn_datacore()</a></code> are <code><a href="../reference/es_source_files.html">es_source_files()</a></code>, <code><a href="../reference/es_source_files.html">es_source_s3()</a></code> and <code><a href="../reference/es_source_files.html">es_source_datacore()</a></code>, <code><a href="../reference/vn_deprecated.html">vn_prices()</a></code> is <code><a href="../reference/es_read.html">es_prices()</a></code>, <code><a href="../reference/vn_deprecated.html">vn_columns()</a></code> is <code><a href="../reference/es_columns.html">es_columns()</a></code>, <code><a href="../reference/vn_deprecated.html">vn_index_symbols()</a></code> is <code>es_exchange("HOSE")$index_symbols</code>, <code><a href="../reference/vn_deprecated.html">vn_example_files()</a></code> is <code>es_example_files("VN")</code> and <code><a href="../reference/vn_deprecated.html">vn_limit_hits()</a></code> is <code><a href="../reference/es_limit_hits.html">es_limit_hits()</a></code>.</li>
