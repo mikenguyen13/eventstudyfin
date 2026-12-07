@@ -128,7 +128,7 @@
 #'   of the CARs are flipped at random (`B` draws, fixed `seed`) and the
 #'   studentised mean compared with its permutation distribution. The
 #'   upper-tail p-value \eqn{p} is reported as \eqn{z = \Phi^{-1}(1-p)}, so
-#'   every alternative works. Use [es_test_permutation()] to change `B`.
+#'   every alternative works. Use [es_test_permutation()] to change `n_perm`.
 #'
 #' * **dutta**: Dutta, Knif, Kolari and Pynnonen (2018) long-horizon test. Over
 #'   the test window each event's log return and log expected (benchmark)
@@ -719,12 +719,17 @@ es_test_hall <- function() {
 }
 
 #' @rdname es_tests
-#' @param B Number of sign-flip draws for `es_test_permutation()`.
+#' @param n_perm Number of sign-flip draws for `es_test_permutation()`.
 #' @param seed Seed for the draws (restored afterwards), so results are
 #'   reproducible.
+#' @param B `r lifecycle::badge("deprecated")` Use `n_perm`.
 #' @export
-es_test_permutation <- function(B = 9999L, seed = 1L) {
-  B <- check_count(B, "B", min = 99)
+es_test_permutation <- function(n_perm = 9999L, seed = 1L, B = deprecated()) {
+  if (lifecycle::is_present(B)) {
+    lifecycle::deprecate_warn("1.0.0", "es_test_permutation(B)", "es_test_permutation(n_perm)")
+    n_perm <- B
+  }
+  n_perm <- check_count(n_perm, "n_perm", min = 99)
   es_test_method("permutation", function(ctx) {
     x <- ctx$values
     n <- length(x)
@@ -732,15 +737,15 @@ es_test_permutation <- function(B = 9999L, seed = 1L) {
     obs <- tstat(mean(x))
     # Under a symmetric null every sign pattern is equally likely; sum(x^2) is
     # fixed under flips, so each draw's t needs only its mean.
-    draws <- with_seed(seed, unlist(lapply(split(seq_len(B), ceiling(seq_len(B) / 1000)), function(b) {
+    draws <- with_seed(seed, unlist(lapply(split(seq_len(n_perm), ceiling(seq_len(n_perm) / 1000)), function(b) {
       m <- colMeans(x * matrix(sample(c(-1, 1), n * length(b), TRUE), n))
       tstat(m)
     })))
-    p_up <- (1 + sum(draws >= obs)) / (B + 1)
+    p_up <- (1 + sum(draws >= obs)) / (n_perm + 1)
     # report as a normal-equivalent z so es_test() can apply any alternative
     list(
       statistic = stats::qnorm(1 - p_up), distribution = "normal",
-      extra = list(t = obs, draws = B)
+      extra = list(t = obs, draws = n_perm)
     )
   },
   measures = c("car", "bhar"), label = "Sign-flip permutation t",

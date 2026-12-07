@@ -1830,7 +1830,7 @@ cds <- do.call(rbind, lapply(seq_along(names_cds), function(i) {
 
 d_cds <- es_data(es_spread_changes(cds), data.frame(firm = names_cds, event_date = days[event_day]),
   ret = "spread_change", market = "index_change",
-  market_data = es_spread_changes(cds_index, level = "index", firm = NULL),
+  market_data = es_spread_changes(cds_index, cols = "index", firm = NULL),
   estimation_window = c(-200, -11), event_window = c(-5, 5), quiet = TRUE
 )
 cds_test <- es_test(es_fit(d_cds, model = "market_adjusted"),

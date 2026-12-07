@@ -183,9 +183,18 @@ test_that("es_att weights cohorts by size and reports a cumulative path", {
 
 test_that("es_att event level equals the AAR", {
   x <- panel_data()
-  a <- es_att(x$d, "synth", level = "event", inference = "none")
+  a <- es_att(x$d, "synth", by = "event", inference = "none")
   aar <- es_aar(es_fit(x$d, "synth"))
   expect_equal(a$path$att, aar$aar[match(a$path$event_time, aar$event_time)])
+})
+
+test_that("es_att keeps the pre-1.0 level and conf arguments working", {
+  x <- panel_data(n_firms = 120, n_cohorts = 2)
+  new <- es_att(x$d, "synth", by = "event", inference = "cluster", level = 0.9)
+  lifecycle::expect_deprecated(old <- es_att(x$d, "synth", level = "event", inference = "cluster"))
+  expect_equal(old$settings$by, "event")
+  lifecycle::expect_deprecated(old <- es_att(x$d, "synth", by = "event", inference = "cluster", conf = 0.9))
+  expect_equal(old$estimate, new$estimate)
 })
 
 test_that("placebo inference is reproducible and sized by draws", {

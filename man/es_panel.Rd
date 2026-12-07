@@ -16,11 +16,12 @@ es_panel(
   base = -1L,
   control = c("never", "notyet"),
   cluster = NULL,
-  conf = 0.95,
+  level = 0.95,
   n_boot = NULL,
   seed = NULL,
   base_period = c("varying", "universal"),
-  bin = FALSE
+  bin = FALSE,
+  conf = deprecated()
 )
 }
 \arguments{
@@ -46,7 +47,7 @@ or \code{"notyet"} (also units not yet treated).}
 \item{cluster}{\code{NULL} (cluster by unit) or the name of a column that is
 constant within units (e.g. state).}
 
-\item{conf}{Confidence level.}
+\item{level}{Confidence level.}
 
 \item{n_boot}{Bootstrap replications: the multiplier bootstrap for
 \code{"callaway_santanna"} (default 0, analytic only) and the cluster
@@ -60,6 +61,8 @@ restored.}
 
 \item{bin}{For \code{"dynamic"}: bin event times beyond the window into the end
 points instead of dropping those observations.}
+
+\item{conf}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{level}.}
 }
 \value{
 An object of class \code{es_panel}: a list with

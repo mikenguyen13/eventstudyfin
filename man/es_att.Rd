@@ -8,11 +8,12 @@ es_att(
   x,
   model = "synth",
   window = NULL,
-  level = c("cohort", "event"),
+  by = c("cohort", "event"),
   inference = c("placebo", "cluster", "none"),
   n_placebo = 100L,
-  conf = 0.95,
-  seed = NULL
+  level = 0.95,
+  seed = NULL,
+  conf = deprecated()
 )
 }
 \arguments{
@@ -25,16 +26,18 @@ control firms.}
 \item{window}{Window \code{c(start, end)} for the cumulative ATT. Default: the
 post-event part of the event window.}
 
-\item{level}{\code{"cohort"} or \code{"event"}.}
+\item{by}{\code{"cohort"} or \code{"event"}.}
 
 \item{inference}{\code{"placebo"}, \code{"cluster"} or \code{"none"}.}
 
 \item{n_placebo}{Number of placebo draws.}
 
-\item{conf}{Confidence level.}
+\item{level}{Confidence level.}
 
 \item{seed}{Optional seed for the placebo draws; the global random state
 is restored.}
+
+\item{conf}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{level}.}
 }
 \value{
 An object of class \code{es_att}: a list with
@@ -48,7 +51,7 @@ An object of class \code{es_att}: a list with
 \item{placebo}{matrix of placebo ATT paths (draws x event days), or
 \code{NULL}.}
 \item{fit}{the \code{\link[=es_fit]{es_fit()}} object (of cohort portfolios when
-\code{level = "cohort"}).}
+\code{by = "cohort"}).}
 \item{settings}{the arguments used.}
 }
 }
@@ -62,9 +65,9 @@ cumulative sum (CATT) over \code{window}. Any expected-return model works; the
 control-firm models of \link{es_control_models} are the point.
 }
 \details{
-With \code{level = "cohort"} (the paper's construction) the treated firms of
+With \code{by = "cohort"} (the paper's construction) the treated firms of
 each cohort are combined into one equal-weighted portfolio and the model
-is fitted once per cohort. With \code{level = "event"} the model is fitted per
+is fitted once per cohort. With \code{by = "event"} the model is fitted per
 event and \eqn{\theta_k} is the average abnormal return. Either way the
 controls are the clean controls of \link{es_control_models}: firms with no
 event of their own between the start of the estimation window and the

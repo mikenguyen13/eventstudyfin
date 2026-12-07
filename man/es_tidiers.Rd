@@ -84,7 +84,7 @@
 
 \method{tidy}{es_operating}(x, ...)
 
-\method{tidy}{es_panel}(x, conf.int = TRUE, conf.level = x$settings$conf, ...)
+\method{tidy}{es_panel}(x, conf.int = TRUE, conf.level = x$settings$level, ...)
 
 \method{glance}{es_panel}(x, ...)
 

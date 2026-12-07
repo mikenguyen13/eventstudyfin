@@ -133,7 +133,7 @@
 #'   or `"notyet"` (also units not yet treated).
 #' @param cluster `NULL` (cluster by unit) or the name of a column that is
 #'   constant within units (e.g. state).
-#' @param conf Confidence level.
+#' @param level Confidence level.
 #' @param n_boot Bootstrap replications: the multiplier bootstrap for
 #'   `"callaway_santanna"` (default 0, analytic only) and the cluster
 #'   bootstrap for `"dcdh"` (default 200). Ignored by the other methods.
@@ -143,6 +143,7 @@
 #'   `"universal"` base period for pre-treatment ATT(g,t).
 #' @param bin For `"dynamic"`: bin event times beyond the window into the end
 #'   points instead of dropping those observations.
+#' @param conf `r lifecycle::badge("deprecated")` Use `level`.
 #' @return An object of class `es_panel`: a list with
 #' \describe{
 #'   \item{estimates}{tibble: `term`, `rel_time`, `estimate`, `std_error`,
@@ -211,9 +212,13 @@ es_panel <- function(data, unit, time, outcome, treat_time,
                        "dcdh", "bjs"
                      ),
                      leads = 5L, lags = 5L, base = -1L, control = c("never", "notyet"),
-                     cluster = NULL, conf = 0.95, n_boot = NULL, seed = NULL,
-                     base_period = c("varying", "universal"), bin = FALSE) {
+                     cluster = NULL, level = 0.95, n_boot = NULL, seed = NULL,
+                     base_period = c("varying", "universal"), bin = FALSE, conf = deprecated()) {
   call <- match.call()
+  if (lifecycle::is_present(conf)) {
+    lifecycle::deprecate_warn("1.0.0", "es_panel(conf)", "es_panel(level)")
+    level <- conf
+  }
   method <- match_choice(method, names(panel_labels), "method")
   control <- match_choice(control, c("never", "notyet"), "control")
   base_period <- match_choice(base_period, c("varying", "universal"), "base_period")
@@ -237,7 +242,8 @@ es_panel <- function(data, unit, time, outcome, treat_time,
     sprintf("`base = %d` is outside the event window (`leads = %d`).", base, leads),
     fix = sprintf("Use `leads >= %d`.", -base)
   )
-  check_level(conf, "conf")
+  check_level(level, "level")
+  conf <- level
   n_boot <- if (is.null(n_boot)) if (method == "dcdh") 200L else 0L else check_count(n_boot, "n_boot")
   es_check(n_boot != 1L, "`n_boot` must be 0 or at least 2.", fix = "Use e.g. `n_boot = 200`.")
   es_check(isTRUE(bin) || isFALSE(bin), "`bin` must be TRUE or FALSE.")
@@ -273,7 +279,7 @@ es_panel <- function(data, unit, time, outcome, treat_time,
       unit = unit, time = time, outcome = outcome, treat_time = treat_time,
       leads = leads, lags = lags, base = base, control = control,
       base_period = base_period, bin = bin, cluster = cluster %||% unit,
-      conf = conf, n_boot = n_boot, seed = seed, df = fit$df
+      level = level, n_boot = n_boot, seed = seed, df = fit$df
     ),
     n_units = p$N, n_never = sum(is.infinite(p$G)), n_cohorts = length(p$cohorts),
     n_obs = length(p$y), balanced = p$balanced,
@@ -1105,7 +1111,7 @@ print.es_panel <- function(x, ...) {
   a <- x$att
   cat(sprintf(
     "  ATT = %.4g (SE %.4g, p = %s; %.0f%% CI %.4g to %.4g)\n", a$estimate, a$std_error,
-    format.pval(a$p_value, digits = 3, eps = 1e-4), 100 * s$conf, a$conf_low, a$conf_high
+    format.pval(a$p_value, digits = 3, eps = 1e-4), 100 * s$level, a$conf_low, a$conf_high
   ))
   pt <- x$pretrend
   if (pt$df > 0) {
@@ -1125,11 +1131,11 @@ print.es_panel <- function(x, ...) {
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_panel <- function(x, conf.int = TRUE, conf.level = x$settings$conf, ...) {
+tidy.es_panel <- function(x, conf.int = TRUE, conf.level = x$settings$level, ...) {
   e <- x$estimates
   if (!isTRUE(conf.int)) {
     e <- e[setdiff(names(e), c("conf_low", "conf_high"))]
-  } else if (!isTRUE(all.equal(conf.level, x$settings$conf))) {
+  } else if (!isTRUE(all.equal(conf.level, x$settings$level))) {
     check_level(conf.level, "conf.level")
     e[c("conf_low", "conf_high")] <- panel_infer(
       e$estimate, e$std_error, x$settings$df,
@@ -1178,7 +1184,7 @@ autoplot.es_panel <- function(object, ...) {
       x = "Periods relative to treatment", y = "Estimate", title = object$label,
       subtitle = sprintf(
         "ATT %.3g (SE %.3g); %.0f%% CIs%s", object$att$estimate,
-        object$att$std_error, 100 * object$settings$conf,
+        object$att$std_error, 100 * object$settings$level,
         if ("band_low" %in% names(e)) ", grey: uniform band" else ""
       )
     )

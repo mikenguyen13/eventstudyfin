@@ -452,7 +452,7 @@ test_that("es_panel validates its input", {
   expect_error(fit_panel(d, "dynamic", leads = 2, base = -3), "outside the event window")
   expect_error(fit_panel(d, "callaway_santanna", n_boot = 1), "at least 2")
   expect_error(fit_panel(d, "twfe", leads = -1), class = "eventstudyfin_error_input")
-  expect_error(fit_panel(d, "twfe", conf = 2), class = "eventstudyfin_error_input")
+  expect_error(fit_panel(d, "twfe", level = 2), class = "eventstudyfin_error_input")
   none <- d
   none$first <- 0
   expect_error(es_panel(none, "id", "t", "y", "first"), class = "eventstudyfin_error_no_events")

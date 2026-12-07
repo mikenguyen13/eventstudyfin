@@ -29,14 +29,15 @@
 #'
 #' @param data Quotes in long format: firm-level spreads, or date-level index
 #'   levels (`firm = NULL`).
-#' @param level Columns holding the levels; each gains a column
-#'   `<level>_change`.
+#' @param cols Columns holding the levels; each gains a column
+#'   `<col>_change`.
 #' @param firm Firm column, or `NULL` when every row is a date of the same
 #'   series.
 #' @param date Date column.
 #' @param unit Quote unit of absolute changes: `"bp"` (default),
 #'   `"percent"` or `"decimal"`. Not used for relative changes.
 #' @param change `"absolute"` (default) or `"relative"`.
+#' @param level `r lifecycle::badge("deprecated")` Use `cols`.
 #' @return `data` with the change columns.
 #' @references
 #' Bessembinder, H., Kahle, K. M., Maxwell, W. F., & Xu, D. (2009).
@@ -56,19 +57,24 @@
 #' cds <- data.frame(firm = "A", date = as.Date("2024-03-01") + 0:3, spread = c(120, 125, NA, 150))
 #' es_spread_changes(cds)
 #' es_spread_changes(cds, change = "relative")
-es_spread_changes <- function(data, level = "spread", firm = "firm", date = "date",
-                              unit = c("bp", "percent", "decimal"), change = c("absolute", "relative")) {
+es_spread_changes <- function(data, cols = "spread", firm = "firm", date = "date",
+                              unit = c("bp", "percent", "decimal"), change = c("absolute", "relative"),
+                              level = deprecated()) {
+  if (lifecycle::is_present(level)) {
+    lifecycle::deprecate_warn("1.0.0", "es_spread_changes(level)", "es_spread_changes(cols)")
+    cols <- level
+  }
   unit <- match_choice(unit, c("bp", "percent", "decimal"), "unit")
   change <- match_choice(change, c("absolute", "relative"), "change")
   check_data_frame(data, "data")
   check_columns(
-    data, stats::setNames(c(date, level, firm), c("date", level, if (!is.null(firm)) "firm")),
+    data, stats::setNames(c(date, cols, firm), c("date", cols, if (!is.null(firm)) "firm")),
     "data"
   )
   d <- as.numeric(as_date_strict(data[[date]], date, "date"))
   series <- if (is.null(firm)) rep("", nrow(data)) else as.character(data[[firm]])
   scale <- c(bp = 1e-4, percent = 1e-2, decimal = 1)[[unit]]
-  for (cl in level) {
+  for (cl in cols) {
     v <- data[[cl]]
     check_numeric_col(v, cl, "level")
     es_check(change == "absolute" || all(is.na(v) | v > 0),

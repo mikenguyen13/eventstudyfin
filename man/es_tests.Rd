@@ -57,7 +57,7 @@ es_test_cz_sign()
 
 es_test_hall()
 
-es_test_permutation(B = 9999L, seed = 1L)
+es_test_permutation(n_perm = 9999L, seed = 1L, B = deprecated())
 
 es_test_dutta()
 }
@@ -69,10 +69,12 @@ Pynnonen 2018)? Default \code{FALSE} (\code{"kp"}).}
 \item{type}{For \code{es_test_grank()}: \code{"t"} (GRANK-T, default, \code{"grank"}) or
 \code{"z"} (GRANK-Z, \code{"grank_z"}).}
 
-\item{B}{Number of sign-flip draws for \code{es_test_permutation()}.}
+\item{n_perm}{Number of sign-flip draws for \code{es_test_permutation()}.}
 
 \item{seed}{Seed for the draws (restored afterwards), so results are
 reproducible.}
+
+\item{B}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{n_perm}.}
 }
 \value{
 An \code{es_test_method} object.
@@ -205,7 +207,7 @@ bias-corrected sample skewness.
 of the CARs are flipped at random (\code{B} draws, fixed \code{seed}) and the
 studentised mean compared with its permutation distribution. The
 upper-tail p-value \eqn{p} is reported as \eqn{z = \Phi^{-1}(1-p)}, so
-every alternative works. Use \code{\link[=es_test_permutation]{es_test_permutation()}} to change \code{B}.
+every alternative works. Use \code{\link[=es_test_permutation]{es_test_permutation()}} to change \code{n_perm}.
 \item \strong{dutta}: Dutta, Knif, Kolari and Pynnonen (2018) long-horizon test. Over
 the test window each event's log return and log expected (benchmark)
 return are divided by their own standard deviation, and their

@@ -455,11 +455,16 @@ test_that("permutation test is reproducible and agrees with the t test", {
   expect_equal(a$p_value, one("t")$p_value, tolerance = 0.03)
   set.seed(5)
   before <- .Random.seed
-  es_test(fit, test = es_test_permutation(B = 199, seed = 9), window = w)
+  es_test(fit, test = es_test_permutation(n_perm = 199, seed = 9), window = w)
   expect_identical(.Random.seed, before)
   g <- es_test(fit, test = "permutation", window = w, alternative = "greater")$p_value
   l <- es_test(fit, test = "permutation", window = w, alternative = "less")$p_value
   expect_equal(g + l, 1, tolerance = 0.01)
+})
+
+test_that("es_test_permutation keeps the pre-1.0 B argument working", {
+  lifecycle::expect_deprecated(m <- es_test_permutation(B = 199))
+  expect_equal(m$name, es_test_permutation(n_perm = 199)$name)
 })
 
 test_that("new tests are registered", {
