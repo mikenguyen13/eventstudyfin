@@ -6,7 +6,7 @@
 [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md).
 It validates long-format return data, places every event on a trading
 calendar, builds the estimation and event windows, applies the
-minimum-observation and missing-data rules, and flags overlapping
+minimum-observation and missing-data rules, and handles overlapping
 events. Nothing is estimated here.
 
 ## Usage
@@ -31,7 +31,7 @@ es_data(
   max_missing_event = 0L,
   calendar = NULL,
   nontrading_event = c("next", "previous", "drop"),
-  overlap = c("flag", "drop", "error"),
+  overlap = c("mask", "flag", "drop", "error"),
   after_close = NULL,
   return_type = c("simple", "log"),
   excess = FALSE,
@@ -153,13 +153,17 @@ es_data(
 - overlap:
 
   How to treat events of the same firm whose event windows overlap, or
-  whose estimation window contains another event's event window:
-  `"flag"` (keep, mark in `$events$overlap` as
-  `"overlapping_event_window"`, `"contaminated_estimation"` or
-  `"both"`), `"drop"` (drop every event whose estimation window is
-  contaminated, and every event whose event window overlaps an earlier
-  event of the same firm), or `"error"`. The two conditions are checked
-  independently.
+  whose estimation window contains another event's event window. The two
+  conditions are checked independently and marked in `$events$overlap`
+  as `"overlapping_event_window"`, `"contaminated_estimation"` or
+  `"both"`. `"mask"` keeps every event and sets to missing the
+  estimation-window returns (and `volume`) that fall in another event
+  window of the same firm; `"flag"` keeps and marks only; `"drop"` drops
+  every event whose estimation window is contaminated, and every event
+  whose event window overlaps an earlier event of the same firm;
+  `"error"` stops. Masked days count as missing for `min_estimation`.
+  Overlapping event windows are kept under `"mask"` and `"flag"`: their
+  abnormal returns mix both events.
 
 - after_close:
 
@@ -388,10 +392,21 @@ does not shift its own event clock. In multi-country samples with
   are moved to the next day only if you supply date-times and
   `after_close`.
 
-- `overlap = "flag"`: overlapping events of the same firm are kept but
-  flagged in `$events$overlap`, so the decision stays visible.
+- `overlap = "mask"`: a firm's other events stay out of its benchmark
+  without losing any event. The estimation-window days that fall in
+  another event window of the same firm are set to missing, the effect
+  of one dummy per contaminated day (Karafiath 1988). Dropping such
+  events instead costs power (Aktas, de Bodt and Cousin 2007) and, with
+  periodic events, keeps only each firm's first one
+  ([`es_exclusion_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exclusion_sim.md)).
+  Overlaps stay flagged in `$events$overlap`, so the decision stays
+  visible.
 
 ## References
+
+Aktas, N., de Bodt, E., & Cousin, J.-G. (2007). Event studies with a
+contaminated estimation period. *Journal of Corporate Finance*, 13(1),
+129-145.
 
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The
 case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
@@ -401,6 +416,9 @@ of Financial Markets*. Princeton University Press.
 
 Jensen, M. C. (1968). The performance of mutual funds in the period
 1945-1964. *Journal of Finance*, 23(2), 389-416.
+
+Karafiath, I. (1988). Using dummy variables in the event methodology.
+*Financial Review*, 23(3), 351-357.
 
 Lesmond, D. A., Ogden, J. P., & Trzcinka, C. A. (1999). A new estimate
 of transaction costs. *Review of Financial Studies*, 12(5), 1113-1141.

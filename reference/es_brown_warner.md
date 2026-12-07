@@ -102,6 +102,7 @@ case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
 
 Other simulation:
 [`es_causal_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_causal_sim.md),
+[`es_exclusion_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exclusion_sim.md),
 [`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md),
 [`es_simulate_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate_panel.md)
 

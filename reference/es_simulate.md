@@ -25,6 +25,8 @@ es_simulate(
   start = as.Date("2015-01-01"),
   volume = FALSE,
   abnormal_volume = 0,
+  events_per_firm = 1L,
+  event_spacing = 63L,
   seed = NULL
 )
 ```
@@ -33,12 +35,13 @@ es_simulate(
 
 - n_events:
 
-  Number of events (each on a different firm).
+  Number of events.
 
 - abnormal:
 
   Total abnormal return injected over `abnormal_window`, one number for
-  all events or one per event (decimal, e.g. 0.01 = 1%).
+  all events or one per event, in the order of `$events` (decimal, e.g.
+  0.01 = 1%).
 
 - abnormal_window:
 
@@ -90,6 +93,16 @@ es_simulate(
   Log-turnover increase on each day of `abnormal_window` (e.g. 0.5 =
   about 65% more trading).
 
+- events_per_firm:
+
+  Events per firm. The last firm has fewer if `n_events` is not a
+  multiple.
+
+- event_spacing:
+
+  Trading days between consecutive events of a firm (63, about a
+  quarter, by default).
+
 - seed:
 
   Optional integer seed. The global random-number state is restored
@@ -99,8 +112,8 @@ es_simulate(
 
 A list with tibbles `returns` (`firm`, `date`, `ret`, `mkt`, `rf`,
 `smb`, `hml`, `rmw`, `cma`, `umd`, plus `turnover` when
-`volume = TRUE`), `events` (`firm`, `event_date`, `size`, `true_beta`)
-and the true firm parameters `params`.
+`volume = TRUE`), `events` (`firm`, `event_date`, `size`, `true_beta`;
+ordered by firm, then date) and the true firm parameters `params`.
 
 ## Details
 
@@ -120,11 +133,18 @@ standard deviation is multiplied by `sqrt(event_variance)`. Simulated
 returns are floored at -0.99 (limited liability), which binds only for
 extreme fat-tailed draws.
 
+With `events_per_firm > 1` each firm has that many events,
+`event_spacing` trading days apart (quarterly earnings, serial
+acquisitions), so later events have earlier ones in their estimation
+window: the setting of `es_data(overlap = )` and
+[`es_exclusion_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exclusion_sim.md).
+
 ## See also
 
 Other simulation:
 [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md),
 [`es_causal_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_causal_sim.md),
+[`es_exclusion_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exclusion_sim.md),
 [`es_simulate_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate_panel.md)
 
 ## Examples

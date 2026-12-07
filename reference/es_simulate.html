@@ -72,6 +72,8 @@ clustering and cross-sectional correlation. Output plugs straight into
 <span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2015-01-01"</span><span class="op">)</span>,</span>
 <span>  volume <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  abnormal_volume <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  events_per_firm <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  event_spacing <span class="op">=</span> <span class="fl">63L</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -81,13 +83,13 @@ clustering and cross-sectional correlation. Output plugs straight into
 
 
 <dl><dt id="arg-n-events">n_events<a class="anchor" aria-label="anchor" href="#arg-n-events"></a></dt>
-<dd><p>Number of events (each on a different firm).</p></dd>
+<dd><p>Number of events.</p></dd>
 
 
 <dt id="arg-abnormal">abnormal<a class="anchor" aria-label="anchor" href="#arg-abnormal"></a></dt>
 <dd><p>Total abnormal return injected over <code>abnormal_window</code>,
-one number for all events or one per event
-(decimal, e.g. 0.01 = 1%).</p></dd>
+one number for all events or one per event, in the order of
+<code>$events</code> (decimal, e.g. 0.01 = 1%).</p></dd>
 
 
 <dt id="arg-abnormal-window">abnormal_window<a class="anchor" aria-label="anchor" href="#arg-abnormal-window"></a></dt>
@@ -140,6 +142,16 @@ event date (<code>pre_days</code> must cover the estimation window).</p></dd>
 <code>abnormal_window</code> (e.g. 0.5 = about 65% more trading).</p></dd>
 
 
+<dt id="arg-events-per-firm">events_per_firm<a class="anchor" aria-label="anchor" href="#arg-events-per-firm"></a></dt>
+<dd><p>Events per firm. The last firm has fewer if
+<code>n_events</code> is not a multiple.</p></dd>
+
+
+<dt id="arg-event-spacing">event_spacing<a class="anchor" aria-label="anchor" href="#arg-event-spacing"></a></dt>
+<dd><p>Trading days between consecutive events of a firm
+(63, about a quarter, by default).</p></dd>
+
+
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Optional integer seed. The global random-number state is
 restored afterwards, so the call has no side effects.</p></dd>
@@ -150,8 +162,8 @@ restored afterwards, so the call has no side effects.</p></dd>
     <p>A list with tibbles <code>returns</code> (<code>firm</code>, <code>date</code>, <code>ret</code>, <code>mkt</code>,
 <code>rf</code>, <code>smb</code>, <code>hml</code>, <code>rmw</code>, <code>cma</code>, <code>umd</code>, plus <code>turnover</code> when
 <code>volume = TRUE</code>), <code>events</code> (<code>firm</code>,
-<code>event_date</code>, <code>size</code>, <code>true_beta</code>) and the true firm parameters
-<code>params</code>.</p>
+<code>event_date</code>, <code>size</code>, <code>true_beta</code>; ordered by firm, then date) and the
+true firm parameters <code>params</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -169,12 +181,17 @@ returns. Factors: \(R_m \sim N(0.0004, 0.01^2)\), other factors
 standard deviation is multiplied by <code>sqrt(event_variance)</code>. Simulated returns are
 floored at -0.99 (limited liability), which binds only for extreme
 fat-tailed draws.</p>
+<p>With <code>events_per_firm &gt; 1</code> each firm has that many events,
+<code>event_spacing</code> trading days apart (quarterly earnings, serial
+acquisitions), so later events have earlier ones in their estimation
+window: the setting of <code>es_data(overlap = )</code> and <code><a href="es_exclusion_sim.html">es_exclusion_sim()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other simulation:
 <code><a href="es_brown_warner.html">es_brown_warner()</a></code>,
 <code><a href="es_causal_sim.html">es_causal_sim()</a></code>,
+<code><a href="es_exclusion_sim.html">es_exclusion_sim()</a></code>,
 <code><a href="es_simulate_panel.html">es_simulate_panel()</a></code></p></div>
     </div>
 

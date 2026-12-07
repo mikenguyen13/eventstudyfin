@@ -291,8 +291,13 @@ to the next trading day.</p>
 <p>Other date rules: event dates that are not trading days roll to the
 next trading day (<code>nontrading_event = "next"</code>, or
 <code>"previous"</code>, or <code>"drop"</code>). Overlapping events of
-the same firm are flagged in <code>$events$overlap</code>, or dropped
-with <code>overlap = "drop"</code>.</p>
+the same firm are flagged in <code>$events$overlap</code>. By default
+(<code>overlap = "mask"</code>) a firm’s other event windows are left
+out of its estimation window, so every event is kept;
+<code>overlap = "drop"</code> drops them instead, which with quarterly
+events keeps only each firm’s first. <code><a href="../reference/es_exclusion_sim.html">es_exclusion_sim()</a></code>
+shows what each choice, and excluding events with confounding news, does
+to bias, size and power.</p>
 </div>
 <div class="section level3">
 <h3 id="building-the-sample">3.3 Building the sample<a class="anchor" aria-label="anchor" href="#building-the-sample"></a>

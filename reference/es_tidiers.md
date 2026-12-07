@@ -43,6 +43,9 @@ glance(x, ...)
 # S3 method for class 'es_diagnose'
 tidy(x, ...)
 
+# S3 method for class 'es_exclusion_sim'
+tidy(x, ...)
+
 # S3 method for class 'es_intraday_test'
 tidy(x, ...)
 

@@ -97,6 +97,7 @@ and `settings`.
 
 Other simulation:
 [`es_brown_warner()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_brown_warner.md),
+[`es_exclusion_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exclusion_sim.md),
 [`es_simulate()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate.md),
 [`es_simulate_panel()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_simulate_panel.md)
 
