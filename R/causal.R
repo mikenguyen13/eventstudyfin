@@ -250,7 +250,8 @@ es_model_did <- function(n_match = NULL, controls = NULL, min_controls = 10L,
 control_mean_model <- function(name, n_match, did, controls, min_controls, weights, bandwidth, balance) {
   if (!is.null(n_match)) n_match <- check_count(n_match, "n_match", min = 1)
   weights <- match_choice(weights, c("equal", "kernel", "ebal"), "weights")
-  es_check(is.null(bandwidth) || is.numeric(bandwidth) && length(bandwidth) == 1 && is.finite(bandwidth) && bandwidth > 0,
+  es_check(is.null(bandwidth) ||
+      is.numeric(bandwidth) && length(bandwidth) == 1 && is.finite(bandwidth) && bandwidth > 0,
     "`bandwidth` must be NULL or a positive number.",
     type = "model", fix = "Leave it NULL, or give one bandwidth in the units of the control distances."
   )

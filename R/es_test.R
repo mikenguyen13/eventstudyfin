@@ -206,7 +206,8 @@ check_weighted_tests <- function(tests) {
   bad <- vapply(tests, function(tm) tm$name, "")[!vapply(tests, function(tm) isTRUE(tm$weighted), NA)]
   ok <- es_list_tests()
   es_check(!length(bad),
-    sprintf("Test%s %s do%s not accept `weights`.", plural(length(bad)), fmt_vec(bad), if (length(bad) == 1) "es" else ""),
+    sprintf("Test%s %s do%s not accept `weights`.", plural(length(bad)), fmt_vec(bad),
+            if (length(bad) == 1) "es" else ""),
     type = "test",
     fix = sprintf(
       "Use %s, or test a value-weighted portfolio built with es_portfolio(weights = ).",

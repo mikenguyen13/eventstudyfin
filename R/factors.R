@@ -252,7 +252,8 @@ es_market_return <- function(returns, weights = c("value", "equal", "capped"), f
     fix = "Drop `float` or use `weights = \"value\"`."
   )
   check_data_frame(returns, "returns")
-  check_columns(returns, c(firm = firm, date = date, ret = ret, if (value) c(mktcap = mktcap), float = float), "returns")
+  check_columns(returns, c(firm = firm, date = date, ret = ret, if (value) c(mktcap = mktcap), float = float),
+                "returns")
   r <- data.frame(
     firm = as.character(returns[[firm]]), date = as_date_strict(returns[[date]], date, "date"),
     ret = returns[[ret]], stringsAsFactors = FALSE
