@@ -18,7 +18,7 @@
 #' | `event_induced_variance` | `event_variance` flagged | BMP, KP, t, generalized rank | test choice |
 #' | `autocorrelation` | `autocorrelation` flagged | cross-sectional variance; HAC calendar time | test choice |
 #' | `fat_tails` | `tails` flagged | rank and sign tests | test choice |
-#' | `skewness` | `skewness` flagged | skewness-adjusted and Hall t, sign tests, bootstrap | test choice |
+#' | `skewness` | `skewness` flagged | skewness-adjusted and Hall t, generalized sign and rank tests, bootstrap | test choice |
 #' | `few_events` | `sample_size` flagged | permutation, generalized rank, bootstrap | test choice |
 #' | `few_event_dates` | `event_dates` flagged | CRS, date portfolios, wild cluster bootstrap | test choice |
 #' | `thin_trading` | `thin_trading` flagged | Scholes-Williams, Dimson or trade-to-trade models | robustness |
@@ -413,17 +413,17 @@ advice_rules <- function() {
       finding = function(ctx) {
         g <- ck_value(ctx, "skewness")
         sprintf(
-          "%ss are %s (skewness %.2f), which biases mean-based tests.", meas(ctx),
-          if (g > 0) "right-skewed" else "left-skewed", g
+          "%ss are %s (skewness %.2f), which biases mean-based tests and the plain sign test.",
+          meas(ctx), if (g > 0) "right-skewed" else "left-skewed", g
         )
       },
       recommendation = function(ctx) {
         recommend_tests(
-          ctx, c(if (!ck_flag(ctx, "tails")) c("skew_adj_t", "hall"), "gen_sign", "sign", "grank"),
+          ctx, c(if (!ck_flag(ctx, "tails")) c("skew_adj_t", "hall"), "gen_sign", "grank"),
           "es_bootstrap(fit, method = \"skew_adj\") gives the bootstrapped skewness-adjusted t."
         )
       },
-      reference = "Johnson (1978); Hall (1992); Lyon, Barber and Tsai (1999)"
+      reference = "Johnson (1978); Cowan (1992); Hall (1992); Lyon, Barber and Tsai (1999)"
     ),
     rule("few_events", "test choice", "sample_size",
       finding = function(ctx) {
