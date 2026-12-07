@@ -275,7 +275,8 @@ glance.es_cross_section <- function(x, ...) {
 }
 
 #' @rdname es_autoplot
-#' @param intercept For `es_cross_section`: show the intercept (default `FALSE`).
+#' @param intercept For `es_cross_section` and `es_cross_section_days`: show
+#'   the intercept (default `FALSE`).
 #' @exportS3Method ggplot2::autoplot
 autoplot.es_cross_section <- function(object, level = 0.95, intercept = FALSE, ...) {
   cf <- object$coef

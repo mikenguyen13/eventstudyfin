@@ -205,6 +205,7 @@ surprise regression.
 
 Other analyses: 
 \code{\link{es_cross_section}()},
+\code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},
 \code{\link{es_intraday_test}()},
 \code{\link{es_market_event}()},
