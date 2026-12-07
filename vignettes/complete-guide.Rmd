@@ -402,15 +402,14 @@ Add it to `events` before `es_data()`, and it reaches `es_cross_section()`
 
 **The disclosure layer.** An event imposed on the firm is a clean
 experiment only if the firm cannot choose whether the market hears of it.
-Managers delay bad news (Kothari, Shu and Wysocki 2009) and release
-negative 8-K news after trading hours (Segal and Segal 2016), and
-disclosure theory predicts that a firm stays silent when its news is bad
-enough (Verrecchia 1983). Amir, Levi and Livne (2018) compare
-cyberattacks that firms disclosed with attacks they withheld and outsiders
-later revealed. In the month the attack was discovered, equity values fell
-by about 3.6% after withheld attacks and 0.7% after disclosed ones,
-consistent with managers withholding the more severe attacks. A study of
-the attacks that firms disclosed measures the cost of the milder ones.
+Managers delay bad news until it crosses a threshold (Kothari, Shu and
+Wysocki 2009) and release negative 8-K news after trading hours (Segal and
+Segal 2016). Amir, Levi and Livne (2018) compare cyberattacks that firms
+disclosed with attacks they withheld and outsiders later revealed. In the
+month the attack was discovered, equity values fell by about 3.6% after
+withheld attacks and 0.7% after disclosed ones, consistent with managers
+withholding the more severe attacks. A study of the attacks that firms
+disclosed measures the cost of the milder ones.
 
 Here 500 firms suffer an attack. Its severity `x`, such as the number of
 records stolen, is known for every attack once outsiders have revealed the
@@ -2603,9 +2602,6 @@ Accounting Studies*, 21(4), 1203-1244.
 
 Shumway, T. (1997). The delisting bias in CRSP data. *Journal of Finance*,
 52(1), 327-340.
-
-Verrecchia, R. E. (1983). Discretionary disclosure. *Journal of
-Accounting and Economics*, 5, 179-194.
 
 White, H. (1980). A heteroskedasticity-consistent covariance matrix
 estimator and a direct test for heteroskedasticity. *Econometrica*, 48(4),
