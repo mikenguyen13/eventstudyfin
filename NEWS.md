@@ -42,6 +42,10 @@ change only through the deprecation steps in `CONTRIBUTING.md`.
 * Tests `"crs"` (Canay, Romano and Shaikh 2017 randomization test over
   event dates), `"egls"` and `"egls_z"` (Sanders and Robins 1991), and
   `"lamb"` (Lamb 1995, matching estudy2).
+* Every test constructor has its own help page (`?es_test_bmp`), with the
+  statistic, assumptions, references, and the test's size and power in
+  `bw_results`. `?es_tests` groups the tests by the problem they address.
+  `es_test_date_portfolio()` is now exported like the other constructors.
 * `es_data(overlap = "mask")`, now the default: estimation-window days that
   fall in another event window of the same firm are set to missing (the
   same fit as one dummy per contaminated day, Karafiath 1988) and every

@@ -2,342 +2,39 @@
 #'
 #' Test statistics are objects of class `es_test_method`, passed to
 #' [es_test()] by name (`test = "bmp"`) or as objects. Each returns a
-#' statistic and its reference distribution; [es_test()] computes the
-#' p-value for the requested alternative. Write your own with
-#' [es_test_method()].
+#' statistic and its reference distribution, and [es_test()] computes the
+#' p-value for the requested alternative. Every test has its own page with
+#' its assumptions, references, and size and power in simulation. Write
+#' your own with [es_test_method()].
 #'
 #' Notation: \eqn{N} events, \eqn{CAR_i} over a window of \eqn{L} days,
 #' \eqn{SCAR_i = CAR_i/\hat\sigma(CAR_i)} using the exact prediction-error
 #' variance (see [es_car()]), \eqn{df_i} residual degrees of freedom of the
 #' event's estimation regression, \eqn{T} the estimation-window length.
 #'
-# nolint start: line_length_linter.
-#' | name | statistic | null distribution | robust to |
-#' |---|---|---|---|
-#' | `"t"` | \eqn{\overline{CAR}/(s_{CAR}/\sqrt N)} | \eqn{t_{N-1}} | event-induced variance |
-#' | `"crude"` | \eqn{\overline{CAR}/(\sqrt L\, s_{AAR})}, \eqn{s_{AAR}} from estimation-window AARs | \eqn{t_{T-1}} | cross-correlation (same-date events) |
-#' | `"patell"` | \eqn{\sum_i SCAR_i / \sqrt{\sum_i df_i/(df_i-2)}} | \eqn{N(0,1)} | heteroskedasticity across firms |
-#' | `"bmp"` | \eqn{\overline{SCAR}/(s_{SCAR}/\sqrt N)} | \eqn{t_{N-1}} | + event-induced variance |
-#' | `"kp"` | BMP \eqn{\times\sqrt{(1-\bar r)/(1+(N-1)\bar r)}} | \eqn{t_{N-1}} | + cross-correlation |
-#' | `"kp_overlap"` | as `"kp"`, \eqn{\bar r} over the days event windows share | \eqn{t_{N-1}} | + partially overlapping windows |
-#' | `"pw"` | precision-weighted CAAR over its cross-sectional standard error | \eqn{t_{N-1}} | heteroskedasticity across firms, event-induced variance |
-#' | `"egls"` | EGLS mean \eqn{\widehat{CAR}} over \eqn{\sqrt{\sum_i w_i(CAR_i-\widehat{CAR})^2/((N-1)\sum_i w_i)}}, \eqn{w_i = 1/\hat\sigma^2(CAR_i)} | \eqn{t_{N-1}} | heteroskedasticity across firms, event-induced variance |
-#' | `"egls_z"` | \eqn{\widehat{CAR}\sqrt{\sum_i w_i}} | \eqn{N(0,1)} | heteroskedasticity across firms |
-#' | `"lamb"` | \eqn{\sum_{t\in w} z_t/\sqrt L}, \eqn{z_t = \overline{AR}_t/(s_{AAR}\sqrt{\bar c_t})} | \eqn{N(0,1)} | cross-correlation (same-date events) |
-#' | `"corrado"` | \eqn{\sum_{t\in w}\bar U_t/(\sqrt L\, S_U)} | \eqn{N(0,1)} | non-normality |
-#' | `"sign"` | \eqn{(w - N/2)/\sqrt{N/4}} | \eqn{N(0,1)} | non-normality |
-#' | `"gen_sign"` | \eqn{(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}} | \eqn{N(0,1)} | non-normality, skewness |
-#' | `"grank"` | \eqn{Z\sqrt{(T-2)/(T-1-Z^2)}} | \eqn{t_{T-2}} | non-normality, event-induced variance, multi-day CARs |
-#' | `"grank_z"` | \eqn{Z} of `"grank"` | \eqn{N(0,1)} | as `"grank"` |
-#' | `"sq"` | rank of \eqn{\overline{CAR}} among estimation-window portfolio CARs of the same length | empirical (as normal z) | non-normality, few events, a single event |
-#' | `"cluster"` | \eqn{\overline{CAR}/se_{CR}}, \eqn{se_{CR}} clustered by event date | \eqn{t_{G-1}} | cross-correlation of same-date events |
-#' | `"skew_adj_t"` | \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))} | \eqn{N(0,1)} | skewness (BHAR) |
-#' | `"adj_patell"` | Patell \eqn{/\sqrt{1+(N-1)\bar r}} | \eqn{N(0,1)} | heteroskedasticity + cross-correlation |
-#' | `"cz_sign"` | \eqn{\sum_{t\in w}\bar G_t/(\sqrt L\, S_G)}, \eqn{G_{it}=\mathrm{sign}(U_{it})} | \eqn{N(0,1)} | non-normality, outliers |
-#' | `"wilcoxon"` | signed-rank \eqn{(W^+ - N(N+1)/4)/\sigma_W} | \eqn{N(0,1)} | non-normality (symmetric) |
-#' | `"hall"` | \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma^2 S^3/27 + \hat\gamma/(6N))} | \eqn{N(0,1)} | skewness |
-#' | `"permutation"` | sign-flip permutation of the t statistic | exact (as normal z) | non-normality (symmetric) |
-#' | `"dutta"` | pooled mean abnormal standardised return, two-way (date, firm) clustered | \eqn{t_{G-1}} | cross-correlation, volatility clustering (long horizons) |
-#' | `"date_portfolio"` | \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date | \eqn{N(0,1)}; \eqn{t_{T-1}} for one date | cross-correlation of same-date events, heteroskedasticity across dates |
-#' | `"crs"` | t statistic of the \eqn{q} event-date mean CARs, against its \eqn{2^q} sign changes | exact randomization (as normal z) | cross-correlation of same-date events, few event dates, heteroskedasticity across dates |
-#' | `"pooled"` | mean of the event-period ARs in the window over its standard error clustered by calendar date | \eqn{t_{G-1}} | cross-correlation, heteroskedasticity (long horizons) |
-#' | `"fama_macbeth"` | \eqn{\bar a/(s_a/\sqrt{G})}, \eqn{a_g} the mean AR of the events on calendar date \eqn{g} | \eqn{t_{G-1}} | cross-correlation, heteroskedasticity (long horizons) |
-# nolint end
+#' @details
+#' Every test is valid only under some assumptions. The tables group the
+#' tests by the problem they address. [es_default_tests()] is a battery
+#' that covers the main ones, [es_diagnose()] checks which assumptions your
+#' sample violates, and [es_advise()] turns those checks into advice on the
+#' choice of test. [bw_results] holds the size and power of the default
+#' battery in simulation.
 #'
-#' Details:
-#'
-#' * **t** (cross-sectional): uses only the cross-section of CARs, so it is
-#'   robust to event-induced variance but not to cross-sectional correlation.
-#'   With `es_test(weights = )` it is the `"pw"` statistic with the user's
-#'   weights in place of precision weights.
-#' * **crude**: Brown and Warner's (1980, 1985) crude dependence adjustment;
-#'   \eqn{s_{AAR}} is the time-series standard deviation of the average
-#'   residual over the estimation window, so it absorbs cross-sectional
-#'   correlation when events share calendar dates. With weights, the
-#'   average residual is that of the weighted portfolio of the tested
-#'   events, over the members with a residual that day.
-#' * **patell**: Patell (1976) standardised-residual test; each
-#'   \eqn{SCAR_i} is \eqn{t_{df_i}} under the null with variance
-#'   \eqn{df_i/(df_i-2)}.
-#' * **bmp**: Boehmer, Musumeci and Poulsen (1991) standardised
-#'   cross-sectional test.
-#' * **kp**: Kolari and Pynnonen (2010) adjustment of BMP for average
-#'   cross-correlation \eqn{\bar r} of estimation-window residuals (see
-#'   [residual_correlation()]). Whenever dates are available, residuals are
-#'   aligned by calendar date, so partially clustered samples get the
-#'   correlation of the days they actually share. Pairs sharing fewer than
-#'   `min(30, estimation length)` dates contribute \eqn{r_{ij}=0}. Without
-#'   dates (event-time layout) residuals are aligned by relative day, which
-#'   treats events as fully clustered. If \eqn{1 + (N-1)\bar r \le 0} the
-#'   adjustment is undefined, and the statistic is `NA` with a warning.
-#' * **kp_overlap**: Kolari, Pape and Pynnonen (2018). Two CARs are
-#'   correlated only through the days their windows share, so each pair's
-#'   residual correlation is scaled by its overlap,
-#'   \eqn{\bar r = \overline{r_{ij}\,\tau_{ij}/\sqrt{L_iL_j}}} with
-#'   \eqn{\tau_{ij}} the calendar days the two test windows have in common
-#'   (the quantity [es_diagnose()] reports). With all windows on the same
-#'   dates it equals `"kp"`; with no overlap it is BMP. `"kp"` instead uses
-#'   the correlation of all pairs, which over-corrects when events are
-#'   spread over time.
-#' * **pw**: precision-weighted CAAR
-#'   \eqn{\sum_i w_i CAR_i} with \eqn{w_i \propto 1/\hat\sigma^2(CAR_i)},
-#'   the efficient estimator when CAR variances differ across firms (the
-#'   weighting implicit in the Patell test), divided by its cross-sectional
-#'   standard error \eqn{\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j
-#'   CAR_j)^2}}, which stays valid under event-induced variance. Its
-#'   `estimate` is the precision-weighted CAAR.
-#' * **egls**, **egls_z**: Sanders and Robins (1991) estimated generalised
-#'   least squares mean, the same precision-weighted CAAR as `"pw"`, with
-#'   the formulas restated by Ryan, Besley and Lee (2000). `"egls_z"`
-#'   (conditional) takes \eqn{1/\sum_i w_i} as its variance, which assumes
-#'   the event leaves each firm's variance unchanged. `"egls"`
-#'   (unconditional) estimates the variance from the weighted cross-section
-#'   of CARs, so a variance increase on the event day (Sanders and Robins'
-#'   information effect) is not mistaken for a shift in the mean (their
-#'   wealth effect). `"pw"` differs only in using a heteroskedasticity-
-#'   robust standard error instead of one proportional to \eqn{1/\sum_i
-#'   w_i}.
-#' * **lamb**: the Lamb (1995) portfolio test for events that share a date,
-#'   as implemented in the estudy2 package (Rudnytskyi 2021), which it
-#'   matches to machine precision: each day's average abnormal return over
-#'   \eqn{s_{AAR}}, the estimation-window standard deviation of the average
-#'   residual (as in `"crude"`), and over \eqn{\sqrt{\bar c_t}}, the average
-#'   prediction-error correction \eqn{\hat\sigma^2(AR_{it})/\hat\sigma^2_i}
-#'   (\eqn{1 + 1/T + (R_{mt}-\bar R_m)^2/\sum_\tau (R_{m\tau}-\bar R_m)^2}
-#'   for the market model). Multi-day windows sum the daily \eqn{z_t} over
-#'   \eqn{\sqrt L}, treating days as independent. estudy2 notes that this
-#'   statistic does not appear in the sources Lamb cites, and Lamb's own
-#'   derivation is not public, so prefer `"crude"` or `"date_portfolio"`
-#'   unless you need to reproduce studies that report it.
-#' * **corrado**: Corrado (1989) rank test using the Corrado and Zivney
-#'   (1992) uniform ranks \eqn{U_{it} = rank_{it}/(T_i+1) - 1/2} over the
-#'   estimation and event windows, \eqn{\bar U_t} the cross-sectional mean
-#'   on day \eqn{t} and \eqn{S_U = \sqrt{T^{-1}\sum_t (N_t/N)\bar U_t^2}}
-#'   (the \eqn{N_t/N} weight only matters for unbalanced data);
-#'   multi-day windows follow Cowan (1992).
-#' * **sign**: \eqn{w} = number of positive CARs, null proportion 1/2.
-#' * **gen_sign**: Cowan (1992) generalized sign test, \eqn{\hat p} the
-#'   average fraction of positive estimation-window abnormal returns.
-#' * **grank**: Kolari and Pynnonen (2011) generalized rank test. The CAR is
-#'   treated as one day: \eqn{SCAR_i^* = SCAR_i/s_{SCAR}} is ranked together
-#'   with the estimation-window standardised residuals; \eqn{Z = \bar U_0/S_{\bar U}},
-#'   \eqn{S_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2}. `"grank_z"`
-#'   reports \eqn{Z} itself against \eqn{N(0,1)} (their GRANK-Z; the
-#'   t transformation is GRANK-T).
-#' * **sq**: Gelbach, Helland and Klick (2013) sample-quantile test, built
-#'   for one event or a few, where no central limit theorem applies. The
-#'   null distribution is empirical: every \eqn{L}-day window of the
-#'   estimation period gives one CAR per event, averaged across events at
-#'   the same relative position (the estimation-period counterpart of
-#'   \eqn{\overline{CAR}}). The upper-tail p-value
-#'   \eqn{p = (1 + \#\{\overline{CAR}_s \ge \overline{CAR}\})/(1 + S)} over
-#'   the \eqn{S} windows is reported as \eqn{z = \Phi^{-1}(1-p)}, so every
-#'   alternative works; with \eqn{S} windows the smallest attainable
-#'   two-sided p-value is \eqn{2/(S+1)}. Valid when abnormal returns are
-#'   stationary, so the estimation window must be long relative to \eqn{L}.
-#' * **cluster**: cross-sectional t with CR1 standard errors clustered by
-#'   the event's trading date (\eqn{G} dates), so events on the same date,
-#'   which share market and omitted-factor shocks, are not treated as
-#'   independent; Goldsmith-Pinkham and Lyu (2025, Remark 2) recommend
-#'   clustering on event timing. `NA` (with a warning) for one date. With
-#'   weights it tests the weighted mean, as `sandwich::vcovCL()` on a
-#'   weighted intercept-only regression.
-#' * **skew_adj_t**: Johnson (1978) skewness-adjusted t as used for BHAR by
-#'   Lyon, Barber and Tsai (1999); \eqn{S = \bar x / s_x},
-#'   \eqn{\hat\gamma} the sample skewness. Their bootstrapped version is
-#'   [es_bootstrap()] with `method = "skew_adj"`.
-#' * **adj_patell**: Kolari and Pynnonen (2010) adjustment of the Patell
-#'   statistic for the average cross-correlation \eqn{\bar r} (as for `"kp"`).
-#' * **cz_sign**: Corrado and Zivney (1992) sign test: the sign of each
-#'   abnormal return relative to the event's median over the estimation and
-#'   event windows, standardised like the Corrado rank test; multi-day
-#'   windows follow Cowan (1992).
-#' * **wilcoxon**: Wilcoxon signed-rank test of the event-level measures
-#'   (zeros dropped, tie-corrected normal approximation, as
-#'   `wilcox.test(correct = FALSE)`); its `estimate` is the median. It tests
-#'   CARs or BHARs, not a single averaged CAAR.
-#' * **hall**: Hall (1992) transformation, which adds the cubic term that
-#'   keeps the skewness correction monotone; \eqn{\hat\gamma} is the
-#'   bias-corrected sample skewness.
-#' * **permutation**: randomisation test under a symmetric null: the signs
-#'   of the CARs are flipped at random (`n_perm` draws, fixed `seed`) and the
-#'   studentised mean compared with its permutation distribution. The
-#'   upper-tail p-value \eqn{p} is reported as \eqn{z = \Phi^{-1}(1-p)}, so
-#'   every alternative works. Use [es_test_permutation()] to change `n_perm`.
-#'
-#' * **dutta**: Dutta, Knif, Kolari and Pynnonen (2018) long-horizon test. Over
-#'   the test window each event's log return and log expected (benchmark)
-#'   return are divided by their own standard deviation, and their
-#'   difference, the abnormal standardised return, is averaged over all
-#'   event-days; the standard error is clustered by calendar date and firm
-#'   (CR1), \eqn{G} the smaller number of clusters. `estimate` is the mean
-#'   ASR, not a CAR. Validated against crseEventStudy's reference values.
-#'   Built for long horizons: over a few days the window standard deviation
-#'   absorbs the jump being tested, so power is low.
-#'
-#' * **date_portfolio**: the portfolio approach (Jaffe 1974) applied to
-#'   each event date: events sharing a trading date form one equal-weighted
-#'   portfolio, whose CAR is standardised by \eqn{\sqrt L} times the
-#'   time-series standard deviation of its estimation-window average
-#'   residual (Brown and Warner's crude dependence adjustment, computed per
-#'   date); the \eqn{G} portfolio statistics are then combined as in the
-#'   Patell test. Correlation between events on the same date is absorbed
-#'   by the portfolio; portfolios on different dates are treated as
-#'   independent. With a single event date it is the `"crude"` test.
-#'
-#' * **crs**: Canay, Romano and Shaikh (2017) randomization test with event
-#'   dates as clusters. Events on one date share market shocks, so each of
-#'   the \eqn{q} dates gives one estimate \eqn{S_j}, the mean CAR of its
-#'   events, and \eqn{t = \sqrt q\, \bar S / s_S} is compared with its values
-#'   over all \eqn{2^q} sign changes of the \eqn{S_j} (enumerated when
-#'   \eqn{2^q \le} `n_perm`, otherwise `n_perm` random sign changes drawn with
-#'   `seed`). Valid however few the dates, provided the date estimates are
-#'   independent across dates and (approximately) symmetric about zero under
-#'   the null; their variances may differ. The two-sided p-value \eqn{p} is
-#'   reported as \eqn{z = \mathrm{sign}(t)\,\Phi^{-1}(1 - p/2)}, so every
-#'   alternative works; as the smallest attainable p-value is \eqn{2/2^q}
-#'   (\eqn{1/2^q} one-sided), a 5% test can reject only with at least 6
-#'   dates (5 one-sided). Its `estimate` is the mean of the date means. `NA`
-#'   (with a warning) for one date. Use [es_test_crs()] to change `n_perm`
-#'   or `seed`.
-#' * **pooled**: every abnormal return of an event in the window (one per
-#'   event and period, e.g. event-month) counts once; their mean is tested
-#'   with CR1 standard errors clustered by calendar date (Petersen 2009), so
-#'   events sharing a month are not treated as independent. Bessembinder,
-#'   Cooper and Zhang (2019) test long-run monthly abnormal returns this
-#'   way. Serial correlation of one event's abnormal returns is ignored.
-#' * **fama_macbeth**: the abnormal returns of the events on each calendar
-#'   date are averaged, and the time-series mean of these \eqn{G} averages
-#'   is tested with its time-series standard error (Fama and MacBeth 1973):
-#'   each period counts once however many events it holds, while `"pooled"`
-#'   gives busy periods more weight. Bessembinder, Cooper and Zhang (2019)
-#'   report both.
-#'
-#'   For both, `estimate` is the mean abnormal return per period (e.g. per
-#'   month), not a CAR, and both need calendar dates.
-#'
-#' The Corrado rank test above is also the cumulative rank test of Campbell
-#' and Wasley (1993) and Cowan (1992) with the Corrado and Zivney (1992)
-#' scaling for missing returns, as written by Kolari and Pynnonen (2011);
-#' it is not offered twice.
-#'
-#' A jackknife test is not offered: the jackknife standard error of a mean
-#' equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is the `"t"` test.
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(tests_overview_md())
+#' ```
 #'
 #' Only `"t"`, `"crude"` and `"cluster"` accept `es_test(weights = )`, the
 #' tests whose statistic is a CAAR over its standard error. `"pw"`,
 #' `"egls"` and `"egls_z"` already weight by precision, and the rank, sign
 #' and standardised tests have no agreed weighted form.
 #'
-#' @references
-#' Bessembinder, H., Cooper, M. J., & Zhang, F. (2019). Characteristic-based
-#' benchmark returns and corporate events. *Review of Financial Studies*,
-#' 32(1), 75-125. \doi{10.1093/rfs/hhy037}
-#'
-#' Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
-#' methodology under conditions of event-induced variance. *Journal of
-#' Financial Economics*, 30(2), 253-272.
-#'
-#' Brown, S. J., & Warner, J. B. (1980). Measuring security price
-#' performance. *Journal of Financial Economics*, 8(3), 205-258.
-#'
-#' Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
-#' of event studies. *Journal of Financial Economics*, 14(1), 3-31.
-#'
-#' Campbell, C. J., & Wasley, C. E. (1993). Measuring security price
-#' performance using daily NASDAQ returns. *Journal of Financial Economics*,
-#' 33(1), 73-92.
-#'
-#' Canay, I. A., Romano, J. P., & Shaikh, A. M. (2017). Randomization tests
-#' under an approximate symmetry assumption. *Econometrica*, 85(3),
-#' 1013-1030. \doi{10.3982/ECTA13081}
-#'
-#' Corrado, C. J. (1989). A nonparametric test for abnormal security-price
-#' performance in event studies. *Journal of Financial Economics*, 23(2),
-#' 385-395.
-#'
-#' Corrado, C. J., & Zivney, T. L. (1992). The specification and power of the
-#' sign test in event study hypothesis tests using daily stock returns.
-#' *Journal of Financial and Quantitative Analysis*, 27(3), 465-478.
-#'
-#' Cowan, A. R. (1992). Nonparametric event study tests. *Review of
-#' Quantitative Finance and Accounting*, 2(4), 343-358.
-#'
-#' Dutta, A., Knif, J., Kolari, J. W., & Pynnonen, S. (2018). A robust and
-#' powerful test of abnormal stock returns in long-horizon event studies.
-#' *Journal of Empirical Finance*, 47, 1-24.
-#'
-#' Fama, E. F., & MacBeth, J. D. (1973). Risk, return, and equilibrium:
-#' Empirical tests. *Journal of Political Economy*, 81(3), 607-636.
-#'
-#' Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd.
-#'
-#' Gelbach, J. B., Helland, E., & Klick, J. (2013). Valid inference in
-#' single-firm, single-event studies. *American Law and Economics Review*,
-#' 15(2), 495-541.
-#'
-#' Hall, P. (1992). On the removal of skewness by transformation. *Journal
-#' of the Royal Statistical Society: Series B*, 54(1), 221-228.
-#'
-#' Jaffe, J. F. (1974). Special information and insider trading. *Journal of
-#' Business*, 47(3), 410-428.
-#'
-#' Johnson, N. J. (1978). Modified t tests and confidence intervals for
-#' asymmetrical populations. *Journal of the American Statistical
-#' Association*, 73(363), 536-544.
-#'
-#' Kolari, J. W., Pape, B., & Pynnonen, S. (2018). Event study testing with
-#' cross-sectional correlation due to partially overlapping event windows.
-#' SSRN working paper 3167271. \doi{10.2139/ssrn.3167271}
-#'
-#' Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
-#' cross-sectional correlation of abnormal returns. *Review of Financial
-#' Studies*, 23(11), 3996-4025.
-#'
-#' Kolari, J. W., & Pynnonen, S. (2011). Nonparametric rank tests for event
-#' studies. *Journal of Empirical Finance*, 18(5), 953-971.
-#'
-#' Lamb, R. P. (1995). An exposure-based analysis of property-liability
-#' insurer stock values around Hurricane Andrew. *Journal of Risk and
-#' Insurance*, 62(1), 111-123. \doi{10.2307/253695}
-#'
-#' Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
-#' tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
-#' 165-201.
-#'
-#' Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
-#' price behavior: Empirical tests. *Journal of Accounting Research*, 14(2),
-#' 246-276.
-#'
-#' Petersen, M. A. (2009). Estimating standard errors in finance panel data
-#' sets: Comparing approaches. *Review of Financial Studies*, 22(1),
-#' 435-480.
-#'
-#' Romano, J. P. (1990). On the behavior of randomization tests without a
-#' group invariance assumption. *Journal of the American Statistical
-#' Association*, 85(411), 686-692.
-#'
-#' Rudnytskyi, I. (2021). estudy2: An implementation of parametric and
-#' nonparametric event study. R package version 0.10.0, archived from CRAN.
-#'
-#' Ryan, P. A., Besley, S., & Lee, H. W. (2000). An empirical analysis of
-#' reactions to dividend policy changes for NASDAQ firms. *Journal of
-#' Financial and Strategic Decisions*, 13(1), 35-44.
-#'
-#' Sanders, R. W., Jr., & Robins, R. P. (1991). Discriminating between
-#' wealth and information effects in event studies in accounting and
-#' finance research. *Review of Quantitative Finance and Accounting*, 1(3),
-#' 307-329. \doi{10.1007/BF02408383}
-#'
-#' Wilcoxon, F. (1945). Individual comparisons by ranking methods.
-#' *Biometrics Bulletin*, 1(6), 80-83.
-#'
 #' @name es_tests
 #' @family tests
-#' @return An `es_test_method` object.
 #' @examples
 #' es_list_tests()
-#' es_test_bmp()
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = c("t", "bmp", "kp", "grank"), window = c(-1, 1))
 NULL
 
 #' Build a custom test statistic
@@ -420,8 +117,38 @@ est_rows <- function(ctx) {
   ctx$ar[keep, , drop = FALSE]
 }
 
-#' @rdname es_tests
+#' Cross-sectional t test
+#'
+#' Tests the mean CAR or BHAR against zero using only the spread of the
+#' measure across events, so a variance increase caused by the event does not
+#' bias it. It treats events as independent and over-rejects when they share
+#' calendar dates.
+#'
+#' @details
+#' It uses only the cross-section of CARs, so it is robust to event-induced
+#' variance but not to cross-sectional correlation. With
+#' `es_test(weights = )` it is the `"pw"` statistic with the user's weights
+#' in place of precision weights.
+#'
+#' A jackknife test is not offered: the jackknife standard error of a mean
+#' equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is this test.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_t"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
+#' of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "t", window = c(-1, 1))
 es_test_t <- function() {
   es_test_method("t", function(ctx) {
     x <- ctx$values
@@ -449,8 +176,40 @@ weighted_t <- function(x, w) {
 
 wmean <- function(x, w) if (is.null(w)) mean(x) else sum(w * x)
 
-#' @rdname es_tests
+#' Crude dependence adjustment test
+#'
+#' Divides the CAAR by the time-series standard deviation of the average
+#' residual over the estimation window. That standard deviation comes from
+#' the portfolio of events, so it absorbs the correlation between events that
+#' share calendar dates. It ignores event-induced variance.
+#'
+#' @details
+#' Brown and Warner's (1980, 1985) crude dependence adjustment. \eqn{s_{AAR}}
+#' is the time-series standard deviation of the average residual over the
+#' estimation window, so it absorbs cross-sectional correlation when events
+#' share calendar dates. With weights, the average residual is that of the
+#' weighted portfolio of the tested events, over the members with a residual
+#' that day.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_crude"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Brown, S. J., & Warner, J. B. (1980). Measuring security price
+#' performance. *Journal of Financial Economics*, 8(3), 205-258.
+#'
+#' Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
+#' of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "crude", window = c(-1, 1))
 es_test_crude <- function() {
   es_test_method("crude", function(ctx) {
     # time-series SD of the estimation-window average residual
@@ -474,8 +233,34 @@ es_test_crude <- function() {
   }, label = "Crude dependence adjustment", reference = "Brown and Warner (1980, 1985)", weighted = TRUE)
 }
 
-#' @rdname es_tests
+#' Patell standardised residual test
+#'
+#' Standardises each CAR by its estimation-window prediction error and sums
+#' across events, so volatile firms count less. Its variance comes from the
+#' estimation window, so it over-rejects when the event itself raises
+#' volatility. [es_test_bmp()] corrects that.
+#'
+#' @details
+#' Patell (1976) standardised-residual test. Each \eqn{SCAR_i} is
+#' \eqn{t_{df_i}} under the null with variance \eqn{df_i/(df_i-2)}.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_patell"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
+#' price behavior: Empirical tests. *Journal of Accounting Research*, 14(2),
+#' 246-276.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "patell", window = c(-1, 1))
 es_test_patell <- function() {
   es_test_method("patell", function(ctx) {
     tb <- ctx$table
@@ -487,8 +272,36 @@ es_test_patell <- function() {
   }, label = "Patell standardised residual", reference = "Patell (1976)")
 }
 
-#' @rdname es_tests
+#' Boehmer-Musumeci-Poulsen standardised cross-sectional test
+#'
+#' Standardises each CAR as the Patell test does, then estimates the variance
+#' from the cross-section of standardised CARs, so a volatility increase on
+#' the event date does not inflate the statistic. It treats events as
+#' independent. When they share dates use [es_test_kp()].
+#'
+#' @details
+#' Boehmer, Musumeci and Poulsen (1991) standardised cross-sectional test.
+#' Standardising weights events by the precision of their prediction, and the
+#' cross-sectional standard deviation \eqn{s_{SCAR}} absorbs any variance
+#' increase on the event date.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_bmp"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
+#' methodology under conditions of event-induced variance. *Journal of
+#' Financial Economics*, 30(2), 253-272.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "bmp", window = c(-1, 1))
 es_test_bmp <- function() {
   es_test_method("bmp", function(ctx) {
     list(statistic = bmp_stat(ctx$table$scar), distribution = "t", df = nrow(ctx$table) - 1)
@@ -497,11 +310,61 @@ es_test_bmp <- function() {
 
 bmp_stat <- function(s) mean(s) / (stats::sd(s) / sqrt(length(s)))
 
-#' @rdname es_tests
-#' @param overlap For `es_test_kp()`: weight each pair's correlation by the
-#'   overlap of the two test windows (`"kp_overlap"`, Kolari, Pape and
-#'   Pynnonen 2018)? Default `FALSE` (`"kp"`).
+#' Kolari-Pynnonen adjusted BMP test
+#'
+#' The BMP test corrected for the average correlation of abnormal returns
+#' across events, which inflates the variance of their mean when events share
+#' calendar dates. With `overlap = TRUE` (`"kp_overlap"`) a pair's
+#' correlation counts only over the days their test windows share.
+#'
+#' @details
+#' `"kp"` is the Kolari and Pynnonen (2010) adjustment of BMP for the average
+#' cross-correlation \eqn{\bar r} of estimation-window residuals (see
+#' [residual_correlation()]). Whenever dates are available, residuals are
+#' aligned by calendar date, so partially clustered samples get the
+#' correlation of the days they actually share. Pairs sharing fewer than
+#' `min(30, estimation length)` dates contribute \eqn{r_{ij}=0}. Without
+#' dates (event-time layout) residuals are aligned by relative day, which
+#' treats events as fully clustered. If \eqn{1 + (N-1)\bar r \le 0} the
+#' adjustment is undefined, and the statistic is `NA` with a warning.
+#'
+#' `"kp_overlap"` follows Kolari, Pape and Pynnonen (2018). Two CARs are
+#' correlated only through the days their windows share, so each pair's
+#' residual correlation is scaled by its overlap, \eqn{\bar r =
+#' \overline{r_{ij}\,\tau_{ij}/\sqrt{L_iL_j}}} with \eqn{\tau_{ij}} the
+#' calendar days the two test windows have in common (the quantity
+#' [es_diagnose()] reports). With all windows on the same dates it equals
+#' `"kp"`. With no overlap it is BMP. `"kp"` instead uses the correlation of
+#' all pairs, which over-corrects when events are spread over time.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_kp"))
+#' ```
+#'
+#' @param overlap Weight each pair's correlation by the overlap of the two
+#'   test windows (`"kp_overlap"`, Kolari, Pape and Pynnonen 2018)? Default
+#'   `FALSE` (`"kp"`).
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
+#' methodology under conditions of event-induced variance. *Journal of
+#' Financial Economics*, 30(2), 253-272.
+#'
+#' Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+#' cross-sectional correlation of abnormal returns. *Review of Financial
+#' Studies*, 23(11), 3996-4025.
+#'
+#' Kolari, J. W., Pape, B., & Pynnonen, S. (2018). Event study testing with
+#' cross-sectional correlation due to partially overlapping event windows.
+#' SSRN working paper 3167271. \doi{10.2139/ssrn.3167271}
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = list("kp", es_test_kp(overlap = TRUE)), window = c(-1, 1))
 es_test_kp <- function(overlap = FALSE) {
   es_check(isTRUE(overlap) || isFALSE(overlap), "`overlap` must be TRUE or FALSE.", type = "test")
   es_test_method(if (overlap) "kp_overlap" else "kp", function(ctx) {
@@ -547,8 +410,39 @@ window_overlap <- function(fit, ids, w) {
   structure(shared / sqrt(pmax(outer(colSums(M), colSums(M)), 1)), dated = dated, shared = shared)
 }
 
-#' @rdname es_tests
+#' Precision-weighted CAAR test
+#'
+#' Weights each CAR by the inverse of its estimated variance, the efficient
+#' average when firms differ in volatility, and tests it with a
+#' cross-sectional standard error that stays valid under event-induced
+#' variance. Its estimate is the precision-weighted CAAR, not the
+#' equal-weighted one.
+#'
+#' @details
+#' The precision-weighted CAAR \eqn{\sum_i w_i CAR_i} with \eqn{w_i \propto
+#' 1/\hat\sigma^2(CAR_i)} is the efficient estimator when CAR variances
+#' differ across firms (the weighting implicit in the Patell test). It is
+#' divided by its cross-sectional standard error \eqn{\sqrt{N/(N-1)\sum_i
+#' w_i^2 (CAR_i - \sum_j w_j CAR_j)^2}}, which stays valid under
+#' event-induced variance. Its `estimate` is the precision-weighted CAAR.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_pw"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
+#' price behavior: Empirical tests. *Journal of Accounting Research*, 14(2),
+#' 246-276.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "pw", window = c(-1, 1))
 es_test_pw <- function() {
   es_test_method("pw", function(ctx) {
     tb <- ctx$table
@@ -556,8 +450,48 @@ es_test_pw <- function() {
   }, label = "Precision-weighted CAAR", reference = "Patell (1976)")
 }
 
-#' @rdname es_tests
+#' Sanders-Robins EGLS test
+#'
+#' The same precision-weighted CAAR as [es_test_pw()]. `type = "t"`
+#' (`"egls"`) estimates its variance from the weighted cross-section, so a
+#' variance increase on the event day is not read as a shift in the mean.
+#' `type = "z"` (`"egls_z"`) assumes the event leaves each firm's variance
+#' unchanged.
+#'
+#' @details
+#' Sanders and Robins (1991) estimated generalised least squares mean, with
+#' the formulas restated by Ryan, Besley and Lee (2000). `"egls_z"`
+#' (conditional) takes \eqn{1/\sum_i w_i} as its variance. `"egls"`
+#' (unconditional) estimates the variance from the weighted cross-section of
+#' CARs, so a variance increase on the event day (Sanders and Robins'
+#' information effect) is not mistaken for a shift in the mean (their wealth
+#' effect). [es_test_pw()] differs only in using a heteroskedasticity-robust
+#' standard error instead of one proportional to \eqn{1/\sum_i w_i}.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_egls"))
+#' ```
+#'
+#' @param type `"t"` (unconditional, default, `"egls"`) or `"z"`
+#'   (conditional, `"egls_z"`).
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Sanders, R. W., Jr., & Robins, R. P. (1991). Discriminating between wealth
+#' and information effects in event studies in accounting and finance
+#' research. *Review of Quantitative Finance and Accounting*, 1(3), 307-329.
+#' \doi{10.1007/BF02408383}
+#'
+#' Ryan, P. A., Besley, S., & Lee, H. W. (2000). An empirical analysis of
+#' reactions to dividend policy changes for NASDAQ firms. *Journal of
+#' Financial and Strategic Decisions*, 13(1), 35-44.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = c("egls", "egls_z"), window = c(-1, 1))
 es_test_egls <- function(type = c("t", "z")) {
   type <- match_choice(type, c("t", "z"), "type")
   es_test_method(if (type == "z") "egls_z" else "egls", function(ctx) {
@@ -578,8 +512,43 @@ es_test_egls <- function(type = c("t", "z")) {
   )
 }
 
-#' @rdname es_tests
+#' Lamb portfolio test
+#'
+#' For events that share a date. Offered to reproduce studies that report it.
+#' Otherwise prefer [es_test_crude()] or [es_test_date_portfolio()].
+#'
+#' @details
+#' The Lamb (1995) portfolio test as implemented in the estudy2 package
+#' (Rudnytskyi 2021), which it matches to machine precision. Each day's
+#' average abnormal return is divided by \eqn{s_{AAR}}, the estimation-window
+#' standard deviation of the average residual (as in [es_test_crude()]), and
+#' by \eqn{\sqrt{\bar c_t}}, the average prediction-error correction
+#' \eqn{\hat\sigma^2(AR_{it})/\hat\sigma^2_i} (\eqn{1 + 1/T + (R_{mt}-\bar
+#' R_m)^2/\sum_\tau (R_{m\tau}-\bar R_m)^2} for the market model). Multi-day
+#' windows sum the daily \eqn{z_t} over \eqn{\sqrt L}, treating days as
+#' independent. estudy2 notes that this statistic does not appear in the
+#' sources Lamb cites, and Lamb's own derivation is not public.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_lamb"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Lamb, R. P. (1995). An exposure-based analysis of property-liability
+#' insurer stock values around Hurricane Andrew. *Journal of Risk and
+#' Insurance*, 62(1), 111-123. \doi{10.2307/253695}
+#'
+#' Rudnytskyi, I. (2021). estudy2: An implementation of parametric and
+#' nonparametric event study. R package version 0.10.0, archived from CRAN.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "lamb", window = c(-1, 1))
 es_test_lamb <- function() {
   es_test_method("lamb", function(ctx) {
     a <- ctx$ar[ctx$ar$event_id %in% ctx$table$event_id & !is.na(ctx$ar$ar), , drop = FALSE]
@@ -596,8 +565,41 @@ es_test_lamb <- function() {
   }, label = "Lamb portfolio prediction error", reference = "Lamb (1995)")
 }
 
-#' @rdname es_tests
+#' Sample-quantile test for one event or a few
+#'
+#' Built for one event or a few, where no central limit theorem applies. It
+#' compares the CAR with the distribution of same-length CARs from the
+#' estimation window.
+#'
+#' @details
+#' Gelbach, Helland and Klick (2013) sample-quantile test. The null
+#' distribution is empirical: every \eqn{L}-day window of the estimation
+#' period gives one CAR per event, averaged across events at the same
+#' relative position (the estimation-period counterpart of
+#' \eqn{\overline{CAR}}). The upper-tail p-value \eqn{p = (1 +
+#' \#\{\overline{CAR}_s \ge \overline{CAR}\})/(1 + S)} over the \eqn{S}
+#' windows is reported as \eqn{z = \Phi^{-1}(1-p)}, so every alternative
+#' works. With \eqn{S} windows the smallest attainable two-sided p-value is
+#' \eqn{2/(S+1)}. Valid when abnormal returns are stationary, so the
+#' estimation window must be long relative to \eqn{L}.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_sq"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Gelbach, J. B., Helland, E., & Klick, J. (2013). Valid inference in
+#' single-firm, single-event studies. *American Law and Economics Review*,
+#' 15(2), 495-541.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "sq", window = c(0, 1))
 es_test_sq <- function() {
   es_test_method("sq", function(ctx) {
     est <- est_rows(ctx)
@@ -695,8 +697,57 @@ residual_cor_matrix <- function(fit, event_ids, min_overlap, fun = stats::cor) {
   R
 }
 
-#' @rdname es_tests
+#' Corrado rank test
+#'
+#' Ranks each firm's abnormal returns over the estimation and event windows
+#' and tests whether event-window ranks are unusually high or low. Ranks do
+#' not depend on the shape of the return distribution, so it holds up under
+#' fat tails. It ignores event-induced variance, which [es_test_grank()]
+#' handles.
+#'
+#' @details
+#' Corrado (1989) rank test using the Corrado and Zivney (1992) uniform ranks
+#' \eqn{U_{it} = rank_{it}/(T_i+1) - 1/2} over the estimation and event
+#' windows, \eqn{\bar U_t} the cross-sectional mean on day \eqn{t} and
+#' \eqn{S_U = \sqrt{T^{-1}\sum_t (N_t/N)\bar U_t^2}} (the \eqn{N_t/N} weight
+#' only matters for unbalanced data). Multi-day windows follow Cowan (1992).
+#'
+#' It is also the cumulative rank test of Campbell and Wasley (1993) and
+#' Cowan (1992) with the Corrado and Zivney (1992) scaling for missing
+#' returns, as written by Kolari and Pynnonen (2011), so that test is not
+#' offered twice.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_corrado"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Corrado, C. J. (1989). A nonparametric test for abnormal security-price
+#' performance in event studies. *Journal of Financial Economics*, 23(2),
+#' 385-395.
+#'
+#' Corrado, C. J., & Zivney, T. L. (1992). The specification and power of the
+#' sign test in event study hypothesis tests using daily stock returns.
+#' *Journal of Financial and Quantitative Analysis*, 27(3), 465-478.
+#'
+#' Cowan, A. R. (1992). Nonparametric event study tests. *Review of
+#' Quantitative Finance and Accounting*, 2(4), 343-358.
+#'
+#' Campbell, C. J., & Wasley, C. E. (1993). Measuring security price
+#' performance using daily NASDAQ returns. *Journal of Financial Economics*,
+#' 33(1), 73-92.
+#'
+#' Kolari, J. W., & Pynnonen, S. (2011). Nonparametric rank tests for event
+#' studies. *Journal of Empirical Finance*, 18(5), 953-971.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "corrado", window = c(-1, 1))
 es_test_corrado <- function() {
   es_test_method("corrado", function(ctx) {
     ar <- ctx$ar[ctx$ar$event_id %in% ctx$table$event_id & !is.na(ctx$ar$ar), , drop = FALSE]
@@ -711,8 +762,33 @@ es_test_corrado <- function() {
   }, label = "Corrado rank", reference = "Corrado (1989); Corrado and Zivney (1992); Cowan (1992)")
 }
 
-#' @rdname es_tests
+#' Sign test
+#'
+#' Counts the events with a positive CAR or BHAR and tests whether that share
+#' differs from one half. Positive and negative abnormal returns need not be
+#' equally likely, and when they are not this test is biased.
+#' [es_test_gen_sign()] estimates the share from the estimation window
+#' instead.
+#'
+#' @details
+#' \eqn{w} is the number of positive measures and the null proportion is 1/2.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_sign"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Cowan, A. R. (1992). Nonparametric event study tests. *Review of
+#' Quantitative Finance and Accounting*, 2(4), 343-358.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "sign", window = c(-1, 1))
 es_test_sign <- function() {
   es_test_method("sign", function(ctx) {
     n <- length(ctx$values)
@@ -720,8 +796,31 @@ es_test_sign <- function() {
   }, measures = c("car", "bhar"), label = "Sign", reference = "Cowan (1992)")
 }
 
-#' @rdname es_tests
+#' Generalized sign test
+#'
+#' The sign test with the null share of positive abnormal returns taken from
+#' the estimation window, so skewed returns do not bias it.
+#'
+#' @details
+#' Cowan (1992) generalized sign test. \eqn{\hat p} is the average fraction
+#' of positive estimation-window abnormal returns.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_gen_sign"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Cowan, A. R. (1992). Nonparametric event study tests. *Review of
+#' Quantitative Finance and Accounting*, 2(4), 343-358.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "gen_sign", window = c(-1, 1))
 es_test_gen_sign <- function() {
   es_test_method("gen_sign", function(ctx) {
     est <- est_rows(ctx)
@@ -735,11 +834,39 @@ es_test_gen_sign <- function() {
   }, label = "Generalized sign", reference = "Cowan (1992)")
 }
 
-#' @rdname es_tests
-#' @param type For `es_test_grank()`: `"t"` (GRANK-T, default, `"grank"`) or
-#'   `"z"` (GRANK-Z, `"grank_z"`). For `es_test_egls()`: `"t"` (unconditional,
-#'   default, `"egls"`) or `"z"` (conditional, `"egls_z"`).
+#' Kolari-Pynnonen generalized rank test
+#'
+#' Ranks each event's standardised CAR together with its standardised
+#' estimation-window residuals. The standardisation makes it robust to
+#' event-induced variance as well as to non-normality, and it handles
+#' multi-day windows. `type = "z"` reports GRANK-Z.
+#'
+#' @details
+#' Kolari and Pynnonen (2011) generalized rank test. The CAR is treated as
+#' one day: \eqn{SCAR_i^* = SCAR_i/s_{SCAR}} is ranked together with the
+#' estimation-window standardised residuals. \eqn{Z = \bar U_0/S_{\bar U}}
+#' with \eqn{S_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2}. `"grank_z"`
+#' reports \eqn{Z} itself against \eqn{N(0,1)} (their GRANK-Z). The t
+#' transformation is GRANK-T.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_grank"))
+#' ```
+#'
+#' @param type `"t"` (GRANK-T, default, `"grank"`) or `"z"` (GRANK-Z,
+#'   `"grank_z"`).
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Kolari, J. W., & Pynnonen, S. (2011). Nonparametric rank tests for event
+#' studies. *Journal of Empirical Finance*, 18(5), 953-971.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = c("grank", "grank_z"), window = c(-1, 1))
 es_test_grank <- function(type = c("t", "z")) {
   type <- match_choice(type, c("t", "z"), "type")
   es_test_method(if (type == "z") "grank_z" else "grank", function(ctx) {
@@ -772,8 +899,38 @@ es_test_grank <- function(type = c("t", "z")) {
   )
 }
 
-#' @rdname es_tests
+#' Skewness-adjusted t test
+#'
+#' The t statistic corrected for the sample skewness of the measure, for
+#' long-run BHARs, whose distribution is skewed to the right.
+#'
+#' @details
+#' Johnson (1978) skewness-adjusted t as used for BHAR by Lyon, Barber and
+#' Tsai (1999). \eqn{S = \bar x / s_x} and \eqn{\hat\gamma} is the sample
+#' skewness. Their bootstrapped version is [es_bootstrap()] with `method =
+#' "skew_adj"`.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_skew_adj_t"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Johnson, N. J. (1978). Modified t tests and confidence intervals for
+#' asymmetrical populations. *Journal of the American Statistical
+#' Association*, 73(363), 536-544.
+#'
+#' Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
+#' tests of long-run abnormal stock returns. *Journal of Finance*, 54(1),
+#' 165-201.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "skew_adj_t", measure = "bhar", window = c(0, 10))
 es_test_skew_adj_t <- function() {
   es_test_method("skew_adj_t", function(ctx) {
     x <- ctx$values
@@ -790,8 +947,36 @@ es_test_skew_adj_t <- function() {
   )
 }
 
-#' @rdname es_tests
+#' Cross-sectional t test clustered by event date
+#'
+#' The cross-sectional t test with standard errors clustered by the event's
+#' trading date, so events on the same date, which share market and other
+#' common shocks, are not counted as independent. It needs many distinct
+#' dates. With few use [es_test_crs()].
+#'
+#' @details
+#' Cross-sectional t with CR1 standard errors clustered by the event's
+#' trading date (\eqn{G} dates). Goldsmith-Pinkham and Lyu (2025, Remark 2)
+#' recommend clustering on event timing. `NA` (with a warning) for one date.
+#' With weights it tests the weighted mean, as `sandwich::vcovCL()` on a
+#' weighted intercept-only regression.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_cluster"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
+#' event studies. arXiv:2511.15123.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "cluster", window = c(-1, 1))
 es_test_cluster <- function() {
   es_test_method("cluster", function(ctx) {
     ev <- ctx$fit$events
@@ -807,8 +992,37 @@ es_test_cluster <- function() {
   )
 }
 
-#' @rdname es_tests
+#' Kolari-Pynnonen adjusted Patell test
+#'
+#' The Patell statistic divided by \eqn{\sqrt{1+(N-1)\bar r}} for the average
+#' cross-correlation of residuals. It corrects for events that share dates
+#' but, like the Patell test, not for event-induced variance.
+#'
+#' @details
+#' Kolari and Pynnonen (2010) adjustment of the Patell statistic for the
+#' average cross-correlation \eqn{\bar r}, computed as for [es_test_kp()].
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_adj_patell"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+#' cross-sectional correlation of abnormal returns. *Review of Financial
+#' Studies*, 23(11), 3996-4025.
+#'
+#' Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
+#' price behavior: Empirical tests. *Journal of Accounting Research*, 14(2),
+#' 246-276.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "adj_patell", window = c(-1, 1))
 es_test_adj_patell <- function() {
   es_test_method("adj_patell", function(ctx) {
     tb <- ctx$table
@@ -832,8 +1046,34 @@ es_test_adj_patell <- function() {
   }, label = "Kolari-Pynnonen adjusted Patell", reference = "Kolari and Pynnonen (2010)")
 }
 
-#' @rdname es_tests
+#' Wilcoxon signed-rank test
+#'
+#' Tests whether CARs or BHARs are centred at zero using the ranks of their
+#' absolute values. It assumes their distribution is symmetric under the
+#' null. Its estimate is the median.
+#'
+#' @details
+#' Wilcoxon signed-rank test of the event-level measures (zeros dropped,
+#' tie-corrected normal approximation, as `wilcox.test(correct = FALSE)`).
+#' Its `estimate` is the median. It tests CARs or BHARs, not a single
+#' averaged CAAR.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_wilcoxon"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Wilcoxon, F. (1945). Individual comparisons by ranking methods.
+#' *Biometrics Bulletin*, 1(6), 80-83.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "wilcoxon", window = c(-1, 1))
 es_test_wilcoxon <- function() {
   es_test_method("wilcoxon", function(ctx) {
     x <- ctx$values[ctx$values != 0]
@@ -852,8 +1092,38 @@ es_test_wilcoxon <- function() {
   )
 }
 
-#' @rdname es_tests
+#' Corrado-Zivney sign test
+#'
+#' Uses only whether each abnormal return lies above or below the event's
+#' median, standardised like the Corrado rank test. Robust to outliers and
+#' non-normality.
+#'
+#' @details
+#' Corrado and Zivney (1992) sign test: the sign of each abnormal return
+#' relative to the event's median over the estimation and event windows,
+#' standardised like the Corrado rank test. Multi-day windows follow Cowan
+#' (1992).
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_cz_sign"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Corrado, C. J., & Zivney, T. L. (1992). The specification and power of the
+#' sign test in event study hypothesis tests using daily stock returns.
+#' *Journal of Financial and Quantitative Analysis*, 27(3), 465-478.
+#'
+#' Cowan, A. R. (1992). Nonparametric event study tests. *Review of
+#' Quantitative Finance and Accounting*, 2(4), 343-358.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "cz_sign", window = c(-1, 1))
 es_test_cz_sign <- function() {
   es_test_method("cz_sign", function(ctx) {
     ar <- ctx$ar[ctx$ar$event_id %in% ctx$table$event_id & !is.na(ctx$ar$ar), , drop = FALSE]
@@ -868,8 +1138,36 @@ es_test_cz_sign <- function() {
   }, label = "Corrado-Zivney sign", reference = "Corrado and Zivney (1992); Cowan (1992)")
 }
 
-#' @rdname es_tests
+#' Hall skewness-corrected t test
+#'
+#' The skewness-adjusted t test with Hall's cubic term, which keeps the
+#' correction monotone in the t statistic.
+#'
+#' @details
+#' Hall (1992) transformation, which adds the cubic term that keeps the
+#' skewness correction monotone. \eqn{\hat\gamma} is the bias-corrected
+#' sample skewness.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_hall"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Hall, P. (1992). On the removal of skewness by transformation. *Journal of
+#' the Royal Statistical Society: Series B*, 54(1), 221-228.
+#'
+#' Johnson, N. J. (1978). Modified t tests and confidence intervals for
+#' asymmetrical populations. *Journal of the American Statistical
+#' Association*, 73(363), 536-544.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "hall", measure = "bhar", window = c(0, 10))
 es_test_hall <- function() {
   es_test_method("hall", function(ctx) {
     x <- ctx$values
@@ -887,14 +1185,42 @@ es_test_hall <- function() {
   )
 }
 
-#' @rdname es_tests
-#' @param n_perm Number of sign-flip draws for `es_test_permutation()` and
-#'   `es_test_crs()` (which enumerates all sign changes when there are no
-#'   more than `n_perm`).
+#' Sign-flip permutation test
+#'
+#' Flips the signs of the CARs at random and compares the studentised mean
+#' with its permutation distribution. Valid for any number of events when the
+#' distribution is symmetric under the null.
+#'
+#' @details
+#' Randomisation test under a symmetric null: the signs of the CARs are
+#' flipped at random (`n_perm` draws, fixed `seed`) and the studentised mean
+#' is compared with its permutation distribution. The upper-tail p-value
+#' \eqn{p} is reported as \eqn{z = \Phi^{-1}(1-p)}, so every alternative
+#' works.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_permutation"))
+#' ```
+#'
+#' @param n_perm Number of sign-flip draws.
 #' @param seed Seed for the draws (restored afterwards), so results are
 #'   reproducible.
 #' @param B `r lifecycle::badge("deprecated")` Use `n_perm`.
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd.
+#'
+#' Romano, J. P. (1990). On the behavior of randomization tests without a
+#' group invariance assumption. *Journal of the American Statistical
+#' Association*, 85(411), 686-692.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = es_test_permutation(n_perm = 999), window = c(-1, 1))
 es_test_permutation <- function(n_perm = 9999L, seed = 1L, B = deprecated()) {
   if (lifecycle::is_present(B)) {
     lifecycle::deprecate_warn("1.0.0", "es_test_permutation(B)", "es_test_permutation(n_perm)")
@@ -924,8 +1250,49 @@ es_test_permutation <- function(n_perm = 9999L, seed = 1L, B = deprecated()) {
   )
 }
 
-#' @rdname es_tests
+#' Canay-Romano-Shaikh randomization test over event dates
+#'
+#' Treats each event date as one cluster and compares the t statistic of the
+#' date means with its values under sign changes. Valid however few the
+#' dates, provided the date means are independent across dates and roughly
+#' symmetric about zero under the null.
+#'
+#' @details
+#' Canay, Romano and Shaikh (2017) randomization test with event dates as
+#' clusters. Events on one date share market shocks, so each of the \eqn{q}
+#' dates gives one estimate \eqn{S_j}, the mean CAR of its events, and \eqn{t
+#' = \sqrt q\, \bar S / s_S} is compared with its values over all \eqn{2^q}
+#' sign changes of the \eqn{S_j} (enumerated when \eqn{2^q \le} `n_perm`,
+#' otherwise `n_perm` random sign changes drawn with `seed`). The variances
+#' of the date estimates may differ. The two-sided p-value \eqn{p} is
+#' reported as \eqn{z = \mathrm{sign}(t)\,\Phi^{-1}(1 - p/2)}, so every
+#' alternative works. As the smallest attainable p-value is \eqn{2/2^q}
+#' (\eqn{1/2^q} one-sided), a 5% test can reject only with at least 6 dates
+#' (5 one-sided). Its `estimate` is the mean of the date means. `NA` (with a
+#' warning) for one date.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_crs"))
+#' ```
+#'
+#' @param n_perm Number of sign changes. All \eqn{2^q} are enumerated when
+#'   there are no more than `n_perm` of them, otherwise `n_perm` are drawn at
+#'   random.
+#' @param seed Seed for the draws (restored afterwards), so results are
+#'   reproducible.
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Canay, I. A., Romano, J. P., & Shaikh, A. M. (2017). Randomization tests
+#' under an approximate symmetry assumption. *Econometrica*, 85(3),
+#' 1013-1030. \doi{10.3982/ECTA13081}
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = es_test_crs(n_perm = 999), window = c(-1, 1))
 es_test_crs <- function(n_perm = 9999L, seed = 1L) {
   n_perm <- check_count(n_perm, "n_perm", min = 99)
   es_test_method("crs", function(ctx) {
@@ -969,8 +1336,39 @@ es_test_crs <- function(n_perm = 9999L, seed = 1L) {
   )
 }
 
-#' @rdname es_tests
+#' Dutta-Knif-Kolari-Pynnonen long-horizon test
+#'
+#' For long windows. Averages abnormal standardised returns over all
+#' event-days with standard errors clustered by calendar date and firm. Over
+#' a few days the window standard deviation absorbs the jump being tested, so
+#' power is low.
+#'
+#' @details
+#' Dutta, Knif, Kolari and Pynnonen (2018) long-horizon test. Over the test
+#' window each event's log return and log expected (benchmark) return are
+#' divided by their own standard deviation, and their difference, the
+#' abnormal standardised return, is averaged over all event-days. The
+#' standard error is clustered by calendar date and firm (CR1), \eqn{G} the
+#' smaller number of clusters. `estimate` is the mean ASR, not a CAR.
+#' Validated against crseEventStudy's reference values.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_dutta"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Dutta, A., Knif, J., Kolari, J. W., & Pynnonen, S. (2018). A robust and
+#' powerful test of abnormal stock returns in long-horizon event studies.
+#' *Journal of Empirical Finance*, 47, 1-24.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "dutta", window = c(0, 10))
 es_test_dutta <- function() {
   es_test_method("dutta", function(ctx) {
     w <- ctx$window
@@ -1001,8 +1399,44 @@ es_test_dutta <- function() {
   )
 }
 
-#' @rdname es_tests
+#' Pooled test with calendar-clustered standard errors
+#'
+#' Counts every abnormal return of an event in the window as one observation
+#' and tests their mean with standard errors clustered by calendar date.
+#' Built for long-run monthly abnormal returns.
+#'
+#' @details
+#' Every abnormal return of an event in the window (one per event and period,
+#' e.g. event-month) counts once. Their mean is tested with CR1 standard
+#' errors clustered by calendar date (Petersen 2009), so events sharing a
+#' month are not treated as independent. Bessembinder, Cooper and Zhang
+#' (2019) test long-run monthly abnormal returns this way, and report
+#' [es_test_fama_macbeth()] as well. Serial correlation of one event's
+#' abnormal returns is ignored.
+#'
+#' `estimate` is the mean abnormal return per period (e.g. per month), not a
+#' CAR. The test needs calendar dates.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_pooled"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Bessembinder, H., Cooper, M. J., & Zhang, F. (2019). Characteristic-based
+#' benchmark returns and corporate events. *Review of Financial Studies*,
+#' 32(1), 75-125. \doi{10.1093/rfs/hhy037}
+#'
+#' Petersen, M. A. (2009). Estimating standard errors in finance panel data
+#' sets: Comparing approaches. *Review of Financial Studies*, 22(1), 435-480.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "pooled", window = c(0, 10))
 es_test_pooled <- function() {
   es_test_method("pooled", function(ctx) {
     a <- period_ars(ctx)
@@ -1016,8 +1450,42 @@ es_test_pooled <- function() {
   )
 }
 
-#' @rdname es_tests
+#' Fama-MacBeth test over calendar periods
+#'
+#' Averages the abnormal returns of the events in each calendar period and
+#' tests the mean of those averages with its time-series standard error. Each
+#' period counts once however many events it holds.
+#'
+#' @details
+#' The abnormal returns of the events on each calendar date are averaged, and
+#' the time-series mean of these \eqn{G} averages is tested with its
+#' time-series standard error (Fama and MacBeth 1973). Each period counts
+#' once however many events it holds, while [es_test_pooled()] gives busy
+#' periods more weight. Bessembinder, Cooper and Zhang (2019) report both.
+#'
+#' `estimate` is the mean abnormal return per period (e.g. per month), not a
+#' CAR. The test needs calendar dates.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_fama_macbeth"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Bessembinder, H., Cooper, M. J., & Zhang, F. (2019). Characteristic-based
+#' benchmark returns and corporate events. *Review of Financial Studies*,
+#' 32(1), 75-125. \doi{10.1093/rfs/hhy037}
+#'
+#' Fama, E. F., & MacBeth, J. D. (1973). Risk, return, and equilibrium:
+#' Empirical tests. *Journal of Political Economy*, 81(3), 607-636.
+#' @family test statistics
 #' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "fama_macbeth", window = c(0, 10))
 es_test_fama_macbeth <- function() {
   es_test_method("fama_macbeth", function(ctx) {
     a <- period_ars(ctx)
@@ -1048,6 +1516,47 @@ period_ars <- function(ctx) {
   a
 }
 
+#' Event-date portfolio test
+#'
+#' Forms one equal-weighted portfolio per event date, so the correlation
+#' among events on the same date is absorbed by the portfolio, then combines
+#' the portfolios as in the Patell test. With a single event date it is the
+#' crude test.
+#'
+#' @details
+#' The portfolio approach (Jaffe 1974) applied to each event date. Events
+#' sharing a trading date form one equal-weighted portfolio, whose CAR is
+#' standardised by \eqn{\sqrt L} times the time-series standard deviation of
+#' its estimation-window average residual (Brown and Warner's crude
+#' dependence adjustment, computed per date). The \eqn{G} portfolio
+#' statistics are then combined as in the Patell test. Correlation between
+#' events on the same date is absorbed by the portfolio, and portfolios on
+#' different dates are treated as independent. With a single event date it is
+#' [es_test_crude()].
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(test_page_md("es_test_date_portfolio"))
+#' ```
+#'
+#' @return An `es_test_method` object for the `test` argument of
+#'   [es_test()].
+#' @seealso [es_tests] compares all tests. [es_diagnose()] checks their
+#'   assumptions on your sample.
+#' @references
+#' Jaffe, J. F. (1974). Special information and insider trading. *Journal of
+#' Business*, 47(3), 410-428.
+#'
+#' Brown, S. J., & Warner, J. B. (1980). Measuring security price
+#' performance. *Journal of Financial Economics*, 8(3), 205-258.
+#'
+#' Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
+#' price behavior: Empirical tests. *Journal of Accounting Research*, 14(2),
+#' 246-276.
+#' @family test statistics
+#' @export
+#' @examples
+#' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+#' es_test(fit, test = "date_portfolio", window = c(-1, 1))
 es_test_date_portfolio <- function() {
   es_test_method("date_portfolio", function(ctx) {
     ev <- ctx$fit$events

@@ -105,6 +105,36 @@ reference:
       - es_joint
       - es_model_check
       - residual_correlation
+  - subtitle: One page per test
+    desc: >
+      Each test's statistic, assumptions, references, and size and power in
+      simulation. Grouped as in `?es_tests`.
+    contents:
+      - es_test_t
+      - es_test_patell
+      - es_test_bmp
+      - es_test_pw
+      - es_test_egls
+      - es_test_crude
+      - es_test_kp
+      - es_test_adj_patell
+      - es_test_cluster
+      - es_test_date_portfolio
+      - es_test_crs
+      - es_test_lamb
+      - es_test_corrado
+      - es_test_cz_sign
+      - es_test_sign
+      - es_test_gen_sign
+      - es_test_grank
+      - es_test_wilcoxon
+      - es_test_permutation
+      - es_test_sq
+      - es_test_skew_adj_t
+      - es_test_hall
+      - es_test_dutta
+      - es_test_pooled
+      - es_test_fama_macbeth
   - title: Analyses
     desc: >
       Cross-sectional regressions, subsamples, trading volume, volatility

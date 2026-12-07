@@ -2,434 +2,100 @@
 % Please edit documentation in R/test_methods.R
 \name{es_tests}
 \alias{es_tests}
-\alias{es_test_t}
-\alias{es_test_crude}
-\alias{es_test_patell}
-\alias{es_test_bmp}
-\alias{es_test_kp}
-\alias{es_test_pw}
-\alias{es_test_egls}
-\alias{es_test_lamb}
-\alias{es_test_sq}
-\alias{es_test_corrado}
-\alias{es_test_sign}
-\alias{es_test_gen_sign}
-\alias{es_test_grank}
-\alias{es_test_skew_adj_t}
-\alias{es_test_cluster}
-\alias{es_test_adj_patell}
-\alias{es_test_wilcoxon}
-\alias{es_test_cz_sign}
-\alias{es_test_hall}
-\alias{es_test_permutation}
-\alias{es_test_crs}
-\alias{es_test_dutta}
-\alias{es_test_pooled}
-\alias{es_test_fama_macbeth}
 \title{Event-study test statistics}
-\usage{
-es_test_t()
-
-es_test_crude()
-
-es_test_patell()
-
-es_test_bmp()
-
-es_test_kp(overlap = FALSE)
-
-es_test_pw()
-
-es_test_egls(type = c("t", "z"))
-
-es_test_lamb()
-
-es_test_sq()
-
-es_test_corrado()
-
-es_test_sign()
-
-es_test_gen_sign()
-
-es_test_grank(type = c("t", "z"))
-
-es_test_skew_adj_t()
-
-es_test_cluster()
-
-es_test_adj_patell()
-
-es_test_wilcoxon()
-
-es_test_cz_sign()
-
-es_test_hall()
-
-es_test_permutation(n_perm = 9999L, seed = 1L, B = deprecated())
-
-es_test_crs(n_perm = 9999L, seed = 1L)
-
-es_test_dutta()
-
-es_test_pooled()
-
-es_test_fama_macbeth()
-}
-\arguments{
-\item{overlap}{For \code{es_test_kp()}: weight each pair's correlation by the
-overlap of the two test windows (\code{"kp_overlap"}, Kolari, Pape and
-Pynnonen 2018)? Default \code{FALSE} (\code{"kp"}).}
-
-\item{type}{For \code{es_test_grank()}: \code{"t"} (GRANK-T, default, \code{"grank"}) or
-\code{"z"} (GRANK-Z, \code{"grank_z"}). For \code{es_test_egls()}: \code{"t"} (unconditional,
-default, \code{"egls"}) or \code{"z"} (conditional, \code{"egls_z"}).}
-
-\item{n_perm}{Number of sign-flip draws for \code{es_test_permutation()} and
-\code{es_test_crs()} (which enumerates all sign changes when there are no
-more than \code{n_perm}).}
-
-\item{seed}{Seed for the draws (restored afterwards), so results are
-reproducible.}
-
-\item{B}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{n_perm}.}
-}
-\value{
-An \code{es_test_method} object.
-}
 \description{
 Test statistics are objects of class \code{es_test_method}, passed to
 \code{\link[=es_test]{es_test()}} by name (\code{test = "bmp"}) or as objects. Each returns a
-statistic and its reference distribution; \code{\link[=es_test]{es_test()}} computes the
-p-value for the requested alternative. Write your own with
-\code{\link[=es_test_method]{es_test_method()}}.
+statistic and its reference distribution, and \code{\link[=es_test]{es_test()}} computes the
+p-value for the requested alternative. Every test has its own page with
+its assumptions, references, and size and power in simulation. Write
+your own with \code{\link[=es_test_method]{es_test_method()}}.
 }
 \details{
 Notation: \eqn{N} events, \eqn{CAR_i} over a window of \eqn{L} days,
 \eqn{SCAR_i = CAR_i/\hat\sigma(CAR_i)} using the exact prediction-error
 variance (see \code{\link[=es_car]{es_car()}}), \eqn{df_i} residual degrees of freedom of the
-event's estimation regression, \eqn{T} the estimation-window length.\tabular{llll}{
+event's estimation regression, \eqn{T} the estimation-window length.
+
+Every test is valid only under some assumptions. The tables group the
+tests by the problem they address. \code{\link[=es_default_tests]{es_default_tests()}} is a battery
+that covers the main ones, \code{\link[=es_diagnose]{es_diagnose()}} checks which assumptions your
+sample violates, and \code{\link[=es_advise]{es_advise()}} turns those checks into advice on the
+choice of test. \link{bw_results} holds the size and power of the default
+battery in simulation.
+\subsection{Cross-sectional and standardised tests}{\tabular{llll}{
    name \tab statistic \tab null distribution \tab robust to \cr
-   \code{"t"} \tab \eqn{\overline{CAR}/(s_{CAR}/\sqrt N)} \tab \eqn{t_{N-1}} \tab event-induced variance \cr
-   \code{"crude"} \tab \eqn{\overline{CAR}/(\sqrt L\, s_{AAR})}, \eqn{s_{AAR}} from estimation-window AARs \tab \eqn{t_{T-1}} \tab cross-correlation (same-date events) \cr
-   \code{"patell"} \tab \eqn{\sum_i SCAR_i / \sqrt{\sum_i df_i/(df_i-2)}} \tab \eqn{N(0,1)} \tab heteroskedasticity across firms \cr
-   \code{"bmp"} \tab \eqn{\overline{SCAR}/(s_{SCAR}/\sqrt N)} \tab \eqn{t_{N-1}} \tab + event-induced variance \cr
-   \code{"kp"} \tab BMP \eqn{\times\sqrt{(1-\bar r)/(1+(N-1)\bar r)}} \tab \eqn{t_{N-1}} \tab + cross-correlation \cr
-   \code{"kp_overlap"} \tab as \code{"kp"}, \eqn{\bar r} over the days event windows share \tab \eqn{t_{N-1}} \tab + partially overlapping windows \cr
-   \code{"pw"} \tab precision-weighted CAAR over its cross-sectional standard error \tab \eqn{t_{N-1}} \tab heteroskedasticity across firms, event-induced variance \cr
-   \code{"egls"} \tab EGLS mean \eqn{\widehat{CAR}} over \eqn{\sqrt{\sum_i w_i(CAR_i-\widehat{CAR})^2/((N-1)\sum_i w_i)}}, \eqn{w_i = 1/\hat\sigma^2(CAR_i)} \tab \eqn{t_{N-1}} \tab heteroskedasticity across firms, event-induced variance \cr
-   \code{"egls_z"} \tab \eqn{\widehat{CAR}\sqrt{\sum_i w_i}} \tab \eqn{N(0,1)} \tab heteroskedasticity across firms \cr
-   \code{"lamb"} \tab \eqn{\sum_{t\in w} z_t/\sqrt L}, \eqn{z_t = \overline{AR}_t/(s_{AAR}\sqrt{\bar c_t})} \tab \eqn{N(0,1)} \tab cross-correlation (same-date events) \cr
-   \code{"corrado"} \tab \eqn{\sum_{t\in w}\bar U_t/(\sqrt L\, S_U)} \tab \eqn{N(0,1)} \tab non-normality \cr
-   \code{"sign"} \tab \eqn{(w - N/2)/\sqrt{N/4}} \tab \eqn{N(0,1)} \tab non-normality \cr
-   \code{"gen_sign"} \tab \eqn{(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}} \tab \eqn{N(0,1)} \tab non-normality, skewness \cr
-   \code{"grank"} \tab \eqn{Z\sqrt{(T-2)/(T-1-Z^2)}} \tab \eqn{t_{T-2}} \tab non-normality, event-induced variance, multi-day CARs \cr
-   \code{"grank_z"} \tab \eqn{Z} of \code{"grank"} \tab \eqn{N(0,1)} \tab as \code{"grank"} \cr
-   \code{"sq"} \tab rank of \eqn{\overline{CAR}} among estimation-window portfolio CARs of the same length \tab empirical (as normal z) \tab non-normality, few events, a single event \cr
-   \code{"cluster"} \tab \eqn{\overline{CAR}/se_{CR}}, \eqn{se_{CR}} clustered by event date \tab \eqn{t_{G-1}} \tab cross-correlation of same-date events \cr
-   \code{"skew_adj_t"} \tab \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))} \tab \eqn{N(0,1)} \tab skewness (BHAR) \cr
-   \code{"adj_patell"} \tab Patell \eqn{/\sqrt{1+(N-1)\bar r}} \tab \eqn{N(0,1)} \tab heteroskedasticity + cross-correlation \cr
-   \code{"cz_sign"} \tab \eqn{\sum_{t\in w}\bar G_t/(\sqrt L\, S_G)}, \eqn{G_{it}=\mathrm{sign}(U_{it})} \tab \eqn{N(0,1)} \tab non-normality, outliers \cr
-   \code{"wilcoxon"} \tab signed-rank \eqn{(W^+ - N(N+1)/4)/\sigma_W} \tab \eqn{N(0,1)} \tab non-normality (symmetric) \cr
-   \code{"hall"} \tab \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma^2 S^3/27 + \hat\gamma/(6N))} \tab \eqn{N(0,1)} \tab skewness \cr
-   \code{"permutation"} \tab sign-flip permutation of the t statistic \tab exact (as normal z) \tab non-normality (symmetric) \cr
-   \code{"dutta"} \tab pooled mean abnormal standardised return, two-way (date, firm) clustered \tab \eqn{t_{G-1}} \tab cross-correlation, volatility clustering (long horizons) \cr
-   \code{"date_portfolio"} \tab \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date \tab \eqn{N(0,1)}; \eqn{t_{T-1}} for one date \tab cross-correlation of same-date events, heteroskedasticity across dates \cr
-   \code{"crs"} \tab t statistic of the \eqn{q} event-date mean CARs, against its \eqn{2^q} sign changes \tab exact randomization (as normal z) \tab cross-correlation of same-date events, few event dates, heteroskedasticity across dates \cr
-   \code{"pooled"} \tab mean of the event-period ARs in the window over its standard error clustered by calendar date \tab \eqn{t_{G-1}} \tab cross-correlation, heteroskedasticity (long horizons) \cr
-   \code{"fama_macbeth"} \tab \eqn{\bar a/(s_a/\sqrt{G})}, \eqn{a_g} the mean AR of the events on calendar date \eqn{g} \tab \eqn{t_{G-1}} \tab cross-correlation, heteroskedasticity (long horizons) \cr
+   \code{"t"} \code{\link[=es_test_t]{es_test_t()}} \tab \eqn{\overline{CAR}/(s_{CAR}/\sqrt N)} \tab \eqn{t_{N-1}} \tab event-induced variance \cr
+   \code{"patell"} \code{\link[=es_test_patell]{es_test_patell()}} \tab \eqn{\sum_i SCAR_i / \sqrt{\sum_i df_i/(df_i-2)}} \tab \eqn{N(0,1)} \tab heteroskedasticity across firms \cr
+   \code{"bmp"} \code{\link[=es_test_bmp]{es_test_bmp()}} \tab \eqn{\overline{SCAR}/(s_{SCAR}/\sqrt N)} \tab \eqn{t_{N-1}} \tab heteroskedasticity across firms, event-induced variance \cr
+   \code{"pw"} \code{\link[=es_test_pw]{es_test_pw()}} \tab precision-weighted CAAR over its cross-sectional standard error \tab \eqn{t_{N-1}} \tab heteroskedasticity across firms, event-induced variance \cr
+   \code{"egls"} \code{\link[=es_test_egls]{es_test_egls()}} \tab EGLS mean \eqn{\widehat{CAR}} over \eqn{\sqrt{\sum_i w_i(CAR_i-\widehat{CAR})^2/((N-1)\sum_i w_i)}}, \eqn{w_i = 1/\hat\sigma^2(CAR_i)} \tab \eqn{t_{N-1}} \tab heteroskedasticity across firms, event-induced variance \cr
+   \code{"egls_z"} \code{\link[=es_test_egls]{es_test_egls()}} \tab \eqn{\widehat{CAR}\sqrt{\sum_i w_i}} \tab \eqn{N(0,1)} \tab heteroskedasticity across firms \cr
 }
 
-
-Details:
-\itemize{
-\item \strong{t} (cross-sectional): uses only the cross-section of CARs, so it is
-robust to event-induced variance but not to cross-sectional correlation.
-With \code{es_test(weights = )} it is the \code{"pw"} statistic with the user's
-weights in place of precision weights.
-\item \strong{crude}: Brown and Warner's (1980, 1985) crude dependence adjustment;
-\eqn{s_{AAR}} is the time-series standard deviation of the average
-residual over the estimation window, so it absorbs cross-sectional
-correlation when events share calendar dates. With weights, the
-average residual is that of the weighted portfolio of the tested
-events, over the members with a residual that day.
-\item \strong{patell}: Patell (1976) standardised-residual test; each
-\eqn{SCAR_i} is \eqn{t_{df_i}} under the null with variance
-\eqn{df_i/(df_i-2)}.
-\item \strong{bmp}: Boehmer, Musumeci and Poulsen (1991) standardised
-cross-sectional test.
-\item \strong{kp}: Kolari and Pynnonen (2010) adjustment of BMP for average
-cross-correlation \eqn{\bar r} of estimation-window residuals (see
-\code{\link[=residual_correlation]{residual_correlation()}}). Whenever dates are available, residuals are
-aligned by calendar date, so partially clustered samples get the
-correlation of the days they actually share. Pairs sharing fewer than
-\verb{min(30, estimation length)} dates contribute \eqn{r_{ij}=0}. Without
-dates (event-time layout) residuals are aligned by relative day, which
-treats events as fully clustered. If \eqn{1 + (N-1)\bar r \le 0} the
-adjustment is undefined, and the statistic is \code{NA} with a warning.
-\item \strong{kp_overlap}: Kolari, Pape and Pynnonen (2018). Two CARs are
-correlated only through the days their windows share, so each pair's
-residual correlation is scaled by its overlap,
-\eqn{\bar r = \overline{r_{ij}\,\tau_{ij}/\sqrt{L_iL_j}}} with
-\eqn{\tau_{ij}} the calendar days the two test windows have in common
-(the quantity \code{\link[=es_diagnose]{es_diagnose()}} reports). With all windows on the same
-dates it equals \code{"kp"}; with no overlap it is BMP. \code{"kp"} instead uses
-the correlation of all pairs, which over-corrects when events are
-spread over time.
-\item \strong{pw}: precision-weighted CAAR
-\eqn{\sum_i w_i CAR_i} with \eqn{w_i \propto 1/\hat\sigma^2(CAR_i)},
-the efficient estimator when CAR variances differ across firms (the
-weighting implicit in the Patell test), divided by its cross-sectional
-standard error \eqn{\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j
-  CAR_j)^2}}, which stays valid under event-induced variance. Its
-\code{estimate} is the precision-weighted CAAR.
-\item \strong{egls}, \strong{egls_z}: Sanders and Robins (1991) estimated generalised
-least squares mean, the same precision-weighted CAAR as \code{"pw"}, with
-the formulas restated by Ryan, Besley and Lee (2000). \code{"egls_z"}
-(conditional) takes \eqn{1/\sum_i w_i} as its variance, which assumes
-the event leaves each firm's variance unchanged. \code{"egls"}
-(unconditional) estimates the variance from the weighted cross-section
-of CARs, so a variance increase on the event day (Sanders and Robins'
-information effect) is not mistaken for a shift in the mean (their
-wealth effect). \code{"pw"} differs only in using a heteroskedasticity-
-robust standard error instead of one proportional to \eqn{1/\sum_i
-  w_i}.
-\item \strong{lamb}: the Lamb (1995) portfolio test for events that share a date,
-as implemented in the estudy2 package (Rudnytskyi 2021), which it
-matches to machine precision: each day's average abnormal return over
-\eqn{s_{AAR}}, the estimation-window standard deviation of the average
-residual (as in \code{"crude"}), and over \eqn{\sqrt{\bar c_t}}, the average
-prediction-error correction \eqn{\hat\sigma^2(AR_{it})/\hat\sigma^2_i}
-(\eqn{1 + 1/T + (R_{mt}-\bar R_m)^2/\sum_\tau (R_{m\tau}-\bar R_m)^2}
-for the market model). Multi-day windows sum the daily \eqn{z_t} over
-\eqn{\sqrt L}, treating days as independent. estudy2 notes that this
-statistic does not appear in the sources Lamb cites, and Lamb's own
-derivation is not public, so prefer \code{"crude"} or \code{"date_portfolio"}
-unless you need to reproduce studies that report it.
-\item \strong{corrado}: Corrado (1989) rank test using the Corrado and Zivney
-(1992) uniform ranks \eqn{U_{it} = rank_{it}/(T_i+1) - 1/2} over the
-estimation and event windows, \eqn{\bar U_t} the cross-sectional mean
-on day \eqn{t} and \eqn{S_U = \sqrt{T^{-1}\sum_t (N_t/N)\bar U_t^2}}
-(the \eqn{N_t/N} weight only matters for unbalanced data);
-multi-day windows follow Cowan (1992).
-\item \strong{sign}: \eqn{w} = number of positive CARs, null proportion 1/2.
-\item \strong{gen_sign}: Cowan (1992) generalized sign test, \eqn{\hat p} the
-average fraction of positive estimation-window abnormal returns.
-\item \strong{grank}: Kolari and Pynnonen (2011) generalized rank test. The CAR is
-treated as one day: \eqn{SCAR_i^* = SCAR_i/s_{SCAR}} is ranked together
-with the estimation-window standardised residuals; \eqn{Z = \bar U_0/S_{\bar U}},
-\eqn{S_{\bar U}^2 = T^{-1}\sum_t (N_t/N)\bar U_t^2}. \code{"grank_z"}
-reports \eqn{Z} itself against \eqn{N(0,1)} (their GRANK-Z; the
-t transformation is GRANK-T).
-\item \strong{sq}: Gelbach, Helland and Klick (2013) sample-quantile test, built
-for one event or a few, where no central limit theorem applies. The
-null distribution is empirical: every \eqn{L}-day window of the
-estimation period gives one CAR per event, averaged across events at
-the same relative position (the estimation-period counterpart of
-\eqn{\overline{CAR}}). The upper-tail p-value
-\eqn{p = (1 + \#\{\overline{CAR}_s \ge \overline{CAR}\})/(1 + S)} over
-the \eqn{S} windows is reported as \eqn{z = \Phi^{-1}(1-p)}, so every
-alternative works; with \eqn{S} windows the smallest attainable
-two-sided p-value is \eqn{2/(S+1)}. Valid when abnormal returns are
-stationary, so the estimation window must be long relative to \eqn{L}.
-\item \strong{cluster}: cross-sectional t with CR1 standard errors clustered by
-the event's trading date (\eqn{G} dates), so events on the same date,
-which share market and omitted-factor shocks, are not treated as
-independent; Goldsmith-Pinkham and Lyu (2025, Remark 2) recommend
-clustering on event timing. \code{NA} (with a warning) for one date. With
-weights it tests the weighted mean, as \code{sandwich::vcovCL()} on a
-weighted intercept-only regression.
-\item \strong{skew_adj_t}: Johnson (1978) skewness-adjusted t as used for BHAR by
-Lyon, Barber and Tsai (1999); \eqn{S = \bar x / s_x},
-\eqn{\hat\gamma} the sample skewness. Their bootstrapped version is
-\code{\link[=es_bootstrap]{es_bootstrap()}} with \code{method = "skew_adj"}.
-\item \strong{adj_patell}: Kolari and Pynnonen (2010) adjustment of the Patell
-statistic for the average cross-correlation \eqn{\bar r} (as for \code{"kp"}).
-\item \strong{cz_sign}: Corrado and Zivney (1992) sign test: the sign of each
-abnormal return relative to the event's median over the estimation and
-event windows, standardised like the Corrado rank test; multi-day
-windows follow Cowan (1992).
-\item \strong{wilcoxon}: Wilcoxon signed-rank test of the event-level measures
-(zeros dropped, tie-corrected normal approximation, as
-\code{wilcox.test(correct = FALSE)}); its \code{estimate} is the median. It tests
-CARs or BHARs, not a single averaged CAAR.
-\item \strong{hall}: Hall (1992) transformation, which adds the cubic term that
-keeps the skewness correction monotone; \eqn{\hat\gamma} is the
-bias-corrected sample skewness.
-\item \strong{permutation}: randomisation test under a symmetric null: the signs
-of the CARs are flipped at random (\code{n_perm} draws, fixed \code{seed}) and the
-studentised mean compared with its permutation distribution. The
-upper-tail p-value \eqn{p} is reported as \eqn{z = \Phi^{-1}(1-p)}, so
-every alternative works. Use \code{\link[=es_test_permutation]{es_test_permutation()}} to change \code{n_perm}.
-\item \strong{dutta}: Dutta, Knif, Kolari and Pynnonen (2018) long-horizon test. Over
-the test window each event's log return and log expected (benchmark)
-return are divided by their own standard deviation, and their
-difference, the abnormal standardised return, is averaged over all
-event-days; the standard error is clustered by calendar date and firm
-(CR1), \eqn{G} the smaller number of clusters. \code{estimate} is the mean
-ASR, not a CAR. Validated against crseEventStudy's reference values.
-Built for long horizons: over a few days the window standard deviation
-absorbs the jump being tested, so power is low.
-\item \strong{date_portfolio}: the portfolio approach (Jaffe 1974) applied to
-each event date: events sharing a trading date form one equal-weighted
-portfolio, whose CAR is standardised by \eqn{\sqrt L} times the
-time-series standard deviation of its estimation-window average
-residual (Brown and Warner's crude dependence adjustment, computed per
-date); the \eqn{G} portfolio statistics are then combined as in the
-Patell test. Correlation between events on the same date is absorbed
-by the portfolio; portfolios on different dates are treated as
-independent. With a single event date it is the \code{"crude"} test.
-\item \strong{crs}: Canay, Romano and Shaikh (2017) randomization test with event
-dates as clusters. Events on one date share market shocks, so each of
-the \eqn{q} dates gives one estimate \eqn{S_j}, the mean CAR of its
-events, and \eqn{t = \sqrt q\, \bar S / s_S} is compared with its values
-over all \eqn{2^q} sign changes of the \eqn{S_j} (enumerated when
-\eqn{2^q \le} \code{n_perm}, otherwise \code{n_perm} random sign changes drawn with
-\code{seed}). Valid however few the dates, provided the date estimates are
-independent across dates and (approximately) symmetric about zero under
-the null; their variances may differ. The two-sided p-value \eqn{p} is
-reported as \eqn{z = \mathrm{sign}(t)\,\Phi^{-1}(1 - p/2)}, so every
-alternative works; as the smallest attainable p-value is \eqn{2/2^q}
-(\eqn{1/2^q} one-sided), a 5\% test can reject only with at least 6
-dates (5 one-sided). Its \code{estimate} is the mean of the date means. \code{NA}
-(with a warning) for one date. Use \code{\link[=es_test_crs]{es_test_crs()}} to change \code{n_perm}
-or \code{seed}.
-\item \strong{pooled}: every abnormal return of an event in the window (one per
-event and period, e.g. event-month) counts once; their mean is tested
-with CR1 standard errors clustered by calendar date (Petersen 2009), so
-events sharing a month are not treated as independent. Bessembinder,
-Cooper and Zhang (2019) test long-run monthly abnormal returns this
-way. Serial correlation of one event's abnormal returns is ignored.
-\item \strong{fama_macbeth}: the abnormal returns of the events on each calendar
-date are averaged, and the time-series mean of these \eqn{G} averages
-is tested with its time-series standard error (Fama and MacBeth 1973):
-each period counts once however many events it holds, while \code{"pooled"}
-gives busy periods more weight. Bessembinder, Cooper and Zhang (2019)
-report both.
-
-For both, \code{estimate} is the mean abnormal return per period (e.g. per
-month), not a CAR, and both need calendar dates.
 }
 
-The Corrado rank test above is also the cumulative rank test of Campbell
-and Wasley (1993) and Cowan (1992) with the Corrado and Zivney (1992)
-scaling for missing returns, as written by Kolari and Pynnonen (2011);
-it is not offered twice.
+\subsection{Events that share calendar dates}{\tabular{llll}{
+   name \tab statistic \tab null distribution \tab robust to \cr
+   \code{"crude"} \code{\link[=es_test_crude]{es_test_crude()}} \tab \eqn{\overline{CAR}/(\sqrt L\, s_{AAR})}, \eqn{s_{AAR}} from estimation-window AARs \tab \eqn{t_{T-1}} \tab cross-correlation (same-date events) \cr
+   \code{"kp"} \code{\link[=es_test_kp]{es_test_kp()}} \tab BMP \eqn{\times\sqrt{(1-\bar r)/(1+(N-1)\bar r)}} \tab \eqn{t_{N-1}} \tab heteroskedasticity, event-induced variance, cross-correlation \cr
+   \code{"kp_overlap"} \code{\link[=es_test_kp]{es_test_kp()}} \tab as \code{"kp"}, \eqn{\bar r} over the days event windows share \tab \eqn{t_{N-1}} \tab as \code{"kp"}, plus partially overlapping windows \cr
+   \code{"adj_patell"} \code{\link[=es_test_adj_patell]{es_test_adj_patell()}} \tab Patell \eqn{/\sqrt{1+(N-1)\bar r}} \tab \eqn{N(0,1)} \tab heteroskedasticity across firms, cross-correlation \cr
+   \code{"cluster"} \code{\link[=es_test_cluster]{es_test_cluster()}} \tab \eqn{\overline{CAR}/se_{CR}}, \eqn{se_{CR}} clustered by event date \tab \eqn{t_{G-1}} \tab cross-correlation of same-date events \cr
+   \code{"date_portfolio"} \code{\link[=es_test_date_portfolio]{es_test_date_portfolio()}} \tab \eqn{\sum_g SCAR_g/\sqrt{\sum_g df_g/(df_g-2)}}, one portfolio per event date \tab \eqn{N(0,1)}, \eqn{t_{T-1}} for one date \tab cross-correlation of same-date events, heteroskedasticity across dates \cr
+   \code{"crs"} \code{\link[=es_test_crs]{es_test_crs()}} \tab t statistic of the \eqn{q} event-date mean CARs, against its \eqn{2^q} sign changes \tab exact randomization (as normal z) \tab cross-correlation of same-date events, few event dates, heteroskedasticity across dates \cr
+   \code{"lamb"} \code{\link[=es_test_lamb]{es_test_lamb()}} \tab \eqn{\sum_{t\in w} z_t/\sqrt L}, \eqn{z_t = \overline{AR}_t/(s_{AAR}\sqrt{\bar c_t})} \tab \eqn{N(0,1)} \tab cross-correlation (same-date events) \cr
+}
 
-A jackknife test is not offered: the jackknife standard error of a mean
-equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is the \code{"t"} test.
+}
+
+\subsection{Rank and sign tests}{\tabular{llll}{
+   name \tab statistic \tab null distribution \tab robust to \cr
+   \code{"corrado"} \code{\link[=es_test_corrado]{es_test_corrado()}} \tab \eqn{\sum_{t\in w}\bar U_t/(\sqrt L\, S_U)} \tab \eqn{N(0,1)} \tab non-normality, cross-correlation (same-date events) \cr
+   \code{"cz_sign"} \code{\link[=es_test_cz_sign]{es_test_cz_sign()}} \tab \eqn{\sum_{t\in w}\bar G_t/(\sqrt L\, S_G)}, \eqn{G_{it}=\mathrm{sign}(U_{it})} \tab \eqn{N(0,1)} \tab non-normality, outliers, cross-correlation (same-date events) \cr
+   \code{"sign"} \code{\link[=es_test_sign]{es_test_sign()}} \tab \eqn{(w - N/2)/\sqrt{N/4}} \tab \eqn{N(0,1)} \tab non-normality \cr
+   \code{"gen_sign"} \code{\link[=es_test_gen_sign]{es_test_gen_sign()}} \tab \eqn{(w - N\hat p)/\sqrt{N\hat p(1-\hat p)}} \tab \eqn{N(0,1)} \tab non-normality, skewness, event-induced variance \cr
+   \code{"grank"} \code{\link[=es_test_grank]{es_test_grank()}} \tab \eqn{Z\sqrt{(T-2)/(T-1-Z^2)}} \tab \eqn{t_{T-2}} \tab non-normality, event-induced variance, cross-correlation, multi-day CARs \cr
+   \code{"grank_z"} \code{\link[=es_test_grank]{es_test_grank()}} \tab \eqn{Z} of \code{"grank"} \tab \eqn{N(0,1)} \tab as \code{"grank"} \cr
+   \code{"wilcoxon"} \code{\link[=es_test_wilcoxon]{es_test_wilcoxon()}} \tab signed-rank \eqn{(W^+ - N(N+1)/4)/\sigma_W} \tab \eqn{N(0,1)} \tab non-normality (symmetric) \cr
+}
+
+}
+
+\subsection{Few events}{\tabular{llll}{
+   name \tab statistic \tab null distribution \tab robust to \cr
+   \code{"permutation"} \code{\link[=es_test_permutation]{es_test_permutation()}} \tab sign-flip permutation of the t statistic \tab exact (as normal z) \tab non-normality (symmetric) \cr
+   \code{"sq"} \code{\link[=es_test_sq]{es_test_sq()}} \tab rank of \eqn{\overline{CAR}} among estimation-window portfolio CARs of the same length \tab empirical (as normal z) \tab non-normality, few events, a single event \cr
+}
+
+}
+
+\subsection{Skewed measures such as BHAR}{\tabular{llll}{
+   name \tab statistic \tab null distribution \tab robust to \cr
+   \code{"skew_adj_t"} \code{\link[=es_test_skew_adj_t]{es_test_skew_adj_t()}} \tab \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma/(6N))} \tab \eqn{N(0,1)} \tab skewness (BHAR) \cr
+   \code{"hall"} \code{\link[=es_test_hall]{es_test_hall()}} \tab \eqn{\sqrt N (S + \hat\gamma S^2/3 + \hat\gamma^2 S^3/27 + \hat\gamma/(6N))} \tab \eqn{N(0,1)} \tab skewness \cr
+}
+
+}
+
+\subsection{Long horizons}{\tabular{llll}{
+   name \tab statistic \tab null distribution \tab robust to \cr
+   \code{"dutta"} \code{\link[=es_test_dutta]{es_test_dutta()}} \tab pooled mean abnormal standardised return, two-way (date, firm) clustered \tab \eqn{t_{G-1}} \tab cross-correlation, volatility clustering (long horizons) \cr
+   \code{"pooled"} \code{\link[=es_test_pooled]{es_test_pooled()}} \tab mean of the event-period ARs in the window over its standard error clustered by calendar date \tab \eqn{t_{G-1}} \tab cross-correlation, heteroskedasticity (long horizons) \cr
+   \code{"fama_macbeth"} \code{\link[=es_test_fama_macbeth]{es_test_fama_macbeth()}} \tab \eqn{\bar a/(s_a/\sqrt{G})}, \eqn{a_g} the mean AR of the events on calendar date \eqn{g} \tab \eqn{t_{G-1}} \tab cross-correlation, heteroskedasticity (long horizons) \cr
+}
+
 
 Only \code{"t"}, \code{"crude"} and \code{"cluster"} accept \code{es_test(weights = )}, the
 tests whose statistic is a CAAR over its standard error. \code{"pw"},
 \code{"egls"} and \code{"egls_z"} already weight by precision, and the rank, sign
 and standardised tests have no agreed weighted form.
 }
+}
 \examples{
 es_list_tests()
-es_test_bmp()
-}
-\references{
-Bessembinder, H., Cooper, M. J., & Zhang, F. (2019). Characteristic-based
-benchmark returns and corporate events. \emph{Review of Financial Studies},
-32(1), 75-125. \doi{10.1093/rfs/hhy037}
-
-Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
-methodology under conditions of event-induced variance. \emph{Journal of
-Financial Economics}, 30(2), 253-272.
-
-Brown, S. J., & Warner, J. B. (1980). Measuring security price
-performance. \emph{Journal of Financial Economics}, 8(3), 205-258.
-
-Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
-of event studies. \emph{Journal of Financial Economics}, 14(1), 3-31.
-
-Campbell, C. J., & Wasley, C. E. (1993). Measuring security price
-performance using daily NASDAQ returns. \emph{Journal of Financial Economics},
-33(1), 73-92.
-
-Canay, I. A., Romano, J. P., & Shaikh, A. M. (2017). Randomization tests
-under an approximate symmetry assumption. \emph{Econometrica}, 85(3),
-1013-1030. \doi{10.3982/ECTA13081}
-
-Corrado, C. J. (1989). A nonparametric test for abnormal security-price
-performance in event studies. \emph{Journal of Financial Economics}, 23(2),
-385-395.
-
-Corrado, C. J., & Zivney, T. L. (1992). The specification and power of the
-sign test in event study hypothesis tests using daily stock returns.
-\emph{Journal of Financial and Quantitative Analysis}, 27(3), 465-478.
-
-Cowan, A. R. (1992). Nonparametric event study tests. \emph{Review of
-Quantitative Finance and Accounting}, 2(4), 343-358.
-
-Dutta, A., Knif, J., Kolari, J. W., & Pynnonen, S. (2018). A robust and
-powerful test of abnormal stock returns in long-horizon event studies.
-\emph{Journal of Empirical Finance}, 47, 1-24.
-
-Fama, E. F., & MacBeth, J. D. (1973). Risk, return, and equilibrium:
-Empirical tests. \emph{Journal of Political Economy}, 81(3), 607-636.
-
-Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
-
-Gelbach, J. B., Helland, E., & Klick, J. (2013). Valid inference in
-single-firm, single-event studies. \emph{American Law and Economics Review},
-15(2), 495-541.
-
-Hall, P. (1992). On the removal of skewness by transformation. \emph{Journal
-of the Royal Statistical Society: Series B}, 54(1), 221-228.
-
-Jaffe, J. F. (1974). Special information and insider trading. \emph{Journal of
-Business}, 47(3), 410-428.
-
-Johnson, N. J. (1978). Modified t tests and confidence intervals for
-asymmetrical populations. \emph{Journal of the American Statistical
-Association}, 73(363), 536-544.
-
-Kolari, J. W., Pape, B., & Pynnonen, S. (2018). Event study testing with
-cross-sectional correlation due to partially overlapping event windows.
-SSRN working paper 3167271. \doi{10.2139/ssrn.3167271}
-
-Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
-cross-sectional correlation of abnormal returns. \emph{Review of Financial
-Studies}, 23(11), 3996-4025.
-
-Kolari, J. W., & Pynnonen, S. (2011). Nonparametric rank tests for event
-studies. \emph{Journal of Empirical Finance}, 18(5), 953-971.
-
-Lamb, R. P. (1995). An exposure-based analysis of property-liability
-insurer stock values around Hurricane Andrew. \emph{Journal of Risk and
-Insurance}, 62(1), 111-123. \doi{10.2307/253695}
-
-Lyon, J. D., Barber, B. M., & Tsai, C.-L. (1999). Improved methods for
-tests of long-run abnormal stock returns. \emph{Journal of Finance}, 54(1),
-165-201.
-
-Patell, J. M. (1976). Corporate forecasts of earnings per share and stock
-price behavior: Empirical tests. \emph{Journal of Accounting Research}, 14(2),
-246-276.
-
-Petersen, M. A. (2009). Estimating standard errors in finance panel data
-sets: Comparing approaches. \emph{Review of Financial Studies}, 22(1),
-435-480.
-
-Romano, J. P. (1990). On the behavior of randomization tests without a
-group invariance assumption. \emph{Journal of the American Statistical
-Association}, 85(411), 686-692.
-
-Rudnytskyi, I. (2021). estudy2: An implementation of parametric and
-nonparametric event study. R package version 0.10.0, archived from CRAN.
-
-Ryan, P. A., Besley, S., & Lee, H. W. (2000). An empirical analysis of
-reactions to dividend policy changes for NASDAQ firms. \emph{Journal of
-Financial and Strategic Decisions}, 13(1), 35-44.
-
-Sanders, R. W., Jr., & Robins, R. P. (1991). Discriminating between
-wealth and information effects in event studies in accounting and
-finance research. \emph{Review of Quantitative Finance and Accounting}, 1(3),
-307-329. \doi{10.1007/BF02408383}
-
-Wilcoxon, F. (1945). Individual comparisons by ranking methods.
-\emph{Biometrics Bulletin}, 1(6), 80-83.
+fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
+es_test(fit, test = c("t", "bmp", "kp", "grank"), window = c(-1, 1))
 }
 \seealso{
 Other tests: 
