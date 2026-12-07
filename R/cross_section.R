@@ -204,15 +204,19 @@ event_variance <- function(tab, x, measure) {
 }
 
 # Variance inflation factors 1 / (1 - R_j^2) of the non-intercept columns,
-# each regressed on the others (with an intercept).
+# each regressed on the others with an intercept. Without an intercept in the
+# model the centred R_j^2 is meaningless (dummies for every level sum to one),
+# so the uncentred VIF of Belsley, Kuh and Welsch (1980) is used instead.
 vif <- function(X) {
+  centred <- "(Intercept)" %in% colnames(X)
   X <- X[, colnames(X) != "(Intercept)", drop = FALSE]
   if (ncol(X) < 2) {
     return(stats::setNames(rep(1, ncol(X)), colnames(X)))
   }
   stats::setNames(vapply(seq_len(ncol(X)), function(j) {
-    e <- stats::lm.fit(cbind(1, X[, -j, drop = FALSE]), X[, j])$residuals
-    sum((X[, j] - mean(X[, j]))^2) / sum(e^2)
+    Z <- X[, -j, drop = FALSE]
+    e <- stats::lm.fit(if (centred) cbind(1, Z) else Z, X[, j])$residuals
+    sum((X[, j] - centred * mean(X[, j]))^2) / sum(e^2)
   }, 0), colnames(X))
 }
 

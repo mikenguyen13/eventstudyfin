@@ -24,8 +24,9 @@
 #'   `group` then the [es_test()] columns), `difference` (tibble, one row per
 #'   window: `comparison`, `difference`, Welch `t_statistic`, `t_df`,
 #'   `t_p_value`, Wilcoxon `w_statistic`, `w_p_value`, Kruskal-Wallis
-#'   `kw_p_value`, Welch ANOVA `anova_p_value`), `groups` (event id and
-#'   group) and `fits` (one `es_fit`
+#'   `kw_p_value`, Welch ANOVA `anova_p_value`, each `NA` when a group has
+#'   too few events for it, as Welch's tests need two per group), `groups`
+#'   (event id and group) and `fits` (one `es_fit`
 #'   per group). `es_table()` makes a
 #'   table of the group results; `autoplot()` draws the CAAR path of each
 #'   group.
@@ -93,11 +94,11 @@ es_split <- function(fit, by, groups = 3L, compare = NULL, test = c("t", "bmp"),
     gg <- g[match(tb$event_id, ev$event_id)]
     a <- y[gg %in% compare[1] & !is.na(y)]
     b <- y[gg %in% compare[2] & !is.na(y)]
-    wt <- stats::t.test(a, b)
-    wx <- suppressWarnings(stats::wilcox.test(a, b, exact = FALSE))
+    wt <- try_test(stats::t.test(a, b))
+    wx <- try_test(suppressWarnings(stats::wilcox.test(a, b, exact = FALSE)))
     keep <- !is.na(y) & !is.na(gg)
-    kw <- stats::kruskal.test(y[keep], droplevels(gg[keep]))
-    an <- stats::oneway.test(y ~ g, data.frame(y = y[keep], g = droplevels(gg[keep])))
+    kw <- try_test(stats::kruskal.test(y[keep], droplevels(gg[keep])))
+    an <- try_test(stats::oneway.test(y ~ g, data.frame(y = y[keep], g = droplevels(gg[keep]))))
     data.frame(
       window = window_label(w), comparison = paste(compare, collapse = " - "),
       difference = mean(a) - mean(b), t_statistic = unname(wt$statistic),
@@ -168,4 +169,10 @@ autoplot.es_split <- function(object, window = NULL, level = 0.95, ...) {
       x = "Trading day relative to event", y = "CAAR", colour = object$by,
       fill = object$by, title = sprintf("CAAR by %s", object$by)
     )
+}
+
+# A difference test that cannot run on these groups (too few events in one)
+# reports NA rather than stopping the whole split.
+try_test <- function(expr) {
+  tryCatch(expr, error = function(e) list(statistic = NA_real_, parameter = NA_real_, p.value = NA_real_))
 }
