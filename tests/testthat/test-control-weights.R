@@ -98,7 +98,8 @@ test_that("entropy balancing matches WeightIt and ebal on the same moments", {
     wi <- suppressWarnings(WeightIt::weightit(treat ~ mean + beta,
       data = mom, method = "ebal", estimand = "ATT", reltol = 1e-14
     ))$weights[-1]
-    expect_equal(w, wi / sum(wi), tolerance = 1e-6)
+    # newer WeightIt names the weights by row
+    expect_equal(w, unname(wi) / sum(wi), tolerance = 1e-6)
     eb <- ebal::ebalance(mom$treat, scale(as.matrix(mom[c("mean", "beta")])),
       constraint.tolerance = 1e-12, print.level = -1
     )$w
