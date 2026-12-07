@@ -65,6 +65,9 @@ settings. \code{tidy()} returns \code{coef}; \code{glance()}, \code{print()}, an
 \code{autoplot()} draws each slope's placebo distribution against the event.
 }
 \description{
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+}
+\details{
 One event date hits many firms (an election, a law, a policy shock), and
 the question is which firms it moved: regress returns on firm
 characteristics across firms,
@@ -79,8 +82,7 @@ each of the \eqn{L} placebo days before the event, and the effect is the
 event slope net of their mean,
 \deqn{\hat e = \hat b_\tau - \frac{1}{L}\sum_{\ell=1}^{L} \hat b_{\tau-\ell},}
 judged against the spread of the placebo slopes.
-}
-\details{
+
 \strong{Inference.} The \eqn{p}-value is the rank of the event among the
 placebo days,
 \deqn{p = \frac{1 + \#\{\ell : |\hat b_{\tau-\ell} - \bar b| \ge |\hat e|\}}{L + 1},}

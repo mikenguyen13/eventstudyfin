@@ -99,6 +99,9 @@ unit), \code{glance()} one row with \code{nobs} (units), the settings,
 \eqn{p \le 1 - } \code{level}), and \code{autoplot()} a ggplot.
 }
 \description{
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+}
+\details{
 The exact and robust conformal inference of Chernozhukov, Wuthrich and
 Zhu (2021) for one treated unit: an event firm, the equal-weighted
 portfolio of the event firms that share an event date, or the treated

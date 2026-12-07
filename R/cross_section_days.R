@@ -1,5 +1,7 @@
 #' Cross-sectional event regressions tested against placebo days
 #'
+#' `r lifecycle::badge("experimental")`
+#'
 #' One event date hits many firms (an election, a law, a policy shock), and
 #' the question is which firms it moved: regress returns on firm
 #' characteristics across firms,

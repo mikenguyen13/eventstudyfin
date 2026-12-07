@@ -1,5 +1,7 @@
 #' Characteristic-based benchmark returns
 #'
+#' `r lifecycle::badge("experimental")`
+#'
 #' Long-horizon abnormal returns against the characteristic-based benchmark
 #' of Bessembinder, Cooper and Zhang (2019). `es_char_benchmark()` estimates
 #' the expected return of every firm and month of a monthly panel.

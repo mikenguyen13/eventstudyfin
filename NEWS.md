@@ -5,6 +5,8 @@ change only through the deprecation steps in `CONTRIBUTING.md`.
 
 ## New
 
+New functions are marked experimental: their interface may still change.
+
 * `es_conformal()`: exact conformal tests and confidence intervals for a
   single treated firm or event date (Chernozhukov, Wuthrich and Zhu 2021),
   with the new constrained-lasso control model `"classo"`.
@@ -13,6 +15,16 @@ change only through the deprecation steps in `CONTRIBUTING.md`.
 * `es_market_response()`: the response of market prices to announcement
   news by heteroskedasticity identification (Rigobon and Sack 2004) or the
   unobserved-news factor model of Gurkaynak, Kisacikoglu and Wright (2020).
+* `es_char_benchmark()` and the model `es_model_char()`: the
+  characteristic-based expected returns of Bessembinder, Cooper and Zhang
+  (2019), with their pooled and Fama-MacBeth tests (`"pooled"`,
+  `"fama_macbeth"`).
+* `es_panel(method = "stacked")`: stacked difference in differences
+  (Cengiz, Dube, Lindner and Zipperer 2019) with the corrective weights of
+  Wing, Freedman and Hollingsworth (2024).
+* `es_honest()`: Rambachan and Roth (2023) confidence sets and breakdown
+  values when parallel trends may fail, for `es_panel()` event studies and
+  `es_att()` paths (needs HonestDiD).
 * Tests `"crs"` (Canay, Romano and Shaikh 2017 randomization test over
   event dates), `"egls"` and `"egls_z"` (Sanders and Robins 1991), and
   `"lamb"` (Lamb 1995, matching estudy2).
