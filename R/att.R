@@ -33,6 +33,9 @@
 #'   Undefined with one event date.
 #' * `"none"`: point estimates only.
 #'
+#' With placebo inference, [es_honest()] gauges how robust the path is to
+#' violations of parallel trends, using the covariance of the placebo paths.
+#'
 #' @param x An `es_data` object (calendar layout) whose `returns` include
 #'   control firms.
 #' @param model Expected-return model (name or `es_model`). Default

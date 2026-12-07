@@ -79,6 +79,7 @@ tests of long-run abnormal stock returns. \emph{Journal of Finance}, 54(1),
 \seealso{
 Other causal: 
 \code{\link{es_bacon}()},
+\code{\link{es_honest}()},
 \code{\link{es_panel}()},
 \code{\link{es_synth}()},
 \code{\link{es_synth_in_time}()},

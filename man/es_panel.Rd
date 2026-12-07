@@ -10,7 +10,8 @@ es_panel(
   time,
   outcome,
   treat_time,
-  method = c("twfe", "dynamic", "sun_abraham", "callaway_santanna", "dcdh", "bjs"),
+  method = c("twfe", "dynamic", "sun_abraham", "callaway_santanna", "dcdh", "bjs",
+    "stacked"),
   leads = 5L,
   lags = 5L,
   base = -1L,
@@ -32,17 +33,20 @@ identifier, period (whole numbers), outcome, and the unit's first
 treated period (\code{NA}, \code{0} or \code{Inf} if never treated).}
 
 \item{method}{\code{"twfe"}, \code{"dynamic"}, \code{"sun_abraham"},
-\code{"callaway_santanna"}, \code{"dcdh"} or \code{"bjs"}.}
+\code{"callaway_santanna"}, \code{"dcdh"}, \code{"bjs"} or \code{"stacked"}.}
 
 \item{leads, lags}{Number of pre- and post-treatment event times reported:
-event times \code{-leads} to \code{lags}.}
+event times \code{-leads} to \code{lags}. For \code{"stacked"} also the window every
+included cohort must be observed over.}
 
 \item{base}{Reference event time (a negative whole number). For
-\code{"callaway_santanna"}, \code{base < -1} allows \code{-base - 1} periods of
-anticipation, as the did package's \code{anticipation} argument.}
+\code{"callaway_santanna"} and \code{"stacked"}, \code{base < -1} allows \code{-base - 1}
+periods of anticipation, as the did package's \code{anticipation} argument.}
 
-\item{control}{For \code{"callaway_santanna"}: \code{"never"} (never-treated units)
-or \code{"notyet"} (also units not yet treated).}
+\item{control}{For \code{"callaway_santanna"} and \code{"stacked"}: \code{"never"}
+(never-treated units) or \code{"notyet"} (also units not yet treated; for
+\code{"stacked"}, through the end of the window). The default is \code{"never"},
+except \code{"notyet"} for \code{"stacked"}.}
 
 \item{cluster}{\code{NULL} (cluster by unit) or the name of a column that is
 constant within units (e.g. state).}
@@ -60,7 +64,8 @@ restored.}
 \code{"universal"} base period for pre-treatment ATT(g,t).}
 
 \item{bin}{For \code{"dynamic"}: bin event times beyond the window into the end
-points instead of dropping those observations.}
+points instead of dropping those observations. An error for
+\code{"stacked"}, whose sub-experiments end at the window.}
 
 \item{conf}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{level}.}
 }
@@ -80,17 +85,21 @@ the method has one, is a row with estimate 0 and no standard error.}
 sample: \code{cohorts} is a tibble of cohorts and their sizes.}
 \item{details}{method-specific results: \code{cohort_estimates},
 \code{vcov_cohort} (\code{"sun_abraham"}); \code{att_gt} and \code{aggregations}
-(\code{"callaway_santanna"}); \code{did_m} (\code{"dcdh"}); \code{tau} (\code{"bjs"}); and
-\code{boot} (bootstrap draws).}
+(\code{"callaway_santanna"}); \code{did_m} (\code{"dcdh"}); \code{tau} (\code{"bjs"});
+\code{sub_experiments} (cohort, window, unit counts, control weight and
+whether it was included) and \code{stack} (the weighted stacked data:
+\code{sub_experiment}, \code{unit}, \code{time}, \code{outcome}, \code{treated}, \code{rel_time},
+\code{weight}) (\code{"stacked"}); and \code{boot} (bootstrap draws).}
 }
 }
 \description{
 Estimates the effect of a binary, absorbing treatment that units adopt at
 different times (staggered adoption) from a unit-by-period panel. Besides
 the static and dynamic two-way fixed-effects (TWFE) regressions it offers
-four estimators that remain valid when effects differ across adoption
+five estimators that remain valid when effects differ across adoption
 cohorts and over time. \code{\link[=es_bacon]{es_bacon()}} shows how the static TWFE coefficient
-mixes clean and contaminated comparisons.
+mixes clean and contaminated comparisons, and \code{\link[=es_honest]{es_honest()}} how robust
+the event-study estimates are to violations of parallel trends.
 }
 \details{
 Write \eqn{G_i} for unit \eqn{i}'s first treated period (its cohort) and
@@ -164,6 +173,30 @@ cohort x event-time cell. The negative event times hold their
 recommended pre-trend test: a regression of the outcome on fixed
 effects and indicators for the \code{leads} periods before treatment, on
 untreated observations only.
+\item \code{"stacked"}: stacked difference in differences (Cengiz, Dube, Lindner
+and Zipperer 2019) with the corrective weights of Wing, Freedman and
+Hollingsworth (2024). Each cohort \eqn{a} forms a sub-experiment with
+its clean controls over periods \eqn{a -} \code{leads} to \eqn{a +} \code{lags}:
+never-treated units (\code{control = "never"}) or also units first treated
+after \eqn{a +} \code{lags} (\code{"notyet"}, this method's default; after
+\eqn{a +} \code{lags} \eqn{-} \code{base} \eqn{- 1} with anticipation). Cohorts
+whose window is not inside the sample, or without clean controls, are
+trimmed, so every event time averages the same cohorts. The outcome is
+regressed on treated x event-time indicators (except \code{base}) with
+sub-experiment x unit and sub-experiment x period fixed effects by
+weighted least squares: treated units get weight 1 and the controls of
+sub-experiment \eqn{a} get \eqn{(N^D_a / N^D) / (N^C_a / N^C)}, where
+\eqn{N^D_a}, \eqn{N^C_a} count its treated and control units and
+\eqn{N^D}, \eqn{N^C} sum them over the included sub-experiments. Each
+coefficient then estimates the trimmed aggregate ATT \eqn{\sum_a
+  (N^D_a / N^D) ATT(a, a + e)}; unweighted, the stack weights treated and
+control trends differently and estimates no average of effects. On a
+balanced panel the coefficients equal those of Wing et al.'s saturated
+regression (treated, event-time and treated x event-time indicators);
+the fixed effects change only the standard errors. On an unbalanced
+panel the counts are of units observed in the window and the target
+holds only approximately. Units can appear in several sub-experiments;
+standard errors cluster by \code{cluster} across them.
 }
 }
 
@@ -173,7 +206,9 @@ untreated observations only.
 (\code{"twfe"}); the observation-weighted mean of the event-time estimates
 from 0 to \code{lags} (\code{"dynamic"}, \code{"dcdh"}); and the average over all
 post-treatment cohort-period cells or observations (\code{"sun_abraham"},
-\code{"callaway_santanna"}'s simple aggregation, \code{"bjs"}).
+\code{"callaway_santanna"}'s simple aggregation, \code{"bjs"}). For \code{"stacked"} it
+is the simple mean of the estimates from 0 to \code{lags}, the average
+post-period effect of Wing et al. (2024).
 
 \code{pretrend} is a joint Wald \eqn{\chi^2} test that the lead estimates
 (negative event times except \code{base}, from \code{-leads}) are zero, using
@@ -181,11 +216,12 @@ their full covariance. It tests the parallel-trends implication of each
 design; failing to reject is not evidence of parallel trends (Roth
 2022).
 
-The regression methods (\code{"twfe"}, \code{"dynamic"}, \code{"sun_abraham"}) cluster
-by \code{cluster} (default: unit) with the small-sample factor
-\eqn{\frac{G}{G-1}\frac{n-1}{n-K}}, \eqn{K} counting the slopes and the
-period effects (unit effects are nested in clusters), as \code{fixest}, and
-use \eqn{t_{G-1}} critical values. The other methods use normal ones.
+The regression methods (\code{"twfe"}, \code{"dynamic"}, \code{"sun_abraham"},
+\code{"stacked"}) cluster by \code{cluster} (default: unit) with the small-sample
+factor \eqn{\frac{G}{G-1}\frac{n-1}{n-K}}, \eqn{K} counting the slopes
+and the period (for \code{"stacked"}, sub-experiment x period) effects (unit
+effects are nested in clusters), as \code{fixest}, and use \eqn{t_{G-1}}
+critical values. The other methods use normal ones.
 }
 
 \section{Data requirements}{
@@ -225,6 +261,11 @@ cs <- es_panel(panel, "unit", "year", "y", "first_treated",
 cs
 tidy(cs)
 autoplot(cs)
+# stacked: the 2008 cohort lacks three post periods and is trimmed
+st <- es_panel(panel, "unit", "year", "y", "first_treated",
+  method = "stacked", leads = 2, lags = 3
+)
+st$details$sub_experiments
 # the static TWFE coefficient understates the growing effect
 es_panel(panel, "unit", "year", "y", "first_treated")$att
 }
@@ -235,6 +276,10 @@ designs: Robust and efficient estimation. \emph{Review of Economic Studies},
 
 Callaway, B., & Sant'Anna, P. H. C. (2021). Difference-in-differences
 with multiple time periods. \emph{Journal of Econometrics}, 225(2), 200-230.
+
+Cengiz, D., Dube, A., Lindner, A., & Zipperer, B. (2019). The effect of
+minimum wages on low-wage jobs. \emph{Quarterly Journal of Economics},
+134(3), 1405-1454. \doi{10.1093/qje/qjz014}
 
 de Chaisemartin, C., & D'Haultfoeuille, X. (2020). Two-way fixed
 effects estimators with heterogeneous treatment effects. \emph{American
@@ -254,10 +299,15 @@ testing for parallel trends. \emph{American Economic Review: Insights}, 4(3),
 Sun, L., & Abraham, S. (2021). Estimating dynamic treatment effects in
 event studies with heterogeneous treatment effects. \emph{Journal of
 Econometrics}, 225(2), 175-199.
+
+Wing, C., Freedman, S. M., & Hollingsworth, A. (2024). Stacked
+difference-in-differences. NBER Working Paper 32054.
+\doi{10.3386/w32054}
 }
 \seealso{
 Other causal: 
 \code{\link{es_bacon}()},
+\code{\link{es_honest}()},
 \code{\link{es_match_controls}()},
 \code{\link{es_synth}()},
 \code{\link{es_synth_in_time}()},
