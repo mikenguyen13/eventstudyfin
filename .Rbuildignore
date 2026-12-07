@@ -15,3 +15,4 @@
 ^Rplots\.pdf$
 ^cran-comments\.md$
 ^CRAN-SUBMISSION$
+^\.git$
