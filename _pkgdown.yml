@@ -41,8 +41,8 @@ articles:
       Published results reproduced on real data that anyone can download.
     navbar: ~
     contents:
-      - fomc-industries
-      - vietnam-dividends
+      - articles/fomc-industries
+      - articles/vietnam-dividends
 
 reference:
   - title: Pipeline
