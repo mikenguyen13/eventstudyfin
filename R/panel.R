@@ -3,9 +3,10 @@
 #' Estimates the effect of a binary, absorbing treatment that units adopt at
 #' different times (staggered adoption) from a unit-by-period panel. Besides
 #' the static and dynamic two-way fixed-effects (TWFE) regressions it offers
-#' four estimators that remain valid when effects differ across adoption
+#' five estimators that remain valid when effects differ across adoption
 #' cohorts and over time. [es_bacon()] shows how the static TWFE coefficient
-#' mixes clean and contaminated comparisons.
+#' mixes clean and contaminated comparisons, and [es_honest()] how robust
+#' the event-study estimates are to violations of parallel trends.
 #'
 #' Write \eqn{G_i} for unit \eqn{i}'s first treated period (its cohort) and
 #' \eqn{e = t - G_i} for event time.
@@ -77,13 +78,39 @@
 #'   recommended pre-trend test: a regression of the outcome on fixed
 #'   effects and indicators for the `leads` periods before treatment, on
 #'   untreated observations only.
+#' * `"stacked"`: stacked difference in differences (Cengiz, Dube, Lindner
+#'   and Zipperer 2019) with the corrective weights of Wing, Freedman and
+#'   Hollingsworth (2024). Each cohort \eqn{a} forms a sub-experiment with
+#'   its clean controls over periods \eqn{a -} `leads` to \eqn{a +} `lags`:
+#'   never-treated units (`control = "never"`) or also units first treated
+#'   after \eqn{a +} `lags` (`"notyet"`, this method's default; after
+#'   \eqn{a +} `lags` \eqn{-} `base` \eqn{- 1} with anticipation). Cohorts
+#'   whose window is not inside the sample, or without clean controls, are
+#'   trimmed, so every event time averages the same cohorts. The outcome is
+#'   regressed on treated x event-time indicators (except `base`) with
+#'   sub-experiment x unit and sub-experiment x period fixed effects by
+#'   weighted least squares: treated units get weight 1 and the controls of
+#'   sub-experiment \eqn{a} get \eqn{(N^D_a / N^D) / (N^C_a / N^C)}, where
+#'   \eqn{N^D_a}, \eqn{N^C_a} count its treated and control units and
+#'   \eqn{N^D}, \eqn{N^C} sum them over the included sub-experiments. Each
+#'   coefficient then estimates the trimmed aggregate ATT \eqn{\sum_a
+#'   (N^D_a / N^D) ATT(a, a + e)}; unweighted, the stack weights treated and
+#'   control trends differently and estimates no average of effects. On a
+#'   balanced panel the coefficients equal those of Wing et al.'s saturated
+#'   regression (treated, event-time and treated x event-time indicators);
+#'   the fixed effects change only the standard errors. On an unbalanced
+#'   panel the counts are of units observed in the window and the target
+#'   holds only approximately. Units can appear in several sub-experiments;
+#'   standard errors cluster by `cluster` across them.
 #'
 #' @section Overall effect, pre-trends and inference:
 #' `att` is the average effect over treated observations: the coefficient
 #' (`"twfe"`); the observation-weighted mean of the event-time estimates
 #' from 0 to `lags` (`"dynamic"`, `"dcdh"`); and the average over all
 #' post-treatment cohort-period cells or observations (`"sun_abraham"`,
-#' `"callaway_santanna"`'s simple aggregation, `"bjs"`).
+#' `"callaway_santanna"`'s simple aggregation, `"bjs"`). For `"stacked"` it
+#' is the simple mean of the estimates from 0 to `lags`, the average
+#' post-period effect of Wing et al. (2024).
 #'
 #' `pretrend` is a joint Wald \eqn{\chi^2} test that the lead estimates
 #' (negative event times except `base`, from `-leads`) are zero, using
@@ -91,11 +118,12 @@
 #' design; failing to reject is not evidence of parallel trends (Roth
 #' 2022).
 #'
-#' The regression methods (`"twfe"`, `"dynamic"`, `"sun_abraham"`) cluster
-#' by `cluster` (default: unit) with the small-sample factor
-#' \eqn{\frac{G}{G-1}\frac{n-1}{n-K}}, \eqn{K} counting the slopes and the
-#' period effects (unit effects are nested in clusters), as `fixest`, and
-#' use \eqn{t_{G-1}} critical values. The other methods use normal ones.
+#' The regression methods (`"twfe"`, `"dynamic"`, `"sun_abraham"`,
+#' `"stacked"`) cluster by `cluster` (default: unit) with the small-sample
+#' factor \eqn{\frac{G}{G-1}\frac{n-1}{n-K}}, \eqn{K} counting the slopes
+#' and the period (for `"stacked"`, sub-experiment x period) effects (unit
+#' effects are nested in clusters), as `fixest`, and use \eqn{t_{G-1}}
+#' critical values. The other methods use normal ones.
 #'
 #' @section Data requirements:
 #' `time` must be whole numbers one unit apart (years, or a period index);
@@ -123,14 +151,17 @@
 #'   identifier, period (whole numbers), outcome, and the unit's first
 #'   treated period (`NA`, `0` or `Inf` if never treated).
 #' @param method `"twfe"`, `"dynamic"`, `"sun_abraham"`,
-#'   `"callaway_santanna"`, `"dcdh"` or `"bjs"`.
+#'   `"callaway_santanna"`, `"dcdh"`, `"bjs"` or `"stacked"`.
 #' @param leads,lags Number of pre- and post-treatment event times reported:
-#'   event times `-leads` to `lags`.
+#'   event times `-leads` to `lags`. For `"stacked"` also the window every
+#'   included cohort must be observed over.
 #' @param base Reference event time (a negative whole number). For
-#'   `"callaway_santanna"`, `base < -1` allows `-base - 1` periods of
-#'   anticipation, as the did package's `anticipation` argument.
-#' @param control For `"callaway_santanna"`: `"never"` (never-treated units)
-#'   or `"notyet"` (also units not yet treated).
+#'   `"callaway_santanna"` and `"stacked"`, `base < -1` allows `-base - 1`
+#'   periods of anticipation, as the did package's `anticipation` argument.
+#' @param control For `"callaway_santanna"` and `"stacked"`: `"never"`
+#'   (never-treated units) or `"notyet"` (also units not yet treated; for
+#'   `"stacked"`, through the end of the window). The default is `"never"`,
+#'   except `"notyet"` for `"stacked"`.
 #' @param cluster `NULL` (cluster by unit) or the name of a column that is
 #'   constant within units (e.g. state).
 #' @param level Confidence level.
@@ -142,7 +173,8 @@
 #' @param base_period For `"callaway_santanna"`: `"varying"` or
 #'   `"universal"` base period for pre-treatment ATT(g,t).
 #' @param bin For `"dynamic"`: bin event times beyond the window into the end
-#'   points instead of dropping those observations.
+#'   points instead of dropping those observations. An error for
+#'   `"stacked"`, whose sub-experiments end at the window.
 #' @param conf `r lifecycle::badge("deprecated")` Use `level`.
 #' @return An object of class `es_panel`: a list with
 #' \describe{
@@ -159,8 +191,11 @@
 #'     sample: `cohorts` is a tibble of cohorts and their sizes.}
 #'   \item{details}{method-specific results: `cohort_estimates`,
 #'     `vcov_cohort` (`"sun_abraham"`); `att_gt` and `aggregations`
-#'     (`"callaway_santanna"`); `did_m` (`"dcdh"`); `tau` (`"bjs"`); and
-#'     `boot` (bootstrap draws).}
+#'     (`"callaway_santanna"`); `did_m` (`"dcdh"`); `tau` (`"bjs"`);
+#'     `sub_experiments` (cohort, window, unit counts, control weight and
+#'     whether it was included) and `stack` (the weighted stacked data:
+#'     `sub_experiment`, `unit`, `time`, `outcome`, `treated`, `rel_time`,
+#'     `weight`) (`"stacked"`); and `boot` (bootstrap draws).}
 #' }
 #' @references
 #' Borusyak, K., Jaravel, X., & Spiess, J. (2024). Revisiting event-study
@@ -169,6 +204,10 @@
 #'
 #' Callaway, B., & Sant'Anna, P. H. C. (2021). Difference-in-differences
 #' with multiple time periods. *Journal of Econometrics*, 225(2), 200-230.
+#'
+#' Cengiz, D., Dube, A., Lindner, A., & Zipperer, B. (2019). The effect of
+#' minimum wages on low-wage jobs. *Quarterly Journal of Economics*,
+#' 134(3), 1405-1454. \doi{10.1093/qje/qjz014}
 #'
 #' de Chaisemartin, C., & D'Haultfoeuille, X. (2020). Two-way fixed
 #' effects estimators with heterogeneous treatment effects. *American
@@ -188,6 +227,10 @@
 #' Sun, L., & Abraham, S. (2021). Estimating dynamic treatment effects in
 #' event studies with heterogeneous treatment effects. *Journal of
 #' Econometrics*, 225(2), 175-199.
+#'
+#' Wing, C., Freedman, S. M., & Hollingsworth, A. (2024). Stacked
+#' difference-in-differences. NBER Working Paper 32054.
+#' \doi{10.3386/w32054}
 #' @family causal
 #' @export
 #' @examples
@@ -204,12 +247,17 @@
 #' cs
 #' tidy(cs)
 #' autoplot(cs)
+#' # stacked: the 2008 cohort lacks three post periods and is trimmed
+#' st <- es_panel(panel, "unit", "year", "y", "first_treated",
+#'   method = "stacked", leads = 2, lags = 3
+#' )
+#' st$details$sub_experiments
 #' # the static TWFE coefficient understates the growing effect
 #' es_panel(panel, "unit", "year", "y", "first_treated")$att
 es_panel <- function(data, unit, time, outcome, treat_time,
                      method = c(
                        "twfe", "dynamic", "sun_abraham", "callaway_santanna",
-                       "dcdh", "bjs"
+                       "dcdh", "bjs", "stacked"
                      ),
                      leads = 5L, lags = 5L, base = -1L, control = c("never", "notyet"),
                      cluster = NULL, level = 0.95, n_boot = NULL, seed = NULL,
@@ -220,6 +268,8 @@ es_panel <- function(data, unit, time, outcome, treat_time,
     level <- conf
   }
   method <- match_choice(method, names(panel_labels), "method")
+  # the stacked design's clean controls include later-treated units by default
+  if (method == "stacked" && missing(control)) control <- "notyet"
   control <- match_choice(control, c("never", "notyet"), "control")
   base_period <- match_choice(base_period, c("varying", "universal"), "base_period")
   leads <- check_count(leads, "leads", min = 0)
@@ -231,14 +281,14 @@ es_panel <- function(data, unit, time, outcome, treat_time,
     fix = "Use e.g. `base = -1`, the period before treatment."
   )
   base <- as.integer(round(base))
-  es_check(base == -1L || method %in% c("dynamic", "sun_abraham", "callaway_santanna"),
+  es_check(base == -1L || method %in% c("dynamic", "sun_abraham", "callaway_santanna", "stacked"),
     sprintf(
       "`method = \"%s\"` measures effects relative to the period before treatment, so `base` must be -1.",
       method
     ),
     fix = "Drop the `base` argument."
   )
-  es_check(method != "dynamic" || base >= -leads,
+  es_check(!method %in% c("dynamic", "stacked") || base >= -leads,
     sprintf("`base = %d` is outside the event window (`leads = %d`).", base, leads),
     fix = sprintf("Use `leads >= %d`.", -base)
   )
@@ -247,6 +297,10 @@ es_panel <- function(data, unit, time, outcome, treat_time,
   n_boot <- if (is.null(n_boot)) if (method == "dcdh") 200L else 0L else check_count(n_boot, "n_boot")
   es_check(n_boot != 1L, "`n_boot` must be 0 or at least 2.", fix = "Use e.g. `n_boot = 200`.")
   es_check(isTRUE(bin) || isFALSE(bin), "`bin` must be TRUE or FALSE.")
+  es_check(!(bin && method == "stacked"),
+    "`bin = TRUE` does not apply to `method = \"stacked\"`: each sub-experiment keeps only its window.",
+    fix = "Drop `bin`, or widen the window with `leads` and `lags`."
+  )
   es_check(
     is.null(seed) || (is.numeric(seed) && length(seed) == 1 && is.finite(seed)),
     "`seed` must be NULL or a single number."
@@ -259,7 +313,8 @@ es_panel <- function(data, unit, time, outcome, treat_time,
     sun_abraham = panel_sa(p, leads, lags, base),
     callaway_santanna = panel_cs(p, leads, lags, base, control, base_period, n_boot, conf),
     dcdh = panel_dcdh(p, leads, lags, n_boot, conf),
-    bjs = panel_bjs(p, leads, lags)
+    bjs = panel_bjs(p, leads, lags),
+    stacked = panel_stacked(p, leads, lags, base, control)
   ))
 
   est <- fit$est
@@ -297,7 +352,8 @@ panel_labels <- c(
   sun_abraham = "Sun and Abraham (2021) interaction-weighted",
   callaway_santanna = "Callaway and Sant'Anna (2021)",
   dcdh = "de Chaisemartin and D'Haultfoeuille (2020, 2024)",
-  bjs = "Borusyak, Jaravel and Spiess (2024) imputation"
+  bjs = "Borusyak, Jaravel and Spiess (2024) imputation",
+  stacked = "Stacked (Cengiz et al. 2019) with Wing, Freedman and Hollingsworth (2024) weights"
 )
 
 # Data ------------------------------------------------------------------------
@@ -449,37 +505,45 @@ panel_rowsum <- function(x, g, n) {
 }
 
 # Normal equations of a two-way fixed-effects design (unit codes i in 1..N,
-# period codes t in 1..T, all present), solved by eliminating the unit block,
-# so the projection is exact on unbalanced panels. The returned function
-# maps right-hand sides Z'x, split into unit sums `ai` and period sums `at`,
-# to unit and period effects.
-panel_fe <- function(i, t) {
+# period codes t in 1..T, all present, one row per pair, weights `w`),
+# solved by eliminating the unit block, so the projection is exact on
+# unbalanced panels. The returned function maps right-hand sides Z'Wx, split
+# into unit sums `ai` and period sums `at`, to unit and period effects.
+panel_fe <- function(i, t, w = NULL) {
   N <- max(i)
   Tn <- max(t)
-  ni <- tabulate(i, N)
   B <- matrix(0, N, Tn)
-  B[cbind(i, t)] <- 1
-  Si <- panel_pinv(diag(tabulate(t, Tn), Tn) - crossprod(B / sqrt(ni)))
+  B[cbind(i, t)] <- w %||% 1
+  ni <- rowSums(B)
+  Si <- panel_pinv(diag(colSums(B), Tn) - crossprod(B / sqrt(ni)))
   function(ai, at) {
     ht <- Si %*% (at - crossprod(B, ai / ni))
     list(i = (ai - B %*% ht) / ni, t = ht)
   }
 }
 
-# Residuals of the columns of X on unit and period fixed effects.
-panel_within <- function(X, i, t) {
+# Residuals of the columns of X on unit and period fixed effects, by weighted
+# least squares with weights `w`. Rows in different `block`s share no fixed
+# effect (the sub-experiments of a stack), so each block is projected alone.
+panel_within <- function(X, i, t, w = NULL, block = NULL) {
+  X <- as.matrix(X)
+  if (!is.null(block)) {
+    for (b in split(seq_len(nrow(X)), block)) X[b, ] <- panel_within(X[b, , drop = FALSE], i[b], t[b], w[b])
+    return(X)
+  }
   i <- as.integer(factor(i))
   t <- as.integer(factor(t))
-  X <- as.matrix(X)
-  h <- panel_fe(i, t)(panel_rowsum(X, i, max(i)), panel_rowsum(X, t, max(t)))
+  wx <- if (is.null(w)) X else X * w
+  h <- panel_fe(i, t, w)(panel_rowsum(wx, i, max(i)), panel_rowsum(wx, t, max(t)))
   X - h$i[i, , drop = FALSE] - h$t[t, , drop = FALSE]
 }
 
-# OLS of y on X with unit and period fixed effects (Frisch-Waugh-Lovell),
-# clustered by `cl`. `scores` are each cluster's contributions to
-# beta-hat - beta, so crossprod(scores) * fac is the covariance.
-panel_ols <- function(X, y, i, t, cl) {
-  Z <- panel_within(cbind(.y = y, X), i, t)
+# (Weighted) OLS of y on X with unit and period fixed effects
+# (Frisch-Waugh-Lovell), clustered by `cl`. `scores` are each cluster's
+# contributions to beta-hat - beta, so crossprod(scores) * fac is the
+# covariance.
+panel_ols <- function(X, y, i, t, cl, w = NULL, block = NULL) {
+  Z <- panel_within(cbind(.y = y, X), i, t, w, block)
   Xd <- Z[, -1, drop = FALSE]
   # Indicators the fixed effects absorb carry no information; drop them as lm() would.
   q <- qr(Xd)
@@ -493,9 +557,9 @@ panel_ols <- function(X, y, i, t, cl) {
     type = "model",
     fix = "Cluster by unit or by a finer variable."
   )
-  f <- ls_fit(Xd, Z[, 1], se = "cluster", cluster = cl)
+  f <- ls_fit(Xd, Z[, 1], w = w, se = "cluster", cluster = cl)
   n <- length(y)
-  sc <- rowsum(Xd * f$residuals, cl) %*% f$bread
+  sc <- rowsum(Xd * (w %||% 1) * f$residuals, cl) %*% f$bread
   # fixest's default: K counts slopes and period effects; unit effects are nested in clusters
   fac <- G / (G - 1) * (n - 1) / (n - ncol(Xd) - length(unique(t)))
   list(
@@ -635,20 +699,28 @@ panel_dynamic <- function(p, leads, lags, base, bin) {
   X <- vapply(rel[sel], function(k) as.numeric(tr & e == k), numeric(length(e)))[keep, , drop = FALSE]
   colnames(X) <- rel[sel]
   f <- panel_ols(X, p$y[keep], p$id[keep], p$t[keep], p$cl[keep])
+  ev <- panel_event_table(f, rel, base, n_e)
+  post <- which(ev$est$rel_time >= 0 & !is.na(ev$est$std_error))
+  w <- ev$est$n_obs[post] / sum(ev$est$n_obs[post])
+  list(
+    est = ev$est, vcov = ev$vcov, df = f$df, control_group = ctl$label,
+    att = c(sum(w * ev$est$estimate[post]), sqrt(drop(w %*% ev$vcov[post, post] %*% w))),
+    pretrend = panel_pretrend(ev$est, ev$vcov, base),
+    details = list(fit = f, dropped = sum(!keep))
+  )
+}
+
+# Event-time table and covariance of a regression on indicators named by
+# event time; the reference `base` is a row with estimate 0.
+panel_event_table <- function(f, rel, base, n_e) {
   b <- f$coef[as.character(rel)]
   b[rel == base] <- 0
   out <- rel == base | !is.na(b)
   V <- matrix(NA_real_, length(rel), length(rel), dimnames = list(rel, rel))
   V[names(f$coef), names(f$coef)] <- f$vcov
-  est <- tibble::tibble(rel_time = rel, estimate = unname(b), std_error = sqrt(diag(V)), n_obs = n_e)[out, ]
-  V <- V[out, out, drop = FALSE]
-  post <- which(est$rel_time >= 0 & !is.na(est$std_error))
-  w <- est$n_obs[post] / sum(est$n_obs[post])
   list(
-    est = est, vcov = V, df = f$df, control_group = ctl$label,
-    att = c(sum(w * est$estimate[post]), sqrt(drop(w %*% V[post, post] %*% w))),
-    pretrend = panel_pretrend(est, V, base),
-    details = list(fit = f, dropped = sum(!keep))
+    est = tibble::tibble(rel_time = rel, estimate = unname(b), std_error = sqrt(diag(V)), n_obs = n_e)[out, ],
+    vcov = V[out, out, drop = FALSE]
   )
 }
 
@@ -727,6 +799,69 @@ panel_sa <- function(p, leads, lags, base) {
         "std_error", "n_obs", "weight"
       )]),
       vcov_cohort = Vc
+    )
+  )
+}
+
+# Stacked difference in differences ---------------------------------------------
+
+# One sub-experiment per cohort a: the cohort and its clean controls over the
+# periods a - leads to a + lags. Cohorts without that full window or without
+# clean controls are trimmed (inclusion criteria IC1 and IC2 of Wing,
+# Freedman and Hollingsworth 2024). Controls get weight (N_a^D / N^D) /
+# (N_a^C / N^C), so each sub-experiment's share of the weighted controls
+# equals its share of the treated units.
+panel_stacked <- function(p, leads, lags, base, control) {
+  # clean controls are untreated through a + lags, anticipation included
+  ant <- -base - 1L
+  subs <- lapply(p$cohorts, function(a) {
+    win <- p$t >= a - leads & p$t <= a + lags
+    tr <- win & p$g == a
+    co <- win & if (control == "never") is.infinite(p$g) else p$g > a + lags + ant
+    list(rows = which(tr | co), n_d = length(unique(p$id[tr])), n_c = length(unique(p$id[co])))
+  })
+  sub <- tibble::tibble(
+    cohort = p$cohorts, start = p$cohorts - leads, end = p$cohorts + lags,
+    n_treated = vapply(subs, `[[`, 0L, "n_d"), n_control = vapply(subs, `[[`, 0L, "n_c")
+  )
+  sub$included <- sub$start >= min(p$periods) & sub$end <= max(p$periods) &
+    sub$n_treated > 0 & sub$n_control > 0
+  es_check(any(sub$included),
+    sprintf(
+      "No cohort has clean controls and is observed from %d periods before to %d after adoption.",
+      leads, lags
+    ),
+    type = "no_events",
+    fix = "Shorten the window (smaller `leads` or `lags`) or use `control = \"notyet\"`."
+  )
+  k <- which(sub$included)
+  sub$weight <- NA_real_
+  sub$weight[k] <- (sub$n_treated[k] / sum(sub$n_treated[k])) / (sub$n_control[k] / sum(sub$n_control[k]))
+  rows <- unlist(lapply(subs[k], `[[`, "rows"))
+  s <- rep(seq_along(k), vapply(subs[k], function(z) length(z$rows), 0L))
+  a <- sub$cohort[k][s]
+  tr <- p$g[rows] == a
+  e <- p$t[rows] - a
+  w <- ifelse(tr, 1, sub$weight[k][s])
+  rel <- seq(-leads, lags)
+  X <- vapply(rel[rel != base], function(j) as.numeric(tr & e == j), numeric(length(rows)))
+  colnames(X) <- rel[rel != base]
+  # sub-experiment x unit and sub-experiment x period fixed effects
+  f <- panel_ols(X, p$y[rows], paste(s, p$id[rows]), paste(s, p$t[rows]), p$cl[rows], w, block = s)
+  ev <- panel_event_table(f, rel, base, vapply(rel, function(j) sum(tr & e == j), 0L))
+  post <- which(ev$est$rel_time >= 0 & !is.na(ev$est$std_error))
+  wp <- rep(1 / length(post), length(post))
+  list(
+    est = ev$est, vcov = ev$vcov, df = f$df,
+    control_group = if (control == "never") "never treated" else "not yet treated through the window",
+    att = c(sum(wp * ev$est$estimate[post]), sqrt(drop(wp %*% ev$vcov[post, post] %*% wp))),
+    pretrend = panel_pretrend(ev$est, ev$vcov, base),
+    details = list(
+      fit = f, sub_experiments = sub,
+      stack = tibble::tibble(
+        sub_experiment = a, unit = p$units[p$id[rows]], time = p$t[rows], outcome = p$y[rows],
+        treated = tr, rel_time = as.integer(e), weight = w
+      )
     )
   )
 }
@@ -1108,6 +1243,13 @@ print.es_panel <- function(x, ...) {
     x$n_units, x$n_never, x$n_cohorts, plural(x$n_cohorts), x$n_obs,
     if (x$balanced) "balanced" else "unbalanced"
   ))
+  sx <- x$details$sub_experiments
+  if (!is.null(sx)) {
+    cat(sprintf(
+      "  Stacked %d of %d cohorts (%d rows)%s\n", sum(sx$included), nrow(sx), nrow(x$details$stack),
+      if (all(sx$included)) "" else paste0("; trimmed: ", paste(format(sx$cohort[!sx$included]), collapse = ", "))
+    ))
+  }
   a <- x$att
   cat(sprintf(
     "  ATT = %.4g (SE %.4g, p = %s; %.0f%% CI %.4g to %.4g)\n", a$estimate, a$std_error,

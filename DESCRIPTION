@@ -54,6 +54,7 @@ Suggests:
     frenchdata,
     knitr,
     gt,
+    HonestDiD,
     lmtest,
     modelsummary,
     nnls,

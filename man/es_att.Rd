@@ -92,6 +92,9 @@ dates; \eqn{t_{G-1}} reference distribution with \eqn{G} cohorts.
 Undefined with one event date.
 \item \code{"none"}: point estimates only.
 }
+
+With placebo inference, \code{\link[=es_honest]{es_honest()}} gauges how robust the path is to
+violations of parallel trends, using the covariance of the placebo paths.
 }
 
 \examples{
