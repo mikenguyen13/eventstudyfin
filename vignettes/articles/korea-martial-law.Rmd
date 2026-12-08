@@ -440,7 +440,9 @@ rob
 ```{r, echo = FALSE}
 s <- rob$summary
 n_spec <- function(ch) sum(s$check == ch)
-spec_row <- function(ch, sp = "market", w = "(0,0)", tt = "kp") s[s$check == ch & s$spec == sp & s$window == w & s$test == tt, ]
+spec_row <- function(ch, sp = "market", w = "(0,0)", tt = "kp") {
+  s[s$check == ch & s$spec == sp & s$window == w & s$test == tt, ]
+}
 null <- rob$results$placebo$summary
 reject <- function(tt) sprintf("%.0f%%", 100 * null$rejection_rate[null$test == tt])
 ```
