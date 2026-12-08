@@ -44,16 +44,17 @@ out <- file.path("vignettes", "articles", "data", "vn_dividends.rds")
 gateway <- Sys.getenv("DATACORE_A2A_URL", "https://gateway.datacore.vn")
 budget <- as.integer(Sys.getenv("DATACORE_MAX_REQUESTS", "150"))
 cache <- file.path(tools::R_user_dir("eventstudyfin", "cache"), "datacore")
-used <- 0L # every call to the gateway, mandates included
+dc <- new.env() # gateway state, kept out of the global scope
+dc$used <- 0L # every call to the gateway, mandates included
 # tables known to serve at most 10 rows a request (asking for more wastes one)
 row_cap <- list(
   fundamental_annual = 10, bank_fundamentals_annual = 10,
   gross_domestic_product_dataset_ds = 10, inflation_dataset_ds = 10
 )
-mandate <- list(token = NULL, expires = Sys.time())
+dc$mandate <- list(token = NULL, expires = Sys.time())
 
 post <- function(path, header, body = NULL) {
-  if (used >= budget) {
+  if (dc$used >= budget) {
     stop(sprintf(
       "Spent the budget of %d requests. Answers so far are cached in %s: rerun later, or raise DATACORE_MAX_REQUESTS.",
       budget, cache
@@ -66,7 +67,7 @@ post <- function(path, header, body = NULL) {
     httr2::req_timeout(60) |>
     httr2::req_error(is_error = function(r) FALSE)
   if (!is.null(body)) req <- httr2::req_body_json(req, body)
-  used <<- used + 1L
+  dc$used <- dc$used + 1L
   httr2::req_perform(req)
 }
 
@@ -85,16 +86,16 @@ fail <- function(resp, what) {
 # The key travels in X-Datacore-Credential: the gateway sets Authorization
 # itself and rejects requests that already carry one
 get_mandate <- function(force = FALSE) {
-  if (force || is.null(mandate$token) || mandate$expires < Sys.time() + 60) {
+  if (force || is.null(dc$mandate$token) || dc$mandate$expires < Sys.time() + 60) {
     if (!nzchar(Sys.getenv("DATACORE_API_KEY"))) {
       stop("DATACORE_API_KEY is not set. Add it to ~/.Renviron and restart R.", call. = FALSE)
     }
     resp <- post("mandate/issue", c(`X-Datacore-Credential` = Sys.getenv("DATACORE_API_KEY")))
     if (httr2::resp_status(resp) >= 300) fail(resp, "mandate")
     m <- httr2::resp_body_json(resp)
-    mandate <<- list(token = m$mandate, expires = Sys.time() + (m$expires_in %||% 900))
+    dc$mandate <- list(token = m$mandate, expires = Sys.time() + (m$expires_in %||% 900))
   }
-  mandate$token
+  dc$mandate$token
 }
 
 query_page <- function(args, retried = FALSE) {
@@ -313,7 +314,7 @@ div$dchange <- (div$amount - div$prev_amount) / div$close
 # Accounts at the end of fiscal year t - 1, the year whose profit the final
 # dividend announced in t distributes. Banks are missing from the annual
 # accounts and report their capital in a table of their own.
-message(sprintf("Pulling the annual accounts of %d firms (%d DataCore requests so far) ...", length(syms), used))
+message(sprintf("Pulling the annual accounts of %d firms (%d DataCore requests so far) ...", length(syms), dc$used))
 fund_fields <- c(
   "symbol", "year", "icb_code", "total_asset", "total_cfo", "capex",
   "is_shareholders_eat", "e_undistribued_profit", "e_owner_cap"
@@ -361,7 +362,7 @@ market <- merge(
 # data) is the annual average VND per USD. Dated 1 January, it converts each
 # year's events at that year's rate. The tables repeat rows, and values from
 # the current year on are projections, so both are dropped
-message(sprintf("Pulling VND per USD and US CPI (%d DataCore requests so far) ...", used))
+message(sprintf("Pulling VND per USD and US CPI (%d DataCore requests so far) ...", dc$used))
 macro <- function(dataset, iso, fields) {
   x <- query(dataset, c("country_iso", "year", fields), eq("country_iso", iso), since)
   x <- x[!duplicated(x$year) & as.integer(x$year) < as.integer(format(Sys.Date(), "%Y")), ]
@@ -421,5 +422,5 @@ message(sprintf(
   out, file.size(out) / 1024, nrow(div),
   paste(names(table(div$news)), table(div$news), sep = " ", collapse = ", "),
   sum(!is.na(div$mcap_vnd)), length(syms), length(not_listed), nrow(rets), nrow(market), nrow(panel),
-  sum(panel$announce), used
+  sum(panel$announce), dc$used
 ))
