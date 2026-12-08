@@ -448,6 +448,47 @@ No benchmark finds an abnormal return over the three days around the
 memorandum, and all three find the large firms' relative strength around
 19 June.
 
+`es_robustness()` reruns the headline null, the CAR from day -1 to day +1
+of the memorandum in the market model with the Kolari-Pynnonen test,
+under every standard alternative. It takes the memorandum alone, the
+abstract's event, since the firms beat the indices on 19 June and pooling
+the two would mix different news. The placebo refits the study for each
+pseudo-date, so 50 of them keep the run under two minutes:
+
+```{r}
+rob <- es_robustness(study(ev[ev$event == s301, ]),
+  model = "market", test = "kp", window = c(-1, 1), n_sims = 50, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, echo = FALSE}
+alt <- rob$summary[rob$summary$check != "baseline", ]
+spec <- function(check, sp = "market", win = "(-1,1)") {
+  alt$estimate[alt$check == check & alt$spec == sp & alt$window == win]
+}
+```
+
+No test rejects over the three days, under any estimation window or
+against the placebo, and the estimate changes sign across estimation
+windows because it is so close to zero. The `r sum(alt$p_value < 0.05)`
+specifications that reject measure something else. The mean model finds
+`r pct(spec("models", "mean"))` percent, the fall of the market itself,
+which Section 4 showed in the raw returns. Day 0 alone finds the gain
+against the indices, `r pct(spec("windows", win = "(0,0)"))` percent, and
+the window from day -5 to day +5 a loss of
+`r pct(-spec("windows", win = "(-5,5)"))` percent, of which
+`r pct(-path$caar[path$event == s301 & path$event_time == -1])` percent came
+in the five days before day 0 and the rest after it.
+
+The null is informative. The minimum detectable CAR is
+`r pct(rob$results$mde$mde[1], 2)` percent, so a three-day abnormal loss of even
+a quarter of the paper's 4.1 percent raw fall would have shown. The diagnostics
+flag the correlation of `r rob$baseline$n` firms on a single date, which
+rules out the cross-sectional t, Patell and BMP tests and leaves the
+Kolari-Pynnonen test of the baseline. One date is also why the wild
+bootstrap by date was skipped.
+
 # 8. Notes for your own study
 
 * Time zones. US news during the day in Washington falls after the

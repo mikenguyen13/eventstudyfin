@@ -316,6 +316,76 @@ còn chênh lệch trong (-5, -1) là `r pct(gap(by_news_vw, "(-5,-1)"))`
 (`r fmt_p(gap_p(by_news_vw, "(-5,-1)"))`). Với cửa sổ ngắn như vậy, lựa
 chọn chỉ số thị trường ít ảnh hưởng đến kết quả.
 
+## 4.2 Mọi kiểm tra cùng lúc
+
+`es_robustness()` chạy lại kết quả chính, tức CAAR trong (0, 1) của nhóm
+tăng cổ tức theo mô hình thị trường, kiểm định bằng thống kê
+Kolari-Pynnonen, dưới mọi lựa chọn thay thế thông dụng cùng một lúc: các
+kiểm định, mô hình, cửa sổ sự kiện và cửa sổ ước lượng khác, bootstrap,
+ngày giả (placebo), các chẩn đoán và mức hiệu ứng nhỏ nhất có thể phát
+hiện. Thông báo tăng và giảm cổ tức không phản ứng giống nhau, nên bộ kiểm
+tra chỉ chạy trên nhóm tăng:
+
+```{r}
+d_inc <- es_data(vn$returns, ev[ev$news %in% "Increase", ],
+  market_data = vn$market, market = "market",
+  estimation_window = c(-130, -11), event_window = c(-10, 5),
+  min_estimation = 80, max_missing_event = 2, max_zero_returns = 0.5,
+  quiet = TRUE
+)
+rob <- es_robustness(d_inc,
+  model = "market", test = "kp", window = c(0, 1),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, include = FALSE}
+rs <- rob$summary[rob$summary$check != "baseline", ]
+rs_mean <- rs[rs$check == "models" & rs$spec == "mean", ]
+rs_day0 <- rs[rs$check == "windows" & rs$window == "(0,0)", ]
+rs_wide <- rs[rs$check == "windows" & rs$window == "(-5,5)", ]
+n_inc <- with(by_news$results, n[group == "Increase" & window == "(0,1)" & test == "kp"])
+pl <- rob$results$placebo
+pl_kp <- pl$actual[pl$actual$test == "kp", ]
+n_dates <- with(rob$study$fit$events, length(unique(trading_date[status == "ok"])))
+```
+
+```{r, fig.alt = "Đường cong đặc tả của CAAR (0, 1) nhóm tăng cổ tức trong bộ kiểm tra độ vững, mỗi điểm là một đặc tả, sắp theo giá trị ước lượng và tô màu theo loại kiểm tra. Mọi ước lượng đều dương, từ khoảng 0.2% khi chỉ lấy ngày 0 đến khoảng 2.1% với cửa sổ (-5, 5), và phần lớn nằm gần mức cơ sở 0.7%."}
+autoplot(rob)
+```
+
+Kết quả cơ sở có `r rob$baseline$n` sự kiện và CAAR
+`r pct(rob$baseline$estimate)`, so với `r n_inc` sự kiện và
+`r pct(caar(by_news, "Increase", "(0,1)"))` ở Mục 4. Khi dữ liệu chỉ dựng
+từ nhóm tăng, các thông báo khác không còn bị loại khỏi cửa sổ ước lượng
+của từng sự kiện, nên ước lượng của mô hình thị trường thay đổi đôi chút và
+tập sự kiện đạt mức tối thiểu 80 ngày ước lượng cũng thay đổi theo.
+
+Cả `r nrow(rs)` đặc tả đều giữ dấu dương, và `r sum(rs$significant)` đặc
+tả có ý nghĩa thống kê ở mức 5%. Các đặc tả còn lại, gồm
+`r nrow(rs) - sum(rs$significant)` đặc tả, cho biết thêm về dữ liệu. Riêng ngày 0 chỉ đạt
+`r pct(rs_day0$estimate)` (`r fmt_p(rs_day0$p_value)`): thông báo thường
+ra sau giờ đóng cửa, nên phản ứng rơi vào ngày 1. Mô hình trung bình không
+đổi cho `r pct(rs_mean$estimate)` (`r fmt_p(rs_mean$p_value)`): không có
+biến thị trường, biến động chung của thị trường nằm lại trong mọi lợi suất
+bất thường và lấn át hiệu ứng. Cửa sổ (-5, 5) cho mức cao nhất,
+`r pct(rs_wide$estimate)`, vì nó cộng thêm đà tăng trước thông báo.
+
+Nhóm tăng có `r rob$baseline$n` thông báo, rơi vào `r n_dates` ngày, nên
+vài thông báo trùng ngày, và phép thử placebo dời các sự kiện của cùng một ngày sang
+cùng một ngày giả. Không mẫu nào trong `r pl$settings$n_sims` mẫu placebo
+cho thống kê Kolari-Pynnonen lớn bằng mẫu thật (theo phân phối placebo,
+`r fmt_p(pl_kp$empirical_p)`, mức nhỏ nhất mà `r pl$settings$n_sims` mẫu
+cho phép). Với chừng ấy ngày, bootstrap hoang dã (wild bootstrap) phân cụm
+theo ngày chạy được, và kết quả khớp với bootstrap-t. Các chẩn đoán phát hiện đuôi dày và giao dịch
+mỏng, điều dễ gặp trên HOSE, và mọi kiểm định trong bộ đều nằm trong danh
+sách các kiểm định vững trước hai vấn đề này. Mức CAR hai phiên nhỏ nhất có
+thể phát hiện là `r pct(rob$results$mde$mde[1])`, chỉ thấp hơn ước lượng
+một chút. Một mẫu cỡ này dễ bỏ sót hiệu ứng nhỏ hơn nhiều so với hiệu ứng
+tìm thấy ở đây, nên việc nhóm giảm không có ý nghĩa thống kê chưa cho thấy
+thông báo giảm cổ tức không có tác động.
+
 # 5. Biên độ dao động giá {#limits}
 
 Cổ phiếu đóng cửa ở giá trần hoặc giá sàn là cổ phiếu chưa phản ứng hết

@@ -421,6 +421,49 @@ result depends more on the window than on the calendar: the reaction of
 the index is spread over Thursday and Sunday, and a test of day 0 alone
 finds little.
 
+`es_robustness()` reruns the headline, the index's CAR over days 0 and +1
+of MSCI's decision against the aligned S&P 500 and Brent, under the
+standard alternatives. The baseline is Patell's test, which divides the
+CAR by the index's own estimation-window standard deviation, as the
+p-value of section 4.2 does. With one series and one event there is no
+cross-section of CARs, so the t, BMP, KP and generalized rank tests, the bootstrap,
+`es_diagnose()` and the minimum detectable effect have nothing to work
+on and the battery leaves them out:
+
+```{r}
+dm_msci <- es_data(market, mev[mev$event == "MSCI", ],
+  market_data = mkt, factors = c(spx = "spx", brent = "brent"),
+  event_date = "announced", exchange = "XSAU", event_window = c(-10, 10), quiet = TRUE
+)
+rob <- es_robustness(dm_msci,
+  model = global, models = list("mean", global), test = "patell", window = c(0, 1),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, include = FALSE}
+rs <- rob$summary
+est_w <- rs[rs$check == "estimation", ]
+```
+
+The size of the rise hardly depends on the benchmark or the estimation
+window. The constant mean also gives
+`r pct(rs$estimate[rs$check == "models" & rs$spec == "mean"])`, and the
+nine estimation windows give `r pct(min(est_w$estimate))` to
+`r pct(max(est_w$estimate))`. The p-value moves more. It falls below 5%
+with every 120-day estimation window and stays above it with 60 or 240
+days. The windows repeat what the figure of section 4.2 shows. Day 0
+alone and days -1 to +1 are small, and the longer windows are negative
+because they take in the fall before day 0 and the give-back after.
+The placebo asks how often the index has a standardized two-day CAR at
+least this far from zero on dates with no MSCI news. On 100 random dates of the same series
+the empirical p-value is
+`r sprintf("%.2f", rs$p_value[rs$check == "placebo" & rs$test == "patell"])`,
+close to the baseline's `r sprintf("%.2f", rob$baseline$p_value)`. The
+placebo agrees with the normal approximation: the rise is unusual for
+the index but falls short of 5%.
+
 # 6. Notes for your own study
 
 * Weekends. Tadawul traded Saturday to Wednesday until 26 June 2013

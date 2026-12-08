@@ -378,6 +378,67 @@ should help most, show no significant move in any window. The 2024 real
 estate gain is significant under every model and window, and it came on
 top of a gain of about 4 percent in the week before (t = 2.4).
 
+`es_robustness()` reruns one headline number, the 2016 banks' CAAR over
+days 0 and 1 from the market model with the TOPIX ETF and the Kolari and
+Pynnonen test, under every standard alternative. The battery tests one
+sample mean, so it gets the banks rather than the gap between banks and
+real estate. Its placebo check draws pseudo-dates from the firms' return
+history, so we give it the 2016 sample alone. On the full calendar the
+pseudo-events would take estimation windows across the seven years
+between the two samples.
+
+```{r}
+banks16 <- ev[ev$group == "Banks" & ev$decision == "Negative rate adopted", ]
+d_banks <- es_data(x$returns[x$returns$date < as.Date("2020-01-01"), ], banks16,
+  market_data = m[early, ], market = "topix", event_date = "announced",
+  exchange = "XTKS", after_close = "15:00", calendar = m$date[early], event_window = c(-5, 10), quiet = TRUE
+)
+rob <- es_robustness(d_banks, model = "market", window = c(0, 1), test = "kp", n_sims = 100, seed = 1, quiet = TRUE)
+rob
+```
+
+```{r, echo = FALSE}
+s <- rob$summary
+n_spec <- function(ch) sum(s$check == ch)
+n_sig <- function(ch) sum(s$significant[s$check == ch])
+spec_row <- function(ch, sp = "market", w = "(0,1)", tt = "kp") s[s$check == ch & s$spec == sp & s$window == w & s$test == tt, ]
+null <- rob$results$placebo$summary
+reject <- function(tt) pct(null$rejection_rate[null$test == tt], 0)
+```
+
+```{r, fig.alt = "Specification curve of 33 estimates of the 2016 banks' CAAR over days 0 and 1, sorted from about minus 14 percent to minus 3 percent. Every estimate is below zero and most sit at the baseline of minus 11 percent. The open points, not significant at 5 percent, are four placebo rows at the baseline, the (-5, +5) window at the low end, and an estimation window, the constant mean model and the day-0 window at the high end."}
+autoplot(rob)
+```
+
+The loss keeps its sign in every specification. It is significant at 5
+percent under all `r n_spec("tests")` tests, the bootstrap and
+`r n_sig("estimation")` of the `r n_spec("estimation")` estimation
+windows. The constant mean model, which ignores the market, puts it at
+`r pct(-spec_row("models", "mean")$estimate)` percent
+(p = `r sprintf("%.2f", spec_row("models", "mean")$p_value)`), because
+the market rose over those two days: the market-adjusted model gives
+`r pct(-spec_row("models", "market_adjusted")$estimate)` percent. Day 0
+alone shows a loss of `r pct(-spec_row("windows", w = "(0,0)")$estimate)`
+percent, not significant, since most of the fall came on Monday 1
+February. The window (-5, +5) adds noise and gives
+p = `r sprintf("%.2f", spec_row("windows", w = "(-5,5)")$p_value)`.
+
+The wild bootstrap by date is skipped because all the banks share one
+date. The placebo moves them together to one pseudo-date at a time,
+most of them in the months before the decision. On those dates the t
+test rejected at 5 percent in `r reject("t")` percent of the placebo
+samples and the Kolari and Pynnonen test in `r reject("kp")` percent, so
+a common date makes large statistics common on ordinary days. Against
+this distribution the Kolari and Pynnonen statistic has an
+empirical p-value of `r sprintf("%.2f", spec_row("placebo")$p_value)` and
+the generalized rank test
+`r sprintf("%.2f", spec_row("placebo", tt = "grank")$p_value)`. Of the
+battery's tests, those two are the ones the diagnostics leave after
+flagging the correlation, the event-induced variance, the small sample
+and the single date. The
+minimum detectable CAR of `r pct(rob$results$mde$mde[1])` percent is far
+below the loss.
+
 # 7. Notes for your own study
 
 - Both decisions here landed around the lunch break, so a daily return

@@ -421,6 +421,45 @@ with the Kolari and Pynnonen test. Over days -5 to -1 no group's CAR
 exceeds `r pct(max(abs(caar(fit, c(-5, -1)))) / 100)` in absolute value, so the
 news was not priced in advance.
 
+`es_robustness()` reruns the headline, the seven banks' CAAR over Friday
+and Monday in lira against the BIST 100 market model, with the
+Kolari-Pynnonen test, under every standard alternative. It takes the
+banks alone, because the exporters moved the other way:
+
+```{r}
+banks <- es_data(r, ev[ev$group == "Bank", ],
+  market_data = mkt, market = "bist100", factors = c(lira = "cbrt"),
+  event_date = "announced", exchange = "XIST", quiet = TRUE
+)
+rob <- es_robustness(banks, test = "kp", window = c(0, 1), n_sims = 100, seed = 1, quiet = TRUE)
+rob
+```
+
+```{r, include = FALSE}
+rs <- rob$summary
+w55 <- rs[rs$check == "windows" & rs$window == "(-5,5)", ]
+pl <- rs[rs$check == "placebo", ]
+```
+
+The bank loss survives every test, model and estimation window, and the
+bootstrap. The constant mean, which counts the market's own fall as
+abnormal, makes it larger, a loss of
+`r pct(-rs$estimate[rs$check == "models" & rs$spec == "mean"])`.
+The one window that loses significance is (-5, +5). The banks regained
+`r pct(caar(fit, c(2, 5))[["Bank"]] / 100)` on days +2 to +5, and the CAAR shrinks to
+`r pct(w55$estimate)` (p = `r sprintf("%.2f", w55$p_value)`). Every bank
+has the same event date, so the wild bootstrap by date has a single
+cluster and is skipped, and the placebo moves the seven banks together
+to each random date, which keeps the correlation between them. Against
+those dates the KP statistic has an empirical p-value of
+`r sprintf("%.2f", pl$p_value[pl$test == "kp"])`, the smallest that 100
+samples allow. Of the placebo p-values only the generalized sign test's
+misses 5%
+(`r sprintf("%.2f", pl$p_value[pl$test == "gen_sign"])`), because banks
+that move together often all fall on the same day. The diagnostics flag
+the shared date, the higher variance of the event days and the small
+sample, and the KP test is robust to all three.
+
 # 7. Notes for your own study
 
 * Find out when each exchange rate was quoted before you convert.

@@ -525,6 +525,56 @@ ggplot(path, aes(event_time, 100 * caar, colour = region)) +
   labs(x = "Trading day relative to 27 March 2025", y = "CAAR from day -4 (%)", colour = NULL)
 ```
 
+## 7.5 Every check at once
+
+`es_robustness()` reruns the result of Section 7.2, the market-model CAAR
+over (-1, +1) of all 23 carmakers against their home indices with the
+Kolari-Pynnonen test, under every standard alternative:
+
+```{r}
+rob <- es_robustness(d_local,
+  model = "market", test = "kp", window = c(-1, 1), n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, fig.alt = "Specification curve of the CAAR over (-1, +1) of 23 automakers across tests, models, windows, estimation windows, bootstrap and placebo checks. Every estimate is negative, between about -2 and -5 percent, and many are not significant at 5 percent."}
+autoplot(rob)
+```
+
+```{r, echo = FALSE}
+s <- rob$summary[rob$summary$check != "baseline", ]
+p_of <- function(check, test) s$p_value[s$check == check & s$test == test]
+naive <- s[s$check == "tests" & s$test %in% c("t", "patell", "bmp", "gen_sign"), ]
+plac <- s[s$check == "placebo", ]
+```
+
+All `r nrow(s)` specifications find a loss. Whether it is significant
+at 5% depends on the same thing as in Section 7.2. The t, Patell, BMP
+and generalized sign tests, which treat the 23 firms as independent,
+reject with p-values of at most `r signif(max(naive$p_value), 2)`. The
+Kolari-Pynnonen baseline sits at p = `r round(rob$baseline$p_value, 3)`,
+none of the shorter windows gets below 5%, and
+`r sum(s$significant[s$check == "estimation"])` of the
+`r sum(s$check == "estimation")` estimation windows do. The bootstrap-t resamples
+firms as if they were independent, so like the t test it rejects
+(p = `r round(p_of("bootstrap", "boot_t"), 3)`). The wild
+bootstrap by date is skipped because the whole sample has one event
+date, and one cluster cannot be resampled.
+
+The placebo speaks to the single date directly. Every pseudo-event moves all
+23 firms to the same date, so the placebo samples include days on which
+the whole industry fell together. Against them the t statistic of
+`r round(s$statistic[s$check == "tests" & s$test == "t"], 2)`
+has an empirical p-value of `r round(p_of("placebo", "t"), 3)`, and
+`r if (any(plac$significant)) sprintf("only %d of the %d tests stay", sum(plac$significant), nrow(plac)) else sprintf("none of the %d tests stays", nrow(plac))`
+below 5%. The
+diagnostics flag the residual correlation, the small sample and the
+single event date. The data in local currency have no risk-free rate or
+factors, so the model check compares only the
+`r sum(s$check == "models")` models that need the market alone. The
+factor models are those of Section 7.3.
+
 # 8. Notes for your own study
 
 * **Licences.** The JKP data are licensed CC BY-NC 4.0, so cite Jensen,

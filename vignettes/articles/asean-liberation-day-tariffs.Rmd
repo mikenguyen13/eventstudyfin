@@ -443,6 +443,64 @@ April. A return at the limit understates the size of the reaction, so
 the Vietnamese CARs of Sections 5 and 6 understate both the fall and the
 rebound, and only a multi-day window lets the price catch up.
 
+## 7.3 Every check at once
+
+The battery takes one country at a time, since the five share neither
+day 0 nor the window to the eve of the pause. Vietnam has the abstract's
+largest loss, its ten stocks share day 0 and the window (0, 3), and its
+7% limit makes that loss the hardest to measure. `es_robustness()` reruns the
+Vietnamese episode CAR, in the constant mean return model with the crude
+dependence test, under every standard alternative. An event window
+ending on day 3 keeps the pause out of every window the battery tries:
+
+```{r}
+d_vn <- study(transform(x$firms[x$firms$exchange == "XSTC", ], event_date = news[["tariffs"]]),
+  event_window = c(-5, 3), quiet = TRUE
+)
+rob <- es_robustness(d_vn,
+  model = "mean", test = "crude", window = c(0, 3), n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, echo = FALSE}
+alt <- rob$summary[rob$summary$check != "baseline", ]
+ok <- alt[!is.na(alt$p_value), ]
+dg <- rob$results$diagnose$checks
+p_of <- function(check, test) alt$p_value[alt$check == check & alt$test == test]
+mkt <- alt$estimate[alt$check == "models" & alt$spec != "mean"]
+```
+
+Of the `r nrow(ok)` specifications with a p-value, `r sum(ok$significant)`
+keep the loss significant at 5%. Two of the others are models with a
+market term. The Vietnamese market is the average of the same ten
+stocks, so such a model removes the effect by construction (Section 7.1).
+The market model and the Scholes-Williams model leave CAARs within
+`r sprintf("%.2f%%", 100 * max(abs(mkt)))` of zero, and the market-adjusted
+CAAR is exactly zero, so the crude test returns no statistic for it and
+the tally leaves it out. The last is the generalized sign test against
+the placebo (p = `r sprintf("%.2f", p_of("placebo", "gen_sign"))`): ten
+stocks that move together often all fall on the same ordinary day. The
+crude test's own p-value is far too small. The diagnostics find that
+the ten CARs vary
+`r sprintf("%.1f", dg$value[dg$check == "event_variance"])` times as much
+as the estimation window predicts, which the crude test assumes away, and
+they flag the correlation of the ten stocks, the small sample and the
+single date. The two tests of the battery robust to all four,
+Kolari-Pynnonen and the generalized rank test, still reject (p =
+`r sprintf("%.3f", p_of("tests", "kp"))` and
+`r sprintf("%.3f", p_of("tests", "grank"))`). Against the placebo, which
+moves the ten stocks together to each pseudo-date, they give
+`r sprintf("%.3f", p_of("placebo", "kp"))` and
+`r sprintf("%.3f", p_of("placebo", "grank"))`, the second the smallest
+p-value 100 pseudo-dates allow.
+
+The price limit works against the result, not for it. A close at the
+floor understates the fall, and the minimum detectable CAR of
+`r pct(rob$results$mde$mde[1])` is far below the
+`r pct(-rob$baseline$estimate)` measured. The wild bootstrap by date was
+skipped because all ten events fall on 3 April.
+
 # 8. Notes for your own study
 
 * Give announcements as date-times with a time zone, and the exchange of

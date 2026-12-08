@@ -435,6 +435,63 @@ firm, gives the weakest statistics, since it leaves in each firm's
 abnormal return the part of the market's fall that a beta below or
 above one would have explained.
 
+`es_robustness()` reruns the headline, the two-day CAAR in sterling of
+all firms from the market model against the FTSE 350, tested with the
+Kolari-Pynnonen statistic, under every standard alternative at once:
+other tests, models, event windows and estimation windows, a bootstrap,
+placebo dates, the diagnostics and the minimum detectable effect.
+
+```{r}
+rob <- es_robustness(d_gbp,
+  model = "market", test = "kp", window = c(0, 1),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, include = FALSE}
+rs <- rob$summary[rob$summary$check != "baseline", ]
+rs_mean <- rs[rs$check == "models" & rs$spec == "mean", ]
+pl <- rob$results$placebo
+pl_kp <- pl$actual[pl$actual$test == "kp", ]
+pl_gs <- pl$actual[pl$actual$test == "gen_sign", ]
+gs_n <- with(pl$raw, sum(abnormal == 0 & test == "gen_sign" & abs(statistic) >= abs(pl_gs$statistic), na.rm = TRUE))
+```
+
+```{r, fig.alt = "Specification curve of the two-day CAAR in sterling across the robustness battery, one point per specification sorted by estimate and coloured by check. Every estimate is below zero, from about -14% for the constant-mean model to about -4% for day 0 alone, and most lie close to the baseline of -7.4%."}
+autoplot(rob)
+```
+
+All `r nrow(rs)` specifications keep the negative sign, and
+`r sum(rs$significant)` are significant at 5%. One of the
+`r nrow(rs) - sum(rs$significant)` that are not is the constant-mean
+model. With no market term, each firm's abnormal return
+keeps the market's own fall, so the two-day CAAR nearly doubles to
+`r pct(rs_mean$estimate)`, but that fall is common to every firm and the
+Kolari-Pynnonen test discounts it (p = `r sprintf("%.2f", rs_mean$p_value)`).
+This is the lesson of Section 5 again: a benchmark that leaves the UK
+market in the abnormal return makes the loss larger and the evidence
+weaker.
+
+Two checks adapt to the single date. The placebo moves all
+`r pl$settings$n_events` firms together to one random pseudo-date, so each
+placebo sample keeps the common shock, and none of the
+`r pl$settings$n_sims` pseudo-dates gave a Kolari-Pynnonen statistic as
+large as 24 June did (empirical p = `r sprintf("%.4f", pl_kp$empirical_p)`,
+the smallest that `r pl$settings$n_sims` samples allow). The generalized
+sign test is the other specification that falls short (empirical p =
+`r sprintf("%.3f", pl_gs$empirical_p)`). Its statistic counts firms as if
+they moved independently, but abnormal returns on one date are
+correlated, and on `r gs_n` of the pseudo-dates the split between
+winners and losers was at least as lopsided as on 24 June. The wild
+bootstrap clustered by date is skipped, since one date is one cluster.
+The bootstrap-t that remains resamples firms as if they were independent,
+like the t, Patell and BMP tests. The diagnostics flag the cross-sectional
+correlation, the event-induced variance and the shared date, and of the
+tests in the battery they leave only the Kolari-Pynnonen and generalized
+rank tests to trust. Both reject. The minimum detectable two-day CAR,
+`r pct(rob$results$mde$mde[1])`, is less than half the loss we measure.
+
 # 8. Notes for your own study
 
 * Units. Check the currency code of every London line before using

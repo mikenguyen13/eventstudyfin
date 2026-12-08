@@ -246,6 +246,47 @@ fit_dates <- es_fit(es_portfolio(d10, by = "event_date"), model = "mean")
 es_table(es_test(fit_dates, test = c("t", "bmp"), window = c(0, 0)))
 ```
 
+`es_robustness()` reruns the FOMC-day result, the constant-mean model's average
+day-0 abnormal return of the ten industries over the paper's sample
+with the event-date clustered t test, under every standard alternative.
+The placebo check is left out: each pseudo-sample rebuilds all
+`r nrow(fit10_mean$params)` events, and even 30 of them would take
+longer than the rest of this article. The other checks take a few
+minutes:
+
+```{r}
+rob <- es_robustness(d10,
+  model = "mean", test = "cluster", window = c(0, 0), seed = 1, quiet = TRUE,
+  checks = c("tests", "models", "windows", "estimation", "bootstrap", "diagnose", "mde")
+)
+rob
+```
+
+```{r, echo = FALSE}
+s <- rob$summary[rob$summary$check != "baseline", ]
+p_of <- function(check, test) s$p_value[s$check == check & s$test == test][1]
+mk <- s[s$check == "models" & s$spec != "mean", ]
+```
+
+The FOMC-day gain keeps its sign and significance under every test of
+the battery except the full Kolari-Pynnonen adjustment, which is too
+strong here for the reason given above. The diagnostics flag skewed and fat-tailed abnormal
+returns and recommend rank tests, and the Corrado and generalized rank
+tests reject too (p = `r signif(p_of("tests", "corrado"), 2)` and
+`r signif(p_of("tests", "grank"), 2)`). Every window, every estimation
+window and both bootstraps, including the wild bootstrap clustered by
+announcement date, keep the sign and the significance.
+
+The model check is the exception, and it is not a failure. Every model
+that subtracts the market's return, from market-adjusted returns to the
+CAPM, puts the average abnormal return between
+`r sprintf("%.3f", 100 * min(mk$estimate))`% and
+`r sprintf("%.3f", 100 * max(mk$estimate))`%, with no p-value below
+`r round(min(mk$p_value), 2)`. The gain on FOMC days is a gain of the
+whole market, so a benchmark that contains the market's own return on
+the day removes the effect being measured. What is left is each
+industry's departure from its beta, the subject of the next section.
+
 # 5. Which industries react more?
 
 The same clustering matters for the cross-sectional regression. Each

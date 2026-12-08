@@ -422,6 +422,70 @@ the control index, which rose relative to the NIFTY 50 in those days. The
 choice of benchmark matters little next to a loss of a quarter of the
 group's value in four sessions.
 
+`es_robustness()` reruns the headline, the ten group firms' CAAR over
+(0, +3) from the market model with the NIFTY 50 and the Kolari-Pynnonen
+test, under every standard alternative. Its placebo check moves the event
+to random pseudo-dates of the same firms, and the weeks after the report
+were not quiet ones for the group. We therefore end the return history at
+day +10, 9 February, so that every pseudo-date falls before the report.
+No other check uses the later days.
+
+```{r}
+d_pre <- es_data(x$returns[x$returns$date <= as.Date("2023-02-09"), ], adani,
+  market_data = x$nifty, market = "nifty", event_window = c(-5, 10), quiet = TRUE
+)
+rob <- es_robustness(d_pre, model = "market", window = c(0, 3), test = "kp", n_sims = 100, seed = 1, quiet = TRUE)
+rob
+```
+
+```{r, echo = FALSE}
+s <- rob$summary
+n_spec <- function(ch) sum(s$check == ch)
+n_sig <- function(ch) sum(s$significant[s$check == ch])
+est <- s[s$check == "estimation", ]
+pl <- s[s$check == "placebo", ]
+null_kp <- rob$results$placebo$summary
+null_kp <- null_kp$rejection_rate[null_kp$test == "kp"]
+```
+
+```{r, fig.alt = "Specification curve of 33 estimates of the Adani group's CAAR over (0, +3), sorted from about minus 46 percent to minus 4 percent. Every estimate is below zero and most sit at the baseline of minus 24 percent. The open points, not significant at 5 percent, are four placebo rows at the baseline, three estimation windows between minus 21 and minus 23 percent and the day-0 window at minus 4 percent."}
+autoplot(rob)
+```
+
+The loss keeps its sign in every specification. It is significant at 5%
+under all `r n_spec("tests")` tests, all `r n_spec("models")` models and
+the bootstrap. The constant mean model, which uses no index, puts the
+loss at `r pct(-s$estimate[s$check == "models" & s$spec == "mean"])`, so
+the group firms in the NIFTY 50 do not drive the result. Day 0 alone
+gives p = `r sprintf("%.3f", s$p_value[s$check == "windows" & s$window == "(0,0)"])`,
+as Section 5 found. And `r n_spec("estimation") - n_sig("estimation")` of
+the `r n_spec("estimation")` estimation windows, all of them 60 or 120
+days long, give p-values between
+`r sprintf("%.2f", min(est$p_value[!est$significant]))` and
+`r sprintf("%.2f", max(est$p_value[!est$significant]))` while the CAAR
+stays between `r pct(-max(est$estimate))` and `r pct(-min(est$estimate))`.
+
+The placebo is the hardest check. On ordinary dates in the months before
+the report, the Kolari-Pynnonen test rejected at 5% in
+`r pct(null_kp, 0)` of the placebo samples, not 5%, so this group's
+ordinary days often produce large statistics. Against this distribution the actual statistic has
+an empirical p-value of `r sprintf("%.3f", pl$p_value[pl$test == "kp"])`,
+and the generalized rank test
+`r sprintf("%.3f", pl$p_value[pl$test == "grank"])`. Only
+`r n_sig("placebo")` of the `r n_spec("placebo")` tests stay significant
+against the placebo, and those are tests the diagnostics reject. The
+diagnostics flag the correlation, the event-induced variance, the small
+sample and the single date, and of the tests in the battery they leave
+only the Kolari-Pynnonen and generalized rank tests. The wild bootstrap
+by date is skipped because there is one date, and one date is one draw
+of the common shock however the firms are resampled. The bootstrap that
+remains resamples firms as independent, so like the t test it ignores
+their correlation. The minimum detectable CAR of
+`r pct(rob$results$mde$mde[1])` is well below the loss. A fall of a
+quarter in four sessions is not in doubt, but with one date and ten
+correlated firms the formal evidence for it is weaker than the
+parametric tests suggest.
+
 # 8. Notes for your own study
 
 * Day 0. A report published in New York on one date reaches Indian

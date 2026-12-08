@@ -294,6 +294,75 @@ and the gap over (-5, -1) is `r pct(gap(by_news_vw, "(-5,-1)"))`
 (`r fmt_p(gap_p(by_news_vw, "(-5,-1)"))`). The choice of index changes
 little over windows this short.
 
+## 4.2 Every check at once
+
+`es_robustness()` reruns the headline, the (0, 1) CAAR of dividend
+increases from the market model, tested with the Kolari-Pynnonen
+statistic, under every standard alternative at once: other tests, models,
+event windows and estimation windows, bootstraps, placebo dates, the
+diagnostics and the minimum detectable effect. Increases and decreases do
+not react alike, so the battery runs on the increases alone:
+
+```{r}
+d_inc <- es_data(vn$returns, ev[ev$news %in% "Increase", ],
+  market_data = vn$market, market = "market",
+  estimation_window = c(-130, -11), event_window = c(-10, 5),
+  min_estimation = 80, max_missing_event = 2, max_zero_returns = 0.5,
+  quiet = TRUE
+)
+rob <- es_robustness(d_inc,
+  model = "market", test = "kp", window = c(0, 1),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, include = FALSE}
+rs <- rob$summary[rob$summary$check != "baseline", ]
+rs_mean <- rs[rs$check == "models" & rs$spec == "mean", ]
+rs_day0 <- rs[rs$check == "windows" & rs$window == "(0,0)", ]
+rs_wide <- rs[rs$check == "windows" & rs$window == "(-5,5)", ]
+n_inc <- with(by_news$results, n[group == "Increase" & window == "(0,1)" & test == "kp"])
+pl <- rob$results$placebo
+pl_kp <- pl$actual[pl$actual$test == "kp", ]
+n_dates <- with(rob$study$fit$events, length(unique(trading_date[status == "ok"])))
+```
+
+```{r, fig.alt = "Specification curve of the (0, 1) CAAR of dividend increases across the robustness battery, one point per specification sorted by estimate and coloured by check. Every estimate is above zero, from about 0.2% for day 0 alone to about 2.1% for the window (-5, 5), and most lie close to the baseline of 0.7%."}
+autoplot(rob)
+```
+
+The baseline has `r rob$baseline$n` events and a CAAR of
+`r pct(rob$baseline$estimate)`, against `r n_inc` and
+`r pct(caar(by_news, "Increase", "(0,1)"))` in Section 4. Built from the
+increases alone, the data no longer mask the other notices out of each
+estimation window, which moves the market model estimates a little and
+changes which events reach the minimum of 80 estimation days.
+
+All `r nrow(rs)` specifications keep the positive sign, and
+`r sum(rs$significant)` are significant at 5%. The other
+`r nrow(rs) - sum(rs$significant)` say something about the data. Day 0 alone earns `r pct(rs_day0$estimate)`
+(`r fmt_p(rs_day0$p_value)`): notices often come after the close, and the
+reaction falls on day 1. The constant-mean model earns
+`r pct(rs_mean$estimate)` (`r fmt_p(rs_mean$p_value)`): without a market
+term, the market's moves stay in every abnormal return and drown the
+effect. The window (-5, 5) earns the most, `r pct(rs_wide$estimate)`,
+because it adds the run-up before the notice.
+
+The `r rob$baseline$n` increases fall on `r n_dates` dates, so a few
+share one, and the placebo moves the events of each date together to one
+pseudo-date. None of the `r pl$settings$n_sims` placebo samples gave a
+Kolari-Pynnonen statistic as large as the real one (empirical
+`r fmt_p(pl_kp$empirical_p)`, the smallest that `r pl$settings$n_sims`
+samples allow). With that many dates the wild bootstrap clustered by date
+can run, and it agrees with the bootstrap-t. The diagnostics flag fat tails and thin trading, as one
+expects on HOSE, and every test in the battery is among those robust to
+them. The minimum detectable two-day CAR is
+`r pct(rob$results$mde$mde[1])`, just below the estimate. A sample of
+this size would likely miss an effect much smaller than the one found
+here, so the insignificant decreases do not show that decreases have no
+effect.
+
 # 5. Price limits {#limits}
 
 A stock that closes at its limit has not finished reacting.

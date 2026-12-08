@@ -441,6 +441,47 @@ Two limits remain. Financial firms are part of the J203 index, so their
 fall lowered every firm's benchmark and biased the non-financial abnormal
 returns upward. And Old Mutual and Liberty, missing, were large financials.
 
+`es_robustness()` reruns the headline, the six banks' CAAR over days 0
+and +1 of Nene's dismissal from the market model, with the
+Kolari-Pynnonen test, under every standard alternative. It takes the
+dismissal alone, because the appointment carried the opposite news and
+pooling the two would cancel them:
+
+```{r}
+banks <- es_data(x$returns, ev[ev$bank & ev$news == "Nene dismissed", ],
+  market_data = x$market, market = "market", event_date = "announced",
+  exchange = "XJSE", event_window = c(-5, 9), quiet = TRUE
+)
+rob <- es_robustness(banks, test = "kp", window = c(0, 1), n_sims = 100, seed = 1, quiet = TRUE)
+rob
+```
+
+```{r, echo = FALSE}
+rs <- rob$summary
+w55 <- rs[rs$check == "windows" & rs$window == "(-5,5)", ]
+pl <- rs[rs$check == "placebo", ]
+```
+
+The bank loss survives every test, model and estimation window, and the
+bootstrap. The constant mean, which counts the market's own fall as
+abnormal, makes it larger. The one window that loses significance is
+(-5, +5). It takes in days +2 and +3, when Gordhan's appointment returned
+much of the loss, and the CAAR shrinks to `r pct(w55$estimate)` (p =
+`r sprintf("%.2f", w55$p_value)`). All six banks share one event date,
+so the wild bootstrap by date has a single cluster and is skipped, and
+the placebo moves the six banks together to each random date, which
+keeps the correlation between them. Against those dates the KP statistic
+has an empirical p-value of
+`r sprintf("%.2f", pl$p_value[pl$test == "kp"])`, the smallest that 100
+samples allow. The generalized sign and rank tests are the exceptions
+(empirical p = `r sprintf("%.2f", pl$p_value[pl$test == "gen_sign"])`
+and `r sprintf("%.2f", pl$p_value[pl$test == "grank"])`). They look
+only at signs and ranks, and banks that move together often all fall on
+the same day, so six losses out of six are not rare. The diagnostics flag the shared date, the higher variance
+of the event days and the small sample, and the KP test is robust to all
+three. With six banks the minimum detectable CAR is
+`r pct(rob$results$mde$mde[1])`, far below the loss.
+
 # 9. Notes for your own study
 
 * Announcement times. Both announcements here came after the close,

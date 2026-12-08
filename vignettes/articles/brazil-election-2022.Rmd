@@ -419,6 +419,52 @@ firms fell `r pct(-caar(runoff, c(-5, 0))[["Federal"]])` against the
 market. A day 0 study measures only the part of the news
 the market had not yet priced.
 
+## 6.4 Every check at once
+
+`es_robustness()` reruns the loss of the four federal firms on 31
+October, their day 0 CAR in the market model against the Ibovespa with
+the cross-sectional t test, under every standard alternative. The four
+events get data of their own, with the first-round window masked by hand
+as `overlap = "mask"` did in Section 4:
+
+```{r}
+ar1 <- es_ar(first)
+r_fed <- x$returns[x$returns$firm %in% ev$firm[ev$federal], ]
+r_fed$ret[r_fed$date %in% ar1$date[ar1$window == "event"]] <- NA
+d_fed <- es_data(r_fed, ev[ev$federal & ev$round == "Runoff", ],
+  market_data = x$market, market = "ibovespa", exchange = "BVMF", event_window = c(-5, 5), quiet = TRUE
+)
+rob <- es_robustness(d_fed, model = "market", test = "t", window = c(0, 0), n_sims = 100, seed = 1, quiet = TRUE)
+rob
+```
+
+```{r, echo = FALSE}
+alt <- rob$summary[rob$summary$check != "baseline", ]
+dg <- rob$results$diagnose$checks
+```
+
+All `r nrow(alt)` specifications keep the negative sign. The loss ranges
+from `r pct(-max(alt$estimate))` in the mean model to
+`r pct(-min(alt$estimate))` over the whole window (-5, 5). Only
+`r sum(alt$significant)` reject at 5%, both of them the Patell test, in its
+normal form and against the placebo. Patell scales each firm's return by
+its estimation-window volatility, so it reads the fall of Petrobras as
+the rare day it was. The diagnostics flag it all the same: the four CARs
+vary `r sprintf("%.1f", dg$value[dg$check == "event_variance"])` times as
+much as the estimation window predicts, and Patell assumes they do not.
+No specification whose test survives every flag rejects, in any model,
+window or estimation window.
+
+This is Section 5.1 again without the private firms to compare with.
+Four firms give the t test three degrees of freedom, and the minimum
+detectable CAR is `r pct(rob$results$mde$mde[1])`, more than twice the
+loss measured. The wild bootstrap by date was skipped because all four
+events fall on 31 October. The placebo moves the four firms together to
+each pseudo-date, so it keeps their common shocks. On its own, the
+federal loss cannot be told from noise. The case for an election effect
+rests on the gap to the private firms on the same day (Section 5) and on
+how far Petrobras and Banco do Brasil fell.
+
 # 7. Notes for your own study
 
 * Sunday events. Brazilian elections fall on Sundays. Give `es_data()` the

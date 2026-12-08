@@ -417,6 +417,74 @@ KOSDAQ averages move by up to
 percentage points and keep their signs, and the same two stand out, the
 failed vote over (0, +2) and the day after the passed vote.
 
+`es_robustness()` reruns the firm-level average that the abstract
+reports, the day-0 loss of the twenty large KOSDAQ firms after the
+failed vote, measured against the KOSPI with the market model and the
+Kolari-Pynnonen test, under every standard alternative. It takes only
+those twenty events. Its estimation-window check by default includes a
+window that ends the day before the event window, which here would hold
+the martial law sessions of 4 and 5 December, so we set the gaps to 5,
+10 and 30 days.
+
+```{r}
+fv_kospi <- es_data(x$returns, ev[ev$group == "Failed vote KOSDAQ", ],
+  market_data = x$indices, market = "kospi", event_window = c(-1, 2), quiet = TRUE
+)
+rob <- es_robustness(fv_kospi,
+  model = "market", window = c(0, 0), test = "kp", gaps = c(5L, 10L, 30L),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, echo = FALSE}
+s <- rob$summary
+n_spec <- function(ch) sum(s$check == ch)
+spec_row <- function(ch, sp = "market", w = "(0,0)", tt = "kp") s[s$check == ch & s$spec == sp & s$window == w & s$test == tt, ]
+null <- rob$results$placebo$summary
+reject <- function(tt) sprintf("%.0f%%", 100 * null$rejection_rate[null$test == tt])
+```
+
+```{r, fig.alt = "Specification curve of 32 estimates of the KOSDAQ firms' day-0 CAAR against the KOSPI after the failed vote, sorted from about minus 5.3 percent to zero. Most sit at the baseline of minus 2.5 percent and most are open points, not significant at 5 percent. The filled points are the constant mean model at the low end, three tests, the bootstrap, five placebo rows and the market-adjusted model. The estimation windows lie between minus 1.5 and minus 2.5 percent, and the two windows that add day +1 are near zero."}
+autoplot(rob)
+```
+
+The loss is fragile. The baseline itself has
+p = `r sprintf("%.3f", rob$baseline$p_value)`, and outside the placebo
+most alternatives that reach 5% ignore something. Of the tests, only the t, Patell and BMP
+tests are significant, and all three ignore the correlation of firms
+that share a date. The bootstrap, also significant, resamples the firms
+as independent too. Of the models, the constant mean model puts the loss at
+`r sprintf("%.1f", -100 * spec_row("models", "mean")$estimate)`% because
+it counts the KOSPI's own fall as abnormal, and the market-adjusted
+model at `r sprintf("%.1f", -100 * spec_row("models", "market_adjusted")$estimate)`%
+(p = `r sprintf("%.3f", spec_row("models", "market_adjusted")$p_value)`).
+None of the `r n_spec("estimation")` estimation windows makes it
+significant, and they put it between
+`r sprintf("%.1f", -100 * max(s$estimate[s$check == "estimation"]))`% and
+`r sprintf("%.1f", -100 * min(s$estimate[s$check == "estimation"]))`%.
+The extra loss reversed on day +1: the CAAR over (0, +1) is
+`r sprintf("%.2f", 100 * spec_row("windows", w = "(0,1)")$estimate)`%,
+the only specification with the opposite sign.
+
+The placebo is kinder. Against pseudo-dates of the same twenty firms,
+`r sum(s$significant[s$check == "placebo"])` of the
+`r sum(s$check == "placebo")` tests are significant, the Kolari-Pynnonen
+test with an empirical p-value of
+`r sprintf("%.3f", spec_row("placebo")$p_value)`. The generalized rank
+test, the other test the diagnostics leave, gives
+`r sprintf("%.3f", spec_row("placebo", tt = "grank")$p_value)`. On the
+pseudo-dates the Kolari-Pynnonen test rejected in `r reject("kp")` of the
+samples and the t test in `r reject("t")`, so the correction for the
+shared date works here and the t test overstates. The pseudo-dates can
+also fall in the martial law and impeachment weeks, which would only
+widen the placebo distribution. The wild bootstrap by date is skipped because the
+twenty events share one date. The minimum detectable CAR of
+`r sprintf("%.1f", 100 * rob$results$mde$mde[1])`% is just below the
+loss, so twenty firms on one date can barely detect a move this size.
+The 30% limit plays no part, since Section 7 found no event-window day
+near it.
+
 # 9. Notes for your own study
 
 * Day 0. Korean political news often breaks in the evening or on
