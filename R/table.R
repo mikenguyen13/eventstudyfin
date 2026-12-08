@@ -105,6 +105,12 @@ es_table <- function(x, test = NULL, stat = c("statistic", "p_value", "both", "s
     if (stat == "both") ", p-values in parentheses." else if (stat == "statistic") "." else "",
     gsub(".", "-", r$alternative[1] %||% "two.sided", fixed = TRUE)
   )
+  if ("weights" %in% names(r)) {
+    notes <- paste(notes, sprintf(
+      "%s and tests weighted %s. Median and %% positive unweighted.", what,
+      if (r$weights[1] == "per_firm") "so that each firm counts once" else sprintf("by %s", r$weights[1])
+    ))
+  }
   render_table(
     structure(out, class = c("es_table", "data.frame"), notes = notes),
     format, caption
@@ -208,5 +214,9 @@ regression_table <- function(models, stat, digits) {
     paste(unique(vapply(models, function(m) toupper(m$measure), "")), collapse = ", "),
     what, paste(se, collapse = ", ")
   )
+  wts <- unique(vapply(models, function(m) m$weights, ""))
+  if (!all(wts %in% c("ols", "wls"))) {
+    notes <- paste(notes, sprintf("Estimation: %s.", paste(vapply(wts, weights_label, ""), collapse = ", ")))
+  }
   structure(out, class = c("es_table", "data.frame"), notes = notes)
 }

@@ -318,7 +318,8 @@ event_units <- function(x, model, window, by) {
     keep <- pre | post
     list(
       y = p$ret[keep], Y0 = pool$Y[match(as.numeric(p$date[keep]), pool$dates), ctrl, drop = FALSE],
-      n_pre = sum(pre), time = p$date[keep], event_time = p$event_time[keep]
+      n_pre = sum(pre), time = p$date[keep], event_time = p$event_time[keep],
+      market = p$market[keep], id = eid
     )
   })
   lab <- if (by == "cohort") ok$firm else ok$event_id
@@ -362,12 +363,15 @@ conformal_unit <- function(u, fns, theta0, q, permutation, n_perm, grid, alpha) 
   n <- length(u$y)
   n_pre <- u$n_pre
   post <- seq(n_pre + 1L, n)
+  # The market and event id let weighted control models (kernel, ebal) see
+  # what es_fit() gives them.
+  dat <- function(y, rows) list(ret = y, market = u$market[rows], event_id = u$id)
   # Residuals of the model refitted on every day, with the null imposed.
   resid <- function(y, rows = seq_len(n)) {
-    fns$fit(list(ret = y), u$Y0[rows, , drop = FALSE], u$Y0[0, , drop = FALSE])$residuals
+    fns$fit(dat(y, rows), u$Y0[rows, , drop = FALSE], u$Y0[0, , drop = FALSE])$residuals
   }
   null_y <- function(th) u$y - c(numeric(n_pre), th)
-  f <- fns$fit(list(ret = u$y[-post]), u$Y0[-post, , drop = FALSE], u$Y0[post, , drop = FALSE])
+  f <- fns$fit(dat(u$y[-post], -post), u$Y0[-post, , drop = FALSE], u$Y0[post, , drop = FALSE])
   gap <- u$y[post] - fns$predict(f, u$Y0[post, , drop = FALSE], idx = seq_along(post))
   idx <- perm_index(n, n_pre, length(post), permutation, n_perm)
   e <- resid(null_y(theta0))

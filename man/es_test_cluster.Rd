@@ -20,6 +20,8 @@ dates. With few use \code{\link[=es_test_crs]{es_test_crs()}}.
 Cross-sectional t with CR1 standard errors clustered by the event's
 trading date (\eqn{G} dates). Goldsmith-Pinkham and Lyu (2025, Remark 2)
 recommend clustering on event timing. \code{NA} (with a warning) for one date.
+With weights it tests the weighted mean, as \code{sandwich::vcovCL()} on a
+weighted intercept-only regression.
 }
 \section{Statistic}{
 Notation as in \link{es_tests}.\tabular{llll}{

@@ -29,7 +29,11 @@ you put in \code{events} are carried along) and from \code{data}.}
 
 \item{measure}{\code{"car"} (default) or \code{"bhar"}.}
 
-\item{weights}{\code{"ols"} (default) or \code{"wls"} (inverse CAR variance).}
+\item{weights}{\code{"ols"} (default), \code{"wls"} (inverse CAR variance), the
+name of a numeric event column with non-negative weights such as market
+capitalisation (WLS with those weights), or \code{"per_firm"} (WLS with each
+firm counted once). A column called \code{per_firm} is an error, so the
+keyword cannot be mistaken for it.}
 
 \item{se}{\code{"HC3"} (default), \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"classical"} or
 \code{"cluster"}.}
@@ -65,7 +69,14 @@ inefficient and its classical standard errors are wrong. \code{weights = "wls"} 
 estimation window (for BHARs \eqn{1/(\hat\sigma_i^2 L_i)}), as
 recommended by Karafiath (1994) and Chandra and Balachandran (1990).
 Weighting by inverse variance is the same as regressing standardised
-CARs scaled the same way.
+CARs scaled the same way. Your own weights answer a different question:
+with market capitalisation the coefficients describe the average dollar
+rather than the average firm, and \code{"per_firm"} gives each event the
+weight 1/(number of its firm's events in the sample), so serial
+announcers count once. Events with a missing or zero weight are dropped.
+Every standard error below applies to any weights, as the sandwich forms
+for weighted least squares (what \code{sandwich::vcovHC()} and
+\code{sandwich::vcovCL()} give for \code{lm(weights = )}).
 
 \strong{Standard errors.} \code{"HC3"} (default) is the jackknife-like
 heteroskedasticity-consistent estimator of MacKinnon and White (1985),
@@ -102,6 +113,8 @@ cs <- es_cross_section(fit, car ~ size + true_beta, window = c(-1, 1))
 cs
 autoplot(cs)
 es_cross_section(fit, car ~ size, weights = "wls", se = "HC3")
+fit$events$mcap <- exp(fit$events$size) # `size` is log market cap
+es_cross_section(fit, car ~ true_beta, weights = "mcap")
 es_cross_section(fit, car ~ size, portfolio = TRUE)
 }
 \references{

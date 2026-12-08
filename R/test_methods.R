@@ -24,6 +24,11 @@
 #' cat(tests_overview_md())
 #' ```
 #'
+#' Only `"t"`, `"crude"` and `"cluster"` accept `es_test(weights = )`, the
+#' tests whose statistic is a CAAR over its standard error. `"pw"`,
+#' `"egls"` and `"egls_z"` already weight by precision, and the rank, sign
+#' and standardised tests have no agreed weighted form.
+#'
 #' @name es_tests
 #' @family tests
 #' @examples
@@ -46,10 +51,15 @@ NULL
 #'     \item{window}{the test window `c(start, end)`.}
 #'     \item{measure}{`"car"` or `"bhar"`.}
 #'     \item{fit}{the `es_fit` object.}
+#'     \item{weights}{only when [es_test()] is called with `weights`: the
+#'       event weights, aligned with `values` and summing to one.}
 #'   }
 #' @param measures Measures the test applies to: `"car"`, `"bhar"` or both.
 #' @param label Human-readable label.
 #' @param reference Citation string.
+#' @param weighted Does `fn` use `ctx$weights`? Default `FALSE`, and
+#'   [es_test()] then refuses `weights` for this test instead of ignoring
+#'   them.
 #' @return An `es_test_method` object.
 #' @family extending
 #' @export
@@ -65,7 +75,7 @@ NULL
 #' fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 #' es_test(fit, test = list(wilcoxon, "bmp"))
 es_test_method <- function(name, fn, measures = "car", label = name,
-                           reference = "") {
+                           reference = "", weighted = FALSE) {
   check_string(name, "name")
   es_check(is.function(fn), "`fn` must be a function(ctx).",
     type = "test",
@@ -75,10 +85,11 @@ es_test_method <- function(name, fn, measures = "car", label = name,
     "`measures` must be \"car\", \"bhar\" or both.",
     type = "test"
   )
+  es_check(isTRUE(weighted) || isFALSE(weighted), "`weighted` must be TRUE or FALSE.", type = "test")
   structure(
     list(
       name = name, label = label, fn = fn, measures = measures,
-      reference = reference
+      reference = reference, weighted = weighted
     ),
     class = "es_test_method"
   )
@@ -88,6 +99,7 @@ es_test_method <- function(name, fn, measures = "car", label = name,
 print.es_test_method <- function(x, ...) {
   cat(sprintf("<es_test_method> %s: %s\n", x$name, x$label))
   cat(sprintf("  Measures: %s\n", paste(x$measures, collapse = ", ")))
+  if (isTRUE(x$weighted)) cat("  Accepts es_test(weights = )\n")
   if (nzchar(x$reference)) cat(sprintf("  Reference: %s\n", x$reference))
   invisible(x)
 }
@@ -114,7 +126,9 @@ est_rows <- function(ctx) {
 #'
 #' @details
 #' It uses only the cross-section of CARs, so it is robust to event-induced
-#' variance but not to cross-sectional correlation.
+#' variance but not to cross-sectional correlation. With
+#' `es_test(weights = )` it is the `"pw"` statistic with the user's weights
+#' in place of precision weights.
 #'
 #' A jackknife test is not offered: the jackknife standard error of a mean
 #' equals \eqn{s/\sqrt N}, so a jackknifed CAAR test is this test.
@@ -138,15 +152,29 @@ est_rows <- function(ctx) {
 es_test_t <- function() {
   es_test_method("t", function(ctx) {
     x <- ctx$values
+    if (!is.null(ctx$weights)) {
+      return(weighted_t(x, ctx$weights))
+    }
     list(
       statistic = mean(x) / (stats::sd(x) / sqrt(length(x))), distribution = "t",
       df = length(x) - 1
     )
   },
   measures = c("car", "bhar"), label = "Cross-sectional t",
-  reference = "Brown and Warner (1985)"
+  reference = "Brown and Warner (1985)", weighted = TRUE
   )
 }
+
+# Weighted mean (weights summing to one) over its HC1 standard error, the
+# intercept-only WLS regression with heteroskedasticity-robust errors.
+weighted_t <- function(x, w) {
+  n <- length(x)
+  est <- sum(w * x)
+  se <- sqrt(n / (n - 1) * sum(w^2 * (x - est)^2))
+  list(statistic = est / se, distribution = "t", df = n - 1, estimate = est)
+}
+
+wmean <- function(x, w) if (is.null(w)) mean(x) else sum(w * x)
 
 #' Crude dependence adjustment test
 #'
@@ -159,7 +187,9 @@ es_test_t <- function() {
 #' Brown and Warner's (1980, 1985) crude dependence adjustment. \eqn{s_{AAR}}
 #' is the time-series standard deviation of the average residual over the
 #' estimation window, so it absorbs cross-sectional correlation when events
-#' share calendar dates.
+#' share calendar dates. With weights, the average residual is that of the
+#' weighted portfolio of the tested events, over the members with a residual
+#' that day.
 #'
 #' ```{r, echo = FALSE, results = "asis"}
 #' cat(test_page_md("es_test_crude"))
@@ -183,16 +213,24 @@ es_test_t <- function() {
 es_test_crude <- function() {
   es_test_method("crude", function(ctx) {
     # time-series SD of the estimation-window average residual
-    aar <- tapply(ctx$ar$ar[ctx$ar$window == "estimation"],
-      ctx$ar$event_time[ctx$ar$window == "estimation"], mean,
-      na.rm = TRUE
-    )
+    aar <- if (is.null(ctx$weights)) {
+      tapply(ctx$ar$ar[ctx$ar$window == "estimation"],
+        ctx$ar$event_time[ctx$ar$window == "estimation"], mean,
+        na.rm = TRUE
+      )
+    } else {
+      # the weighted portfolio, averaged over the members observed each day
+      est <- est_rows(ctx)
+      w <- ctx$weights[match(est$event_id, ctx$table$event_id)]
+      tapply(w * est$ar, est$event_time, sum) / tapply(w, est$event_time, sum)
+    }
     L <- diff(ctx$window) + 1
+    m <- wmean(ctx$values, ctx$weights)
     list(
-      statistic = mean(ctx$values) / (sqrt(L) * stats::sd(aar, na.rm = TRUE)),
-      distribution = "t", df = sum(!is.na(aar)) - 1
+      statistic = m / (sqrt(L) * stats::sd(aar, na.rm = TRUE)),
+      distribution = "t", df = sum(!is.na(aar)) - 1, estimate = m
     )
-  }, label = "Crude dependence adjustment", reference = "Brown and Warner (1980, 1985)")
+  }, label = "Crude dependence adjustment", reference = "Brown and Warner (1980, 1985)", weighted = TRUE)
 }
 
 #' Patell standardised residual test
@@ -408,11 +446,7 @@ window_overlap <- function(fit, ids, w) {
 es_test_pw <- function() {
   es_test_method("pw", function(ctx) {
     tb <- ctx$table
-    n <- nrow(tb)
-    w <- (1 / tb$var_car) / sum(1 / tb$var_car)
-    est <- sum(w * tb$car)
-    se <- sqrt(n / (n - 1) * sum(w^2 * (tb$car - est)^2))
-    list(statistic = est / se, distribution = "t", df = n - 1, estimate = est)
+    weighted_t(tb$car, (1 / tb$var_car) / sum(1 / tb$var_car))
   }, label = "Precision-weighted CAAR", reference = "Patell (1976)")
 }
 
@@ -924,6 +958,8 @@ es_test_skew_adj_t <- function() {
 #' Cross-sectional t with CR1 standard errors clustered by the event's
 #' trading date (\eqn{G} dates). Goldsmith-Pinkham and Lyu (2025, Remark 2)
 #' recommend clustering on event timing. `NA` (with a warning) for one date.
+#' With weights it tests the weighted mean, as `sandwich::vcovCL()` on a
+#' weighted intercept-only regression.
 #'
 #' ```{r, echo = FALSE, results = "asis"}
 #' cat(test_page_md("es_test_cluster"))
@@ -947,11 +983,12 @@ es_test_cluster <- function() {
     cl <- format(ev$trading_date[match(ctx$table$event_id, ev$event_id)])
     G <- length(unique(cl))
     if (G < 2) es_warn("The event-date clustered test needs at least two event dates; it is NA.")
-    se <- cluster_se(ctx$values, rep(1, length(cl)), cl)
-    list(statistic = mean(ctx$values) / se, distribution = "t", df = max(G - 1, 1))
+    se <- cluster_se(ctx$values, ctx$weights %||% rep(1, length(cl)), cl)
+    m <- wmean(ctx$values, ctx$weights)
+    list(statistic = m / se, distribution = "t", df = max(G - 1, 1), estimate = m)
   },
   measures = c("car", "bhar"), label = "Event-date clustered t",
-  reference = "Goldsmith-Pinkham and Lyu (2025)"
+  reference = "Goldsmith-Pinkham and Lyu (2025)", weighted = TRUE
   )
 }
 
@@ -1609,7 +1646,8 @@ es_register_test <- function(test, overwrite = FALSE) {
 #' List available tests
 #'
 #' @return A tibble with one row per test: `name`, `label`, `measures`,
-#'   `source`, `reference`.
+#'   `source`, `reference` and `weighted` (does it accept
+#'   `es_test(weights = )`?).
 #' @family tests
 #' @export
 #' @examples
@@ -1623,7 +1661,8 @@ es_list_tests <- function() {
     label = vapply(all, `[[`, "", "label"),
     measures = vapply(all, function(t) paste(t$measures, collapse = ", "), ""),
     source = c(rep("built-in", length(b)), rep("registered", length(u))),
-    reference = vapply(all, `[[`, "", "reference")
+    reference = vapply(all, `[[`, "", "reference"),
+    weighted = vapply(all, function(t) isTRUE(t$weighted), NA)
   )
 }
 

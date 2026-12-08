@@ -8,7 +8,8 @@ es_list_tests()
 }
 \value{
 A tibble with one row per test: \code{name}, \code{label}, \code{measures},
-\code{source}, \code{reference}.
+\code{source}, \code{reference} and \code{weighted} (does it accept
+\code{es_test(weights = )}?).
 }
 \description{
 List available tests

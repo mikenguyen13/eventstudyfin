@@ -4,7 +4,14 @@
 \alias{es_test_method}
 \title{Build a custom test statistic}
 \usage{
-es_test_method(name, fn, measures = "car", label = name, reference = "")
+es_test_method(
+  name,
+  fn,
+  measures = "car",
+  label = name,
+  reference = "",
+  weighted = FALSE
+)
 }
 \arguments{
 \item{name}{Short, unique name.}
@@ -20,6 +27,8 @@ list with:
 \item{window}{the test window \code{c(start, end)}.}
 \item{measure}{\code{"car"} or \code{"bhar"}.}
 \item{fit}{the \code{es_fit} object.}
+\item{weights}{only when \code{\link[=es_test]{es_test()}} is called with \code{weights}: the
+event weights, aligned with \code{values} and summing to one.}
 }}
 
 \item{measures}{Measures the test applies to: \code{"car"}, \code{"bhar"} or both.}
@@ -27,6 +36,10 @@ list with:
 \item{label}{Human-readable label.}
 
 \item{reference}{Citation string.}
+
+\item{weighted}{Does \code{fn} use \code{ctx$weights}? Default \code{FALSE}, and
+\code{\link[=es_test]{es_test()}} then refuses \code{weights} for this test instead of ignoring
+them.}
 }
 \value{
 An \code{es_test_method} object.

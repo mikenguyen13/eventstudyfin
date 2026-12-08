@@ -52,6 +52,7 @@ Suggests:
     did,
     didimputation,
     DIDmultiplegtDYN,
+    ebal,
     fixest,
     frenchdata,
     knitr,
@@ -70,6 +71,7 @@ Suggests:
     sandwich,
     RSQLite,
     testthat (>= 3.0.0),
+    WeightIt,
     withr,
     writexl,
     zoo
