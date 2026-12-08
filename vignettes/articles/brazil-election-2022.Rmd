@@ -13,6 +13,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 **Abstract.** Brazil's 2022 presidential election had two rounds that
@@ -369,7 +370,8 @@ d_priv <- es_data(x$returns[x$returns$firm != "PETR3", ], ev,
 )
 models <- list(
   "Ibovespa, market model" = fit, "Ibovespa, adjusted" = es_fit(d, "market_adjusted"),
-  "Private index, market model" = es_fit(d_priv, "market"), "Private index, adjusted" = es_fit(d_priv, "market_adjusted")
+  "Private index, market model" = es_fit(d_priv, "market"),
+  "Private index, adjusted" = es_fit(d_priv, "market_adjusted")
 )
 round(sapply(models, function(f) {
   a <- es_car(f, c(0, 0))
@@ -387,7 +389,10 @@ after the first round.
 ## 6.2 Which Petrobras share
 
 ```{r}
-ev_p <- data.frame(firm = c("PETR3", "PETR4"), round = rep(names(rounds), each = 2), event_date = as.Date(rep(rounds, each = 2)))
+ev_p <- data.frame(
+  firm = c("PETR3", "PETR4"), round = rep(names(rounds), each = 2),
+  event_date = as.Date(rep(rounds, each = 2))
+)
 d_p <- es_data(x$returns[x$returns$firm %in% ev_p$firm, ], ev_p,
   market_data = x$market, market = "ibovespa", exchange = "BVMF", event_window = c(-5, 5), quiet = TRUE
 )

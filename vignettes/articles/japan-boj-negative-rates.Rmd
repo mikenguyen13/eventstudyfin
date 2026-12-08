@@ -13,6 +13,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 **Abstract.** On Friday 29 January 2016 the Bank of Japan surprised
@@ -145,8 +146,11 @@ keep it on Friday, and only `after_close = "15:00"` moves it to Monday:
 ```{r}
 late <- data.frame(firm = "8306", announced = as.POSIXct("2016-01-29 15:10", tz = "Asia/Tokyo"))
 sapply(c(profile = "15:30", in_2016 = "15:00"), function(close) {
-  format(es_data(x$returns, late, market_data = m, market = "topix", event_date = "announced",
-    exchange = "XTKS", after_close = close, calendar = m$date, quiet = TRUE)$events$trading_date)
+  d <- es_data(x$returns, late,
+    market_data = m, market = "topix", event_date = "announced",
+    exchange = "XTKS", after_close = close, calendar = m$date, quiet = TRUE
+  )
+  format(d$events$trading_date)
 })
 ```
 
@@ -181,8 +185,10 @@ ev <- merge(x$firms, decisions, by = NULL)
 ev$decision <- factor(ev$decision, decisions$decision)
 ev$group <- factor(ev$group, c("Banks", "Insurers", "Other financials", "Real estate", "Others"))
 study <- function(events = ev, market = "topix") {
-  es_data(x$returns, events, market_data = m, market = market, event_date = "announced",
-    exchange = "XTKS", after_close = "15:00", calendar = m$date, event_window = c(-5, 10), quiet = TRUE)
+  es_data(x$returns, events,
+    market_data = m, market = market, event_date = "announced",
+    exchange = "XTKS", after_close = "15:00", calendar = m$date, event_window = c(-5, 10), quiet = TRUE
+  )
 }
 d <- study()
 es_attrition(d)
@@ -218,8 +224,10 @@ estate with banks.
 
 ```{r}
 by_group <- lapply(split(ev, ev$decision), function(e) {
-  es_split(es_fit(study(e), "market"), by = "group", compare = c("Real estate", "Banks"),
-    test = c("t", "kp"), window = list(c(0, 0), c(0, 1), c(0, 5)))
+  es_split(es_fit(study(e), "market"),
+    by = "group", compare = c("Real estate", "Banks"),
+    test = c("t", "kp"), window = list(c(0, 0), c(0, 1), c(0, 5))
+  )
 })
 by_group[["Negative rate adopted"]]
 by_group[["Negative rate ended"]]
@@ -228,7 +236,9 @@ by_group[["Negative rate ended"]]
 ```{r, include = FALSE}
 g16 <- by_group[[1]]$results
 g24 <- by_group[[2]]$results
-gcar <- function(grp, w, r = g16) r$estimate[r$group == grp & r$window_start == w[1] & r$window_end == w[2] & r$test == "t"]
+gcar <- function(grp, w, r = g16) {
+  r$estimate[r$group == grp & r$window_start == w[1] & r$window_end == w[2] & r$test == "t"]
+}
 ```
 
 In 2016 the banks fell `r pct(-gcar("Banks", c(0, 0)))` percent on
@@ -268,8 +278,10 @@ cell <- car ~ 0 + decision:group
 hc3 <- es_cross_section(fit, cell, window = c(0, 1))
 pf <- es_cross_section(fit, cell, window = c(0, 1), portfolio = TRUE)
 lab <- function(term) paste(ifelse(grepl("adopted", term), 2016, 2024), sub(".*:group", "", term))
-data.frame(cell = lab(pf$coef$term), car_pct = pct(pf$coef$estimate, 2),
-  t_hc3 = round(hc3$coef$statistic, 2), t_portfolio = round(pf$coef$statistic, 2))
+data.frame(
+  cell = lab(pf$coef$term), car_pct = pct(pf$coef$estimate, 2),
+  t_hc3 = round(hc3$coef$statistic, 2), t_portfolio = round(pf$coef$statistic, 2)
+)
 ```
 
 The point estimates are the same, and the two sets of t statistics tell
@@ -298,13 +310,16 @@ two days in 2016 (t = `r round(re$statistic[1], 1)`) and by
 `r pct(re$estimate[2])` points in 2024 (t = `r round(re$statistic[2], 1)`).
 
 ```{r, fig.height = 4}
-est <- data.frame(group = factor(sub(".*:group", "", pf$coef$term), levels(ev$group)),
+est <- data.frame(
+  group = factor(sub(".*:group", "", pf$coef$term), levels(ev$group)),
   decision = ifelse(grepl("adopted", pf$coef$term), "Adopted, Jan 2016", "Ended, Mar 2024"),
-  car = pf$coef$estimate, se = pf$coef$std_error)
+  car = pf$coef$estimate, se = pf$coef$std_error
+)
 ggplot(est, aes(100 * car, group, colour = decision)) +
   geom_vline(xintercept = 0, colour = "grey70") +
   geom_pointrange(aes(xmin = 100 * (car - 1.96 * se), xmax = 100 * (car + 1.96 * se)),
-    position = position_dodge(width = 0.5)) +
+    position = position_dodge(width = 0.5)
+  ) +
   scale_y_discrete(limits = rev) +
   labs(x = "CAR over days 0 and 1 (%), 95% interval from portfolio standard errors", y = NULL, colour = NULL) +
   theme(legend.position = "bottom")

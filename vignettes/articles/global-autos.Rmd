@@ -1,17 +1,19 @@
 ---
-title: "Global: automakers and the 2025 US auto tariff"
+title: "Global event study: automakers and the 2025 US auto tariff"
+description: "Event study in R of 23 automakers on ten exchanges after the 2025 US auto tariff, with Yahoo prices, FRED exchange rates and JKP, AQR and French factors."
 output:
   rmarkdown::html_vignette:
     toc: true
     toc_depth: 2
 vignette: >
-  %\VignetteIndexEntry{Global: automakers and the 2025 US auto tariff}
+  %\VignetteIndexEntry{Global event study: automakers and the 2025 US auto tariff}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 **Abstract.** An event study outside the US needs four kinds of data:
@@ -365,7 +367,9 @@ d_themes <- es_data(usd, ev,
   market_data = jw, rf = "rf", event_window = c(-4, 3), quiet = TRUE,
   factors = stats::setNames(c("mktrf", "mktrf_lag1", themes), c("mktrf", "mktrf_lag1", themes))
 )
-jkp6 <- es_linear_model("jkp6", regressors = c("mktrf", "mktrf_lag1", themes), excess = TRUE, label = "JKP world themes")
+jkp6 <- es_linear_model("jkp6",
+  regressors = c("mktrf", "mktrf_lag1", themes), excess = TRUE, label = "JKP world themes"
+)
 
 fits <- list(
   "Home index (local currency)" = fit_local,
@@ -421,7 +425,8 @@ why:
 ```{r}
 ff5 <- fits[["French developed FF5 (USD)"]]$params
 b <- colMeans(ff5[c("beta_mktrf", "beta_smb", "beta_hml", "beta_rmw", "beta_cma")])
-f3 <- colSums(ff[ff$date >= as.Date("2025-03-26") & ff$date <= as.Date("2025-03-28"), c("mktrf", "smb", "hml", "rmw", "cma")])
+days3 <- ff$date >= as.Date("2025-03-26") & ff$date <= as.Date("2025-03-28")
+f3 <- colSums(ff[days3, c("mktrf", "smb", "hml", "rmw", "cma")])
 round(rbind(loading = b, "factor return (%)" = 100 * f3, "contribution (%)" = 100 * b * f3), 2)
 ```
 

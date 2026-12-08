@@ -1,17 +1,19 @@
 ---
-title: "US: FOMC announcements and industry returns"
+title: "US event study: FOMC announcements and industry returns"
+description: "Event study in R of FOMC announcements and US industry returns, replicating Bernanke and Kuttner (2005) with free Federal Reserve and Kenneth French data."
 output:
   rmarkdown::html_vignette:
     toc: true
     toc_depth: 2
 vignette: >
-  %\VignetteIndexEntry{US: FOMC announcements and industry returns}
+  %\VignetteIndexEntry{US event study: FOMC announcements and industry returns}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 **Abstract.** Bernanke and Kuttner (2005) estimate that a surprise

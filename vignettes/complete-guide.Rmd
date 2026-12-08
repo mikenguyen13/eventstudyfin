@@ -12,6 +12,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) source("articles/interactive-charts.R")
 ```
 
 **Abstract.** This guide is written like an empirical finance paper, and

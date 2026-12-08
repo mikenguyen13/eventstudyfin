@@ -13,6 +13,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 **Abstract.** On the evening of 9 December 2015 President Jacob Zuma
@@ -222,7 +223,10 @@ ggplot(path, aes(event_time, 100 * caar, colour = sector)) +
   geom_vline(xintercept = c(-0.5, 1.5), linetype = "dashed", colour = "grey60") +
   geom_line(linewidth = 0.8) +
   geom_point() +
-  annotate("text", x = c(-0.6, 1.6), y = -16, label = c("Nene dismissed", "Gordhan appointed"), hjust = c(1, 0), size = 3) +
+  annotate("text",
+    x = c(-0.6, 1.6), y = -16, label = c("Nene dismissed", "Gordhan appointed"),
+    hjust = c(1, 0), size = 3
+  ) +
   scale_x_continuous(breaks = days$event_time, labels = sub("^0", "", format(days$date, "%d %b"))) +
   scale_colour_manual(values = c(Bank = "#9e2a2b", "Other financial" = "#d08c60", "Non-financial" = "#1d5f99")) +
   labs(

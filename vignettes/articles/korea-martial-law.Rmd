@@ -13,6 +13,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 **Abstract.** How did Korean stocks price the martial law declaration of 3
@@ -199,11 +200,16 @@ path <- rbind(
 )
 ggplot(path, aes(date, 100 * cum, colour = index)) +
   geom_hline(yintercept = 0, colour = "grey80") +
-  geom_vline(xintercept = as.Date(c("2024-12-04", "2024-12-09", "2024-12-16")), linetype = "dashed", colour = "grey60") +
+  geom_vline(
+    xintercept = as.Date(c("2024-12-04", "2024-12-09", "2024-12-16")),
+    linetype = "dashed", colour = "grey60"
+  ) +
   geom_line(linewidth = 0.8) +
   geom_point() +
-  annotate("text", x = as.Date(c("2024-12-04", "2024-12-09", "2024-12-16")), y = 4,
-    label = c("martial law", "failed vote", "impeachment"), hjust = -0.05, size = 3, colour = "grey40") +
+  annotate("text",
+    x = as.Date(c("2024-12-04", "2024-12-09", "2024-12-16")), y = 4,
+    label = c("martial law", "failed vote", "impeachment"), hjust = -0.05, size = 3, colour = "grey40"
+  ) +
   scale_colour_manual(values = c(KOSPI = "#1d5f99", KOSDAQ = "#9e2a2b")) +
   labs(x = NULL, y = "Cumulative return since 29 November (%)", colour = NULL)
 ```
@@ -274,7 +280,8 @@ martial law event, against the KOSPI:
 
 ```{r}
 car <- es_car(fit, c(0, 2))
-fin <- car[car$event == "Martial law" & car$name %in% c("KB Financial", "Shinhan Financial", "Hana Financial", "Samsung Life"), ]
+fin_names <- c("KB Financial", "Shinhan Financial", "Hana Financial", "Samsung Life")
+fin <- car[car$event == "Martial law" & car$name %in% fin_names, ]
 fin <- fin[order(fin$car), c("name", "car")]
 fin$car <- round(100 * fin$car, 1)
 fin
@@ -362,7 +369,8 @@ max(abs(x$returns$ret[x$returns$date %in% event_days]))
 ```
 
 ```{r, echo = FALSE}
-in_est <- hits$date >= min(d$panel$date[d$panel$window == "estimation"]) & hits$date <= max(d$panel$date[d$panel$window == "estimation"])
+est_days <- d$panel$date[d$panel$window == "estimation"]
+in_est <- hits$date >= min(est_days) & hits$date <= max(est_days)
 ```
 
 None falls in an event window: the largest move on any event-window day
@@ -384,11 +392,13 @@ the market, and the firms with limit days in their estimation window.
 Without both:
 
 ```{r}
-drop <- c("105560", "055550", "086790", "032830", unique(hits$firm[hits$date %in% d$panel$date[d$panel$window == "estimation"]]))
-fit_rest <- es_fit(es_data(x$returns, ev[!ev$firm %in% drop, ],
+in_window <- hits$date %in% d$panel$date[d$panel$window == "estimation"]
+drop <- c("105560", "055550", "086790", "032830", unique(hits$firm[in_window]))
+d_rest <- es_data(x$returns, ev[!ev$firm %in% drop, ],
   market_data = x$indices, factors = c(kospi = "kospi", kosdaq = "kosdaq"),
   market_by = "index", event_window = c(-1, 2), quiet = TRUE
-), "market")
+)
+fit_rest <- es_fit(d_rest, "market")
 rest <- wide(es_split(fit_rest, by = "group", test = "kp", window = list(c(0, 0), c(0, 2)))$results)
 rest
 ```

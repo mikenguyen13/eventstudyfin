@@ -13,6 +13,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 ```{r, include = FALSE}
@@ -192,10 +193,18 @@ Section 3.1, day +1 would be the holiday with a zero return, and the window
 (0, +1) would miss the largest fall:
 
 ```{r}
-padded <- do.call(rbind, lapply(split(x$returns, x$returns$firm), function(r) cbind(firm = r$firm[1], pad(r[c("date", "ret")]))))
+padded <- do.call(rbind, lapply(split(x$returns, x$returns$firm), function(r) {
+  cbind(firm = r$firm[1], pad(r[c("date", "ret")]))
+}))
 adani <- x$firms[x$firms$group == "Adani", ]
-fit_adani <- es_fit(es_data(x$returns, adani, market_data = x$nifty, market = "nifty", event_window = c(-5, 10), quiet = TRUE), "market")
-fit_padded <- suppressWarnings(es_fit(es_data(padded, adani, market_data = nifty_padded, market = "nifty", event_window = c(-5, 10), quiet = TRUE), "market"))
+d_adani <- es_data(x$returns, adani,
+  market_data = x$nifty, market = "nifty", event_window = c(-5, 10), quiet = TRUE
+)
+d_padded <- es_data(padded, adani,
+  market_data = nifty_padded, market = "nifty", event_window = c(-5, 10), quiet = TRUE
+)
+fit_adani <- es_fit(d_adani, "market")
+fit_padded <- suppressWarnings(es_fit(d_padded, "market"))
 sapply(list(trading_days = fit_adani, padded_weekdays = fit_padded), function(f) {
   pct(es_test(f, test = "t", window = c(0, 1))$estimate)
 })
@@ -212,7 +221,10 @@ r
 ```
 
 ```{r, echo = FALSE}
-caar <- function(g, w) by_group$results$estimate[by_group$results$group == g & by_group$results$window == w & by_group$results$test == "t"]
+caar <- function(g, w) {
+  r <- by_group$results
+  r$estimate[r$group == g & r$window == w & r$test == "t"]
+}
 ```
 
 The ten group firms lost `r pct(-caar("Adani", "(0,0)"))` on day 0,
@@ -355,7 +367,9 @@ understate the reaction of the locked stocks. Average CARs of the two
 kinds of stock, in percent:
 
 ```{r}
-car <- merge(es_car(fit_adani, c(0, 1)), es_car(fit_adani, c(0, 10))[c("firm", "car")], by = "firm", suffixes = c("_01", "_010"))
+car <- merge(es_car(fit_adani, c(0, 1)), es_car(fit_adani, c(0, 10))[c("firm", "car")],
+  by = "firm", suffixes = c("_01", "_010")
+)
 car$status <- b$status[match(car$firm, b$firm)]
 band_car <- round(100 * sapply(split(car[c("car_01", "car_010")], car$status), colMeans), 1)
 band_car

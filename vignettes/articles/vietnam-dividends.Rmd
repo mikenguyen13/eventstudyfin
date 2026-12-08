@@ -15,6 +15,7 @@ Bản tiếng Việt: [Nghiên cứu sự kiện tại Việt Nam: thông báo c
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+source("interactive-charts.R")
 ```
 
 **Abstract.** Do Vietnamese share prices react to news about cash

@@ -13,6 +13,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 **Abstract.** On Friday 10 August 2018, while Borsa Istanbul was
@@ -177,8 +178,12 @@ the lira did not move on Friday and lost
 rows show why:
 
 ```{r}
-wday <- function(d) factor(c("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[as.POSIXlt(d)$wday + 1],
-  c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"))
+wday <- function(d) {
+  factor(
+    c("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[as.POSIXlt(d)$wday + 1],
+    c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+  )
+}
 y <- x$yahoo_fx
 data.frame(y, day = wday(y$date))[y$date >= as.Date("2018-08-08") & y$date <= as.Date("2018-08-14"), ]
 ```
@@ -202,13 +207,15 @@ the lira falls, show both patterns:
 ```{r}
 season <- ifelse(as.POSIXlt(as.POSIXct(paste(mkt$date, "12:00"), tz = "Europe/London"))$isdst == 1, "summer", "winter")
 i <- seq_len(nrow(mkt))[-1]
-round(sapply(split(i, season[i]), function(i) c(
-  yahoo_zero_on_fridays = mean(mkt$yahoo[i][wday(mkt$date[i]) == "Fri"] == 0),
-  yahoo_same_day = cor(mkt$yahoo[i], mkt$bist100[i]),
-  yahoo_day_before = cor(mkt$yahoo[i], mkt$bist100[i - 1]),
-  cbrt_same_day = cor(mkt$cbrt[i], mkt$bist100[i]),
-  cbrt_day_before = cor(mkt$cbrt[i], mkt$bist100[i - 1])
-)), 2)
+round(sapply(split(i, season[i]), function(i) {
+  c(
+    yahoo_zero_on_fridays = mean(mkt$yahoo[i][wday(mkt$date[i]) == "Fri"] == 0),
+    yahoo_same_day = cor(mkt$yahoo[i], mkt$bist100[i]),
+    yahoo_day_before = cor(mkt$yahoo[i], mkt$bist100[i - 1]),
+    cbrt_same_day = cor(mkt$cbrt[i], mkt$bist100[i]),
+    cbrt_day_before = cor(mkt$cbrt[i], mkt$bist100[i - 1])
+  )
+}), 2)
 ```
 
 The CBRT's rate has a documented time but an early one. Its Friday rate,

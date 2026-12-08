@@ -13,6 +13,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 **Abstract.** On 20 June 2018, after the New York close, MSCI announced
@@ -120,8 +121,12 @@ notice, 25 June 2013). An event clock that counts trading days has to
 follow that change. Yahoo's history of SABIC does not:
 
 ```{r}
-wday <- function(d) factor(c("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[as.POSIXlt(d)$wday + 1],
-  c("Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"))
+wday <- function(d) {
+  factor(
+    c("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[as.POSIXlt(d)$wday + 1],
+    c("Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri")
+  )
+}
 s <- x$sabic
 table(year = format(s$date, "%Y"), day = wday(s$date), priced = !is.na(s$close))
 ```
@@ -372,7 +377,10 @@ ggplot(m, aes(fif, 100 * car, colour = msci)) +
   geom_hline(yintercept = 0, colour = "grey80") +
   geom_point(size = 2) +
   geom_text(data = m[abs(m$car) > 0.03, ], aes(label = name), size = 3, hjust = 1.1, show.legend = FALSE) +
-  scale_colour_manual(values = c("TRUE" = "#1d5f99", "FALSE" = "grey50"), labels = c("Outside the index", "MSCI constituent")) +
+  scale_colour_manual(
+    values = c("TRUE" = "#1d5f99", "FALSE" = "grey50"),
+    labels = c("Outside the index", "MSCI constituent")
+  ) +
   labs(
     x = "Foreign inclusion factor (MSCI, February 2018)", y = "CAR(0, +1) against the index (%)", colour = NULL,
     title = "Expected index demand and the reaction to MSCI's decision"

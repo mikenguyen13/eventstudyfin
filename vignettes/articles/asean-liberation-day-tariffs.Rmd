@@ -13,6 +13,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 **Abstract.** On 2 April 2025 the United States announced "reciprocal"
@@ -204,8 +205,10 @@ sapply(stats::setNames(mics, country), function(e) format(news, "%Y-%m-%d %H:%M"
 
 ```{r}
 study <- function(events, event_window = c(-5, 10), ...) {
-  es_data(r, events, market_data = mk, factors = stats::setNames(mics, mics), market_by = "exchange",
-    exchange = "exchange", event_window = event_window, ...)
+  es_data(r, events,
+    market_data = mk, factors = stats::setNames(mics, mics), market_by = "exchange",
+    exchange = "exchange", event_window = event_window, ...
+  )
 }
 d_tariffs <- study(transform(x$firms, event_date = news[["tariffs"]]))
 d_pause <- study(transform(x$firms, event_date = news[["pause"]]), quiet = TRUE)
@@ -230,7 +233,8 @@ has no missing returns:
 
 ```{r}
 d_one <- es_data(r, transform(x$firms, event_date = news[["tariffs"]]),
-  market_data = mk, market = "XSTC", exchange = "exchange", event_window = c(-5, 10), quiet = TRUE)
+  market_data = mk, market = "XSTC", exchange = "exchange", event_window = c(-5, 10), quiet = TRUE
+)
 table(d_one$events$country, d_one$events$status)
 ```
 
@@ -327,7 +331,10 @@ ggplot(path, aes(date, 100 * caar, colour = country)) +
   geom_vline(xintercept = as.Date(c("2025-04-02", "2025-04-09")) + 0.5, linetype = "dashed", colour = "grey50") +
   geom_line(linewidth = 0.8) +
   geom_point() +
-  annotate("text", x = as.Date(c("2025-04-02", "2025-04-09")) + 0.6, y = 6, label = c("Tariffs", "Pause"), hjust = 0, size = 3.2) +
+  annotate("text",
+    x = as.Date(c("2025-04-02", "2025-04-09")) + 0.6, y = 6,
+    label = c("Tariffs", "Pause"), hjust = 0, size = 3.2
+  ) +
   scale_colour_brewer(palette = "Dark2") +
   labs(x = NULL, y = "CAAR from 28 March (%)", colour = NULL)
 ```
@@ -343,11 +350,13 @@ country (five clusters), and the portfolio errors of Sefcik and Thompson
 and so allow for correlation across stocks:
 
 ```{r}
-cs <- function(fit, window, label) stats::setNames(list(
-  es_cross_section(fit, car ~ tariff, window = window),
-  es_cross_section(fit, car ~ tariff, window = window, se = "cluster", cluster = "exchange"),
-  es_cross_section(fit, car ~ tariff, window = window, portfolio = TRUE)
-), paste(label, c("HC3", "country", "portfolio")))
+cs <- function(fit, window, label) {
+  stats::setNames(list(
+    es_cross_section(fit, car ~ tariff, window = window),
+    es_cross_section(fit, car ~ tariff, window = window, se = "cluster", cluster = "exchange"),
+    es_cross_section(fit, car ~ tariff, window = window, portfolio = TRUE)
+  ), paste(label, c("HC3", "country", "portfolio")))
+}
 tab <- c(cs(fit_episode, w, "Fall"), cs(fit_pause, c(0, 0), "Pause"))
 es_table(tab, stat = "std_error", digits = 4)
 ```

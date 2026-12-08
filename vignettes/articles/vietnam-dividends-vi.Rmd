@@ -16,6 +16,7 @@ English version: [Vietnam event study: cash dividend announcements on HOSE](viet
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+source("interactive-charts.R")
 ```
 
 **Tóm tắt.** Giá cổ phiếu ở Việt Nam có phản ứng với thông tin về cổ

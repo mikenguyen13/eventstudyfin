@@ -13,6 +13,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+source("interactive-charts.R")
 ```
 
 ```{r, include = FALSE}
@@ -159,8 +160,10 @@ The design uses the DAX as the market, an estimation window of 240
 trading days, (-250, -11), and an event window from day -5 to day +10:
 
 ```{r}
-ev <- data.frame(firm = "BAYN", event_date = as.Date(c("2018-08-13", "2019-03-20", "2019-05-14")),
-  verdict = c("Johnson", "Hardeman", "Pilliod"))
+ev <- data.frame(
+  firm = "BAYN", event_date = as.Date(c("2018-08-13", "2019-03-20", "2019-05-14")),
+  verdict = c("Johnson", "Hardeman", "Pilliod")
+)
 d <- es_data(r, ev, market_data = m, market = "dax", event_window = c(-5, 10))
 fit_mm <- es_fit(d, "market")
 # es_ar() rows carry the event id, not the event columns
@@ -266,9 +269,11 @@ a$verdict <- unname(verdict[a$event_id])
 cum <- function(v) cumprod(1 + v) - 1
 path <- do.call(rbind, lapply(split(a, a$verdict), function(z) {
   z <- z[order(z$event_time), ]
-  data.frame(verdict = z$verdict[1], event_time = z$event_time,
+  data.frame(
+    verdict = z$verdict[1], event_time = z$event_time,
     series = rep(c("Bayer", "Synthetic Bayer", "DAX"), each = nrow(z)),
-    cumret = c(cum(z$ret), cum(z$expected), cum(z$market)))
+    cumret = c(cum(z$ret), cum(z$expected), cum(z$market))
+  )
 }))
 path$verdict <- factor(path$verdict, ev$verdict)
 ggplot(path, aes(event_time, cumret, colour = series)) +
@@ -319,8 +324,10 @@ autoplot(cf, type = "pvalue")
 The three tests side by side:
 
 ```{r}
-data.frame(verdict = ev$verdict, ar_market = round(car_mm$car, 4), p_t = signif(car_mm$p_value, 2),
-  p_rank = round(rank_p, 4), ar_synth = round(cf$tests$estimate, 4), p_conformal = round(cf$tests$p_value, 4))
+data.frame(
+  verdict = ev$verdict, ar_market = round(car_mm$car, 4), p_t = signif(car_mm$p_value, 2),
+  p_rank = round(rank_p, 4), ar_synth = round(cf$tests$estimate, 4), p_conformal = round(cf$tests$p_value, 4)
+)
 ```
 
 The synthetic control finds a larger fall than the market model for
@@ -348,8 +355,10 @@ to win approval for the Monsanto deal:
 
 ```{r}
 others <- setdiff(unique(r$firm), c("BAYN", "BAS"))
-models <- list(did = "did", synth_sum1 = es_model_synth(sum_to_one = TRUE), classo = "classo",
-  synth_no_basf = es_model_synth(controls = others))
+models <- list(
+  did = "did", synth_sum1 = es_model_synth(sum_to_one = TRUE), classo = "classo",
+  synth_no_basf = es_model_synth(controls = others)
+)
 rob <- sapply(models, function(mod) es_conformal(d, model = mod, window = c(0, 0), by = "event")$tests$p_value)
 rownames(rob) <- ev$verdict
 round(rob, 4)

@@ -13,6 +13,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
 ```
 
 **Abstract.** How did China's largest listed companies react when the US
@@ -392,7 +393,8 @@ paper:
 
 ```{r}
 car <- es_car(fit, c(-1, 1))
-cs <- es_cross_section(car[!car$sector %in% c("Banks", "Insurers and brokers"), ],
+cs <- es_cross_section(
+  car[!car$sector %in% c("Banks", "Insurers and brokers"), ],
   car ~ 0 + event + event:electronics
 )
 cs
