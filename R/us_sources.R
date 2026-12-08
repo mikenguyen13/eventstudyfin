@@ -7,11 +7,19 @@
 #' `market_data`, or to a source's `factors`. [es_factors()] calls it for
 #' the Fama-French part of any model.
 #'
+#' **Regions.** Besides the US factors, the library has factors for
+#' developed markets as a whole, developed markets outside the US, Europe,
+#' Japan, Asia Pacific outside Japan and North America (Fama and French
+#' 2012, 2017), daily and monthly, and for emerging markets (monthly
+#' five-factor and momentum only). These are US-dollar returns, and `rf` is
+#' the US one-month Treasury bill rate, so pair them with stock returns in
+#' US dollars ([es_convert_currency()]).
+#'
 #' The library is revised about monthly. With `cache`, each dataset is
 #' downloaded once and read from disk afterwards; `refresh = TRUE` fetches
 #' it again. Regional factors use the US one-month Treasury bill as `rf`,
 #' as the library does. Emerging-market factors are monthly only and come
-#' in the five-factor file. Values the library codes as missing (-99.99)
+#' in the five-factor file. Values the library codes as missing (-99.99, -999)
 #' become `NA`.
 #'
 #' @param dataset One or more of `"ff3_daily"`, `"ff5_daily"`,
@@ -25,11 +33,23 @@
 #' @param cache `NULL` (default, nothing is stored) or a folder for cached
 #'   downloads, such as [es_cache_dir()].
 #' @param refresh Download again even when a cached copy exists?
+#' @param region `"us"` (default), `"developed"`, `"developed_ex_us"`,
+#'   `"europe"`, `"japan"`, `"asia_pacific_ex_japan"`, `"north_america"` or
+#'   `"emerging"`.
 #' @return A tibble with `date` and one column per role.
 #' @references
 #' French, K. R. Data Library.
 #' <https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html>
+#'
+#' Fama, E. F., & French, K. R. (2012). Size, value, and momentum in
+#' international stock returns. *Journal of Financial Economics*, 105(3),
+#' 457-472.
+#'
+#' Fama, E. F., & French, K. R. (2017). International tests of a
+#' five-factor asset pricing model. *Journal of Financial Economics*,
+#' 123(3), 441-463.
 #' @family data sources
+#' @family factor libraries
 #' @export
 #' @examples
 #' \dontrun{
@@ -67,24 +87,32 @@ es_french_factors <- function(dataset = "ff3_daily", region = "US", download = N
   )
   tabs <- lapply(dataset, function(d) {
     key <- paste0("french_", if (region != "US") paste0(region, "_"), d)
-    raw <- cached(cache, key, refresh, function() as.data.frame(download(names_map[[d]])$subsets$data[[1]]))
+    raw <- cached(cache, key, refresh, function() {
+      as.data.frame(suppressMessages(download(names_map[[d]]))$subsets$data[[1]])
+    })
     x <- raw
     names(x) <- trimws(names(x))
     keep <- intersect(names(roles), names(x))
     out <- data.frame(date = french_date(x$date))
     out[roles[keep]] <- lapply(x[keep], function(v) {
       v <- as.numeric(v)
-      ifelse(v <= -99.99, NA_real_, v / 100) # files quote percent, -99.99 is missing
+      ifelse(v <= -99.99, NA_real_, v / 100) # files quote percent and code missing as -99.99 or -999
     })
     out[!is.na(out$date), , drop = FALSE]
   })
-  # several datasets repeat mktrf and rf: keep the first copy
+  out <- merge_by_date(tabs)
+  if (all(c("mktrf", "rf") %in% names(out))) out$market <- out$mktrf + out$rf
+  tibble::as_tibble(out)
+}
+
+# Merge date-level tables; a column several tables share (mktrf, rf) keeps
+# its first copy.
+merge_by_date <- function(tabs) {
   out <- Reduce(function(a, b) {
     dup <- setdiff(intersect(names(a), names(b)), "date")
     merge(a, b[setdiff(names(b), dup)], by = "date", all = TRUE)
   }, tabs)
-  if (all(c("mktrf", "rf") %in% names(out))) out$market <- out$mktrf + out$rf
-  tibble::as_tibble(out[order(out$date), , drop = FALSE])
+  out[order(out$date), , drop = FALSE]
 }
 
 # Library names: <prefix><region> <file>, with " [Daily]" for daily files.
@@ -426,14 +454,25 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
     type = "source", fix = "Pass the index ticker as `market`."
   )
   suffix <- if (is.null(ex) || is.na(ex$yahoo_suffix)) "" else ex$yahoo_suffix
-  ticker <- function(s) if (nzchar(suffix) && !endsWith(toupper(s), toupper(suffix))) paste0(s, suffix) else s
+  # A ticker that already names its Yahoo market keeps it: a KOSDAQ stock
+  # (247540.KQ) in a Korea Exchange sample, or a foreign listing in a mixed one
+  known <- setdiff(toupper(c(stats::na.omit(es_exchanges()$yahoo_suffix), ".TWO")), "")
+  # Yahoo writes share classes with a hyphen (BT.A is BT-A.L) and drops the
+  # trailing dot of two-letter London codes (BP. is BP.L)
+  ticker <- function(s) {
+    end <- toupper(regmatches(s, regexpr("\\.[A-Za-z]+$", s)))
+    if (!nzchar(suffix) || length(intersect(end, known))) return(s)
+    paste0(gsub(".", "-", sub("\\.$", "", s), fixed = TRUE), suffix)
+  }
   if (is.null(get)) {
     get <- function(symbol, from, to) {
       es_check(requireNamespace("quantmod", quietly = TRUE), "es_source_yahoo() needs the quantmod package.",
         type = "source", fix = "install.packages(\"quantmod\")"
       )
       x <- quantmod::getSymbols(symbol, src = "yahoo", from = from, to = to, auto.assign = FALSE)
-      data.frame(date = as.Date(zoo::index(x)), adjusted = as.numeric(quantmod::Ad(x)))
+      data.frame(
+        date = as.Date(zoo::index(x)), adjusted = as.numeric(quantmod::Ad(x)), volume = as.numeric(quantmod::Vo(x))
+      )
     }
   }
   es_source("yahoo",
@@ -445,19 +484,35 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
       )
       es_validate(events, "events")
       rng <- range(as_date_strict(events$event_date, "event_date", "event_date")) + c(-1, 1) * buffer_days
-      px <- lapply(unique(c(as.character(events$firm), market)), function(s) {
+      ids <- unique(c(as.character(events$firm), market))
+      px <- lapply(ids, function(s) {
         y <- if (s == market) s else ticker(s)
         p <- cached(
           cache, paste("yahoo", y, rng[1], rng[2], sep = "_"), refresh,
           function() get(y, rng[1], rng[2])
         )
-        p <- p[order(p$date), , drop = FALSE]
-        data.frame(
-          firm = s, date = as.Date(p$date)[-1],
-          ret = p$adjusted[-1] / p$adjusted[-nrow(p)] - 1
-        )
+        # Yahoo pads some holidays with empty rows: skip them, so the next
+        # return spans the gap instead of two returns going missing
+        p <- p[!is.na(p$adjusted), , drop = FALSE]
+        p[order(p$date), , drop = FALSE]
       })
-      r <- do.call(rbind, px)
+      # It pads others (JSE, HOSE) with a stale close and no volume, and may
+      # give the index an old value that day. A day on which the index, or
+      # every stock (two or more), shows no volume and no price change is a
+      # holiday for the whole sample.
+      stale <- function(p) as.character(p$date[p$volume %in% 0 & c(FALSE, diff(p$adjusted) == 0)])
+      im <- match(market, ids)
+      pad <- stale(px[[im]])
+      firms <- px[-im]
+      if (length(firms) > 1 && all(vapply(firms, function(p) "volume" %in% names(p), NA))) {
+        seen <- table(unlist(lapply(firms, function(p) as.character(p$date))))
+        quiet <- table(unlist(lapply(firms, stale)))
+        pad <- c(pad, names(quiet)[quiet == seen[names(quiet)] & seen[names(quiet)] > 1])
+      }
+      r <- do.call(rbind, Map(function(s, p) {
+        p <- p[!as.character(p$date) %in% pad, , drop = FALSE]
+        data.frame(firm = s, date = as.Date(p$date)[-1], ret = p$adjusted[-1] / p$adjusted[-nrow(p)] - 1)
+      }, ids, px))
       list(
         returns = r[r$firm != market, , drop = FALSE], events = events,
         market_data = data.frame(date = r$date[r$firm == market], market = r$ret[r$firm == market])

@@ -168,6 +168,7 @@ dependent variable. \emph{Journal of Accounting Research}, 24(2), 316-334.
 }
 \seealso{
 Other analyses: 
+\code{\link{es_adjustment}()},
 \code{\link{es_cross_section}()},
 \code{\link{es_intraday_returns}()},
 \code{\link{es_intraday_test}()},

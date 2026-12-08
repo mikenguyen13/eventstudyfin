@@ -31,7 +31,7 @@
 #'   any other class with a method listed under Usage.
 #' @param type For fits: `"caar"`, `"aar"`, `"car_dist"`, `"ar"`, `"car"`,
 #'   `"residuals"`, `"qq"` or `"acf"`. For `es_data`: `"cumulative"` or
-#'   `"returns"`.
+#'   `"returns"`. For `es_adjustment`: `"path"`, `"wpc"` or `"unbiased"`.
 #' @param events Event ids for the per-event plots. Default: the first six.
 #' @param firms For `es_data`: firms to plot. Default: the first six.
 #' @param window Relative days to show (default: the whole event window).

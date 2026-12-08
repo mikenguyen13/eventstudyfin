@@ -121,6 +121,7 @@ Fama, E. F., & French, K. R. (2015). A five-factor asset pricing model.
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},

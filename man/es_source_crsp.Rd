@@ -106,6 +106,7 @@ Finance}, 52(1), 327-340.
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},

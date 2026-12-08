@@ -123,6 +123,7 @@ covariance matrix estimators with improved finite sample properties.
 }
 \seealso{
 Other pipeline: 
+\code{\link{es_check_calendar}()},
 \code{\link{es_data}()},
 \code{\link{es_event_time}()},
 \code{\link{es_fit}()},

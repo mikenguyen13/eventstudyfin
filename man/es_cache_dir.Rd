@@ -20,6 +20,7 @@ es_cache_dir()
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_build_factors}()},
 \code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},

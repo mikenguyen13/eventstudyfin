@@ -1,4 +1,11 @@
 url: https://mikenguyen13.github.io/eventstudyfin/
+
+home:
+  title: "eventstudyfin: event studies in R for finance"
+  description: >
+    Free R package for finance event studies: abnormal returns, CAR, CAAR
+    and BHAR, tests robust to clustered events, and case studies on real
+    data from 47 stock exchanges, from the US and Vietnam to China and India.
 template:
   bootstrap: 5
   light-switch: true
@@ -11,7 +18,7 @@ template:
 
 navbar:
   structure:
-    left: [intro, reference, articles]
+    left: [intro, reference, articles, cases]
     right: [search, github, lightswitch]
   components:
     articles:
@@ -21,15 +28,83 @@ navbar:
         href: articles/eventstudyfin.html
       - text: Complete guide
         href: articles/complete-guide.html
+      - text: -------
+      - text: "Stock exchanges: world map, hours, price limits"
+        href: articles/exchanges.html
+    cases:
+      text: Case studies
+      menu:
+      - text: Americas
+      - text: "United States: FOMC announcements"
+        href: articles/fomc-industries.html
+      - text: "Brazil: the 2022 presidential election"
+        href: articles/brazil-election-2022.html
+      - text: -------
+      - text: Europe
+      - text: "United Kingdom: the Brexit referendum"
+        href: articles/uk-brexit.html
+      - text: "Germany: Bayer and the Roundup verdicts"
+        href: articles/germany-bayer-roundup.html
+      - text: -------
+      - text: Asia Pacific
+      - text: "China: the 2018 US tariffs"
+        href: articles/china-trade-war.html
+      - text: "Japan: the Bank of Japan's negative rates"
+        href: articles/japan-boj-negative-rates.html
+      - text: "India: Adani and the Hindenburg report"
+        href: articles/india-adani-hindenburg.html
+      - text: "South Korea: martial law and impeachment"
+        href: articles/korea-martial-law.html
+      - text: "Vietnam: cash dividends on HOSE"
+        href: articles/vietnam-dividends.html
+      - text: "Việt Nam: cổ tức tiền mặt (tiếng Việt)"
+        href: articles/vietnam-dividends-vi.html
+      - text: "Southeast Asia: the 2025 US tariffs"
+        href: articles/asean-liberation-day-tariffs.html
+      - text: -------
+      - text: Middle East and Africa
+      - text: "Saudi Arabia: the MSCI upgrade"
+        href: articles/saudi-arabia-msci-upgrade.html
+      - text: "Turkey: the 2018 lira crisis"
+        href: articles/turkey-lira-crisis-2018.html
+      - text: "South Africa: the finance minister's dismissal"
+        href: articles/south-africa-nenegate.html
+      - text: -------
+      - text: Global
+      - text: "Automakers and the 2025 US auto tariff"
+        href: articles/global-autos.html
 
-# Two documents only. Replications and worked cases, if added, go under
-# vignettes/articles/ in a separate "Case studies" section, never here.
+# Two documents only, plus the exchange reference. Replications and worked
+# cases go under vignettes/articles/ in "Case studies", never in
+# "Documentation".
 articles:
   - title: Documentation
     navbar: ~
     contents:
       - eventstudyfin
       - complete-guide
+      - articles/exchanges
+  - title: Case studies
+    desc: >
+      Event studies on real data that anyone can download, one market and
+      one well-known event each, with what that market's rules change.
+    navbar: ~
+    contents:
+      - articles/fomc-industries
+      - articles/brazil-election-2022
+      - articles/uk-brexit
+      - articles/germany-bayer-roundup
+      - articles/china-trade-war
+      - articles/japan-boj-negative-rates
+      - articles/india-adani-hindenburg
+      - articles/korea-martial-law
+      - articles/vietnam-dividends
+      - articles/vietnam-dividends-vi
+      - articles/asean-liberation-day-tariffs
+      - articles/saudi-arabia-msci-upgrade
+      - articles/turkey-lira-crisis-2018
+      - articles/south-africa-nenegate
+      - articles/global-autos
 
 reference:
   - title: Pipeline
@@ -39,6 +114,7 @@ reference:
     contents:
       - event_study
       - es_data
+      - es_check_calendar
       - es_fit
       - es_test
       - es_event_time
@@ -137,8 +213,8 @@ reference:
       - es_test_fama_macbeth
   - title: Analyses
     desc: >
-      Cross-sectional regressions, subsamples, trading volume, volatility
-      and the money value of events.
+      Cross-sectional regressions, subsamples, trading volume, volatility,
+      the speed of price adjustment and the money value of events.
     contents:
       - es_cross_section
       - es_cross_section_days
@@ -146,6 +222,7 @@ reference:
       - es_portfolio
       - es_volume
       - es_volatility
+      - es_adjustment
       - es_value
       - es_intraday_returns
       - es_intraday_test
@@ -202,10 +279,10 @@ reference:
     desc: >
       Adapters named after the data provider: CRSP, IBES and Compustat
       earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor's
-      price and event tables in local files or object storage; factors from
-      their authors' libraries, the Jensen-Kelly-Pedersen factor zoo, and
-      factors built from your own stock data; multi-country,
-      currency and credit-spread helpers.
+      price and event tables in local files or object storage; factors for
+      any country from their authors' libraries (French, Jensen-Kelly-Pedersen,
+      AQR and others), the factor zoo, and factors built from your own stock
+      data; multi-country, currency and credit-spread helpers.
     contents:
       - es_source_crsp
       - es_events_earnings
@@ -220,6 +297,7 @@ reference:
       - es_factors
       - es_french_factors
       - es_jkp_factors
+      - es_aqr_factors
       - es_cz_factors
       - es_build_factors
       - es_market_return

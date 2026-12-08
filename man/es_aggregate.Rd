@@ -42,8 +42,9 @@ for \code{es_bhar()} it is the post-event part of the event window.}
 
 \item{band}{For \code{es_aar()}: \code{"pointwise"} (default) intervals hold day by day;
 \code{"uniform"} (sup-t) bands cover the whole AAR and CAAR paths jointly at
-\code{level}, from a Rademacher multiplier bootstrap over events (Montiel
-Olea and Plagborg-Moller 2019). Use uniform bands to read a path, e.g.
+\code{level}, from a Rademacher multiplier bootstrap over events with each
+draw studentized by its own standard error (Montiel Olea and
+Plagborg-Moller 2019). Use uniform bands to read a path, e.g.
 "no pre-event drift on any day".}
 
 \item{n_boot, seed}{For \code{band = "uniform"}: bootstrap draws and seed.}
@@ -69,7 +70,9 @@ Accessors that turn an \code{\link[=es_fit]{es_fit()}} object into tidy tibbles.
 \itemize{
 \item \code{es_ar()}: abnormal returns, one row per event and relative day, with
 the single-event test \eqn{p}-value of each event-window AR
-(\code{p_value}, two-sided, \eqn{SAR_{it} \sim t_{df_i}}).
+(\code{p_value}, two-sided, \eqn{SAR_{it} \sim t_{df_i}}), then the other
+columns of the event table, such as a group or surprise, matched on
+\code{event_id}. An event column named like an AR column is left out.
 \item \code{es_aar()}: average abnormal return (AAR) per relative day and the
 cumulative average abnormal return (CAAR) from the start of \code{window},
 with cross-sectional standard errors and confidence bands.

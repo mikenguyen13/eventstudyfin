@@ -116,6 +116,7 @@ Roll, R. (1983). On computing mean returns and the small firm premium.
 }
 \seealso{
 Other analyses: 
+\code{\link{es_adjustment}()},
 \code{\link{es_cross_section}()},
 \code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},

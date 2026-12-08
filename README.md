@@ -61,6 +61,29 @@ and in the package:
   heterogeneity, mechanisms, causal estimators, robustness, long horizons,
   reporting, data sources, validation and extending the package.
 
+On the website only:
+
+* **[Stock exchanges](https://mikenguyen13.github.io/eventstudyfin/articles/exchanges.html)**:
+  a live world map of 48 exchanges, with trading hours, daily price
+  limits, settlement and Yahoo tickers for each.
+* **Case studies** on real data that anyone can download, one market and
+  one well-known event each:
+  [United States](https://mikenguyen13.github.io/eventstudyfin/articles/fomc-industries.html) (FOMC announcements),
+  [Brazil](https://mikenguyen13.github.io/eventstudyfin/articles/brazil-election-2022.html) (2022 election),
+  [United Kingdom](https://mikenguyen13.github.io/eventstudyfin/articles/uk-brexit.html) (Brexit referendum),
+  [Germany](https://mikenguyen13.github.io/eventstudyfin/articles/germany-bayer-roundup.html) (Bayer and the Roundup verdicts),
+  [China](https://mikenguyen13.github.io/eventstudyfin/articles/china-trade-war.html) (2018 US tariffs),
+  [Japan](https://mikenguyen13.github.io/eventstudyfin/articles/japan-boj-negative-rates.html) (negative interest rates),
+  [India](https://mikenguyen13.github.io/eventstudyfin/articles/india-adani-hindenburg.html) (Adani and the Hindenburg report),
+  [South Korea](https://mikenguyen13.github.io/eventstudyfin/articles/korea-martial-law.html) (martial law),
+  [Vietnam](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam-dividends.html) (cash dividends, also
+  [in Vietnamese](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam-dividends-vi.html)),
+  [Southeast Asia](https://mikenguyen13.github.io/eventstudyfin/articles/asean-liberation-day-tariffs.html) (2025 US tariffs),
+  [Saudi Arabia](https://mikenguyen13.github.io/eventstudyfin/articles/saudi-arabia-msci-upgrade.html) (MSCI upgrade),
+  [Turkey](https://mikenguyen13.github.io/eventstudyfin/articles/turkey-lira-crisis-2018.html) (2018 lira crisis),
+  [South Africa](https://mikenguyen13.github.io/eventstudyfin/articles/south-africa-nenegate.html) (the finance minister's dismissal)
+  and [automakers worldwide](https://mikenguyen13.github.io/eventstudyfin/articles/global-autos.html) (2025 US auto tariff).
+
 ## What is in the box
 
 | Step | Functions |

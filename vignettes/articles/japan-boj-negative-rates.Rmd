@@ -1,0 +1,444 @@
+---
+title: "Japan event study: the Bank of Japan's negative interest rate, in and out"
+description: "Event study in R of Tokyo Stock Exchange shares around the Bank of Japan's 2016 move to negative interest rates and its 2024 exit, by industry."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Japan event study: the Bank of Japan's negative interest rate, in and out}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
+```
+
+**Abstract.** On Friday 29 January 2016 the Bank of Japan surprised
+markets with a negative interest rate on part of the reserves that banks
+hold with it. On Tuesday 19 March 2024 it ended the policy. Both
+decisions came out within minutes of 12:30 Tokyo time, when trading
+resumes after the lunch break, so day 0 is the decision day and only its
+afternoon carries the news. This case study measures how 54 large Tokyo
+stocks in five hand-classified groups reacted, with free Yahoo Finance
+prices and a TOPIX ETF as the market. Over the decision day and the next
+session, banks lost 11.3 percent relative to the market model in 2016
+and real estate firms gained 12.9 percent, a gap of 24 percentage points
+(t = 15.7 with portfolio standard errors that allow for the common event
+date). The exit in 2024, which markets largely expected, did not reverse
+the pattern: banks gained 1.2 percent (t = 0.7) and real estate firms
+2.6 percent (t = 2.3). The article shows `es_split()` and
+`es_cross_section()` on industry groups, and why standard errors that
+treat firms on the same date as independent overstate the evidence.
+
+```{r}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+pct <- function(x, digits = 1) sprintf(paste0("%.", digits, "f"), 100 * x)
+```
+
+# 1. The decisions and the papers
+
+The Policy Board met on 28 and 29 January 2016. The minutes record that
+the meeting ended at 12:31 on Friday 29 January. By five votes to four,
+the Board decided to charge minus 0.1 percent on part of the current
+account balances that financial institutions hold at the Bank, under a
+three-tier system in which the other parts of each balance earn a
+positive rate or zero. The rate applied from the reserve maintenance period starting
+16 February 2016. Reuters reported the same day that Governor Kuroda had
+said the week before that he was not thinking of a negative rate, and
+that the Nikkei 225 swung between gains and losses before closing 2.8
+percent higher.
+
+The exit came at the meeting of 18 and 19 March 2024, which ended at
+12:28 on Tuesday 19 March. By seven votes to two, the Board set the
+overnight call rate at around 0 to 0.1 percent from 21 March, ended
+yield curve control and stopped buying ETFs and J-REITs. The statement
+also said that financial conditions would stay accommodative for the
+time being. Reuters reported that many market participants had expected
+the end of negative rates in March or April, so a large part of this
+news was priced before day 0.
+
+Ampudia and Van den Heuvel (2022) give the prediction for banks. In
+high-frequency data around ECB announcements, a surprise rate cut raises
+bank share prices in normal times, but lowers them once rates are near
+or below zero, and more so for banks funded by deposits, because banks
+cannot pass negative rates on to retail depositors. Japanese banks are
+funded mainly by deposits. For real estate, Honda and Inoue (2019) find
+that the negative rate policy had expansionary effects on the Japanese
+economy, residential investment included. Lower discount rates and
+cheaper mortgages both favour property owners and developers.
+
+This page pairs with the US case study
+[FOMC announcements and industry returns](fomc-industries.html), which
+measures policy surprises from futures prices and asks how industries
+load on them across many meetings. Here there are two decisions and a
+simpler question: which industries won and lost on each day, and how
+sure can we be with every firm reacting on the same date?
+
+# 2. Data and how to rebuild it
+
+The script `data-raw/case_japan-boj-negative-rates.R` downloads daily
+prices of 54 large Tokyo stocks, the Nikkei 225 and the NEXT FUNDS TOPIX
+ETF (code 1306) from Yahoo Finance with `es_source_yahoo()`, keeps about
+fourteen months before and two months after each decision, and saves
+one small file. Yahoo does not carry TOPIX itself, so the ETF stands in
+for it.
+
+```{r, eval = FALSE, code = readLines("../../data-raw/case_japan-boj-negative-rates.R")}
+```
+
+```{r}
+x <- readRDS("data/japan-boj-negative-rates.rds")
+m <- x$market
+table(x$firms$group)
+```
+
+The five groups are our own, by main business: 16 banks (the three
+megabanks, trust and regional banks, Japan Post Bank), 6 insurers, 4
+other financial firms (Nomura, Daiwa, ORIX, SBI), 8 real estate firms
+and 20 large firms from other industries. The sample holds only firms
+that kept the same stock code from 2015 to 2024. Regional banks that
+changed code when they formed a holding company (Shizuoka, Iyo, Kyoto)
+or merged (Yokohama) are not on Yahoo under their 2016 codes and are
+left out, so the bank group leans towards survivors.
+
+# 3. What makes Tokyo different
+
+```{r}
+tse <- es_exchange("XTKS")
+tse
+cat(strwrap(tse$notes, 78), sep = "\n")
+```
+
+Four rules of the Tokyo Stock Exchange matter for this study.
+
+- Lunch break. Trading stops from 11:30 to 12:30. The 2016 meeting
+  ended at 12:31, one minute into the afternoon session, and the 2024
+  meeting at 12:28, two minutes before it. In both cases the morning
+  session predates the news and the whole afternoon trades on it, so
+  day 0 is the decision day, but its daily return mixes about two hours
+  before the news with two and a half hours after it.
+- The close moved. The session closed at 15:00 before 5 November 2024
+  and has closed at 15:30 since. The profile holds
+  today's hours, so for older events pass `after_close = "15:00"`.
+- Settlement moved from T+3 to T+2 for trades from 16 July 2019. This
+  shifts ex-dividend dates relative to record dates, not returns.
+- Daily price limits are yen amounts by price bracket rather than
+  percentages, so the profile has no single percentage limit. This
+  study does not need them.
+
+| Decision | Meeting ended (Tokyo) | Market at that moment | Day 0 | Day +1 |
+|---|---|---|---|---|
+| Negative rate adopted | Fri 29 Jan 2016, 12:31 | afternoon session (opened 12:30) | 29 Jan 2016 | Mon 1 Feb 2016 |
+| Negative rate ended | Tue 19 Mar 2024, 12:28 | lunch break (11:30 to 12:30) | 19 Mar 2024 | Thu 21 Mar 2024 |
+
+Wednesday 20 March 2024 was a public holiday (Vernal Equinox Day), so
+the session after the exit was on Thursday. Giving the announcement as a
+date-time lets `es_data()` place day 0 itself. The closing time decides
+the day for news late in the afternoon. Had the 2016 decision come at
+15:10, after that day's 15:00 close, the profile's 15:30 close would
+keep it on Friday, and only `after_close = "15:00"` moves it to Monday:
+
+```{r}
+late <- data.frame(firm = "8306", announced = as.POSIXct("2016-01-29 15:10", tz = "Asia/Tokyo"))
+sapply(c(profile = "15:30", in_2016 = "15:00"), function(close) {
+  d <- es_data(x$returns, late,
+    market_data = m, market = "topix", event_date = "announced",
+    exchange = "XTKS", after_close = close, calendar = m$date, quiet = TRUE
+  )
+  format(d$events$trading_date)
+})
+```
+
+The trading calendar comes from the market data. `es_check_calendar()`
+flags the TOPIX ETF in the 2016 sample:
+
+```{r}
+early <- m$date < as.Date("2020-01-01")
+es_check_calendar(m$date[early], market = m$topix[early])
+es_check_calendar(m$date[early], market = m$nikkei[early])
+m[early & m$topix == 0, ]
+```
+
+An ETF price moves in ticks and can close unchanged on a quiet day. The
+Nikkei 225 moved on each of those days, so they are trading days, not
+holidays filled with the last close. The two samples are also seven
+years apart by design. We therefore pass the dates as a checked
+calendar, which `es_data()` takes as given.
+
+# 4. The event study
+
+Each firm enters twice, once per decision. The estimation window is the
+package default, trading days -250 to -11, and the event window runs
+from day -5 to day +10.
+
+```{r}
+decisions <- data.frame(
+  decision = c("Negative rate adopted", "Negative rate ended"),
+  announced = as.POSIXct(c("2016-01-29 12:31", "2024-03-19 12:28"), tz = "Asia/Tokyo")
+)
+ev <- merge(x$firms, decisions, by = NULL)
+ev$decision <- factor(ev$decision, decisions$decision)
+ev$group <- factor(ev$group, c("Banks", "Insurers", "Other financials", "Real estate", "Others"))
+study <- function(events = ev, market = "topix") {
+  es_data(x$returns, events,
+    market_data = m, market = market, event_date = "announced",
+    exchange = "XTKS", after_close = "15:00", calendar = m$date, event_window = c(-5, 10), quiet = TRUE
+  )
+}
+d <- study()
+es_attrition(d)
+d$events[d$events$status == "dropped", c("name", "decision", "reason")]
+fit <- es_fit(d, "market")
+```
+
+Japan Post Bank and Japan Post Insurance listed on 4 November 2015 and
+have only 46 days of estimation data before the 2016 decision, short of
+the default minimum of 100. They stay in the 2024 sample.
+
+Across all firms the abnormal returns are small, as they must be when
+the sample is close to the market itself:
+
+```{r}
+es_table(es_split(fit, by = "decision", test = c("t", "kp"), window = list(c(0, 0), c(0, 1), c(0, 5))))
+```
+
+The usual t statistic treats the 52 or 54 firms as independent. They
+are not: they share the event date, so a common shock moves them all.
+The Kolari and Pynnonen (2010) version, which corrects the t statistic
+for the average correlation of abnormal returns, is several times
+smaller. The averages hide what matters here, which is that some
+industries gained what others lost.
+
+# 5. Who gained and who lost
+
+## 5.1 Groups with es_split()
+
+`es_split()` runs the tests within each group and tests the difference
+between two of them. We fit each decision on its own and compare real
+estate with banks.
+
+```{r}
+by_group <- lapply(split(ev, ev$decision), function(e) {
+  es_split(es_fit(study(e), "market"),
+    by = "group", compare = c("Real estate", "Banks"),
+    test = c("t", "kp"), window = list(c(0, 0), c(0, 1), c(0, 5))
+  )
+})
+by_group[["Negative rate adopted"]]
+by_group[["Negative rate ended"]]
+```
+
+```{r, include = FALSE}
+g16 <- by_group[[1]]$results
+g24 <- by_group[[2]]$results
+gcar <- function(grp, w, r = g16) {
+  r$estimate[r$group == grp & r$window_start == w[1] & r$window_end == w[2] & r$test == "t"]
+}
+```
+
+In 2016 the banks fell `r pct(-gcar("Banks", c(0, 0)))` percent on
+day 0 and `r pct(-gcar("Banks", c(0, 1)))` percent over days 0 and 1,
+relative to the market model, so most of the fall came on Monday
+1 February. Real estate moved the other way, by
+`r pct(gcar("Real estate", c(0, 0)))` percent on day 0 and
+`r pct(gcar("Real estate", c(0, 1)))` percent over two days. Brokers
+and ORIX gained too. Insurers fell, but less than banks and not
+significantly by the Kolari and Pynnonen test.
+
+In 2024 the signs did not flip. Banks fell
+`r pct(-gcar("Banks", c(0, 0), g24))` percent on day 0, then recovered
+on 21 March, and real estate rose
+`r pct(gcar("Real estate", c(0, 0), g24))` percent on day 0. One
+reading is that the rate rise itself was expected, while the promise
+that conditions would stay accommodative was news, and good news for
+property.
+
+The difference tests of `es_split()` (Welch, Wilcoxon, Kruskal-Wallis
+and Welch's ANOVA) still treat firms as independent draws, which they
+are not on a single date.
+
+## 5.2 Cross-section with portfolio standard errors
+
+`es_cross_section()` regresses each firm's CAR on group and decision
+dummies. Without an intercept, each coefficient is the mean CAR of one
+group in one decision. The default HC3 standard errors allow each firm
+its own variance but no correlation across firms. With
+`portfolio = TRUE` the package follows Sefcik and Thompson (1986): each
+coefficient is the CAR of a portfolio of the firms, and its standard
+error comes from that portfolio's abnormal returns in the estimation
+window, which keeps the correlation between firms.
+
+```{r}
+cell <- car ~ 0 + decision:group
+hc3 <- es_cross_section(fit, cell, window = c(0, 1))
+pf <- es_cross_section(fit, cell, window = c(0, 1), portfolio = TRUE)
+lab <- function(term) paste(ifelse(grepl("adopted", term), 2016, 2024), sub(".*:group", "", term))
+data.frame(
+  cell = lab(pf$coef$term), car_pct = pct(pf$coef$estimate, 2),
+  t_hc3 = round(hc3$coef$statistic, 2), t_portfolio = round(pf$coef$statistic, 2)
+)
+```
+
+The point estimates are the same, and the two sets of t statistics tell
+different stories in 2024. HC3 makes the 2024 bank gain of
+`r pct(pf$coef$estimate[2])` percent look significant
+(t = `r round(hc3$coef$statistic[2], 2)`), because the 16 banks moved
+together. As a portfolio the gain is within normal day-to-day noise
+(t = `r round(pf$coef$statistic[2], 2)`). For real estate in 2024 both
+agree that the gain is significant. In 2016 the bank and real estate
+moves are far outside normal noise either way.
+
+Adding the decision dummies with an interaction measures each group
+against banks, which is the long-short portfolio a trader would hold:
+
+```{r}
+vs_banks <- es_cross_section(fit, car ~ 0 + decision + decision:group, window = c(0, 1), portfolio = TRUE)
+vs_banks
+```
+
+```{r, include = FALSE}
+re <- vs_banks$coef[grepl("Real estate", vs_banks$coef$term), ]
+```
+
+Real estate beat banks by `r pct(re$estimate[1])` percentage points over
+two days in 2016 (t = `r round(re$statistic[1], 1)`) and by
+`r pct(re$estimate[2])` points in 2024 (t = `r round(re$statistic[2], 1)`).
+
+```{r, fig.height = 4}
+est <- data.frame(
+  group = factor(sub(".*:group", "", pf$coef$term), levels(ev$group)),
+  decision = ifelse(grepl("adopted", pf$coef$term), "Adopted, Jan 2016", "Ended, Mar 2024"),
+  car = pf$coef$estimate, se = pf$coef$std_error
+)
+ggplot(est, aes(100 * car, group, colour = decision)) +
+  geom_vline(xintercept = 0, colour = "grey70") +
+  geom_pointrange(aes(xmin = 100 * (car - 1.96 * se), xmax = 100 * (car + 1.96 * se)),
+    position = position_dodge(width = 0.5)
+  ) +
+  scale_y_discrete(limits = rev) +
+  labs(x = "CAR over days 0 and 1 (%), 95% interval from portfolio standard errors", y = NULL, colour = NULL) +
+  theme(legend.position = "bottom")
+```
+
+The paths show when the moves happened:
+
+```{r}
+ar <- es_ar(fit) # carries the decision and group of each event
+path <- aggregate(ar ~ decision + group + event_time, ar, mean)
+path <- path[order(path$decision, path$group, path$event_time), ]
+path$caar <- ave(path$ar, path$decision, path$group, FUN = cumsum)
+ggplot(path, aes(event_time, 100 * caar, colour = group)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~decision) +
+  labs(x = "Trading days relative to the decision", y = "Cumulative average abnormal return (%)", colour = NULL) +
+  theme(legend.position = "bottom")
+```
+
+In 2016 the paths drift a little before the decision, within normal
+noise, and split sharply on days 0 and 1. Banks kept falling for another
+week, while real estate gave back about half of its gain and the other
+financials most of theirs. In 2024 real estate rose in the week before the
+decision, when an exit was widely expected, and kept rising after it.
+The other groups barely moved.
+
+# 6. Robustness
+
+The table gives the CAR in percent and its portfolio t statistic for
+banks and real estate under other windows, models and benchmarks.
+
+```{r}
+specs <- list(
+  "Market model, TOPIX ETF, (0,1)" = list(fit, c(0, 1)),
+  "Market model, TOPIX ETF, (0,0)" = list(fit, c(0, 0)),
+  "Market model, TOPIX ETF, (0,5)" = list(fit, c(0, 5)),
+  "Market model, TOPIX ETF, (-5,-1)" = list(fit, c(-5, -1)),
+  "Market adjusted, TOPIX ETF, (0,1)" = list(es_fit(d, "market_adjusted"), c(0, 1)),
+  "Market model, Nikkei 225, (0,1)" = list(es_fit(study(market = "nikkei"), "market"), c(0, 1))
+)
+rob <- t(sapply(specs, function(s) {
+  cs <- es_cross_section(s[[1]], cell, window = s[[2]], portfolio = TRUE)$coef
+  keep <- grepl("Banks|Real estate", cs$term)
+  setNames(sprintf("%s (%.1f)", pct(cs$estimate[keep]), cs$statistic[keep]), lab(cs$term[keep]))
+}))
+rob[, order(colnames(rob))]
+```
+
+The 2016 result holds under every choice: banks lose and real estate
+gains, by large and significant amounts. The bank loss grows to about 15
+percent by day +5. In 2016 neither group moved significantly in the
+week before, which fits a surprise. In 2024 banks, the group an exit
+should help most, show no significant move in any window. The 2024 real
+estate gain is significant under every model and window, and it came on
+top of a gain of about 4 percent in the week before (t = 2.4).
+
+# 7. Notes for your own study
+
+- Both decisions here landed around the lunch break, so a daily return
+  mixes trading before and after the news. With intraday prices you can
+  measure the afternoon alone (`es_intraday_returns()` turns bar prices
+  into returns).
+- Profiles hold today's hours. Pass `after_close = "15:00"` for Tokyo
+  events before 5 November 2024, or a column of closing times if your
+  sample spans the change.
+- When every firm reacts on the same date, firm-level t statistics
+  overstate the evidence. Use portfolio standard errors
+  (`es_cross_section(..., portfolio = TRUE)`), the Kolari and Pynnonen
+  test, or treat each industry as one portfolio. The
+  [FOMC page](fomc-industries.html) goes further on inference with
+  shared event dates.
+- Yahoo has no TOPIX. The ETF is a close proxy but closes unchanged on
+  some days. If you have TOPIX from JPX or a data vendor, use it.
+- Only firms that survived under the same code are on Yahoo. This drops
+  several regional banks, so the bank group is not a random sample of
+  Japanese banks.
+- With two decisions, one of them expected, the size of the reaction
+  depends on how much news each carried. A market measure of the
+  surprise, such as the change in yen OIS rates around the
+  announcement, would let you scale the response as the FOMC page does.
+- Late January is earnings season. A single stock can move on its own
+  news on day 0: Fanuc fell 12.7 percent on 29 January 2016 while the
+  TOPIX ETF rose 3.4 percent. Read group results, and check firm news
+  before you interpret one stock.
+- The groups are hand-classified from company names and lines of
+  business. State your rule, or use the TSE 33-industry codes if you
+  have them.
+
+# References
+
+Ampudia, M., & Van den Heuvel, S. (2022). Monetary policy and bank
+equity values in a time of low and negative interest rates. *Journal of
+Monetary Economics*, 130, 49-67.
+https://doi.org/10.1016/j.jmoneco.2022.05.006
+
+Bank of Japan (2016). Minutes of the Monetary Policy Meeting on January
+28 and 29, 2016. Released 18 March 2016.
+
+Bank of Japan (2024). Minutes of the Monetary Policy Meeting on March 18
+and 19, 2024. Released 2 May 2024.
+
+Honda, Y., & Inoue, H. (2019). The effectiveness of the negative interest
+rate policy in Japan: An early assessment. *Journal of the Japanese and
+International Economies*, 52, 142-153.
+https://doi.org/10.1016/j.jjie.2019.01.001
+
+Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025. https://doi.org/10.1093/rfs/hhq072
+
+Reuters (2016, January 29). BOJ stuns markets with negative interest
+rate surprise.
+
+Reuters (2024, March 19). Bank of Japan ends negative rates, closing era
+of radical policy.
+
+Sefcik, S. E., & Thompson, R. (1986). An approach to statistical
+inference in cross-sectional models with security abnormal returns as
+dependent variable. *Journal of Accounting Research*, 24(2), 316-334.
+https://doi.org/10.2307/2491136

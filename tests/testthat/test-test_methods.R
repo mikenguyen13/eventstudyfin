@@ -521,8 +521,25 @@ test_that("sq ranks the mean CAR among estimation-window portfolio CARs", {
     }, 0)
     mean(cars, na.rm = TRUE)
   }, 0)
-  p <- (1 + sum(ref >= mean(car$car))) / (1 + length(ref))
-  expect_equal(r$statistic, qnorm(1 - p), tolerance = 1e-10)
+  up <- (1 + sum(ref >= mean(car$car))) / (1 + length(ref))
+  lo <- (1 + sum(ref <= mean(car$car))) / (1 + length(ref))
+  expect_equal(r$statistic, if (up <= lo) qnorm(1 - up) else qnorm(lo), tolerance = 1e-10)
+})
+
+test_that("sq floors the p-value at 2/(S+1) in both tails", {
+  set.seed(1)
+  dates <- seq(as.Date("2020-01-01"), by = "day", length.out = 300)
+  mkt <- data.frame(date = dates, mkt = rnorm(300, 0, 0.01))
+  ret <- data.frame(firm = "A", date = dates, ret = mkt$mkt + rnorm(300, 0, 0.01))
+  p <- vapply(c(-0.5, 0.5), function(shock) {
+    ret$ret[280] <- shock
+    d <- es_data(ret, data.frame(firm = "A", event_date = dates[280]), market_data = mkt, market = "mkt", quiet = TRUE)
+    r <- es_test(es_fit(d, quiet = TRUE), test = "sq", window = c(0, 0))
+    expect_true(is.finite(r$statistic))
+    r$p_value
+  }, 0)
+  expect_equal(p[1], p[2])
+  expect_true(all(p > 0 & p < 0.02))
 })
 
 test_that("sq has about nominal size and needs enough windows", {

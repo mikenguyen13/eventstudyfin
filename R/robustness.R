@@ -465,7 +465,10 @@ rebuild_es_data <- function(x, events, ...) {
     nontrading_event = sp$nontrading_event, overlap = sp$overlap,
     max_zero_returns = sp$max_zero_returns %||% 1, quiet = TRUE
   ), list(...))
-  d <- suppressMessages(do.call(es_data, args))
+  # the original build already warned about its calendars
+  d <- suppressMessages(withCallingHandlers(do.call(es_data, args),
+    eventstudyfin_warning_calendar = function(w) invokeRestart("muffleWarning")
+  ))
   # the stored history is already on the analysis scale; keep its flags
   keep <- c("return_type", "excess", "winsorize", "trim")
   d$spec[keep] <- sp[keep]

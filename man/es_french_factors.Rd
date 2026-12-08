@@ -17,9 +17,9 @@ es_french_factors(
 \code{"mom_daily"}, \code{"ff3_monthly"}, \code{"ff5_monthly"}, \code{"mom_monthly"}; several
 are merged by date. Monthly dates are month ends.}
 
-\item{region}{\code{"US"} (default), \code{"Developed"}, \code{"Developed ex US"},
-\code{"Europe"}, \code{"Japan"}, \code{"Asia Pacific ex Japan"}, \code{"North America"} or
-\code{"Emerging"}.}
+\item{region}{\code{"us"} (default), \code{"developed"}, \code{"developed_ex_us"},
+\code{"europe"}, \code{"japan"}, \code{"asia_pacific_ex_japan"}, \code{"north_america"} or
+\code{"emerging"}.}
 
 \item{download}{Function taking a library dataset name and returning
 what \code{\link[frenchdata:download_french_data]{frenchdata::download_french_data()}} returns. Replace it in tests.}
@@ -41,11 +41,19 @@ converted from percent to decimals. Pass the result to \code{\link[=es_data]{es_
 the Fama-French part of any model.
 }
 \details{
+\strong{Regions.} Besides the US factors, the library has factors for
+developed markets as a whole, developed markets outside the US, Europe,
+Japan, Asia Pacific outside Japan and North America (Fama and French
+2012, 2017), daily and monthly, and for emerging markets (monthly
+five-factor and momentum only). These are US-dollar returns, and \code{rf} is
+the US one-month Treasury bill rate, so pair them with stock returns in
+US dollars (\code{\link[=es_convert_currency]{es_convert_currency()}}).
+
 The library is revised about monthly. With \code{cache}, each dataset is
 downloaded once and read from disk afterwards; \code{refresh = TRUE} fetches
 it again. Regional factors use the US one-month Treasury bill as \code{rf},
 as the library does. Emerging-market factors are monthly only and come
-in the five-factor file. Values the library codes as missing (-99.99)
+in the five-factor file. Values the library codes as missing (-99.99, -999)
 become \code{NA}.
 }
 \examples{
@@ -61,9 +69,18 @@ eu <- es_french_factors("ff3_daily", region = "Europe")
 \references{
 French, K. R. Data Library.
 \url{https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html}
+
+Fama, E. F., & French, K. R. (2012). Size, value, and momentum in
+international stock returns. \emph{Journal of Financial Economics}, 105(3),
+457-472.
+
+Fama, E. F., & French, K. R. (2017). International tests of a
+five-factor asset pricing model. \emph{Journal of Financial Economics},
+123(3), 441-463.
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},
@@ -83,5 +100,10 @@ Other data sources:
 \code{\link{es_source_tables}()},
 \code{\link{es_source_yahoo}()},
 \code{\link{es_spread_changes}()}
+
+Other factor libraries: 
+\code{\link{es_aqr_factors}()},
+\code{\link{es_jkp_factors}()}
 }
 \concept{data sources}
+\concept{factor libraries}

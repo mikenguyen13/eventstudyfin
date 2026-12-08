@@ -1,0 +1,501 @@
+---
+title: "Turkey event study: the lira crash and US steel tariffs of 10 August 2018"
+description: "An event study in R of Borsa Istanbul banks and exporters on 10 August 2018, when the lira crashed and the US doubled tariffs on Turkey."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Turkey event study: the lira crash and US steel tariffs of 10 August 2018}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
+```
+
+**Abstract.** On Friday 10 August 2018, while Borsa Istanbul was
+open, President Trump announced a doubling of US tariffs on Turkish steel
+and aluminium, and the lira had its worst two days of the year. This
+case study measures the reaction of 25 large Turkish stocks, grouped
+into banks, exporters and domestic firms, with free Yahoo Finance prices
+and the daily dollar rates of the Central Bank of the Republic of Turkey
+(CBRT). In lira, against a BIST 100 market model, banks lost 10.3% over
+Friday and Monday (Kolari-Pynnonen t = -4.6), domestic firms lost 4.1%
+and exporters gained 3.4% (t = 1.4). In dollars the lira's 21.5% fall
+dominates: measured against their own average dollar returns, exporters
+lost 23.8% and banks 36.9%. The currency moves the level of every
+abnormal return but hardly the gaps between groups, since exporters beat
+banks by 13.7 points in lira and 13.1 in dollars. The page also shows
+that Yahoo's daily `TRY=X` rate has no move on summer Fridays and runs a
+day late in winter, which decides any day 0 test in dollars.
+
+```{r}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+pct <- function(x, digits = 1) paste0(formatC(100 * x, format = "f", digits = digits), "%")
+```
+
+# 1. The event
+
+In the summer of 2018 Turkey and the United States were in a dispute over
+Andrew Brunson, an American pastor held in Turkey on terrorism charges,
+and each side had sanctioned officials of the other (Al Jazeera 2018a).
+The lira had been falling all year. On Friday 10 August, at 15:22
+Istanbul time, the finance minister Berat Albayrak began to present a
+"New Economic Model" at Dolmabahçe in Istanbul. The dollar cost 6.13 lira
+when he began and 6.59 when he finished, around 16:30 (Bianet 2018).
+During his speech President Trump posted that he had authorized a
+doubling of tariffs on Turkish steel and aluminium, to 50% and 20%. The
+American Presidency Project (2018) lists the post at 12:47 without a
+time zone. News reports called it an early morning post in Washington
+(VOA News 2018), which fits 12:47 UTC, or 15:47 in Istanbul. A
+proclamation signed the same day set a 50% duty on Turkish steel from 13
+August (Proclamation 9772, 2018).
+
+Continuous trading on Borsa Istanbul ran until 18:00, so the post came
+more than two hours before the close and Friday is day 0. Monday 13
+August is day +1. Early that Monday the lira touched 7.24 per dollar in
+Asian trading, and the central bank promised banks "all the liquidity"
+they needed (Al Jazeera 2018b). A week later the Borsa closed for Kurban
+Bayrami. It traded only a half day on Monday 20 August, until 12:40,
+the only session of that week (Dunya 2018).
+
+A falling currency raises the home-currency value of foreign revenue and
+the home-currency cost of foreign debt. The exposure literature measures
+the net effect as the slope of a firm's return on the currency's return
+(Adler and Dumas 1984, Jorion 1990, Dominguez and Tesar 2006). Arbaa
+and Varon (2019) study the same Friday from outside Turkey: the largest
+listed banks of nine European countries lost 2.0% over two days. This
+case asks which Turkish firms the news hurt, and shows that the answer
+depends on the currency an investor counts in.
+
+# 2. Data and how to rebuild it
+
+The script `data-raw/case_turkey-lira-crisis-2018.R` downloads everything
+and saves the file this article reads. No source needs an account:
+
+* Daily adjusted closes of 25 large Borsa Istanbul stocks and the BIST 100
+  from Yahoo Finance, through `es_source_yahoo(exchange = "XIST")`, which
+  adds the suffix `.IS` and fetches the profile's index.
+* The dollar-lira rate from two sources, because FRED has no daily lira
+  series. One is Yahoo's `TRY=X` through quantmod. The other is the
+  indicative rates of the Central Bank of the Republic of Turkey (CBRT),
+  one XML file per business day at
+  `https://www.tcmb.gov.tr/kurlar/YYYYMM/DDMMYYYY.xml`. The CBRT publishes
+  them at 15:30 Istanbul time (CBRT n.d.). The script averages the
+  dollar's buying and selling rates.
+
+```{r, eval = FALSE, code = readLines("../../data-raw/case_turkey-lira-crisis-2018.R")}
+```
+
+The stocks fall into three groups by where their revenue comes from:
+banks, exporters that sell abroad or at dollar prices, and domestic firms
+that sell in Turkey in lira.
+
+```{r}
+x <- readRDS("data/turkey-lira-crisis-2018.rds")
+split(x$firms$name, x$firms$group)
+```
+
+The labels are a judgment. Section 5.1 checks them against how each
+stock moved with the lira before the event. Two exporters, Eregli and
+Kardemir, make steel, the product the new US duty hit.
+
+# 3. What makes Borsa Istanbul different
+
+```{r}
+es_exchange("XIST")
+```
+
+The hours are today's. In 2018 continuous trading also ended at 18:00, a
+schedule in force since November 2016 (see the profile's notes), so a
+15:47 announcement is a day 0 announcement. The flat 10% price limit
+dates from March 2020. The notes give the wider tiered limits of the
+years before, 15% or 20% by market segment. The largest move in the
+sample on day 0 or day +1 was
+`r pct(max(abs(x$returns$ret[x$returns$date %in% as.Date(c("2018-08-10", "2018-08-13"))])))`.
+Settlement is T+2 business days, so the trades of 20 August settled on
+28 August, after the holiday (Dunya 2018).
+
+Yahoo fills the days the Borsa was closed with the last price. The
+calendar `es_data()` uses is the set of days with an index return, so a
+stock return on any other day is either a filled holiday or a day
+Yahoo's index lacks:
+
+```{r}
+open <- x$bist100$date
+off <- x$returns[!x$returns$date %in% open, ]
+round(tapply(off$ret == 0, off$date, mean), 2)
+```
+
+Every stock shows a zero return on the public holidays, including the
+four days of Kurban Bayrami between days +6 and +7 and Victory Day on
+30 August. Monday 25 December 2017 is different. The Borsa was open and
+the stocks traded, but Yahoo's BIST 100 has no value that day, so its
+return on the 26th spans two sessions. Compounding each stock's returns
+into the next day with an index value handles both cases. A filled
+holiday adds nothing, and on 26 December stock and index then cover the
+same two days:
+
+```{r}
+r <- x$returns
+r$date <- open[findInterval(r$date - 1, open) + 1]
+r <- aggregate(ret ~ firm + date, r, function(v) prod(1 + v) - 1)
+```
+
+The half-day session of 20 August stays in the sample as an ordinary
+day. It is day +6, outside every window tested below.
+
+# 4. The lira and its clock
+
+`es_convert_currency()` turns a local return into a dollar return with
+the rates in a data frame of `date`, `currency` and `rate`, quoted as
+dollars per lira. For each date it takes the last rate dated on or
+before it. The result is only as good as the time stamp on the rate.
+Converting a zero lira return gives the lira's own return to a dollar
+holder, on the Borsa calendar:
+
+```{r}
+fx <- function(s) data.frame(date = s$date, currency = "TRY", rate = 1 / s$usdtry)
+lira <- function(s) es_convert_currency(data.frame(date = open, lira = 0), fx(s), ret = "lira", currency = "TRY")$lira
+mkt <- data.frame(x$bist100, cbrt = lira(x$cbrt_fx), yahoo = lira(x$yahoo_fx))
+mkt[mkt$date >= as.Date("2018-08-08") & mkt$date <= as.Date("2018-08-17"), ]
+```
+
+```{r, include = FALSE}
+on <- function(col, days) prod(1 + mkt[[col]][mkt$date %in% as.Date(days)]) - 1
+```
+
+The two sources disagree about the day the lira fell. In Yahoo's series
+the lira did not move on Friday and lost
+`r pct(-on("yahoo", "2018-08-13"))` on Monday. In the CBRT's it lost
+`r pct(-on("cbrt", "2018-08-10"))` on Friday and
+`r pct(-on("cbrt", "2018-08-13"))` on Monday, as the figure below shows. Yahoo's
+rows show why:
+
+```{r}
+wday <- function(d) {
+  factor(
+    c("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[as.POSIXlt(d)$wday + 1],
+    c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+  )
+}
+y <- x$yahoo_fx
+data.frame(y, day = wday(y$date))[y$date >= as.Date("2018-08-08") & y$date <= as.Date("2018-08-14"), ]
+```
+
+The row dated Thursday 9 August has a high of
+`r sprintf("%.2f", y$high[y$date == as.Date("2018-08-09")])`, a level the
+lira reached only on Friday afternoon. Yahoo starts each daily bar of
+`TRY=X` at midnight London time, and quantmod dates the bar by the UTC
+date of that start. In summer, when London is an hour ahead of UTC, this
+is the day before, so the row dated Thursday holds Friday's trading. Its
+close is not Friday's close either. On
+`r pct(mean(abs(y$usdtry / y$open - 1) < 0.002))` of the rows the
+close is within 0.2% of the open, so it is a quote from the start of the
+bar, 02:00 or 03:00 in Istanbul. In summer a row therefore holds the rate
+a few hours after the session it is dated with, and no row holds the
+rate after a Friday session. In winter the same quote is dated by the
+London day and holds the rate before the session, so every lira return
+comes one day late. The correlations with the BIST 100, which falls when
+the lira falls, show both patterns:
+
+```{r}
+season <- ifelse(as.POSIXlt(as.POSIXct(paste(mkt$date, "12:00"), tz = "Europe/London"))$isdst == 1, "summer", "winter")
+i <- seq_len(nrow(mkt))[-1]
+round(sapply(split(i, season[i]), function(i) {
+  c(
+    yahoo_zero_on_fridays = mean(mkt$yahoo[i][wday(mkt$date[i]) == "Fri"] == 0),
+    yahoo_same_day = cor(mkt$yahoo[i], mkt$bist100[i]),
+    yahoo_day_before = cor(mkt$yahoo[i], mkt$bist100[i - 1]),
+    cbrt_same_day = cor(mkt$cbrt[i], mkt$bist100[i]),
+    cbrt_day_before = cor(mkt$cbrt[i], mkt$bist100[i - 1])
+  )
+}), 2)
+```
+
+The CBRT's rate has a documented time but an early one. Its Friday rate,
+`r sprintf("%.2f", x$cbrt_fx$usdtry[x$cbrt_fx$date == as.Date("2018-08-10")])`,
+is below the 6.13 that Bianet reported at 15:22, so it reflects quotes
+from earlier in the day, and a CBRT return moves with the previous
+session's index return at least as much as with its own. The CBRT also publishes
+nothing on the half days before a holiday, when the Borsa trades. Neither
+source gives the rate at the Borsa close, and day 0 in dollars depends on
+which one you pick. Over days 0 and +1 the two agree more closely, a loss
+of `r pct(-on("cbrt", c("2018-08-10", "2018-08-13")))` with the CBRT and
+`r pct(-on("yahoo", c("2018-08-10", "2018-08-13")))` with Yahoo. The rest
+of the article uses the CBRT rates, whose dates do not change with the
+season.
+
+```{r, fig.alt = "Bar chart of the lira's daily return in dollars on each Borsa Istanbul trading day of August 2018, from the CBRT and from Yahoo. The CBRT shows a loss of 9% on Friday 10 August and 14% on Monday 13 August. Yahoo shows no move on the Fridays 3, 10 and 17 August and a loss of 20% on Monday 13 August."}
+aug <- mkt[format(mkt$date, "%Y-%m") == "2018-08", ]
+aug <- data.frame(
+  day = format(aug$date, "%d"), lira = c(aug$cbrt, aug$yahoo),
+  source = rep(c("CBRT, 15:30", "Yahoo TRY=X"), each = nrow(aug))
+)
+ggplot(aug, aes(day, 100 * lira, fill = source)) +
+  geom_col(position = "dodge") +
+  scale_fill_grey(start = 0.2, end = 0.65) +
+  labs(x = "Borsa Istanbul trading day, August 2018", y = "Lira return in dollars (%)", fill = NULL)
+```
+
+# 5. The event study
+
+## 5.1 Day 0 and the groups
+
+`es_data()` reads the time of the post on the exchange's clock and keeps
+day 0 on Friday, because 15:47 is before the close:
+
+```{r}
+ev <- data.frame(
+  firm = x$firms$firm, group = x$firms$group,
+  announced = as.POSIXct("2018-08-10 15:47", tz = "Europe/Istanbul")
+)
+d <- es_data(r, ev,
+  market_data = mkt, market = "bist100", factors = c(lira = "cbrt"),
+  event_date = "announced", exchange = "XIST"
+)
+table(d$events$trading_date)
+```
+
+Before the event, the groups moved with the lira only partly as their
+labels suggest. The exposure model of Jorion (1990) adds the lira's
+dollar return to the market model, estimated on the same 240 days
+before the event:
+
+```{r}
+exposure <- es_linear_model("exposure", regressors = c("market", "lira"), label = "BIST 100 and lira")
+p <- merge(es_fit(d, exposure)$params, d$events[c("event_id", "group")])
+aggregate(cbind(beta_market, beta_lira) ~ group, p, function(b) round(mean(b), 2))
+```
+
+A negative lira beta means a stock did better than its market beta
+predicts on days the lira fell. The exporters have the negative mean
+(`r sum(p$beta_lira[p$group == "Exporter"] < 0)` of 10 are negative) and
+the domestic firms the positive one
+(`r sum(p$beta_lira[p$group == "Domestic"] > 0)` of 8). The banks show
+no exposure beyond what their market beta, the highest of the three
+groups, already holds. The labels separate exporters from domestic firms
+before the event, but nothing in the bank estimates foretold the banks'
+losses.
+
+## 5.2 In lira
+
+```{r}
+fit <- es_fit(d, "market")
+k <- es_car(fit, c(0, 1))
+caar <- function(f, w = c(0, 1)) with(es_car(f, w), round(100 * tapply(car, group, mean), 1))
+es_table(es_split(fit, by = "group", test = c("t", "bmp", "kp"), window = list(c(0, 0), c(1, 1), c(0, 1))))
+```
+
+Banks lost `r pct(-caar(fit, c(0, 0))[["Bank"]] / 100)` beyond their market beta on
+Friday and `r pct(-caar(fit, c(1, 1))[["Bank"]] / 100)` on Monday, significant with
+all three tests. The standardized test of Boehmer,
+Musumeci and Poulsen (1991) allows for a higher variance on the event
+day, and Kolari and Pynnonen (2010) correct it for the correlation that
+a common event date induces. Domestic firms lost
+`r pct(-caar(fit)[["Domestic"]] / 100)` over the two days, significant at 10% on
+Friday only. Exporters gained `r pct(caar(fit)[["Exporter"]] / 100)`, not
+significantly, and differed widely, from Tupras, up
+`r pct(k$car[k$firm == "TUPRS"])`, to Pegasus, down
+`r pct(-k$car[k$firm == "PGSUS"])`.
+
+## 5.3 In dollars
+
+```{r}
+usd <- es_convert_currency(r, fx(x$cbrt_fx), currency = "TRY", firm = "firm")
+mkt_usd <- es_convert_currency(mkt, fx(x$cbrt_fx), ret = "bist100", currency = "TRY")
+d_usd <- es_data(usd, ev,
+  market_data = mkt_usd, market = "bist100", event_date = "announced",
+  exchange = "XIST", quiet = TRUE
+)
+fit_usd <- es_fit(d_usd, "mean")
+fit_usd_market <- es_fit(d_usd, "market")
+rbind(
+  "lira, BIST 100 in lira" = caar(fit),
+  "dollars, BIST 100 in dollars" = caar(fit_usd_market),
+  "dollars, constant mean" = caar(fit_usd)
+)
+```
+
+```{r, include = FALSE}
+beta_usd <- function(g) {
+  b <- merge(fit_usd_market$params, d_usd$events[c("event_id", "group")])
+  sprintf("%.2f", mean(b$beta_market[b$group == g]))
+}
+```
+
+The three rows answer three questions. The first is a local investor's.
+The second measures each stock against the BIST 100, both in dollars. A
+stock's abnormal return then differs from its lira one by about
+(1 - beta) times the lira's return, and with the lira down
+`r pct(-on("cbrt", c("2018-08-10", "2018-08-13")))` that matters. Banks,
+with an average dollar beta of `r beta_usd("Bank")`, lose less than in
+lira, and domestic firms, at `r beta_usd("Domestic")`, lose more. The
+third row is the view of a dollar investor who compares each stock with
+its own average dollar return, and here the lira swamps everything. In
+lira the exporters were the winners of the two days. In dollars they lost almost a quarter of their
+value, less than the others only because the others lost more.
+
+The cross-section regresses each stock's CAR over days 0 and +1 on its
+group, with banks as the base and HC3 standard errors:
+
+```{r}
+cs <- list(
+  lira = es_cross_section(es_car(fit, c(0, 1)), car ~ group),
+  dollars = es_cross_section(es_car(fit_usd, c(0, 1)), car ~ group)
+)
+es_table(cs)
+```
+
+```{r, include = FALSE}
+b <- lapply(cs, function(m) setNames(m$coef$estimate, m$coef$term))
+```
+
+The intercept, the banks' mean, moves from
+`r pct(b$lira[1])` in lira to `r pct(b$dollars[1])` in dollars. The
+gaps between groups barely move. Exporters beat banks by
+`r sprintf("%.1f", 100 * b$lira[3])` points in lira and
+`r sprintf("%.1f", 100 * b$dollars[3])` in dollars, domestic firms by
+`r sprintf("%.1f", 100 * b$lira[2])` and
+`r sprintf("%.1f", 100 * b$dollars[2])`. A currency shock adds about the
+same amount to every stock's dollar return, so it shifts the level and
+leaves the ranking. Which firms the news hurt more has the same answer
+in both currencies. Whether exporters were hurt at all does not.
+
+```{r, fig.alt = "Two panels of average cumulative abnormal returns by group from day -5 to day +10. In lira, exporters stay slightly above zero while banks fall to about -10% on day +1 and domestic firms drift down. In dollars all three groups fall by roughly 30 to 40% by day +1, exporters least, and recover part of it as the lira rebounds."}
+path <- function(f, label) {
+  a <- es_ar(f, c(-5, 10))
+  a <- a[order(a$event_id, a$event_time), ]
+  a$car <- ave(a$ar, a$event_id, FUN = cumsum)
+  data.frame(aggregate(car ~ group + event_time, a, mean), view = label)
+}
+ggplot(
+  rbind(path(fit, "Lira, market model"), path(fit_usd, "Dollars, constant mean")),
+  aes(event_time, 100 * car, colour = group)
+) +
+  geom_hline(yintercept = 0, linewidth = 0.3) +
+  geom_line() +
+  geom_point(size = 1) +
+  facet_wrap(~ factor(view, unique(view))) +
+  labs(x = "Trading days relative to Friday 10 August 2018", y = "Average CAR (%)", colour = NULL)
+```
+
+# 6. Robustness
+
+The dollar results depend on the rate's clock for a single day, not for
+two. With Yahoo's rates instead of the CBRT's, the constant-mean CAAR in
+dollars by group is:
+
+```{r}
+d_yahoo <- es_data(es_convert_currency(r, fx(x$yahoo_fx), currency = "TRY", firm = "firm"), ev,
+  market_data = mkt_usd, market = "bist100", event_date = "announced",
+  exchange = "XIST", quiet = TRUE
+)
+fit_yahoo <- es_fit(d_yahoo, "mean")
+rbind(
+  "CBRT, day 0" = caar(fit_usd, c(0, 0)), "Yahoo, day 0" = caar(fit_yahoo, c(0, 0)),
+  "CBRT, days 0 and +1" = caar(fit_usd, c(0, 1)), "Yahoo, days 0 and +1" = caar(fit_yahoo, c(0, 1))
+)
+```
+
+On day 0 Yahoo's rates make the dollar losses look like the lira ones,
+because its Friday has no currency move, and its Monday carries both
+days. Over days 0 and +1 the two sources differ by two to three points
+in every group, about the gap between their two-day lira returns, and
+the ranking is the same.
+
+Three other checks leave the lira results as they were. Without the two
+steelmakers, whose product the new duty targeted, the exporters' CAR over
+days 0 and +1 is
+`r pct(mean(k$car[k$group == "Exporter" & !k$firm %in% c("EREGL", "KRDMD")]))`.
+Over longer windows the ranking holds. Through day +10, banks lost
+`r pct(-caar(fit, c(0, 10))[["Bank"]] / 100)`, domestic firms
+`r pct(-caar(fit, c(0, 10))[["Domestic"]] / 100)`, and exporters gained
+`r pct(caar(fit, c(0, 10))[["Exporter"]] / 100)`, with the banks' loss significant
+with the Kolari and Pynnonen test. Over days -5 to -1 no group's CAR
+exceeds `r pct(max(abs(caar(fit, c(-5, -1)))) / 100)` in absolute value, so the
+news was not priced in advance.
+
+# 7. Notes for your own study
+
+* Find out when each exchange rate was quoted before you convert.
+  `es_convert_currency()` uses the last rate dated on or before each day,
+  so a rate quoted at 15:30, or the next night, moves news between days.
+  Yahoo's `TRY=X` rows are midnight London quotes dated in UTC, so their
+  timing even changes with British summer time. A two-day window is
+  robust to that. A day 0 test is not.
+* Put the returns on the exchange calendar first and convert second.
+  Compounding a stock's returns into the next session with an index
+  value handles filled holidays and days the index file lacks.
+* Choose the currency by the investor whose question you answer. A lira
+  market model answers a local investor. A dollar investor who holds
+  world stocks needs dollar returns against a dollar benchmark. Mixing a
+  dollar stock return with a lira index return answers nobody.
+* Labels such as exporter or bank are hypotheses about exposure. Estimate
+  the exposure before the event, as in section 5.1, and report the
+  groups where the label and the estimate disagree.
+* Every stock here has the same event date, so abnormal returns are
+  correlated across stocks. Report the Kolari and Pynnonen (2010)
+  correction alongside the t test.
+* For an event on 20 August 2018, pass `after_close` with the 12:40
+  close, because `es_data()` otherwise uses the profile's 18:05.
+
+# References
+
+Adler, M., & Dumas, B. (1984). Exposure to currency risk: Definition and
+measurement. *Financial Management*, 13(2), 41-50.
+<https://doi.org/10.2307/3665446>
+
+Al Jazeera (2018a, August 10). Erdogan says Turkey economy under attack
+as Trump doubles tariffs.
+<https://www.aljazeera.com/economy/2018/8/10/erdogan-says-turkey-economy-under-attack-as-trump-doubles-tariffs>
+
+Al Jazeera (2018b, August 13). Turkey's central bank launches
+economic-stability plan.
+<https://www.aljazeera.com/economy/2018/8/13/turkeys-central-bank-launches-economic-stability-plan>
+
+American Presidency Project (2018). Tweets of August 10, 2018.
+<https://www.presidency.ucsb.edu/node/340584>
+
+Arbaa, O., & Varon, E. (2019). Turkish currency crisis: Spillover
+effects on European banks. *Borsa Istanbul Review*, 19(4), 372-378.
+<https://doi.org/10.1016/j.bir.2019.07.003>
+
+Bianet (2018, August 10). Dollar hits 6.56 Turkish lira as Berat Albayrak
+speaks.
+<https://bianet.org/haber/dollar-hits-6-56-turkish-lira-as-berat-albayrak-speaks-199895>
+
+Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
+methodology under conditions of event-induced variance. *Journal of
+Financial Economics*, 30(2), 253-272.
+<https://doi.org/10.1016/0304-405X(91)90032-F>
+
+CBRT (n.d.). Data release calendar. Central Bank of the Republic of
+Turkey. <https://www3.tcmb.gov.tr/veriyaytakvim/daily.php>
+
+Dominguez, K. M. E., & Tesar, L. L. (2006). Exchange rate exposure.
+*Journal of International Economics*, 68(1), 188-218.
+<https://doi.org/10.1016/j.jinteco.2005.01.002>
+
+Dunya (2018, August 16). Borsa arife gününde yarım gün açık olacak.
+<https://www.dunya.com/finans/haberler/borsa-arife-gununde-yarim-gun-acik-olacak-haberi-425417>
+
+Jorion, P. (1990). The exchange-rate exposure of U.S. multinationals.
+*Journal of Business*, 63(3), 331-345. <https://doi.org/10.1086/296510>
+
+Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025. <https://doi.org/10.1093/rfs/hhq072>
+
+Proclamation 9772 (2018). Adjusting imports of steel into the United
+States. *Federal Register*, 83, 40429-40432, 15 August 2018.
+<https://www.federalregister.gov/documents/2018/08/15/2018-17703/adjusting-imports-of-steel-into-the-united-states>
+
+VOA News (2018, August 10). Trump doubles tariffs on Turkish steel,
+aluminum imports.
+<https://www.voanews.com/a/trump-doubles-tariffs-on-turkish-steel-aluminum-imports/4522980.html>

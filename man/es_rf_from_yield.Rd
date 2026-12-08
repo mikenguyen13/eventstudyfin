@@ -50,6 +50,7 @@ es_rf_from_yield(y, dates = as.Date("2024-01-02") + 0:4)
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},

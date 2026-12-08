@@ -145,8 +145,18 @@ test_that("Yahoo source computes adjusted-close returns with a market index", {
   a <- get("AAA")$adjusted
   expect_equal(res$returns$ret[res$returns$firm == "AAA"], a[-1] / a[-length(a)] - 1)
   expect_equal(nrow(res$market_data), length(days) - 1)
-  d <- es_data(events = ev, source = src, estimation_window = c(-200, -11), quiet = TRUE)
+  # the synthetic dates include weekends, which the calendar check flags
+  d <- suppressWarnings(es_data(events = ev, source = src, estimation_window = c(-200, -11), quiet = TRUE),
+    classes = "eventstudyfin_warning_calendar"
+  )
   expect_equal(nrow(d$events), 2)
+  # an empty holiday row is skipped: the next return spans the gap
+  gap <- es_source_yahoo(get = function(symbol, from, to) {
+    data.frame(date = as.Date("2024-01-01") + 0:3, adjusted = c(100, NA, 110, 99))
+  })
+  r <- gap$fetch(events = data.frame(firm = "AAA", event_date = as.Date("2024-01-03")))$returns
+  expect_equal(r$date, as.Date(c("2024-01-03", "2024-01-04")))
+  expect_equal(r$ret, c(0.1, -0.1))
 })
 
 test_that("downloads are cached on request only", {

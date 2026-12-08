@@ -71,6 +71,7 @@ normality (complete samples). \emph{Biometrika}, 52(3-4), 591-611.
 }
 \seealso{
 Other analyses: 
+\code{\link{es_adjustment}()},
 \code{\link{es_cross_section}()},
 \code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},

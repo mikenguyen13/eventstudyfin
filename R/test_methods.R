@@ -578,8 +578,9 @@ es_test_lamb <- function() {
 #' relative position (the estimation-period counterpart of
 #' \eqn{\overline{CAR}}). The upper-tail p-value \eqn{p = (1 +
 #' \#\{\overline{CAR}_s \ge \overline{CAR}\})/(1 + S)} over the \eqn{S}
-#' windows is reported as \eqn{z = \Phi^{-1}(1-p)}, so every alternative
-#' works. With \eqn{S} windows the smallest attainable two-sided p-value is
+#' windows is reported as \eqn{z = \Phi^{-1}(1-p)}, and the lower-tail
+#' p-value \eqn{p_-} as \eqn{z = \Phi^{-1}(p_-)} when the CAR lies below the
+#' median window, so every alternative works. With \eqn{S} windows the smallest attainable two-sided p-value is
 #' \eqn{2/(S+1)}. Valid when abnormal returns are stationary, so the
 #' estimation window must be long relative to \eqn{L}.
 #'
@@ -626,9 +627,12 @@ es_test_sq <- function() {
     car[roll(obs) < L] <- NA # only complete windows
     ref <- rowMeans(car, na.rm = TRUE)
     ref <- ref[is.finite(ref)]
+    # each tail's rank p-value, mapped to z from the tail the CAR is in, so
+    # a CAR below every window gets the floor 2/(S+1), not z = -Inf
     p_up <- (1 + sum(ref >= mean(ctx$values))) / (1 + length(ref))
+    p_lo <- (1 + sum(ref <= mean(ctx$values))) / (1 + length(ref))
     list(
-      statistic = stats::qnorm(1 - p_up), distribution = "normal",
+      statistic = if (p_up <= p_lo) stats::qnorm(1 - p_up) else stats::qnorm(p_lo), distribution = "normal",
       extra = list(n_windows = length(ref))
     )
   }, label = "Sample-quantile", reference = "Gelbach, Helland and Klick (2013)")

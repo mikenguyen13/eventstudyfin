@@ -1,7 +1,8 @@
 # broom conventions shared by every tidier, and the base-R model generics
 # (coef, vcov, nobs, confint, residuals, fitted, augment) for the regression
-# objects. With these, modelsummary, texreg, parameters, gtsummary, lmtest and
-# car work on eventstudyfin results without adapters.
+# objects. With these, modelsummary, texreg, gtsummary, lmtest, car and
+# causalverse's journal tables work on eventstudyfin results without adapters.
+# parameters does not: it needs model.frame().
 
 # Native tables keep snake_case (`p_value`, `std_error`); tidy() output uses
 # broom's names. Existing intervals (e.g. bootstrap percentiles) are kept;

@@ -1,0 +1,589 @@
+---
+title: "Global event study: automakers and the 2025 US auto tariff"
+description: "Event study in R of 23 automakers on ten exchanges after the 2025 US auto tariff, with Yahoo prices, FRED exchange rates and JKP, AQR and French factors."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Global event study: automakers and the 2025 US auto tariff}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
+```
+
+**Abstract.** An event study outside the US needs four kinds of data:
+tickers, prices, exchange rates and benchmark factors. None of them has to
+come from this package. This case study takes tickers and prices from
+Yahoo Finance through quantmod and tidyfinance, exchange rates
+and the Treasury bill yield from FRED, and factors from three free
+libraries that cover the world: Kenneth French's regional Fama-French
+factors, the 153 factors of Jensen, Kelly and Pedersen (2023) for more than 90
+countries, and AQR's factors for 24 countries. It uses them to measure how
+23 automakers listed on ten exchanges reacted to the US tariff on imported
+cars announced on 26 March 2025. Every benchmark finds a loss over three
+days, of two and a half to five percent, and the spread comes from what
+each benchmark expected the carmakers to earn, not from what they earned.
+Whether the loss is significant depends less on the benchmark
+than on whether the test allows for the fact that every firm had its news
+on the same day.
+
+```{r}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+```
+
+# 1. The event
+
+On 26 March 2025 the US government announced a 25% tariff on imported cars
+and light trucks, to take effect on 3 April, with tariffs on imported parts
+to follow. The announcement came in the late afternoon in Washington,
+after the New York close, so the first trading session that could price it
+was 27 March in every market of the sample: Tokyo, Seoul and Hong Kong
+open while New York is closed, and Europe opens a few hours later. Day 0 is
+27 March 2025 for every firm. Part of the news may have reached US
+investors during the session of 26 March, which the window (-1, +1)
+covers.
+
+The sample is 23 carmakers: seven Japanese, two Korean, eight European, four
+North American and two Chinese. The Chinese makers sell almost no cars in
+the US and serve as a contrast. The event window stops on 1 April, before
+the broader tariffs announced on 2 April.
+
+# 2. Data from other packages
+
+| Data | Source | Package and function |
+|---|---|---|
+| Exchange conventions, Yahoo suffixes and indices | Built in, with cited sources | `es_exchanges()` |
+| Index members with Yahoo tickers | iShares fund holdings | `tidyfinance::download_data("constituents")` |
+| Daily prices, any of 48 exchanges | Yahoo Finance | `es_source_yahoo()` (quantmod), or `tidyfinance::download_data("stock_prices")` with `es_returns_from_prices()` |
+| Exchange rates | FRED (`DEXJPUS`, `DEXUSEU`, ...) | `quantmod::getSymbols(src = "FRED")`, then `es_convert_currency()` |
+| Risk-free rate | FRED (`DTB3`), or the French library | `es_rf_from_yield()`, `es_french_factors()` |
+| Fama-French factors for the US and six regions | Kenneth French data library | `es_french_factors(region = )` (frenchdata) |
+| 153 factors and 13 themes for more than 90 countries | JKP Global Factor Data | `es_jkp_factors()` |
+| Betting against beta, quality minus junk, HML Devil, 24 countries | AQR data library | `es_aqr_factors()` (readxl) |
+
+Other packages plug in the same way. yfR, tidyquant,
+riingo (Tiingo) and alphavantager return long price tables
+that `es_returns_from_prices()` or `es_source_tables()` read, and any of
+them can replace the downloader of the Yahoo source through its `get`
+argument. tidyfinance also downloads the q-factors of Hou, Xue and
+Zhang (2015) and the Open Source Asset Pricing signals of Chen and
+Zimmermann (2022), both for the US.
+
+```{r, eval = FALSE}
+# any price package can feed the Yahoo source: get(symbol, from, to)
+# returns date and adjusted close
+src <- es_source_yahoo(exchange = "XTKS", get = function(symbol, from, to) {
+  p <- alphavantager::av_get(symbol, av_fun = "TIME_SERIES_DAILY_ADJUSTED", outputsize = "full")
+  p <- p[p$timestamp >= from & p$timestamp <= to, ]
+  data.frame(date = p$timestamp, adjusted = p$adjusted_close)
+})
+```
+
+## 2.1 Rebuilding the data
+
+The script `data-raw/case_world.R` downloads everything and saves the file
+this article reads. Nothing needs an account or a key:
+
+```{r, eval = FALSE, code = readLines("../../data-raw/case_world.R")}
+```
+
+```{r}
+x <- readRDS("data/world.rds")
+x$firms[c("firm", "name", "exchange", "region", "currency")]
+```
+
+# 3. Tickers
+
+Yahoo names a stock by its local code plus a suffix for the exchange. The
+exchange profiles hold the suffix, the index and the trading currency, so
+`es_source_yahoo(exchange = "XTKS")` turns Toyota's code 7203 into
+`7203.T` and benchmarks it against the Nikkei 225:
+
+```{r}
+ex <- es_exchanges()
+ex[ex$mic %in% x$firms$exchange, c("mic", "acronym", "currency", "index", "yahoo_index", "yahoo_suffix")]
+```
+
+Index members are a convenient way to build a sample. The holdings files
+of iShares funds, read by tidyfinance, list them with Yahoo
+tickers. The Japanese carmakers of the sample are all in the Nikkei 225:
+
+```{r}
+autos <- "^(TOYOTA|HONDA|NISSAN|MAZDA|SUZUKI) MOTOR$|^SUBARU$|^MITSUBISHI MOTORS$"
+x$nikkei[grepl(autos, x$nikkei$name), ]
+```
+
+# 4. Prices from two packages agree
+
+The Yahoo source downloads adjusted closes with quantmod and computes
+simple returns. tidyfinance reads the same Yahoo series and returns a
+long price table, which `es_returns_from_prices()` turns into returns. On
+the first quarter of 2025 the two routes give the same returns for Toyota
+and General Motors:
+
+```{r}
+tf <- es_returns_from_prices(x$tf_prices, firm = "symbol", price = "adjusted_close")
+yh <- x$returns[x$returns$firm %in% c("7203", "GM"), ]
+yh$symbol <- ifelse(yh$firm == "GM", "GM", "7203.T")
+both <- merge(tf, yh, by = c("symbol", "date"), suffixes = c("_tidyfinance", "_yahoo"))
+nrow(both)
+max(abs(both$ret_tidyfinance - both$ret_yahoo), na.rm = TRUE)
+```
+
+Yahoo keeps no delisted firms, and its histories are sometimes revised or
+wrong, so for published work use a research database such as CRSP
+(`es_source_crsp()`) or a vendor's files (`es_source_tables()`). For a
+case study of large, listed carmakers it is enough.
+
+# 5. Currencies and the risk-free rate
+
+The three factor libraries report US-dollar returns. A Japanese stock's yen
+return plus the change in the dollar price of the yen is its dollar
+return, which `es_convert_currency()` computes from daily rates. FRED
+publishes them for the main currencies, quoted as foreign currency per
+dollar except the euro. The data script inverts them to dollars per unit
+of local currency:
+
+```{r}
+usd <- es_convert_currency(x$returns, x$fx, firm = "firm")
+toyota <- merge(x$returns[x$returns$firm == "7203", ], usd[usd$firm == "7203", ], by = c("firm", "date"))
+c(
+  sd_yen = sd(toyota$ret.x, na.rm = TRUE), sd_usd = sd(toyota$ret.y, na.rm = TRUE),
+  correlation = cor(toyota$ret.x, toyota$ret.y, use = "complete.obs")
+)
+```
+
+FRED's rates are noon buying rates in New York, hours after Tokyo closes
+and before New York does. The currency return therefore covers a slightly
+different period than the stock return, which adds noise to dollar returns
+in Asia. That is one reason to prefer local returns against a local index
+when the question allows it (Campbell, Cowan and Salotti 2010), as Section
+7 does.
+
+The risk-free rate in the French library is the one-month Treasury bill.
+`es_rf_from_yield()` turns any annual yield into a daily rate, for example
+the three-month bill from FRED, or a local government bill for a local
+excess return. The two US rates differ by a fraction of a basis point a
+day:
+
+```{r}
+rf_bill <- es_rf_from_yield(x$dtb3, yield = "value", percent = TRUE, dates = x$french$us$date)
+rf <- merge(rf_bill, x$french$us[c("date", "rf")], by = "date", suffixes = c("_dtb3", "_french"))
+summary(1e4 * (rf$rf_dtb3 - rf$rf_french)) # basis points per day
+```
+
+# 6. Three factor libraries
+
+All three libraries build factors the same way in every country, so a
+multi-country study can use one definition everywhere.
+
+* **French** (`es_french_factors()`): market, size, value, profitability,
+  investment and momentum, daily from 1990 for developed markets as a
+  whole, developed markets outside the US, Europe, Japan, Asia Pacific
+  outside Japan and North America (Fama and French 2012, 2017), plus
+  monthly factors for emerging markets. Pass `region =`.
+* **JKP** (`es_jkp_factors()`): the market, 153 factors from the
+  anomalies literature and 13 themes that average them, for more than 90 countries
+  and five regions, daily and monthly (Jensen, Kelly and Pedersen 2023).
+  Licensed for non-commercial use with credit.
+* **AQR** (`es_aqr_factors()`): betting against beta (Frazzini and
+  Pedersen 2014), quality minus junk (Asness, Frazzini and Pedersen 2019)
+  and value with the current price (Asness and Frazzini 2013), with
+  market, size, value and momentum, for 24 countries and five aggregates,
+  daily from 1926 for the US market.
+
+The country markets of the three libraries track each other and the local
+index closely. Daily correlations over the sample, with each index turned
+into dollars (Europe for France's regional factor, which has no German
+one):
+
+```{r}
+in_usd <- function(mic, cur) es_convert_currency(x$indices[c("date", mic)], x$fx, ret = mic, currency = cur)
+lib_cor <- function(mic, cur, french, jkp, aqr) {
+  m <- Reduce(function(a, b) merge(a, b, by = "date"), list(
+    in_usd(mic, cur), x$french[[french]][c("date", "market")],
+    x$jkp_markets[c("date", jkp)], x$aqr_markets[c("date", aqr)]
+  ))
+  stats::setNames(round(cor(m[[2]], m[3:5], use = "complete.obs")[1, ], 2), c("French", "JKP", "AQR"))
+}
+lc <- rbind(
+  "Japan (Nikkei 225)" = lib_cor("XTKS", "JPY", "japan", "jpn_mktrf", "jpn_market"),
+  "Germany (DAX)" = lib_cor("XETR", "EUR", "europe", "deu_mktrf", "deu_market"),
+  "US (S&P 500)" = lib_cor("XNYS", "USD", "us", "usa_mktrf", "usa_market")
+)
+lc
+```
+
+```{r}
+capped <- merge(x$indices[c("date", "XNYS")], x$jkp_usa_capped, by = "date")
+cor(capped$XNYS, capped$mktrf, use = "complete.obs")
+```
+
+The JKP markets above are value weighted (`weighting = "vw"`). The JKP
+default caps each stock's weight at the NYSE 80th size percentile, which
+suits factors but tilts the market toward smaller stocks: the capped US
+market correlates only `r sprintf("%.2f", cor(capped$XNYS, capped$mktrf, use = "complete.obs"))`
+with the S&P 500, against `r sprintf("%.2f", lc["US (S&P 500)", "JKP"])`
+for the value-weighted one. The Japanese and German correlations are lower
+than the US ones mostly because of the currency timing above, and because
+the Nikkei 225 is a price-weighted index of 225 stocks rather than the
+whole market.
+
+The JKP themes give a compact global factor model. The world market and
+five themes, with the sample's last months:
+
+```{r}
+tail(x$jkp_world[c("date", "mktrf", "value", "momentum", "quality", "low_risk", "size")], 3)
+```
+
+# 7. The event study
+
+## 7.1 Local returns against the home index
+
+The first design keeps each stock in its own currency and measures it
+against its home index, the market model of Campbell, Cowan and Salotti
+(2010). `market_by = "exchange"` gives each firm the index of its
+exchange, and each event's days follow that index's trading calendar, so
+the Japanese holiday of 20 March does not shift the Japanese event clock.
+
+```{r}
+ev <- x$firms
+mics <- unique(ev$exchange)
+d_local <- es_data(x$returns, ev,
+  market_data = x$indices, factors = stats::setNames(mics, mics),
+  market_by = "exchange", event_window = c(-4, 3)
+)
+d_local
+fit_local <- es_fit(d_local, "market")
+```
+
+## 7.2 One date for every firm
+
+Every firm had its news on the same day, so their abnormal returns share
+that day's industry and macro shocks. Tests that treat the 23 abnormal
+returns as independent then overstate the evidence (Brown and Warner
+1985). The crude dependence adjustment uses the time series of average
+abnormal returns, and the test of Kolari and Pynnonen (2010) corrects
+the standardized test of Boehmer, Musumeci and Poulsen (1991) for the
+average correlation of the firms' estimation-window residuals:
+
+```{r}
+residual_correlation(fit_local)
+tests <- c("t", "crude", "bmp", "kp")
+es_table(es_test(fit_local, test = tests, window = list(c(0, 0), c(-1, 1), c(-4, -2))))
+```
+
+```{r, echo = FALSE}
+lt <- es_test(fit_local, test = tests, window = c(-1, 1))
+caar <- 100 * lt$estimate[lt$test == "t"]
+t_bmp <- lt$statistic[lt$test == "bmp"]
+t_kp <- lt$statistic[lt$test == "kp"]
+```
+
+Over (-1, +1) the average carmaker lost `r sprintf("%.1f", -caar)`% against
+its home index. The residual correlation is small, but with 23 firms on
+one date it shrinks the standardized statistic from
+`r sprintf("%.2f", t_bmp)` to `r sprintf("%.2f", t_kp)`. The days before
+the announcement show nothing.
+
+## 7.3 Benchmarks from each library
+
+The same events in dollars, against five benchmarks built from the
+libraries:
+
+* **JKP home market**: each firm's country market from JKP, again through
+  `market_by`.
+* **World market model**: local return on the home index and the JKP
+  world market, with the world's previous day for markets that close before
+  New York (Park 2004, `es_model_world()`).
+* **French developed FF5**: the five factors of developed markets.
+* **AQR global**: market, size, HML Devil, momentum, betting against beta
+  and quality minus junk, plus the previous day's market.
+* **JKP world themes**: the world market and five themes, plus the
+  previous day's market.
+
+The world and AQR aggregates mix markets that close at different times,
+so a Tokyo close on day t has not seen day t's New York session but has
+seen day t-1's. The lagged market (`es_lag_returns()`) picks that up
+(Dimson 1979). The French developed file fills Christmas and New Year's
+Day, when most of its markets are closed, with a zero total return, which
+`es_data()` flags as filled holidays, and the JKP world file has Sunday
+rows from markets that trade then. Both are dropped. JKP returns are in
+excess of the US bill, so the risk-free rate comes from the FRED bill
+yield on every JKP date, not only on US trading days.
+
+```{r}
+country <- c(
+  XTKS = "jpn", XKRX = "kor", XETR = "deu", XMIL = "ita", XPAR = "fra", XSTO = "swe",
+  XTSE = "can", XNYS = "usa", XNAS = "usa", XHKG = "hkg"
+)
+ev$home <- paste0(country[ev$exchange], "_mktrf")
+homes <- unique(ev$home)
+d_jkp <- es_data(usd, ev,
+  market_data = x$jkp_markets, factors = stats::setNames(homes, homes),
+  market_by = "home", event_window = c(-4, 3), quiet = TRUE
+)
+
+weekday <- function(m) m[!format(m$date, "%u") %in% c("6", "7"), , drop = FALSE]
+world <- es_lag_returns(weekday(x$jkp_markets[c("date", "world_mktrf")]), "world_mktrf")
+d_world <- es_data(x$returns, ev,
+  market_data = merge(x$indices, world, by = "date", all.x = TRUE),
+  factors = c(stats::setNames(mics, mics), world = "world_mktrf", world_lag1 = "world_mktrf_lag1"),
+  market_by = "exchange", event_window = c(-4, 3), quiet = TRUE
+)
+
+ff <- x$french$developed
+ff <- ff[!format(ff$date, "%m-%d") %in% c("12-25", "01-01"), ]
+ff_roles <- c(smb = "smb", hml = "hml", rmw = "rmw", cma = "cma")
+d_ff <- es_data(usd, ev,
+  market_data = ff, market = "market", rf = "rf",
+  factors = c(mktrf = "mktrf", ff_roles), event_window = c(-4, 3), quiet = TRUE
+)
+
+aqr <- es_lag_returns(x$aqr_global, "mktrf")
+d_aqr <- es_data(usd, ev,
+  market_data = aqr, rf = "rf", event_window = c(-4, 3), quiet = TRUE,
+  factors = c(
+    mktrf = "mktrf", mktrf_lag1 = "mktrf_lag1", smb = "smb", hml_devil = "hml_devil",
+    umd = "umd", bab = "bab", qmj = "qmj"
+  )
+)
+aqr6 <- es_linear_model("aqr6",
+  regressors = c("mktrf", "mktrf_lag1", "smb", "hml_devil", "umd", "bab", "qmj"),
+  excess = TRUE, label = "AQR global"
+)
+
+themes <- c("value", "momentum", "quality", "low_risk", "size")
+jw <- es_lag_returns(weekday(x$jkp_world), "mktrf")
+jw$rf <- es_rf_from_yield(x$dtb3, yield = "value", percent = TRUE, dates = jw$date)$rf
+d_themes <- es_data(usd, ev,
+  market_data = jw, rf = "rf", event_window = c(-4, 3), quiet = TRUE,
+  factors = stats::setNames(c("mktrf", "mktrf_lag1", themes), c("mktrf", "mktrf_lag1", themes))
+)
+jkp6 <- es_linear_model("jkp6",
+  regressors = c("mktrf", "mktrf_lag1", themes), excess = TRUE, label = "JKP world themes"
+)
+
+fits <- list(
+  "Home index (local currency)" = fit_local,
+  "JKP home market (USD)" = es_fit(d_jkp, "market"),
+  "World market model" = es_fit(d_world, es_model_world(extra = "world_lag1")),
+  "French developed FF5 (USD)" = es_fit(d_ff, "ff5"),
+  "AQR global (USD)" = es_fit(d_aqr, aqr6),
+  "JKP world themes (USD)" = es_fit(d_themes, jkp6)
+)
+cmp <- es_compare(fits, test = c("t", "kp"), windows = list(c(0, 0), c(-1, 1), c(-4, -2)))
+es_table(cmp)
+```
+
+`es_data()` warns that seven Japanese returns of 25 December 2024, a
+trading day in Tokyo, have no factor data once the filled holiday is
+dropped. They fall in the estimation window and only shorten it by a day.
+
+```{r, echo = FALSE}
+res <- cmp$results
+w <- res$window_start == -1 & res$window_end == 1
+caar_t <- res[w & res$test == "t", ]
+kp <- res[w & res$test == "kp", ]
+```
+
+Over (-1, +1) the benchmarks put the average loss between
+`r sprintf("%.1f", -100 * max(caar_t$estimate))` and
+`r sprintf("%.1f", -100 * min(caar_t$estimate))` percent, and none finds
+anything in the days before. With the naive t test every benchmark
+rejects at the `r if (all(caar_t$p_value < 0.01)) "1%" else "5%"` level.
+The Kolari-Pynnonen statistic is about half as large, and with it
+`r sum(kp$p_value < 0.10)` of the six benchmarks reject at 10%. The two
+richest global factor models, AQR's and JKP's, do not.
+
+The benchmarks agree on what the carmakers earned and disagree on what
+they should have earned. Over the three days, in percent:
+
+```{r}
+three_days <- function(fit) {
+  a <- es_ar(fit)
+  a <- a[a$event_time >= -1 & a$event_time <= 1, ]
+  100 * c(return = mean(tapply(a$ret, a$firm, sum)), expected = mean(tapply(a$expected, a$firm, sum)))
+}
+expected <- t(sapply(fits, three_days))
+round(expected, 2)
+```
+
+The return column is the same up to currency. In the expected column,
+five benchmarks expected a fall, because markets fell those days in every
+region. The developed-market five-factor model expected about nothing.
+Its average loadings, and the factors' returns over the three days, show
+why:
+
+```{r}
+ff5 <- fits[["French developed FF5 (USD)"]]$params
+b <- colMeans(ff5[c("beta_mktrf", "beta_smb", "beta_hml", "beta_rmw", "beta_cma")])
+days3 <- ff$date >= as.Date("2025-03-26") & ff$date <= as.Date("2025-03-28")
+f3 <- colSums(ff[days3, c("mktrf", "smb", "hml", "rmw", "cma")])
+round(rbind(loading = b, "factor return (%)" = 100 * f3, "contribution (%)" = 100 * b * f3), 2)
+```
+
+The fall of the market is offset by large loadings on size and
+profitability, odd for the world's biggest carmakers, on days when small
+and profitable stocks rose. Loadings like these partly come from fitting
+the dollar returns of Asian and European stocks to factors that mostly
+trade in US hours. The regional factors below avoid that.
+
+All benchmarks share one more limit. Carmakers and their suppliers are
+part of every market benchmark, most of all the Nikkei 225 and the DAX,
+so a market that fell on the news takes some of the effect with it.
+
+The regional French factors are a seventh benchmark. They need one
+`es_data()` per region, since each region has its own factors. Korea is an
+emerging market in the library, whose factors are monthly only, so Korean
+firms use the developed factors. The regional files trip the
+filled-holiday check of `es_data()` on a few dates outside the event
+window (holidays in one of a region's markets, and days whose rounded
+market return is zero), so the loop silences it:
+
+```{r}
+region_of <- c(
+  Japan = "japan", Korea = "developed", China = "asia_pacific_ex_japan",
+  Europe = "europe", "North America" = "north_america"
+)
+regional <- suppressWarnings(do.call(rbind, lapply(names(region_of), function(r) {
+  f <- x$french[[region_of[[r]]]]
+  d <- es_data(usd, ev[ev$region == r, ],
+    market_data = f, market = "market", rf = "rf",
+    factors = c(mktrf = "mktrf", ff_roles), event_window = c(-4, 3), quiet = TRUE
+  )
+  es_car(es_fit(d, "ff5", quiet = TRUE), c(-1, 1))
+})))
+round(100 * tapply(regional$car, regional$region, mean), 2)
+round(100 * mean(regional$car), 2)
+```
+
+Regional factors put the average loss at
+`r sprintf("%.1f", -100 * mean(regional$car))` percent. Korea, the one
+region benchmarked on developed-market factors, shows the largest loss.
+
+## 7.4 Who lost
+
+```{r}
+by_region <- es_split(fit_local, by = "region", test = c("t", "kp"), window = c(-1, 1))
+by_region$results[c("group", "n", "estimate", "test", "statistic")]
+```
+
+```{r, echo = FALSE}
+g <- by_region$results[by_region$results$test == "t", ]
+hit <- g$estimate[g$group != "China"]
+```
+
+Japanese, Korean, European and North American makers lost between
+`r sprintf("%.1f", -100 * max(hit))` and `r sprintf("%.1f", -100 * min(hit))`
+percent against their home markets. The two Chinese makers, with almost
+no US sales, gained `r sprintf("%.1f", 100 * g$estimate[g$group == "China"])`
+percent. With two firms in some groups the differences cannot be tested
+with any power, so read the point estimates.
+
+```{r, fig.alt = "Bar chart of each automaker's cumulative abnormal return from day -1 to day +1 around 27 March 2025, against its home index, sorted from lowest to highest and coloured by region. Most bars are negative. The two Chinese makers are positive."}
+car <- es_car(fit_local, c(-1, 1)) # carries the event columns, name and region among them
+car$name <- stats::reorder(car$name, car$car)
+ggplot(car, aes(100 * car, name, fill = region)) +
+  geom_col() +
+  geom_vline(xintercept = 0, colour = "grey40") +
+  scale_fill_manual(values = c(
+    Japan = "#1d5f99", Korea = "#5b8fc7", Europe = "#9e2a2b", "North America" = "#d08c60",
+    China = "#6b8e23"
+  )) +
+  labs(
+    x = "CAR(-1, +1) against the home index (%)", y = NULL, fill = NULL,
+    title = "Automakers around the US auto tariff, 27 March 2025"
+  )
+```
+
+The path by region shows what the three-day window leaves out. Korean and
+North American makers rose in the days before the announcement, and every
+region except China fell between day -1 and day 0:
+
+```{r, fig.alt = "Lines of cumulative average abnormal returns by region from day -4 to day +3. Korea and North America rise before the event, then every region except China falls between day -1 and day 0. China moves without trend."}
+ar <- es_ar(fit_local) # keeps each event's region
+path <- aggregate(ar ~ region + event_time, ar[ar$window == "event", ], mean)
+path <- path[order(path$region, path$event_time), ]
+path$caar <- ave(path$ar, path$region, FUN = cumsum)
+ggplot(path, aes(event_time, 100 * caar, colour = region)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  geom_point() +
+  scale_colour_manual(values = c(
+    Japan = "#1d5f99", Korea = "#5b8fc7", Europe = "#9e2a2b", "North America" = "#d08c60",
+    China = "#6b8e23"
+  )) +
+  labs(x = "Trading day relative to 27 March 2025", y = "CAAR from day -4 (%)", colour = NULL)
+```
+
+# 8. Notes for your own study
+
+* **Licences.** The JKP data are licensed CC BY-NC 4.0, so cite Jensen,
+  Kelly and Pedersen (2023) and use them for non-commercial work. AQR and
+  the French library ask for citation of the papers that define the
+  factors.
+* **Currency.** Use local returns with local indices when the question is
+  about the firm, and dollar returns with dollar factors when it is about
+  a dollar investor or when the model needs global factors. Do not mix a
+  dollar factor with a local return.
+* **Calendars.** A common calendar puts local holidays inside event
+  windows. `market_by` gives each event its own exchange's calendar, and
+  `es_check_calendar()` flags filled-in holidays.
+* **Caching.** `cache = es_cache_dir()` keeps every download, so the
+  30 MB AQR files and the French and JKP files are fetched once.
+
+# References
+
+Asness, C., & Frazzini, A. (2013). The devil in HML's details. *Journal of
+Portfolio Management*, 39(4), 49-68.
+
+Asness, C. S., Frazzini, A., & Pedersen, L. H. (2019). Quality minus junk.
+*Review of Accounting Studies*, 24(1), 34-112.
+
+Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
+methodology under conditions of event-induced variance. *Journal of
+Financial Economics*, 30(2), 253-272.
+
+Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
+of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+
+Campbell, C. J., Cowan, A. R., & Salotti, V. (2010). Multi-country
+event-study methods. *Journal of Banking and Finance*, 34(12), 3078-3090.
+
+Chen, A. Y., & Zimmermann, T. (2022). Open source cross-sectional asset
+pricing. *Critical Finance Review*, 11(2), 207-264.
+
+Dimson, E. (1979). Risk measurement when shares are subject to infrequent
+trading. *Journal of Financial Economics*, 7(2), 197-226.
+
+Fama, E. F., & French, K. R. (2012). Size, value, and momentum in
+international stock returns. *Journal of Financial Economics*, 105(3),
+457-472.
+
+Fama, E. F., & French, K. R. (2017). International tests of a five-factor
+asset pricing model. *Journal of Financial Economics*, 123(3), 441-463.
+
+Frazzini, A., & Pedersen, L. H. (2014). Betting against beta. *Journal of
+Financial Economics*, 111(1), 1-25.
+
+Hou, K., Xue, C., & Zhang, L. (2015). Digesting anomalies: An investment
+approach. *Review of Financial Studies*, 28(3), 650-705.
+
+Jensen, T. I., Kelly, B., & Pedersen, L. H. (2023). Is there a replication
+crisis in finance? *Journal of Finance*, 78(5), 2465-2518.
+
+Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025.
+
+Park, N. K. (2004). A guide to using event study methods in multi-country
+settings. *Strategic Management Journal*, 25(7), 655-668.

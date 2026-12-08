@@ -97,6 +97,7 @@ earnings announcements. \emph{Journal of Finance}, 64(2), 709-749.
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},
