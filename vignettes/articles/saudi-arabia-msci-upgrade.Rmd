@@ -1,0 +1,478 @@
+---
+title: "Saudi Arabia event study: the MSCI emerging-market upgrade of 2018"
+description: "An event study in R of Saudi Arabia's 2018 MSCI emerging-market upgrade on Tadawul, with its Sunday to Thursday week, holidays and day 0."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Saudi Arabia event study: the MSCI emerging-market upgrade of 2018}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+```
+
+**Abstract.** On 20 June 2018, after the New York close, MSCI announced
+that Saudi Arabia would join its Emerging Markets Index. In Riyadh it was
+23:30, and the Saudi Exchange (Tadawul) had closed hours earlier. Its next
+session, Thursday 21 June, is day 0, and the session after that is a
+Sunday, when New York and London are closed. This case study measures
+the reaction of 49 large Tadawul stocks with free Yahoo Finance prices
+and shows what the Saudi week does to an event study: the trading days
+before July 2013 ran Saturday to Wednesday, Yahoo's history gets that
+wrong, Yahoo fills Tadawul's holidays with stale prices, and a global
+benchmark has to be mapped onto the Saudi week before it can explain a
+Saudi return. Once that is done, an index of MSCI's Saudi constituents
+gained 2.1% over days 0 and +1 beyond what world stocks and
+oil explain (p = 0.08). Stocks with more expected index demand did not move more.
+
+```{r}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+pct <- function(x, digits = 1) paste0(formatC(100 * x, format = "f", digits = digits), "%")
+```
+
+# 1. The event
+
+MSCI's consultation of February 2018 proposed to move the MSCI Saudi
+Arabia Index from standalone to emerging-market status, in two steps at
+the index reviews of May and August 2019 (MSCI 2018a). MSCI posted the
+results of its 2018 market classification review on 20 June 2018,
+shortly after 16:30 New York time (MSCI 2018b). They confirmed the
+upgrade, with 32 Saudi stocks worth about 2.6% of the Emerging Markets
+Index (MSCI 2018c).
+FTSE Russell had already announced on 28 March 2018 that Saudi Arabia
+would join its emerging-market indices from March 2019. Argaam's preview
+that day put the FTSE decision after the US close, at 23:00 Riyadh time.
+
+Both decisions came on a Wednesday evening in Riyadh, so both day 0s are
+Thursdays, the last session of the Saudi week. The next Saudi session is
+a Sunday, which prices what happened on Thursday and Friday in New York
+and London. On Friday 22 June 2018 OPEC and its allies agreed in Vienna
+to raise output by about one million barrels a day (Al Jazeera, 22 June
+2018), so the Sunday after the MSCI decision also carries oil news.
+Tadawul stopped trading after the session of Tuesday 12 June for Eid
+al-Fitr and reopened on Wednesday 20 June, the day before day 0 (Tadawul
+2018).
+
+Opening a market to foreign investors lowers its cost of capital and
+raises prices when the opening is announced (Henry 2000, Bekaert and
+Harvey 2000), and an index inclusion raises the price of the included
+stocks when index funds must buy them (Shleifer 1986). Both predict a
+rise of the market on day 0, larger for stocks that index funds would
+buy more of.
+
+# 2. Data
+
+The script `data-raw/case_saudi-arabia-msci-upgrade.R` downloads
+everything and saves the file this article reads. Nothing needs an
+account:
+
+* Daily adjusted closes of 49 Tadawul stocks from Yahoo Finance, through
+  `es_source_yahoo(exchange = "XSAU")`, which adds the suffix `.SR` to
+  the Tadawul codes. 31 are constituents of the MSCI Saudi Arabia Index
+  in MSCI's consultation (the 32nd, Samba, merged into National
+  Commercial Bank in 2021 and is no longer on Yahoo). The other 18 are
+  large Tadawul stocks outside the index.
+* Each constituent's market value and foreign inclusion factor (FIF)
+  from the consultation (MSCI 2018a, p. 5), as of 9 February 2018. The FIF
+  is the share of a company that MSCI counts as available to foreign
+  investors: free float, capped at the 49% foreign ownership limit.
+* The S&P 500 from Yahoo and Brent crude (`DCOILBRENTEU`) from FRED.
+
+Yahoo keeps no history for the Tadawul All Share Index (`^TASI.SR`), so
+the market below is an index of the 31 constituents weighted by their
+free float-adjusted value, a stand-in for the MSCI Saudi Arabia Index.
+
+```{r, eval = FALSE, code = readLines("../../data-raw/case_saudi-arabia-msci-upgrade.R")}
+```
+
+```{r}
+x <- readRDS("data/saudi-arabia-msci-upgrade.rds")
+head(x$firms[order(-x$firms$fif_mcap), ], 8)
+```
+
+# 3. What makes Tadawul different
+
+The exchange profile holds the conventions an event study depends on:
+
+```{r}
+es_exchange("XSAU")
+```
+
+The hours are today's, and `es_data()` says so when it uses them. Both
+announcements came late in the evening in Riyadh, after any closing time
+Tadawul has used. Settlement moved from T+0 to T+2 in April 2017 (MSCI
+2018a, p. 3), and daily price moves are capped at 10%. The riyal is
+pegged to the US dollar at 3.75, so a Saudi return is also, for practical
+purposes, a dollar return, and the case needs no currency conversion.
+
+## 3.1 The trading week
+
+Saudi Arabia moved its weekend from Thursday and Friday to Friday and
+Saturday on 29 June 2013. Tadawul's last Saturday to Wednesday week ended
+on 26 June, and Sunday to Thursday trading began on 30 June 2013 (Tadawul
+notice, 25 June 2013). An event clock that counts trading days has to
+follow that change. Yahoo's history of SABIC does not:
+
+```{r}
+wday <- function(d) factor(c("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[as.POSIXlt(d)$wday + 1],
+  c("Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"))
+s <- x$sabic
+table(year = format(s$date, "%Y"), day = wday(s$date), priced = !is.na(s$close))
+```
+
+Before July 2013 the file has no Saturday at all, although Tadawul traded
+every Saturday, and it has prices on
+`r sum(!is.na(s$close) & wday(s$date) == "Thu" & s$date < as.Date("2013-01-01"))`
+Thursdays of 2011 and 2012, when the exchange was closed. Most of its
+empty rows fall on Thursdays too. One session a week is missing or
+misdated. Saturday 6 August 2011 shows what that does. S&P cut the US
+credit rating after the New York close on Friday 5 August. Tadawul
+traded on the news the next morning, a Saturday, and its index fell about
+5% (TradeArabia, 6 August 2011). Yahoo's
+file has no 6 August, and SABIC's fall appears on Sunday the 7th:
+
+```{r}
+s$ret <- c(NA, diff(s$close) / s$close[-nrow(s)])
+s[s$date >= as.Date("2011-08-02") & s$date <= as.Date("2011-08-09"), ]
+```
+
+`es_check_calendar()` looks for patterns that no exchange produces:
+trading on seven days a week, many unchanged index closes, long gaps. It
+never assumes a weekend, so it works in every country, and for the same
+reason it cannot see that this calendar has the wrong one:
+
+```{r}
+es_check_calendar(s$date[!is.na(s$close)])
+```
+
+A table of weekdays by year, checked against the exchange's rules, is the
+test that catches it. Yahoo's dates from July 2013 on run Sunday to
+Thursday as they should, so the study below starts in 2017.
+
+## 3.2 Holidays filled with stale prices
+
+Yahoo also keeps rows for days Tadawul was closed and repeats the last
+price on them. The index of constituents then has a return of exactly
+zero, which `es_check_calendar()` does catch:
+
+```{r}
+w <- with(x$firms[x$firms$msci, ], setNames(fif_mcap, firm))
+saudi_index <- function(r) {
+  r <- r[r$firm %in% names(w), ]
+  data.frame(
+    date = sort(unique(r$date)),
+    saudi = as.vector(tapply(w[r$firm] * r$ret, r$date, sum) / tapply(w[r$firm], r$date, sum))
+  )
+}
+raw <- saudi_index(x$returns)
+es_check_calendar(raw$date, raw$saudi)
+```
+
+A day on which nearly every stock closes unchanged, or on which most
+stocks have no row, is not a session in these data. Dropping those days
+leaves a calendar that passes:
+
+```{r}
+n <- tapply(x$returns$ret, x$returns$date, length)
+moved <- tapply(x$returns$ret != 0, x$returns$date, mean)
+open <- as.Date(names(n))[n >= 25 & moved > 0.1]
+dropped <- setdiff(as.Date(names(n)), open)
+split(format(as.Date(dropped)), format(as.Date(dropped), "%b %Y"))
+```
+
+The dropped days include the Eid al-Fitr closure of 13 to 19 June 2018,
+just before day 0, and the Eid holidays of 2017 and August 2018. Four
+days of April and May 2017 have rows for only two stocks, and on 21 March
+2018 and 3 October 2017 all or all but one of the 49 stocks are
+unchanged. Whether Tadawul was open on those days or not, the next return
+spans them.
+
+The price limit catches a second kind of error. Two stocks fall 35% and
+50% on 14 March 2018 and rise 54% and 96% the next day, moves that a 10%
+limit rules out. They are a one-day price error, and the four returns go:
+
+```{r}
+x$returns[abs(x$returns$ret) > 0.15, ]
+r <- x$returns[x$returns$date %in% open & abs(x$returns$ret) <= 0.15, ]
+mkt <- saudi_index(r)
+es_check_calendar(mkt$date, mkt$saudi)
+```
+
+# 4. The event study
+
+## 4.1 Day 0
+
+`es_data()` places announcements that come after the close on the next
+trading day. Given date-times and `exchange = "XSAU"`, it reads them on
+the Riyadh clock, so MSCI's 16:30 in New York becomes 23:30 on Wednesday
+and day 0 is Thursday 21 June. Each firm has two events, FTSE's and
+MSCI's:
+
+```{r}
+format(as.POSIXct("2018-06-20 16:30", tz = "America/New_York"), tz = "Asia/Riyadh", usetz = TRUE)
+announced <- as.POSIXct(c(FTSE = "2018-03-28 23:00", MSCI = "2018-06-20 23:30"), tz = "Asia/Riyadh")
+ev <- merge(x$firms, data.frame(event = names(announced), announced = announced))
+```
+
+## 4.2 The market as a whole
+
+The upgrade concerns the whole market, so the first question is whether
+the index of constituents rose more than usual. A benchmark from outside
+Saudi Arabia is needed, and world stocks and oil are the obvious ones.
+Matching them to Saudi returns by calendar date fails in two ways. On the
+New York calendar the Saudi Sundays do not exist, and the Saudi index has
+no Friday return, so `es_data()` drops 86 returns of Sundays and US
+holidays, and then every event, because day +1 is a Friday:
+
+```{r, error = TRUE}
+market <- data.frame(firm = "Saudi index", date = mkt$date, ret = mkt$saudi)
+mev <- data.frame(firm = "Saudi index", event = names(announced), announced = announced)
+es_data(market, mev, market_data = x$spx, market = "spx", event_date = "announced", exchange = "XSAU")
+```
+
+Merging on the Saudi dates instead keeps the Sundays with no S&P 500
+return, and it pairs each Saudi Thursday with a New York Thursday that
+starts after Riyadh has closed. The right pairing follows the clocks.
+New York and London close after Riyadh on the same calendar day, so a
+global return of day s first reaches the Saudi session after s. A Sunday
+in Riyadh prices New York's Thursday and Friday, and a Monday prices no
+New York session at all. `on_tadawul()` compounds each global return
+into that session:
+
+```{r}
+on_tadawul <- function(g, col, cal) {
+  first_session <- cal[findInterval(g$date, cal) + 1]
+  s <- tapply(log1p(g[[col]]), factor(format(first_session), format(cal)), sum)
+  expm1(ifelse(is.na(s), 0, s))
+}
+mkt$spx <- on_tadawul(x$spx, "spx", mkt$date)
+mkt$brent <- on_tadawul(x$brent, "brent", mkt$date)
+same_day <- merge(mkt[c("date", "saudi")], x$spx, by = "date")
+c(same_day = cor(same_day$saudi, same_day$spx), on_tadawul = cor(mkt$saudi, mkt$spx))
+```
+
+The Saudi index correlates more with world stocks on the Saudi clock
+than on the calendar. Two benchmarks follow: the constant mean of the
+estimation window, and a regression on the aligned S&P 500 and Brent
+returns.
+
+```{r}
+dm <- es_data(market, mev,
+  market_data = mkt, factors = c(spx = "spx", brent = "brent"),
+  event_date = "announced", exchange = "XSAU", event_window = c(-10, 10), quiet = TRUE
+)
+global <- es_linear_model("global", regressors = c("spx", "brent"), label = "S&P 500 and Brent")
+fits_m <- list("Constant mean" = es_fit(dm, "mean"), "S&P 500 and Brent" = es_fit(dm, global))
+car_m <- do.call(rbind, lapply(names(fits_m), function(m) {
+  cbind(model = m, es_car(fits_m[[m]], c(0, 1))[c("event", "car", "scar", "p_value")])
+}))
+car_m
+fits_m[[2]]$params[c("event_id", "beta_spx", "beta_brent", "sigma")]
+```
+
+```{r, include = FALSE}
+g <- car_m[car_m$model == "S&P 500 and Brent", ]
+ar_m <- es_ar(fits_m[[2]])
+ar_msci <- ar_m[grepl("06-21", ar_m$event_id), ]
+```
+
+Over days 0 and +1 the index rose `r pct(g$car[g$event == "MSCI"])`
+beyond what world stocks and oil explain after MSCI's decision (p =
+`r sprintf("%.2f", g$p_value[g$event == "MSCI"])`), and fell
+`r pct(-g$car[g$event == "FTSE"])` after FTSE's (p =
+`r sprintf("%.2f", g$p_value[g$event == "FTSE"])`). The constant mean
+gives nearly the same numbers: the index's loadings on the aligned S&P
+500 and Brent are small. Of the MSCI reaction,
+`r pct(ar_msci$ar[ar_msci$event_time == 0])` came on Thursday and
+`r pct(ar_msci$ar[ar_msci$event_time == 1])` on Sunday. The paths put
+these numbers in context. Before FTSE's decision the index rose about 4%
+from day -7 to day -2 and gave part of it back from day -1. Before MSCI's
+it fell by about as much, and it gave back the gain of days 0 and +1 over
+the next two weeks:
+
+```{r, fig.alt = "Cumulative abnormal return of the index of MSCI's Saudi constituents from day -10 to day +10 around FTSE's and MSCI's decisions, against the S&P 500 and Brent mapped onto the Saudi week. Before FTSE's decision the index rises about four percent and then falls back. Before MSCI's decision it falls about four percent, rises two percent on days 0 and +1, and then falls again."}
+ar_m$event <- ifelse(grepl("03-29", ar_m$event_id), "FTSE Russell, 29 March", "MSCI, 21 June")
+ar_m <- ar_m[order(ar_m$event, ar_m$event_time), ]
+ar_m$car <- ave(ar_m$ar, ar_m$event, FUN = cumsum)
+ggplot(ar_m, aes(event_time, 100 * car, colour = event)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  geom_point() +
+  scale_colour_manual(values = c("#d08c60", "#1d5f99")) +
+  labs(
+    x = "Tadawul trading day relative to the Thursday after the announcement",
+    y = "CAR from day -10 (%)", colour = NULL,
+    title = "Index of MSCI's Saudi constituents, 2018"
+  )
+```
+
+## 4.3 Which stocks moved
+
+Within the market, the stocks MSCI would add, and among them the stocks
+with a larger FIF, should have gained relative to the rest. For a stock
+in the index, an index fund buys a share of its market value proportional
+to its FIF, so the FIF measures expected demand per riyal of value. It
+ranges from 0.15 (Saudi British Bank) to 0.49, the foreign ownership
+limit. The 18 stocks outside the index have none. Each stock's abnormal
+return comes from the market model on the index of constituents:
+
+```{r}
+d <- es_data(r, ev,
+  market_data = mkt, market = "saudi", event_date = "announced",
+  exchange = "XSAU", event_window = c(-10, 10), quiet = TRUE
+)
+fit <- es_fit(d, "market")
+by_event <- es_split(fit, by = "event", test = c("t", "bmp", "kp"), window = list(c(0, 0), c(0, 1)))
+es_table(by_event)
+```
+
+Bank AlJazira and Al Othaim drop out of the FTSE event, because the
+price errors removed above fall in its window. Neither decision moved
+the average stock relative to the index, which is what a market-wide
+shock looks like against a market model. The standardized test of
+Boehmer, Musumeci and Poulsen (1991) and its correction for
+cross-correlation by Kolari and Pynnonen (2010), which matters when every
+stock has the same event date, agree with the t test. The
+cross-section asks whether expected demand explains who gained:
+
+```{r}
+car <- es_car(fit, c(0, 1))
+cs <- list(
+  "MSCI, all stocks" = es_cross_section(car[car$event == "MSCI", ], car ~ msci),
+  "MSCI, constituents" = es_cross_section(car[car$event == "MSCI" & car$msci, ], car ~ fif),
+  "FTSE, constituents" = es_cross_section(car[car$event == "FTSE" & car$msci, ], car ~ fif)
+)
+es_table(cs)
+```
+
+```{r, include = FALSE}
+b <- cs[["MSCI, constituents"]]$coef
+b_all <- cs[["MSCI, all stocks"]]$coef
+```
+
+The answer is no. Over days 0 and +1 of MSCI's decision the constituents
+did `r pct(abs(b_all$estimate[2]), 2)` `r if (b_all$estimate[2] < 0) "worse" else "better"`
+than the other 18 stocks (t = `r sprintf("%.2f", b_all$statistic[2])`),
+and a stock with an FIF of 0.49 did
+`r pct(abs(0.34 * b$estimate[2]), 2)` `r if (b$estimate[2] < 0) "worse" else "better"`
+than one with 0.15 (t = `r sprintf("%.2f", b$statistic[2])`). The
+constituents and their FIFs had been public since February, so by June
+the news was the decision, not which stocks index funds would buy.
+
+```{r, fig.alt = "Scatter of each stock's cumulative abnormal return over days 0 and +1 of MSCI's decision against its foreign inclusion factor. Stocks outside the index sit at zero. There is no visible relation."}
+m <- car[car$event == "MSCI", ]
+ggplot(m, aes(fif, 100 * car, colour = msci)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_point(size = 2) +
+  geom_text(data = m[abs(m$car) > 0.03, ], aes(label = name), size = 3, hjust = 1.1, show.legend = FALSE) +
+  scale_colour_manual(values = c("TRUE" = "#1d5f99", "FALSE" = "grey50"), labels = c("Outside the index", "MSCI constituent")) +
+  labs(
+    x = "Foreign inclusion factor (MSCI, February 2018)", y = "CAR(0, +1) against the index (%)", colour = NULL,
+    title = "Expected index demand and the reaction to MSCI's decision"
+  )
+```
+
+# 5. Robustness
+
+The clean calendar matters most for the days before the event. With
+Yahoo's filled Eid days, day -2 to day -6 are the closed days from 13 to
+19 June, so a pre-event window of ten days covers only five sessions,
+and the estimation window holds days of zero returns as well:
+
+```{r}
+filled <- es_data(x$returns[abs(x$returns$ret) <= 0.15, ], ev[ev$event == "MSCI", ],
+  market_data = raw, market = "saudi", event_date = "announced",
+  exchange = "XSAU", event_window = c(-10, 10), quiet = TRUE
+)
+clean <- es_data(r, ev[ev$event == "MSCI", ],
+  market_data = mkt, market = "saudi", event_date = "announced",
+  exchange = "XSAU", event_window = c(-10, 10), quiet = TRUE
+)
+cmp <- es_compare(list(Filled = es_fit(filled, "market"), Clean = es_fit(clean, "market")),
+  test = c("t", "kp"), windows = list(c(-10, -1), c(0, 1), c(2, 10))
+)
+es_table(cmp)
+```
+
+```{r, include = FALSE}
+est <- filled$panel[filled$panel$firm == "1120" & filled$panel$window == "estimation", ]
+```
+
+`es_data()` warns about the filled calendar, which puts
+`r sum(!est$date %in% open)` closed days into Al Rajhi Bank's estimation
+window. The pre-event CAAR halves and the rest moves by a few hundredths
+of a percent. None of it is significant either way. The market-level
+result depends more on the window than on the calendar: the reaction of
+the index is spread over Thursday and Sunday, and a test of day 0 alone
+finds little.
+
+# 6. Notes for your own study
+
+* Weekends. Tadawul traded Saturday to Wednesday until 26 June 2013
+  and Sunday to Thursday since 30 June 2013. Other markets changed too
+  (the United Arab Emirates in 2022). Tabulate weekdays by year before
+  trusting any vendor's history, and do not use Yahoo's Tadawul dates
+  before July 2013.
+* Holidays. Yahoo fills Tadawul's holidays with the last price. Let
+  `es_check_calendar()` find them, and drop days on which the whole
+  market is unchanged.
+* Global benchmarks. A New York or London return reaches Riyadh in
+  the next Saudi session: Sunday prices Thursday and Friday, Monday prices
+  nothing. Compound global returns onto the Saudi calendar before using
+  them as regressors, as `on_tadawul()` does. `es_lag_returns()` handles
+  markets that share a weekend but not one that does not.
+* Hours and Eid. Session times have changed over the years, and Eid
+  closures last a week or more. Pass `after_close` with each event's own
+  close when an announcement falls near it.
+* The index. For published work use the Tadawul All Share Index or the
+  MSCI Saudi Arabia Index from a data vendor rather than an index built
+  from Yahoo prices.
+
+# References
+
+Al Jazeera (2018, June 22). OPEC reaches deal to raise oil output.
+
+Bekaert, G., & Harvey, C. R. (2000). Foreign speculators and emerging
+equity markets. *Journal of Finance*, 55(2), 565-613.
+<https://doi.org/10.1111/0022-1082.00220>
+
+Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
+methodology under conditions of event-induced variance. *Journal of
+Financial Economics*, 30(2), 253-272.
+<https://doi.org/10.1016/0304-405X(91)90032-F>
+
+Henry, P. B. (2000). Stock market liberalization, economic reform, and
+emerging market equity prices. *Journal of Finance*, 55(2), 529-564.
+<https://doi.org/10.1111/0022-1082.00219>
+
+Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025. <https://doi.org/10.1093/rfs/hhq072>
+
+MSCI (2018a). Consultation on a market reclassification proposal for the
+MSCI Saudi Arabia Index. February 2018.
+<https://www-cdn.msci.com/documents/1296102/1330218/Saudi_Consultation_Feb18.pdf>
+
+MSCI (2018b). MSCI to announce 2018 market classification review. Press
+release, 13 June 2018.
+
+MSCI (2018c). Results of MSCI 2018 market classification review. Press
+release, 20 June 2018.
+
+Shleifer, A. (1986). Do demand curves for stocks slope down? *Journal of
+Finance*, 41(3), 579-590. <https://doi.org/10.1111/j.1540-6261.1986.tb04518.x>
+
+Tadawul (2013). The change of Tadawul official trading days. Notice of
+25 June 2013, reprinted by Mondo Visione.
+
+Tadawul (2018). Announcement regarding Eid Al-Fiter holiday for the Saudi
+Stock Exchange. Notice of 7 June 2018, reprinted by Mondo Visione.
+
+TradeArabia (2011, August 6). Saudi shares fall 5.2pc to 5-month low.
