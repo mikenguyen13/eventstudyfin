@@ -22,8 +22,9 @@ period gives one CAR per event, averaged across events at the same
 relative position (the estimation-period counterpart of
 \eqn{\overline{CAR}}). The upper-tail p-value \eqn{p = (1 +
 \#\{\overline{CAR}_s \ge \overline{CAR}\})/(1 + S)} over the \eqn{S}
-windows is reported as \eqn{z = \Phi^{-1}(1-p)}, so every alternative
-works. With \eqn{S} windows the smallest attainable two-sided p-value is
+windows is reported as \eqn{z = \Phi^{-1}(1-p)}, and the lower-tail
+p-value \eqn{p_-} as \eqn{z = \Phi^{-1}(p_-)} when the CAR lies below the
+median window, so every alternative works. With \eqn{S} windows the smallest attainable two-sided p-value is
 \eqn{2/(S+1)}. Valid when abnormal returns are stationary, so the
 estimation window must be long relative to \eqn{L}.
 }

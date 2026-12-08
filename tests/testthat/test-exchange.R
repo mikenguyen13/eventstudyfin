@@ -77,6 +77,23 @@ test_that("registered exchanges are found and can replace built-ins", {
   expect_identical(es_exchange("HOSE")$close, "15:00")
 })
 
+test_that("Yahoo source drops holidays it pads with a stale close and no volume", {
+  days <- as.Date("2015-12-14") + 0:3
+  index <- c(100, 101, 100, 102) # Yahoo repeats an older index value on the holiday
+  get <- function(symbol, from, to) {
+    px <- if (startsWith(symbol, "^")) index else c(10, 11, 11, 12)
+    data.frame(date = days, adjusted = px, volume = if (startsWith(symbol, "^")) 0 else c(5, 5, 0, 5))
+  }
+  ev <- data.frame(firm = c("SBK", "FSR"), event_date = as.Date("2015-12-15"))
+  res <- es_source_yahoo(get = get, exchange = "XJSE")$fetch(events = ev)
+  expect_equal(res$market_data$date, days[c(2, 4)])
+  expect_equal(res$market_data$market, c(0.01, 102 / 101 - 1))
+  expect_equal(unique(res$returns$date), days[c(2, 4)])
+  # one stock alone cannot tell a holiday from a day without trades
+  one <- es_source_yahoo(get = get, exchange = "XJSE")$fetch(events = ev[1, ])
+  expect_equal(one$market_data$date, days[-1])
+})
+
 test_that("Yahoo source uses the exchange's index and ticker suffix", {
   calls <- character()
   get <- function(symbol, from, to) {
@@ -96,7 +113,11 @@ test_that("Yahoo source uses the exchange's index and ticker suffix", {
   calls <- character()
   kr <- data.frame(firm = c("005930", "247540.KQ", "BT.A"), event_date = as.Date("2024-12-04"))
   es_source_yahoo(get = get, exchange = "XKRX", buffer_days = 30)$fetch(events = kr)
-  expect_setequal(calls, c("005930.KS", "247540.KQ", "BT.A.KS", "^KS11"))
+  expect_setequal(calls, c("005930.KS", "247540.KQ", "BT-A.KS", "^KS11"))
+  calls <- character()
+  uk <- data.frame(firm = c("BP.", "BT.A", "VOD.L"), event_date = as.Date("2016-06-24"))
+  es_source_yahoo(get = get, exchange = "XLON", buffer_days = 30)$fetch(events = uk)
+  expect_setequal(calls, c("BP.L", "BT-A.L", "VOD.L", "^FTSE"))
   calls <- character()
   es_source_yahoo(get = get, buffer_days = 30)$fetch(events = ev[1, ])
   expect_setequal(calls, c("7203", "^GSPC"))

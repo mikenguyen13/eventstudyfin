@@ -49,6 +49,17 @@
   of failing to download it.
 * `es_table()` stops when two regression models share a name, instead of
   printing one column for both.
+* `es_source_yahoo(exchange = )` writes share classes the way Yahoo does
+  (`BT.A` is asked for as `BT-A.L`) and drops the trailing dot of
+  two-letter London codes (`BP.` as `BP.L`).
+* `es_source_yahoo()` drops the holidays Yahoo pads with a stale close and
+  no volume (seen on the JSE and HOSE), so they no longer enter the trading
+  calendar and shift event time. A day counts as padded when the index, or
+  every stock in a sample of two or more, shows no volume and no price
+  change.
+* The sample-quantile test (`"sq"`) maps a CAR below the median window from
+  the lower tail, so a CAR below every window gets the documented smallest
+  p-value of 2/(S+1) instead of a statistic of `-Inf`.
 
 # eventstudyfin 1.0.0
 

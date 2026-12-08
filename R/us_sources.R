@@ -457,9 +457,12 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
   # A ticker that already names its Yahoo market keeps it: a KOSDAQ stock
   # (247540.KQ) in a Korea Exchange sample, or a foreign listing in a mixed one
   known <- setdiff(toupper(c(stats::na.omit(es_exchanges()$yahoo_suffix), ".KQ", ".TWO")), "")
+  # Yahoo writes share classes with a hyphen (BT.A is BT-A.L) and drops the
+  # trailing dot of two-letter London codes (BP. is BP.L)
   ticker <- function(s) {
     end <- toupper(regmatches(s, regexpr("\\.[A-Za-z]+$", s)))
-    if (nzchar(suffix) && !length(intersect(end, known))) paste0(s, suffix) else s
+    if (!nzchar(suffix) || length(intersect(end, known))) return(s)
+    paste0(gsub(".", "-", sub("\\.$", "", s), fixed = TRUE), suffix)
   }
   if (is.null(get)) {
     get <- function(symbol, from, to) {
@@ -467,7 +470,9 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
         type = "source", fix = "install.packages(\"quantmod\")"
       )
       x <- quantmod::getSymbols(symbol, src = "yahoo", from = from, to = to, auto.assign = FALSE)
-      data.frame(date = as.Date(zoo::index(x)), adjusted = as.numeric(quantmod::Ad(x)))
+      data.frame(
+        date = as.Date(zoo::index(x)), adjusted = as.numeric(quantmod::Ad(x)), volume = as.numeric(quantmod::Vo(x))
+      )
     }
   }
   es_source("yahoo",
@@ -479,7 +484,8 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
       )
       es_validate(events, "events")
       rng <- range(as_date_strict(events$event_date, "event_date", "event_date")) + c(-1, 1) * buffer_days
-      px <- lapply(unique(c(as.character(events$firm), market)), function(s) {
+      ids <- unique(c(as.character(events$firm), market))
+      px <- lapply(ids, function(s) {
         y <- if (s == market) s else ticker(s)
         p <- cached(
           cache, paste("yahoo", y, rng[1], rng[2], sep = "_"), refresh,
@@ -488,13 +494,25 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
         # Yahoo pads some holidays with empty rows: skip them, so the next
         # return spans the gap instead of two returns going missing
         p <- p[!is.na(p$adjusted), , drop = FALSE]
-        p <- p[order(p$date), , drop = FALSE]
-        data.frame(
-          firm = s, date = as.Date(p$date)[-1],
-          ret = p$adjusted[-1] / p$adjusted[-nrow(p)] - 1
-        )
+        p[order(p$date), , drop = FALSE]
       })
-      r <- do.call(rbind, px)
+      # It pads others (JSE, HOSE) with a stale close and no volume, and may
+      # give the index an old value that day. A day on which the index, or
+      # every stock (two or more), shows no volume and no price change is a
+      # holiday for the whole sample.
+      stale <- function(p) as.character(p$date[p$volume %in% 0 & c(FALSE, diff(p$adjusted) == 0)])
+      im <- match(market, ids)
+      pad <- stale(px[[im]])
+      firms <- px[-im]
+      if (length(firms) > 1 && all(vapply(firms, function(p) "volume" %in% names(p), NA))) {
+        seen <- table(unlist(lapply(firms, function(p) as.character(p$date))))
+        quiet <- table(unlist(lapply(firms, stale)))
+        pad <- c(pad, names(quiet)[quiet == seen[names(quiet)] & seen[names(quiet)] > 1])
+      }
+      r <- do.call(rbind, Map(function(s, p) {
+        p <- p[!as.character(p$date) %in% pad, , drop = FALSE]
+        data.frame(firm = s, date = as.Date(p$date)[-1], ret = p$adjusted[-1] / p$adjusted[-nrow(p)] - 1)
+      }, ids, px))
       list(
         returns = r[r$firm != market, , drop = FALSE], events = events,
         market_data = data.frame(date = r$date[r$firm == market], market = r$ret[r$firm == market])
