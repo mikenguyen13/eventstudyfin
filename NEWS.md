@@ -44,6 +44,10 @@
   (`247540.KQ`) in a Korea Exchange sample is not asked for as
   `247540.KQ.KS`.
 * Nine exchange profiles no longer name a Yahoo index, because Yahoo
+* `es_ar()` keeps the other columns of the event table, such as a group or
+  surprise column, matched on `event_id`, as `es_car()` and `es_bhar()`
+  already did. They come after the existing columns, which keep their
+  names and order, and an event column named like one of them is left out.
   returns no price history for it: Thailand (`^SET.BK`), the Philippines
   (`PSEI.PS`), Ho Chi Minh City (`^VNINDEX.VN`), Saudi Arabia
   (`^TASI.SR`), Dubai (`DFMGI.AE`), Argentina (`^MERV`), Chile

@@ -4,7 +4,9 @@
 #'
 #' * `es_ar()`: abnormal returns, one row per event and relative day, with
 #'   the single-event test \eqn{p}-value of each event-window AR
-#'   (`p_value`, two-sided, \eqn{SAR_{it} \sim t_{df_i}}).
+#'   (`p_value`, two-sided, \eqn{SAR_{it} \sim t_{df_i}}), then the other
+#'   columns of the event table, such as a group or surprise, matched on
+#'   `event_id`. An event column named like an AR column is left out.
 #' * `es_aar()`: average abnormal return (AAR) per relative day and the
 #'   cumulative average abnormal return (CAAR) from the start of `window`,
 #'   with cross-sectional standard errors and confidence bands.
@@ -122,7 +124,8 @@ es_ar <- function(fit, window = NULL, estimation = FALSE) {
   out <- fit$ar[in_evt | (estimation & fit$ar$window == "estimation"), , drop = FALSE]
   df <- fit$params$df[match(out$event_id, fit$params$event_id)]
   out$p_value <- ifelse(out$window == "event", 2 * stats::pt(-abs(out$sar), df), NA_real_)
-  out
+  # event columns go last and never replace an AR column of the same name
+  add_event_covariates(out, fit$events[c("event_id", setdiff(names(fit$events), names(out)))])
 }
 
 # Event-window rows of fit$ar inside `window`.

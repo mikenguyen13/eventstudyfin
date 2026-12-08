@@ -162,8 +162,8 @@ idx <- rbind(
 idx_events <- merge(data.frame(firm = c("KOSPI", "KOSDAQ")), unique(ev[c("event", "event_date")]))
 d_idx <- es_data(idx, idx_events, event_window = c(-1, 2), quiet = TRUE)
 fit_idx <- es_fit(d_idx, "mean")
-day0 <- es_ar(fit_idx)
-day0 <- merge(day0[day0$event_time == 0, ], d_idx$events[c("event_id", "event")], by = "event_id")
+day0 <- es_ar(fit_idx) # keeps the `event` column of the event table
+day0 <- day0[day0$event_time == 0, ]
 day0 <- day0[order(day0$date, day0$firm), c("event", "firm", "date", "ar", "sar", "p_value")]
 day0$ar <- round(100 * day0$ar, 2)
 day0
@@ -301,7 +301,6 @@ the Value-up program.
 
 ```{r, fig.alt = "Three panels, one per event, with the cumulative average abnormal return of KOSPI and KOSDAQ firms from day -1 to day +2 against their own index. All lines stay within about three percent of zero. KOSDAQ firms drift down after the failed vote and on the day after the impeachment."}
 ar <- es_ar(fit)
-ar <- merge(ar, d$events[c("event_id", "event", "board")], by = "event_id")
 caar_path <- aggregate(ar ~ event + board + event_time, ar, mean)
 caar_path <- caar_path[order(caar_path$event, caar_path$board, caar_path$event_time), ]
 caar_path$caar <- ave(caar_path$ar, caar_path$event, caar_path$board, FUN = cumsum)

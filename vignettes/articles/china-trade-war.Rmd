@@ -189,7 +189,7 @@ return the market model expected and the abnormal return, summed over days
 -1 to +1 and averaged over firms, in percent:
 
 ```{r}
-ar <- merge(es_ar(fit), d$events[c("event_id", "event", "sector", "electronics")], by = "event_id")
+ar <- es_ar(fit) # with the event table's columns: event, sector, electronics, ...
 three <- aggregate(cbind(ret, expected, ar) ~ event_id + event + sector, ar[ar$event_time %in% -1:1, ], sum)
 raw <- aggregate(cbind(ret, expected, ar) ~ event, three, function(v) round(100 * mean(v), 2))
 raw

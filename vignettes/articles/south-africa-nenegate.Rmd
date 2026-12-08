@@ -212,8 +212,8 @@ appointment, banks gained
 estimates shows both shocks:
 
 ```{r, fig.alt = "Lines of cumulative average abnormal returns by sector from 3 to 24 December 2015. Banks and other financial firms fall about 15 percent on 10 and 11 December, recover about 9 to 10 percent on 14 and 15 December, and end 3 to 5 percent below zero. Non-financial firms stay near zero and drift up to about 3 percent."}
-ar <- es_ar(fired)
-ar <- merge(ar[ar$window == "event", ], x$firms[c("firm", "sector")], by = "firm")
+ar <- es_ar(fired) # keeps each event's sector
+ar <- ar[ar$window == "event", ]
 path <- aggregate(ar ~ sector + event_time + date, ar, mean)
 path <- path[order(path$sector, path$event_time), ]
 path$caar <- ave(path$ar, path$sector, FUN = cumsum)

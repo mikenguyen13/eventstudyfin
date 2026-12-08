@@ -244,7 +244,7 @@ different day of the announcement's event time in each market:
 ```{r}
 fit_tariffs <- es_fit(d_tariffs, "mean")
 fit_pause <- es_fit(d_pause, "mean")
-ar <- merge(es_ar(fit_tariffs), x$firms[c("firm", "exchange", "country")], by = "firm")
+ar <- es_ar(fit_tariffs) # keeps each event's exchange and country
 on_pause <- ar[ar$date == as.Date("2025-04-10"), ]
 pause_day <- tapply(on_pause$event_time, on_pause$exchange, max)
 pause_day

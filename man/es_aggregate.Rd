@@ -70,7 +70,9 @@ Accessors that turn an \code{\link[=es_fit]{es_fit()}} object into tidy tibbles.
 \itemize{
 \item \code{es_ar()}: abnormal returns, one row per event and relative day, with
 the single-event test \eqn{p}-value of each event-window AR
-(\code{p_value}, two-sided, \eqn{SAR_{it} \sim t_{df_i}}).
+(\code{p_value}, two-sided, \eqn{SAR_{it} \sim t_{df_i}}), then the other
+columns of the event table, such as a group or surprise, matched on
+\code{event_id}. An event column named like an AR column is left out.
 \item \code{es_aar()}: average abnormal return (AAR) per relative day and the
 cumulative average abnormal return (CAAR) from the start of \code{window},
 with cross-sectional standard errors and confidence bands.

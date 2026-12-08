@@ -166,8 +166,6 @@ ev <- data.frame(
 )
 d <- es_data(r, ev, market_data = m, market = "dax", event_window = c(-5, 10))
 fit_mm <- es_fit(d, "market")
-# es_ar() rows carry the event id, not the event columns
-verdict <- setNames(fit_mm$events$verdict, fit_mm$events$event_id)
 fit_mm$params[c("event_id", "n_estimation", "sigma", "beta_market")]
 ```
 
@@ -183,8 +181,7 @@ litigation made the stock riskier, and the market model of a later event
 inherits that risk.
 
 ```{r}
-ar_mm <- es_ar(fit_mm)
-ar_mm$verdict <- unname(verdict[ar_mm$event_id])
+ar_mm <- es_ar(fit_mm) # rows carry the event table's verdict column
 ar_mm[ar_mm$event_time %in% -1:2, c("verdict", "event_time", "date", "ret", "ar")]
 car_mm <- es_car(fit_mm, window = c(0, 0))
 car_mm[c("verdict", "car", "scar", "p_value")]
@@ -219,7 +216,6 @@ possible p-value is 1/(T0 + 1):
 
 ```{r}
 ar_all <- es_ar(fit_mm, estimation = TRUE)
-ar_all$verdict <- unname(verdict[ar_all$event_id])
 rank_p <- sapply(split(ar_all, ar_all$verdict)[ev$verdict], function(a) {
   e <- na.omit(a$ar[a$window == "estimation"])
   (1 + sum(abs(e) >= abs(a$ar[a$event_time == 0]))) / (1 + length(e))
@@ -265,7 +261,6 @@ before the verdict, and the day-0 gap is small.
 
 ```{r, fig.cap = "Figure 1. Cumulative return of Bayer, its synthetic control and the DAX around each verdict."}
 a <- es_ar(fit_sc)
-a$verdict <- unname(verdict[a$event_id])
 cum <- function(v) cumprod(1 + v) - 1
 path <- do.call(rbind, lapply(split(a, a$verdict), function(z) {
   z <- z[order(z$event_time), ]

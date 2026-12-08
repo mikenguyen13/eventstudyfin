@@ -509,7 +509,7 @@ North American makers rose in the days before the announcement, and every
 region except China fell between day -1 and day 0:
 
 ```{r, fig.alt = "Lines of cumulative average abnormal returns by region from day -4 to day +3. Korea and North America rise before the event, then every region except China falls between day -1 and day 0. China moves without trend."}
-ar <- merge(es_ar(fit_local), x$firms[c("firm", "region")], by = "firm")
+ar <- es_ar(fit_local) # keeps each event's region
 path <- aggregate(ar ~ region + event_time, ar[ar$window == "event", ], mean)
 path <- path[order(path$region, path$event_time), ]
 path$caar <- ave(path$ar, path$region, FUN = cumsum)

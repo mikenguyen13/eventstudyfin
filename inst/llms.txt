@@ -14,7 +14,7 @@ Front door with identical argument names: `event_study(returns, events, ..., mod
 
 - `returns`: long format, one row per firm x trading date (calendar layout) or per event x relative day (event-time layout: set `event_time = "<col>"`, leave `events = NULL`).
 - Returns are SIMPLE returns in DECIMALS (0.01 = 1%). Percent data raise `eventstudyfin_error_return_scale`.
-- `events`: one row per event with the same firm column name as `returns` and an event date column (`event_date`). Extra columns are carried to `es_car()` / `es_bhar()` output.
+- `events`: one row per event with the same firm column name as `returns` and an event date column (`event_date`). Extra columns are carried to `es_ar()` / `es_car()` / `es_bhar()` output.
 - Roles: `market` (total market return), `rf`, `mktrf` (derived as market - rf if not given), and factor roles from `factors = c(role = "column")`, e.g. `c(smb = "SMB", hml = "HML", rmw = "RMW", cma = "CMA", umd = "UMD")`.
 - Market/factor columns can be repeated on each `returns` row or given once per date in `market_data`.
 - Windows are integer trading days relative to the event (day 0). Estimation window must end before the event window starts. Test windows must lie inside `event_window`. Per-event windows (calendar layout): `estimation_window = c("start_col", "end_col")` and/or `event_window = c(...)` name columns of `events`; each event is fitted on its own windows, `$spec` holds their span, `$events` gains estimation_start/estimation_end/event_start/event_end; a test window keeps each event's days inside its own window (n_days), so `window = d$spec$event_window` tests every event over its full window. es_att() needs one window pair.
@@ -51,7 +51,7 @@ Guidance: event-induced variance -> bmp/t/grank; clustered event dates (cross-co
 
 ## Outputs
 
-- `es_ar(fit, window = NULL, estimation = FALSE)`: event_id, firm, event_time, date, window, ret, expected, ar, var_ar, sar, p_value (per-event t test of AR on event days).
+- `es_ar(fit, window = NULL, estimation = FALSE)`: event_id, firm, event_time, date, window, ret, expected, ar, var_ar, sar, p_value (per-event t test of AR on event days), then the event table's other columns matched on event_id.
 - `es_aar(fit, window = NULL, level = 0.95)`: event_time, n, aar, sd, se, t, p_value, conf_low, conf_high, caar, caar_se, caar_low, caar_high.
 - `es_car(fit, window = c(-1, 1))`: event_id, firm, window_start, window_end, n_days, car, var_car, sd_car, scar, df, p_value (per-event t test of CAR), n_estimation, + event covariates.
 - `es_bhar(fit, window = NULL, benchmark = "model" | "market")`: bhr, benchmark_bhr, bhar per event. `es_bhar(d)` on an es_data (calendar, simple returns): no model, benchmark = any role (default "market", follows market_by), keeps events without an estimation window (IPOs); window may exceed the event window.
