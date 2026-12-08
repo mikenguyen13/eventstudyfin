@@ -1,89 +1,3 @@
-#' Global factors of Jensen, Kelly and Pedersen
-#'
-#' Downloads factor returns from the JKP Global Factor Data
-#' (<https://jkpfactors.com>): the market, 153 factors and the 13 themes
-#' that group them, for more than 90 countries and five regions, daily or monthly,
-#' built the same way in every country (Jensen, Kelly and Pedersen 2023).
-#' The result is a date-level table for [es_data()]'s `market_data`.
-#'
-#' **Names.** `country` takes lower-case ISO 3166-1 alpha-3 codes (`"usa"`,
-#' `"jpn"`, `"vnm"`) or the regions `"world"`, `"world_ex_us"`,
-#' `"developed"`, `"emerging"` and `"frontier"`. `factors` takes `"mkt"`
-#' (the market), factor names such as `"be_me"` (book-to-market) or
-#' `"ret_12_1"` (momentum), theme names such as `"value"` or `"momentum"`,
-#' or `"all_factors"` and `"all_themes"`. Each country and name is one file.
-#' <https://jkpfactors.com/data> lists them, and a combination that does not
-#' exist fails with an error.
-#'
-#' **Units.** Returns are decimal US-dollar returns. The market column,
-#' `mktrf`, is the market's return in excess of the US one-month Treasury
-#' bill. Factors are long-short returns, signed so that the leg the
-#' original study found to earn more is long. Pair them with stock returns
-#' in US dollars ([es_convert_currency()]), and take a risk-free rate from
-#' [es_french_factors()] or [es_rf_from_yield()] for models that need `rf`.
-#'
-#' **Weights.** The default capped value weights suit factors but tilt the
-#' market toward smaller stocks. For the market of a market model, ask for
-#' `weighting = "vw"`.
-#'
-#' The data are licensed CC BY-NC 4.0: free for non-commercial use with
-#' credit to the authors.
-#'
-#' @param country One or more country or region codes.
-#' @param factors One or more market, factor or theme names.
-#' @param frequency `"daily"` (default) or `"monthly"` (month-end dates).
-#' @param weighting `"vw_cap"` (value weights capped at the NYSE 80th size
-#'   percentile, the JKP default), `"vw"` (value weights) or `"ew"` (equal
-#'   weights).
-#' @param download Function taking a file URL and returning the file as a
-#'   data frame with columns `name`, `date` and `ret`. Replace it in tests.
-#' @inheritParams es_french_factors
-#' @return A tibble with `date` and one column per factor or theme, with
-#'   `mkt` named `mktrf`. With several countries, columns are named
-#'   `<country>_<factor>`, such as `jpn_mktrf`.
-#' @references
-#' Jensen, T. I., Kelly, B., & Pedersen, L. H. (2023). Is there a
-#' replication crisis in finance? *Journal of Finance*, 78(5), 2465-2518.
-#' \doi{10.1111/jofi.13249}
-#' @family data sources
-#' @family factor libraries
-#' @export
-#' @examples
-#' \dontrun{
-#' # Japanese market, value and momentum, daily
-#' jp <- es_jkp_factors("jpn", c("mkt", "be_me", "ret_12_1"), cache = es_cache_dir())
-#'
-#' # each firm's home market, for es_data(market_by = )
-#' home <- es_jkp_factors(c("jpn", "deu", "usa"), weighting = "vw")
-#' }
-es_jkp_factors <- function(country = "usa", factors = "mkt", frequency = c("daily", "monthly"),
-                           weighting = c("vw_cap", "vw", "ew"), download = NULL, cache = NULL,
-                           refresh = FALSE) {
-  frequency <- match_choice(frequency, c("daily", "monthly"), "frequency")
-  weighting <- match_choice(weighting, c("vw_cap", "vw", "ew"), "weighting")
-  for (a in c("country", "factors")) {
-    v <- list(country = country, factors = factors)[[a]]
-    es_check(is.character(v) && length(v) > 0 && !anyNA(v) && all(nzchar(v)),
-      sprintf("`%s` must be a character vector of JKP names.", a),
-      type = "source", fix = "See <https://jkpfactors.com/data>."
-    )
-  }
-  country <- unique(tolower(country))
-  download <- download %||% read_zip_csv
-  tabs <- lapply(country, function(cn) {
-    merge_by_date(lapply(unique(factors), function(f) {
-      file <- paste0("[", c(cn, f, frequency, weighting), "]", collapse = "_")
-      x <- cached(cache, paste0("jkp_", file), refresh, function() {
-        url <- paste0("https://data.jkpfactors.com/public/", utils::URLencode(file, reserved = TRUE), ".zip")
-        as.data.frame(download(url))[c("name", "date", "ret")]
-      })
-      nm <- ifelse(x$name == "mkt", "mktrf", x$name)
-      wide_by_name(as.Date(x$date), if (length(country) > 1) paste0(cn, "_", nm) else nm, x$ret)
-    }))
-  })
-  tibble::as_tibble(merge_by_date(tabs))
-}
-
 #' AQR factors by country
 #'
 #' Downloads factor returns from the AQR data library: betting against beta
@@ -195,33 +109,11 @@ wide_by_name <- function(date, name, value) {
   out
 }
 
-# Download to a temporary file; large factor files need more than R's
-# default 60-second timeout.
-download_file <- function(url, ext) {
-  op <- options(timeout = max(900, getOption("timeout")))
-  on.exit(options(op))
-  path <- tempfile(fileext = ext)
-  ok <- tryCatch(utils::download.file(url, path, mode = "wb", quiet = TRUE) == 0,
-    error = function(e) FALSE, warning = function(w) FALSE
-  )
-  es_check(ok, sprintf("Could not download %s.", url),
-    type = "source", fix = "Check the names asked for and the internet connection."
-  )
-  path
-}
-
-read_zip_csv <- function(url) {
-  zip <- download_file(url, ".zip")
-  dir <- tempfile()
-  on.exit(unlink(c(zip, dir), recursive = TRUE))
-  utils::read.csv(utils::unzip(zip, exdir = dir)[1], stringsAsFactors = FALSE)
-}
-
 # AQR sheets carry a notes block above the table, whose header row starts
 # with DATE. Reading as text stops readxl guessing logical columns from the
 # empty early years of most countries.
 read_aqr <- function(url) {
-  path <- download_file(url, ".xlsx")
+  path <- fetch_url(url, "xlsx")
   on.exit(unlink(path))
   keep <- intersect(
     readxl::excel_sheets(path),

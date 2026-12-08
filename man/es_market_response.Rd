@@ -78,9 +78,6 @@ estimators; \code{news} (\code{"gkw"}): per event, \code{surprise}, \code{news} 
 \code{tidy()} returns \code{estimates}, \code{glance()} \code{diagnostics}.
 }
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
-}
-\details{
 Market-wide announcement studies regress the move of an asset over the
 announcement window on a measure of the news by OLS, as the \code{surprise}
 regression of \code{\link[=es_market_event]{es_market_event()}} does. That slope is biased when other

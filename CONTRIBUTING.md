@@ -150,11 +150,9 @@ that tidyverse and r-lib packages use:
    later, and remove the code one minor release after that.
 
 Test that the old call still works and warns with
-`lifecycle::expect_deprecated()`. Mark new functions whose interface may
-still change with `` `r lifecycle::badge("experimental")` ``. The rest
-of the API is stable. In 1.0.0 the experimental functions are `es_conformal()`,
-`es_cross_section_days()`, `es_market_response()`, `es_char_benchmark()`,
-`es_model_char()` and `es_honest()`.
+`lifecycle::expect_deprecated()`. Every exported function in 1.0.0 is
+stable. A new function whose interface may still change carries
+`` `r lifecycle::badge("experimental")` `` until a release confirms it.
 
 ## Data
 

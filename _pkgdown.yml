@@ -67,13 +67,16 @@ reference:
       - es_calendar_time
   - title: Expected-return models
     desc: >
-      Factor, thin-trading and volatility models for normal returns, the
-      characteristic-based benchmark of Bessembinder, Cooper and Zhang
-      (2019), and constructors for your own.
+      Factor models from Fama-French to the q-factor, mispricing and
+      behavioural families, the factor zoo, thin-trading and volatility
+      models, the characteristic-based benchmark of Bessembinder, Cooper
+      and Zhang (2019), and constructors for your own.
     contents:
       - es_models
       - es_models_extra
       - es_models_tv
+      - es_model_zoo
+      - es_factor_roles
       - es_model_world
       - es_beta_path
       - es_char_benchmark
@@ -119,6 +122,36 @@ reference:
       - es_joint
       - es_model_check
       - residual_correlation
+  - subtitle: One page per test
+    desc: >
+      Each test's statistic, assumptions, references, and size and power in
+      simulation. Grouped as in `?es_tests`.
+    contents:
+      - es_test_t
+      - es_test_patell
+      - es_test_bmp
+      - es_test_pw
+      - es_test_egls
+      - es_test_crude
+      - es_test_kp
+      - es_test_adj_patell
+      - es_test_cluster
+      - es_test_date_portfolio
+      - es_test_crs
+      - es_test_lamb
+      - es_test_corrado
+      - es_test_cz_sign
+      - es_test_sign
+      - es_test_gen_sign
+      - es_test_grank
+      - es_test_wilcoxon
+      - es_test_permutation
+      - es_test_sq
+      - es_test_skew_adj_t
+      - es_test_hall
+      - es_test_dutta
+      - es_test_pooled
+      - es_test_fama_macbeth
   - title: Analyses
     desc: >
       Cross-sectional regressions, subsamples, trading volume, volatility,
@@ -188,9 +221,9 @@ reference:
       Adapters named after the data provider: CRSP, IBES and Compustat
       earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor's
       price and event tables in local files or object storage; factors for
-      any country from the French, Jensen-Kelly-Pedersen and AQR libraries,
-      and factors built from your own stock data; multi-country, currency
-      and credit-spread helpers.
+      any country from their authors' libraries (French, Jensen-Kelly-Pedersen,
+      AQR and others), the factor zoo, and factors built from your own stock
+      data; multi-country, currency and credit-spread helpers.
     contents:
       - es_source_crsp
       - es_events_earnings
@@ -202,9 +235,11 @@ reference:
       - es_event_types
       - es_example_files
       - es_cache_dir
+      - es_factors
       - es_french_factors
       - es_jkp_factors
       - es_aqr_factors
+      - es_cz_factors
       - es_build_factors
       - es_market_return
       - es_rf_from_yield
