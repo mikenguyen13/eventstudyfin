@@ -100,8 +100,8 @@ rets <- src$fetch(events = div[c("firm", "event_date")])$returns
 market <- es_market_return(rets, weights = "equal")
 ```
 
-The source asks for an index ticker. `^VNINDEX.VN`, the one the HOSE
-profile lists, returns nothing, and the series of the VN30 ETF
+The source asks for an index ticker. Yahoo's `^VNINDEX.VN` returns no
+history, so the HOSE profile names no Yahoo index, and the series of the VN30 ETF
 (`E1VFVN30.VN`) misses most of 2023 and 2024, so the script passes the
 ETF and does not use it. Run the script from the package root with
 `Rscript data-raw/case_vn_dividends.R`. It writes the file this article

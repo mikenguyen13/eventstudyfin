@@ -170,8 +170,9 @@ d0[d0$firm %in% c("CPG", "IHG", "DGE", "BATS", "ULVR", "GSK"), c("name", "ret")]
 
 London tickers trip up the conversion to Yahoo symbols in one more way.
 Codes such as `BP.`, `RR.` and `BT.A` end in or contain a dot, which Yahoo
-drops or replaces (`BP.L`, `RR.L`, `BT-A.L`). The data script uses the
-Yahoo symbols directly.
+drops or replaces (`BP.L`, `RR.L`, `BT-A.L`). `es_source_yahoo(exchange =
+"XLON")` makes this conversion, and the data script uses the Yahoo
+symbols directly.
 
 # 4. The event study in sterling
 

@@ -111,8 +111,9 @@ rets <- src$fetch(events = div[c("firm", "event_date")])$returns
 market <- es_market_return(rets, weights = "equal")
 ```
 
-Nguồn dữ liệu này đòi hỏi một mã chỉ số. Mã `^VNINDEX.VN` ghi trong hồ sơ
-sàn HOSE không trả về dữ liệu, còn chuỗi giá của quỹ ETF VN30
+Nguồn dữ liệu này đòi hỏi một mã chỉ số. Mã `^VNINDEX.VN` của Yahoo không
+trả về dữ liệu lịch sử, nên hồ sơ sàn HOSE không ghi mã chỉ số Yahoo nào,
+còn chuỗi giá của quỹ ETF VN30
 (`E1VFVN30.VN`) thiếu gần hết năm 2023 và 2024, nên script truyền mã ETF
 vào nhưng không dùng đến. Chạy script từ thư mục gốc của package bằng
 lệnh `Rscript data-raw/case_vn_dividends.R`. Script ghi ra tệp mà bài viết

@@ -442,8 +442,10 @@ returns upward. And Old Mutual and Liberty, missing, were large financials.
 * Announcement times. Both announcements here came after the close,
   one on a Sunday. Give `es_data()` the date-time and `exchange = "XJSE"`,
   and check the close in force in your sample.
-* Holidays. Yahoo fills JSE public holidays with stale rows. Check the
-  calendar with `es_check_calendar()` on a market series built from the
+* Holidays. Yahoo fills JSE public holidays with stale rows.
+  `es_source_yahoo()` drops a day on which the index, or every stock in the
+  sample, shows no volume and no price change, but data from elsewhere may
+  keep them. Check the calendar with `es_check_calendar()` on a market series built from the
   stocks, not only on the index, and rebuild returns on a clean calendar.
 * Rand hedges. Firms that sell in dollars or list mainly abroad rise
   when the rand falls. Split them from domestic firms, or averages mislead.
