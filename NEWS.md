@@ -43,10 +43,13 @@
   ticker that already carries a Yahoo market suffix, so a KOSDAQ stock
   (`247540.KQ`) in a Korea Exchange sample is not asked for as
   `247540.KQ.KS`.
-* The Thailand, Philippines and Ho Chi Minh City profiles no longer name a
-  Yahoo index: `^SET.BK`, `PSEI.PS` and `^VNINDEX.VN` return no price
-  history, so `es_source_yahoo(exchange = )` now asks for `market` instead
-  of failing to download it.
+* Nine exchange profiles no longer name a Yahoo index, because Yahoo
+  returns no price history for it: Thailand (`^SET.BK`), the Philippines
+  (`PSEI.PS`), Ho Chi Minh City (`^VNINDEX.VN`), Saudi Arabia
+  (`^TASI.SR`), Dubai (`DFMGI.AE`), Argentina (`^MERV`), Chile
+  (`MXIPSAPC.SN`), Egypt (`^CASE30`) and Poland (`WIG20.WA`).
+  `es_source_yahoo(exchange = )` now asks for `market` there instead of
+  failing to download it.
 * `es_table()` stops when two regression models share a name, instead of
   printing one column for both.
 * `es_source_yahoo(exchange = )` writes share classes the way Yahoo does
