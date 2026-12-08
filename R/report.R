@@ -680,9 +680,15 @@ es_bib <- function() {
     "Arkhangelsky et al. (2021)" =
       "Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., & Wager, S. (2021). Synthetic
       difference-in-differences. *American Economic Review*, 111(12), 4088-4118.",
+    "Asness and Frazzini (2013)" =
+      "Asness, C., & Frazzini, A. (2013). The devil in HML's details. *Journal of Portfolio
+      Management*, 39(4), 49-68.",
     "Barber and Lyon (1997)" =
       "Barber, B. M., & Lyon, J. D. (1997). Detecting long-run abnormal stock returns: The empirical
       power and specification of test statistics. *Journal of Financial Economics*, 43(3), 341-372.",
+    "Barillas and Shanken (2018)" =
+      "Barillas, F., & Shanken, J. (2018). Comparing asset pricing models. *Journal of Finance*,
+      73(2), 715-754.",
     "Bessembinder, Cooper and Zhang (2019)" =
       "Bessembinder, H., Cooper, M. J., & Zhang, F. (2019). Characteristic-based benchmark returns and
       corporate events. *Review of Financial Studies*, 32(1), 75-125.",
@@ -724,6 +730,9 @@ es_bib <- function() {
     "Cowan (1992)" =
       "Cowan, A. R. (1992). Nonparametric event study tests. *Review of Quantitative Finance and
       Accounting*, 2(4), 343-358.",
+    "Daniel, Hirshleifer and Sun (2020)" =
+      "Daniel, K., Hirshleifer, D., & Sun, L. (2020). Short- and long-horizon behavioral factors.
+      *Review of Financial Studies*, 33(4), 1673-1736.",
     "Dimson (1979)" =
       "Dimson, E. (1979). Risk measurement when shares are subject to infrequent trading. *Journal of
       Financial Economics*, 7(2), 197-226.",
@@ -754,6 +763,9 @@ es_bib <- function() {
     "Fama and French (2015)" =
       "Fama, E. F., & French, K. R. (2015). A five-factor asset pricing model. *Journal of Financial
       Economics*, 116(1), 1-22.",
+    "Fama and French (2018)" =
+      "Fama, E. F., & French, K. R. (2018). Choosing factors. *Journal of Financial Economics*,
+      128(2), 234-252.",
     "Fama and MacBeth (1973)" =
       "Fama, E. F., & MacBeth, J. D. (1973). Risk, return, and equilibrium: Empirical tests. *Journal
       of Political Economy*, 81(3), 607-636.",
@@ -772,12 +784,21 @@ es_bib <- function() {
     "Hall (1992)" =
       "Hall, P. (1992). On the removal of skewness by transformation. *Journal of the Royal
       Statistical Society: Series B*, 54(1), 221-228.",
+    "Hou, Mo, Xue and Zhang (2021)" =
+      "Hou, K., Mo, H., Xue, C., & Zhang, L. (2021). An augmented q-factor model with expected
+      growth. *Review of Finance*, 25(1), 1-41.",
+    "Hou, Xue and Zhang (2015)" =
+      "Hou, K., Xue, C., & Zhang, L. (2015). Digesting anomalies: An investment approach. *Review of
+      Financial Studies*, 28(3), 650-705.",
     "Jaffe (1974)" =
       "Jaffe, J. F. (1974). Special information and insider trading. *Journal of Business*, 47(3),
       410-428.",
     "Jensen (1968)" =
       "Jensen, M. C. (1968). The performance of mutual funds in the period 1945-1964. *Journal of
       Finance*, 23(2), 389-416.",
+    "Jensen, Kelly and Pedersen (2023)" =
+      "Jensen, T. I., Kelly, B., & Pedersen, L. H. (2023). Is there a replication crisis in finance?
+      *Journal of Finance*, 78(5), 2465-2518.",
     "Johnson (1978)" =
       "Johnson, N. J. (1978). Modified t tests and confidence intervals for asymmetrical populations.
       *Journal of the American Statistical Association*, 73(363), 536-544.",
@@ -793,6 +814,9 @@ es_bib <- function() {
     "Kothari and Warner (2007)" =
       "Kothari, S. P., & Warner, J. B. (2007). Econometrics of event studies. In B. E. Eckbo (Ed.),
       *Handbook of Empirical Corporate Finance* (Vol. 1, pp. 3-36). Elsevier.",
+    "Kozak, Nagel and Santosh (2020)" =
+      "Kozak, S., Nagel, S., & Santosh, S. (2020). Shrinking the cross-section. *Journal of Financial
+      Economics*, 135(2), 271-292.",
     "Lamb (1995)" =
       "Lamb, R. P. (1995). An exposure-based analysis of property-liability insurer stock values around
       Hurricane Andrew. *Journal of Risk and Insurance*, 62(1), 111-123.",
@@ -836,6 +860,9 @@ es_bib <- function() {
     "Sharpe (1964)" =
       "Sharpe, W. F. (1964). Capital asset prices: A theory of market equilibrium under conditions of
       risk. *Journal of Finance*, 19(3), 425-442.",
+    "Stambaugh and Yuan (2017)" =
+      "Stambaugh, R. F., & Yuan, Y. (2017). Mispricing factors. *Review of Financial Studies*, 30(4),
+      1270-1315.",
     "Webb (2023)" =
       "Webb, M. D. (2023). Reworking wild bootstrap-based inference for clustered errors. *Canadian
       Journal of Economics*, 56(3), 839-858.",

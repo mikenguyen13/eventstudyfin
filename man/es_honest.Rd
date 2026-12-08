@@ -68,9 +68,6 @@ HonestDiD, named by event time.}
 }
 }
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
-}
-\details{
 Robust confidence sets of Rambachan and Roth (2023), computed with the
 HonestDiD package. Write the event-study estimates relative to the
 reference period as \eqn{\hat\beta = (\hat\beta_{pre}, \hat\beta_{post})}
@@ -79,6 +76,8 @@ and the bias from differential trends as \eqn{\delta}, so that
 \delta_{post}}. The target is \eqn{\theta = l'\tau_{post}}. Rather than
 assume \eqn{\delta_{post} = 0}, the post-treatment bias is bounded by
 what the pre-treatment estimates reveal:
+}
+\details{
 \itemize{
 \item \code{type = "relative_magnitude"}, \eqn{\Delta^{RM}(\bar M)}: no change in
 \eqn{\delta} between consecutive post-treatment periods exceeds

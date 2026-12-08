@@ -6,16 +6,20 @@
 \usage{
 es_french_factors(
   dataset = "ff3_daily",
+  region = "US",
   download = NULL,
   cache = NULL,
-  refresh = FALSE,
-  region = "us"
+  refresh = FALSE
 )
 }
 \arguments{
 \item{dataset}{One or more of \code{"ff3_daily"}, \code{"ff5_daily"},
 \code{"mom_daily"}, \code{"ff3_monthly"}, \code{"ff5_monthly"}, \code{"mom_monthly"}; several
 are merged by date. Monthly dates are month ends.}
+
+\item{region}{\code{"us"} (default), \code{"developed"}, \code{"developed_ex_us"},
+\code{"europe"}, \code{"japan"}, \code{"asia_pacific_ex_japan"}, \code{"north_america"} or
+\code{"emerging"}.}
 
 \item{download}{Function taking a library dataset name and returning
 what \code{\link[frenchdata:download_french_data]{frenchdata::download_french_data()}} returns. Replace it in tests.}
@@ -24,10 +28,6 @@ what \code{\link[frenchdata:download_french_data]{frenchdata::download_french_da
 downloads, such as \code{\link[=es_cache_dir]{es_cache_dir()}}.}
 
 \item{refresh}{Download again even when a cached copy exists?}
-
-\item{region}{\code{"us"} (default), \code{"developed"}, \code{"developed_ex_us"},
-\code{"europe"}, \code{"japan"}, \code{"asia_pacific_ex_japan"}, \code{"north_america"} or
-\code{"emerging"}.}
 }
 \value{
 A tibble with \code{date} and one column per role.
@@ -37,7 +37,8 @@ Downloads factor returns with \pkg{frenchdata} and returns them as a
 date-level table in the package's role names and units: \code{mktrf}, \code{smb},
 \code{hml}, \code{rmw}, \code{cma}, \code{umd}, \code{rf} and \code{market} (= \code{mktrf + rf}), all
 converted from percent to decimals. Pass the result to \code{\link[=es_data]{es_data()}} as
-\code{market_data}, or to a source's \code{factors}.
+\code{market_data}, or to a source's \code{factors}. \code{\link[=es_factors]{es_factors()}} calls it for
+the Fama-French part of any model.
 }
 \details{
 \strong{Regions.} Besides the US factors, the library has factors for
@@ -50,20 +51,19 @@ US dollars (\code{\link[=es_convert_currency]{es_convert_currency()}}).
 
 The library is revised about monthly. With \code{cache}, each dataset is
 downloaded once and read from disk afterwards; \code{refresh = TRUE} fetches
-it again. Values the library codes as missing (-99.99, -999) become \code{NA}.
+it again. Regional factors use the US one-month Treasury bill as \code{rf},
+as the library does. Emerging-market factors are monthly only and come
+in the five-factor file. Values the library codes as missing (-99.99, -999)
+become \code{NA}.
 }
 \examples{
 \dontrun{
 ff <- es_french_factors(c("ff5_daily", "mom_daily"), cache = es_cache_dir())
 d <- es_data(my_returns, my_events,
   market_data = ff, market = "market",
-  rf = "rf", factors = c(
-    smb = "smb", hml = "hml", rmw = "rmw",
-    cma = "cma", umd = "umd"
-  )
+  rf = "rf", factors = es_factor_roles("ff6")
 )
-# Japanese factors, in US dollars
-jp <- es_french_factors(c("ff3_daily", "mom_daily"), region = "japan")
+eu <- es_french_factors("ff3_daily", region = "Europe")
 }
 }
 \references{
@@ -85,9 +85,11 @@ Other data sources:
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},
+\code{\link{es_cz_factors}()},
 \code{\link{es_event_types}()},
 \code{\link{es_events_earnings}},
 \code{\link{es_example_files}()},
+\code{\link{es_factors}()},
 \code{\link{es_jkp_factors}()},
 \code{\link{es_lag_returns}()},
 \code{\link{es_market_return}()},

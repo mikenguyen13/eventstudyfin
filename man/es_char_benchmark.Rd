@@ -95,9 +95,6 @@ slopes with Fama-MacBeth standard errors.
 \code{es_model_char()}: an \code{es_model} object for \code{\link[=es_fit]{es_fit()}}.
 }
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
-}
-\details{
 Long-horizon abnormal returns against the characteristic-based benchmark
 of Bessembinder, Cooper and Zhang (2019). \code{es_char_benchmark()} estimates
 the expected return of every firm and month of a monthly panel.
@@ -281,10 +278,12 @@ sets: Comparing approaches. \emph{Review of Financial Studies}, 22(1),
 Other models: 
 \code{\link{es_beta_path}()},
 \code{\link{es_control_models}},
+\code{\link{es_factor_roles}()},
 \code{\link{es_linear_model}()},
 \code{\link{es_list_models}()},
 \code{\link{es_model}()},
 \code{\link{es_model_world}()},
+\code{\link{es_model_zoo}()},
 \code{\link{es_models}},
 \code{\link{es_models_extra}},
 \code{\link{es_models_tv}}

@@ -67,8 +67,12 @@ fx <- do.call(rbind, lapply(names(fx_ids), function(cur) {
 dtb3 <- fred("DTB3")
 
 # Factor libraries
-regions <- c("us", "developed", "europe", "japan", "asia_pacific_ex_japan", "north_america")
-french <- lapply(stats::setNames(nm = regions), function(r) {
+# keyed as world.rds and the article name them
+regions <- c(
+  us = "US", developed = "Developed", europe = "Europe", japan = "Japan",
+  asia_pacific_ex_japan = "Asia Pacific ex Japan", north_america = "North America"
+)
+french <- lapply(regions, function(r) {
   keep(es_french_factors(c("ff5_daily", "mom_daily"), region = r, cache = cache))
 })
 # JKP's default capped value weights tilt the market toward smaller stocks;

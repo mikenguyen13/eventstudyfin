@@ -1,7 +1,5 @@
 #' Sensitivity of an event study to violations of parallel trends
 #'
-#' `r lifecycle::badge("experimental")`
-#'
 #' Robust confidence sets of Rambachan and Roth (2023), computed with the
 #' HonestDiD package. Write the event-study estimates relative to the
 #' reference period as \eqn{\hat\beta = (\hat\beta_{pre}, \hat\beta_{post})}
