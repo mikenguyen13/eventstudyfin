@@ -73,6 +73,25 @@ test_that("es_robustness keeps same-date events together", {
   expect_equal(r$results$placebo$settings$cluster, "date")
 })
 
+test_that("es_robustness on one event counts only the tests it can evaluate", {
+  s <- es_simulate(n_events = 1, seed = 5, pre_days = 400, post_days = 60)
+  d <- es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
+  r <- es_robustness(d,
+    checks = c("tests", "bootstrap", "placebo"), test = "patell",
+    n_sims = 5, seed = 1, quiet = TRUE
+  )
+  expect_match(r$skipped$reason[r$skipped$check == "bootstrap"], "at least 3 events")
+  pl <- r$results$placebo$actual
+  expect_true(all(is.na(pl$empirical_p[is.na(pl$statistic)])))
+  tl <- robustness_tally(r)
+  s1 <- r$summary[r$summary$check == "tests", ]
+  expect_equal(tl$specs[tl$check == "tests"], sum(!is.na(s1$p_value)))
+  expect_lt(tl$specs[tl$check == "tests"], nrow(s1))
+})
+
 test_that("es_robustness takes es_data and checks its arguments", {
   d <- small_data(n = 20, seed = 8)
   r <- es_robustness(d, checks = "windows", model = "ff3", quiet = TRUE)

@@ -404,7 +404,8 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
   null <- raw[raw$abnormal == 0, , drop = FALSE]
   actual$empirical_p <- vapply(seq_len(nrow(actual)), function(i) {
     z <- null$statistic[null$test == actual$test[i] & null$window == actual$window[i]]
-    if (!length(z)) NA_real_ else boot_p(abs(z) >= abs(actual$statistic[i]))
+    z <- z[!is.na(z)]
+    if (!length(z) || is.na(actual$statistic[i])) NA_real_ else boot_p(abs(z) >= abs(actual$statistic[i]))
   }, 0)
   structure(
     list(

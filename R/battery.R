@@ -190,6 +190,9 @@ es_robustness <- function(x,
   dates <- fit$events$trading_date[fit$events$event_id %in% fit$params$event_id]
   n_dates <- length(unique(dates))
   res$bootstrap <- run("bootstrap", with_seed(seed, {
+    es_check(nrow(fit$params) >= 3, sprintf(
+      "the bootstrap needs at least 3 events, and the sample has %d.", nrow(fit$params)
+    ))
     b <- list(t = es_bootstrap(fit, w, measure = measure, n_boot = n_boot))
     # with a handful of date clusters even Webb weights cannot mimic the
     # sampling distribution (Webb 2023)
@@ -285,7 +288,8 @@ event_study_from <- function(fit, measure, window, test) {
 
 # One line per check: specifications, same sign, significant.
 robustness_tally <- function(x) {
-  s <- x$summary[x$summary$check != "baseline", , drop = FALSE]
+  # a test the sample cannot evaluate (NA p-value) is not a specification
+  s <- x$summary[x$summary$check != "baseline" & !is.na(x$summary$p_value), , drop = FALSE]
   if (!nrow(s)) {
     return(data.frame(check = character(), specs = integer(), same_sign = integer(), significant = integer()))
   }
