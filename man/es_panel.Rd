@@ -22,6 +22,9 @@ es_panel(
   seed = NULL,
   base_period = c("varying", "universal"),
   bin = FALSE,
+  weights = NULL,
+  covariates = NULL,
+  est_method = c("dr", "ipw", "reg"),
   conf = deprecated()
 )
 }
@@ -66,6 +69,16 @@ restored.}
 \item{bin}{For \code{"dynamic"}: bin event times beyond the window into the end
 points instead of dropping those observations. An error for
 \code{"stacked"}, whose sub-experiments end at the window.}
+
+\item{weights}{\code{NULL} or the name of a column of non-negative sampling
+weights, constant within units.}
+
+\item{covariates}{\code{NULL}, column names, or a one-sided formula such as
+\code{~ size + factor(industry)}. Not for \code{"dcdh"}.}
+
+\item{est_method}{For \code{"callaway_santanna"} with \code{covariates}: \code{"dr"}
+(doubly robust), \code{"ipw"} (inverse probability weighting) or \code{"reg"}
+(outcome regression).}
 
 \item{conf}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{level}.}
 }
@@ -145,8 +158,8 @@ functions, including the estimation of the weights. \code{n_boot > 0} runs
 the multiplier bootstrap (Rademacher weights drawn by cluster) of
 their Algorithm 1: its standard errors replace the analytic ones, and
 \code{band_low}, \code{band_high} give uniform (sup-t) bands for the event-time
-path and for ATT(g,t). Without covariates the outcome-regression, IPW
-and doubly robust estimators coincide.
+path and for ATT(g,t). With \code{covariates}, each ATT(g,t) is a
+conditional comparison (see "Weights and covariates").
 \item \code{"dcdh"}: \eqn{DID_\ell} of de Chaisemartin and D'Haultfoeuille
 (2024): for each switcher, the outcome change from \eqn{G_i - 1} to
 \eqn{G_i - 1 + \ell} minus the mean change of units not yet treated at
@@ -224,6 +237,49 @@ effects are nested in clusters), as \code{fixest}, and use \eqn{t_{G-1}}
 critical values. The other methods use normal ones.
 }
 
+\section{Weights and covariates}{
+
+\code{weights} names a column of sampling (population) weights, constant
+within units. Units with zero weight are dropped. Every method then
+targets the weighted population. The regression methods use weighted
+least squares, and their cluster-robust standard errors sum the weighted
+scores, as \code{fixest}. For \code{"stacked"} the corrective weights use weighted
+unit counts and multiply the sampling weights. \code{"callaway_santanna"} and
+\code{"dcdh"} use weighted means of the outcome changes and weight cohorts and
+switchers by their summed weights (as \code{did::aggte()}), and the influence
+functions and both bootstraps carry the weights. \code{"bjs"} fits the
+imputation model by weighted least squares and averages
+\eqn{\hat\tau_{it}} with weights proportional to the sampling weights, as
+\code{didimputation}, and its variance uses the implied observation weights
+\eqn{v_{it}} of that weighted fit. The averages over event times or
+cohorts (the \code{att} of \code{"dynamic"}, the cohort shares of \code{"sun_abraham"})
+also weight by summed weights rather than counts. \code{n_obs} still counts
+observations.
+
+\code{covariates} enter \code{"twfe"}, \code{"dynamic"}, \code{"sun_abraham"} and
+\code{"stacked"} as regressors with a common slope. Covariates constant within
+units are absorbed by the unit effects and dropped. In \code{"bjs"} they enter
+the first-stage model of \eqn{Y_{it}(0)}, fitted to the untreated
+observations (Borusyak, Jaravel and Spiess 2024), and the implied weights
+of the variance include their estimation. In \code{"callaway_santanna"} each
+ATT(g,t) conditions on the covariates in the earlier of its two periods
+(Callaway and Sant'Anna 2021), as the did package does. That is the base
+period except for pre-treatment ATT(g,t) under \code{base_period = "universal"}. The comparison uses a 2x2 estimator of Sant'Anna and Zhao
+(2020) chosen by \code{est_method}. \code{"reg"} regresses the control units' outcome
+change on the covariates. \code{"ipw"} reweights the controls by the odds of a
+logit propensity score, with weights normalized to sum to one. \code{"dr"}, the
+default, combines the two and is consistent if either model is right.
+Without covariates the three coincide. The influence functions include
+the estimation of the propensity score and the outcome regression, so
+the analytic standard errors and the multiplier bootstrap account for
+it. As in the DRDID package, propensity scores are capped at \eqn{1 -
+10^{-6}} and control units with a score above 0.995 get no weight. A
+warning flags such controls and scores above 0.999 (weak overlap, where
+did drops the ATT(g,t) instead). An ATT(g,t) whose covariates are
+collinear among its units is dropped with a warning. \code{"dcdh"} does not
+take covariates. Rows with a missing covariate are dropped.
+}
+
 \section{Data requirements}{
 
 \code{time} must be whole numbers one unit apart (years, or a period index);
@@ -268,6 +324,13 @@ st <- es_panel(panel, "unit", "year", "y", "first_treated",
 st$details$sub_experiments
 # the static TWFE coefficient understates the growing effect
 es_panel(panel, "unit", "year", "y", "first_treated")$att
+# sampling weights and a covariate, doubly robust
+panel$size <- rnorm(60)[panel$unit]
+panel$pop <- runif(60, 1, 3)[panel$unit]
+es_panel(panel, "unit", "year", "y", "first_treated",
+  method = "callaway_santanna", leads = 3, lags = 3,
+  weights = "pop", covariates = ~size
+)
 }
 \references{
 Borusyak, K., Jaravel, X., & Spiess, J. (2024). Revisiting event-study
@@ -295,6 +358,10 @@ treatment timing. \emph{Journal of Econometrics}, 225(2), 254-277.
 Roth, J. (2022). Pretest with caution: Event-study estimates after
 testing for parallel trends. \emph{American Economic Review: Insights}, 4(3),
 305-322.
+
+Sant'Anna, P. H. C., & Zhao, J. (2020). Doubly robust
+difference-in-differences estimators. \emph{Journal of Econometrics}, 219(1),
+101-122.
 
 Sun, L., & Abraham, S. (2021). Estimating dynamic treatment effects in
 event studies with heterogeneous treatment effects. \emph{Journal of

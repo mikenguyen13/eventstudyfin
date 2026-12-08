@@ -101,7 +101,7 @@
 
 \method{tidy}{es_fit}(
   x,
-  what = c("aar", "car", "ar", "params", "events"),
+  what = c("aar", "car", "ar", "params", "events", "weights"),
   window = c(-1L, 1L),
   conf.int = FALSE,
   conf.level = 0.95,
@@ -174,6 +174,8 @@ statistic, \verb{|estimate / statistic|} (for rank and sign tests only a scale).
 \code{AAR[k]}, with the CAAR alongside; \code{what = "car"} per-event CARs over
 \code{window}; \code{"ar"} abnormal returns; \code{"params"} per-event model
 parameters; \code{"events"} the event table with status and drop reasons.
+\code{"weights"} gives the control-firm weights of \code{\link[=es_model_control]{es_model_control()}} and
+\code{\link[=es_model_did]{es_model_did()}} fitted with \code{weights = "kernel"} or \code{"ebal"}.
 \item \verb{tidy(<event_study>)} the test results.
 \item \verb{tidy(<es_data>)} the event table with status and drop reasons.
 \item \code{glance()} one row with \code{nobs} and, for regressions, \code{r.squared},

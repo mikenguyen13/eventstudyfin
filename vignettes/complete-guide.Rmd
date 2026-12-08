@@ -96,7 +96,8 @@ CAR_i(\tau_1, \tau_2) = \sum_{t=\tau_1}^{\tau_2} AR_{it}, \qquad
 where the second term inside the brackets accounts for estimation error in
 \(\hat\alpha_i, \hat\beta_i\) (MacKinlay 1997, eq. 13); the package always
 uses this exact form. Averaging over \(N\) events gives the **CAAR**,
-\(\overline{CAR} = N^{-1} \sum_i CAR_i\). The **buy-and-hold abnormal
+\(\overline{CAR} = N^{-1} \sum_i CAR_i\), with equal weights unless you
+choose others ([section 8.3](#weighting)). The **buy-and-hold abnormal
 return** compounds instead of summing,
 
 \[
@@ -626,12 +627,40 @@ autoplot(val)
 glance(val)[c("group", "total", "median", "trimmed_mean", "share_positive", "top5_share")]
 ```
 
-## 8.3 Equal versus value weighting
+## 8.3 Equal versus value weighting {#weighting}
 
 The total divided by total market value is the **value-weighted** abnormal
 return (`vw_return`): the reaction of the average dollar invested, rather
 than of the average firm (`ew_return`). When small firms react more, as
 here, the value-weighted figure is smaller in absolute value. Report both.
+
+`es_test()` tests a weighted CAAR directly. `weights` names an event
+column, here market value before the event, and `"per_firm"` counts each
+firm once, so that serial announcers do not dominate the average. The t,
+crude and event-date clustered tests accept weights. Rank, sign and
+standardised tests refuse them, because they have no agreed weighted form.
+
+```{r}
+cols <- c("test", "n", "estimate", "statistic", "p_value", "weights")
+es_test(fit, test = c("t", "crude", "cluster"), window = c(0, 1), weights = "mcap")[cols]
+es_test(fit, window = c(0, 1), weights = "per_firm")[cols]
+```
+
+Weighting is a choice at almost every stage of a study, and a referee may
+ask about any of them:
+
+| Stage | Options | Where |
+|---|---|---|
+| Market index | value, equal, or capped value weights, on total or free-float market value | `es_market_return(weights = , cap = , float = )` |
+| Average across events | equal, any event column, one weight per firm | `es_test(weights = )` |
+| | precision (inverse variance) | tests `"patell"`, `"bmp"`, `"pw"`, `"egls"` |
+| | dollar-weighted | `es_value()` (`vw_return`) |
+| Portfolio of events | fixed or buy-and-hold weights | `es_portfolio(weights = , rebalance = )` |
+| Cross-sectional regression | OLS, inverse CAR variance, any event column, one weight per firm, GLS | `es_cross_section(weights = )`, `es_cross_section_days()` |
+| Long horizon | equal or value, fixed, buy-and-hold or updated each period, OLS or WLS | `es_calendar_time(weights = , rebalance = , regression = )` |
+| Control firms | equal, kernel, entropy balancing, synthetic control | `es_model_control(weights = )`, `es_model_did(weights = )`, `es_model_synth()`, `es_model_sdid()` |
+| Staggered panels | sampling weights, covariates by outcome regression, IPW or doubly robust | `es_panel(weights = , covariates = , est_method = )` |
+| Bootstrap | Rademacher, Webb or Mammen draws | `es_bootstrap(method = "wild", weights = )` |
 
 ## 8.4 Local currencies and constant prices
 

@@ -85,6 +85,11 @@ battery in simulation.
    \code{"fama_macbeth"} \code{\link[=es_test_fama_macbeth]{es_test_fama_macbeth()}} \tab \eqn{\bar a/(s_a/\sqrt{G})}, \eqn{a_g} the mean AR of the events on calendar date \eqn{g} \tab \eqn{t_{G-1}} \tab cross-correlation, heteroskedasticity (long horizons) \cr
 }
 
+
+Only \code{"t"}, \code{"crude"} and \code{"cluster"} accept \code{es_test(weights = )}, the
+tests whose statistic is a CAAR over its standard error. \code{"pw"},
+\code{"egls"} and \code{"egls_z"} already weight by precision, and the rank, sign
+and standardised tests have no agreed weighted form.
 }
 }
 \examples{

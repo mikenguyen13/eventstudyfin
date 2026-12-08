@@ -32,9 +32,35 @@
 #' **Weighting.** Portfolios are equal-weighted by default. `weights =`
 #' names an event column (for example market capitalisation at the event
 #' date) for a value-weighted portfolio: each event firm keeps that weight
-#' throughout its holding period. Fama (1998) and Mitchell and Stafford
-#' (2000) stress that equal- and value-weighted results can differ a lot,
-#' because long-run anomalies concentrate in small firms; report both.
+#' throughout its holding period. For value weights updated every period,
+#' as in Fama (1998), give time-varying weights instead: a data frame with
+#' columns `firm`, `date` and `weight`, such as daily or monthly market
+#' capitalisation. A firm's weight on date \eqn{t} is then its latest weight dated before
+#' \eqn{t}, so the portfolio uses no information from \eqn{t}, as in
+#' [es_market_return()]. Missing weights are skipped, and a firm with no
+#' earlier weight stays out of the portfolio until it has one. Fama (1998) and
+#' Mitchell and Stafford (2000) stress that equal- and value-weighted
+#' results can differ a lot, because long-run anomalies concentrate in
+#' small firms. Report both.
+#'
+#' **Rebalancing.** `rebalance = "fixed"` (default) resets every member to
+#' its weight each period: equal weights rebalanced daily, or the
+#' event-date value held throughout. Rebalancing to equal or other fixed
+#' weights biases the mean portfolio return upward, because bid-ask bounce
+#' and other noise in prices add to the measured return of the rebalanced
+#' portfolio (Blume and Stambaugh 1983; Roll 1983). `rebalance =
+#' "buy_hold"` lets each member's weight grow with its own gross return
+#' since the weight was set. For equal or event-column weights that is the
+#' date the firm entered the portfolio, so equal weights give the
+#' buy-and-hold equal-weighted portfolio and market capitalisation at the
+#' event tracks each member's current market value. For time-varying
+#' weights it is the date of the latest weight: with daily market values
+#' the two settings agree, and with monthly ones the weights are reset each
+#' month and drift in between. A missing return leaves the weight
+#' unchanged. Members leave when their returns stop (for example at
+#' delisting) and the weights of the others are renormalised. Holding
+#' periods and lags count periods of the trading calendar, so the same rules
+#' apply to monthly returns.
 #'
 #' **Standard errors.** `se = "classical"` (default) is OLS; `"HC1"` is
 #' White's heteroskedasticity-robust estimator, useful because the number
@@ -73,8 +99,10 @@
 #'   Default `"ff3"`, as in Mitchell and Stafford (2000).
 #' @param min_firms Minimum number of firms in the portfolio for a date to
 #'   enter the regression.
-#' @param weights `NULL` (equal weights) or the name of a positive numeric
-#'   event column used as value weights.
+#' @param weights `NULL` (equal weights), the name of a positive numeric
+#'   event column used as value weights, or time-varying weights: a data
+#'   frame with columns `firm`, `date` and `weight`, used lagged one period
+#'   (see Details).
 #' @param regression `"ols"` (default) or `"wls"` (weights proportional to
 #'   the number of firms in the portfolio).
 #' @param loadings `"constant"` (default: one regression of the portfolio
@@ -83,18 +111,26 @@
 #' @param se `"classical"` (default), `"HC1"` or `"HAC"` (Newey-West).
 #' @param lag Number of lags for `se = "HAC"`; default
 #'   \eqn{\lfloor 4 (T/100)^{2/9} \rfloor}.
+#' @param rebalance `"fixed"` (default: each member is reset to its weight
+#'   every period) or `"buy_hold"` (weights drift with each member's return
+#'   since the weight was set). See Details.
 #'
 #' @return An object of class `es_calendar_time` with elements `coef`
 #'   (tibble: `term`, `estimate`, `std_error`, `statistic`, `df`, `p_value`),
 #'   `portfolio` (tibble of daily portfolio returns and firm counts),
 #'   `model`, `window`, `sigma`, `r_squared`, `n_days`, `n_events`,
-#'   `excess` (whether returns were measured in excess of `rf`), `weights`,
-#'   `loadings`, `n_no_loadings` (events left out for lack of an estimation
+#'   `excess` (whether returns were measured in excess of `rf`), `weights`
+#'   (`"equal"`, the column name, or `"table"` for a data frame),
+#'   `lagged_weights`, `rebalance`, `loadings`, `n_no_loadings` (events left out for lack of an estimation
 #'   window), `se` and `lag`. With `loadings = "firm"`, `portfolio` also has
 #'   the daily abnormal return `ar`, and `coef` has only `alpha`. `autoplot()` draws the cumulative abnormal portfolio
 #'   return over calendar time.
 #'
 #' @references
+#' Blume, M. E., & Stambaugh, R. F. (1983). Biases in computed returns: An
+#' application to the size effect. *Journal of Financial Economics*, 12(3),
+#' 387-404.
+#'
 #' Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite,
 #' heteroskedasticity and autocorrelation consistent covariance matrix.
 #' *Econometrica*, 55(3), 703-708.
@@ -117,6 +153,9 @@
 #'
 #' Mitchell, M. L., & Stafford, E. (2000). Managerial decisions and long-term
 #' stock price performance. *Journal of Business*, 73(3), 287-329.
+#'
+#' Roll, R. (1983). On computing mean returns and the small firm premium.
+#' *Journal of Financial Economics*, 12(3), 371-386.
 #' @family outputs
 #' @export
 #' @examples
@@ -133,10 +172,19 @@
 #' )
 #' # each member's own pre-event beta instead of one portfolio beta
 #' es_calendar_time(d, window = c(1, 60), model = "market", loadings = "firm")
+#' # buy-and-hold equal weights: equal at entry, then drifting with returns
+#' es_calendar_time(d, window = c(1, 60), model = "market", rebalance = "buy_hold")
+#' # value weights updated daily from lagged market values (a made-up path:
+#' # the event-date value compounded with the firm's returns)
+#' mv <- sim_returns[order(sim_returns$firm, sim_returns$date), c("firm", "date", "ret")]
+#' mv$weight <- d$events$mcap[match(mv$firm, d$events$firm)] *
+#'   stats::ave(1 + mv$ret, mv$firm, FUN = cumprod)
+#' es_calendar_time(d, window = c(1, 60), model = "market", weights = mv)
 es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms = 1L,
                              weights = NULL, regression = c("ols", "wls"),
                              loadings = c("constant", "firm"),
-                             se = c("classical", "HC1", "HAC"), lag = NULL) {
+                             se = c("classical", "HC1", "HAC"), lag = NULL,
+                             rebalance = c("fixed", "buy_hold")) {
   es_check(inherits(x, "es_data"), "`x` must be an es_data object.",
     fix = "Create it with es_data(returns, events, ...)."
   )
@@ -177,11 +225,30 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   se <- match_choice(se, c("classical", "HC1", "HAC"), "se")
   regression <- match_choice(regression, c("ols", "wls"), "regression")
   loadings <- match_choice(loadings, c("constant", "firm"), "loadings")
-  es_check(is.null(weights) || (is.character(weights) && length(weights) == 1),
-    "`weights` must be NULL (equal weights) or the name of an event column.",
+  rebalance <- match_choice(rebalance, c("fixed", "buy_hold"), "rebalance")
+  es_check(is.null(weights) || is.data.frame(weights) || (is.character(weights) && length(weights) == 1),
+    "`weights` must be NULL (equal weights), an event column name, or a data frame of time-varying weights.",
     fix = "Use e.g. `weights = \"market_cap\"`."
   )
-  if (!is.null(weights)) check_columns(x$events, c(weights = weights), "the event table")
+  wtab <- if (is.data.frame(weights)) {
+    check_columns(weights, c(firm = "firm", date = "date", weight = "weight"), "weights")
+    data.frame(
+      firm = as.character(weights$firm), date = as_date_strict(weights$date, "date", "weights"),
+      weight = weights$weight, stringsAsFactors = FALSE
+    )
+  }
+  if (is.null(wtab) && !is.null(weights)) check_columns(x$events, c(weights = weights), "the event table")
+  if (!is.null(wtab)) {
+    es_check(is.numeric(wtab$weight) && all(wtab$weight[!is.na(wtab$weight)] > 0),
+      "Time-varying `weights` must be positive numbers.",
+      type = "column_type", fix = "Use market capitalisation in levels, not logs."
+    )
+    wtab <- wtab[!is.na(wtab$weight) & !is.na(wtab$date), , drop = FALSE]
+    es_check(!anyDuplicated(paste(wtab$firm, as.numeric(wtab$date))),
+      "Time-varying `weights` have duplicated firm-date rows.",
+      type = "duplicate", fix = "Keep one weight per firm and date."
+    )
+  }
 
   cal <- x$calendar
   ev <- x$events[!is.na(x$events$trading_date) & x$events$firm %in% x$returns$firm, ,
@@ -191,7 +258,7 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
     type = "no_events",
     fix = "Check the `events` table against `returns`."
   )
-  wt <- if (is.null(weights)) rep(1, nrow(ev)) else ev[[weights]]
+  wt <- if (is.null(weights) || !is.null(wtab)) rep(1, nrow(ev)) else ev[[weights]]
   es_check(is.numeric(wt) && all(wt[!is.na(wt)] > 0),
     sprintf("Column `%s` (`weights`) must be positive numbers.", weights %||% ""),
     type = "column_type", fix = "Use market capitalisation in levels, not logs."
@@ -210,8 +277,20 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
     type = "no_events", fix = "Check `window` against the return history."
   )
   p <- r[rows, , drop = FALSE]
-  p$w <- rep(wt, lengths(sel))
   p$ev <- rep(seq_len(nrow(ev)), lengths(sel))
+  if (is.null(wtab)) {
+    p$w <- rep(wt, lengths(sel))
+    # buy-and-hold from entry: drift with the event's own holding-window returns
+    if (rebalance == "buy_hold") p$w <- p$w * hold_drift(p$ret, p$ev, p$date)
+  } else {
+    # drift from the date of the latest weight, through returns before entry too
+    h <- which(r$firm %in% ev$firm)
+    at <- latest_before(r$firm[h], r$date[h], wtab$firm, wtab$date)
+    rw <- rep(NA_real_, nrow(r))
+    rw[h] <- wtab$weight[at]
+    if (rebalance == "buy_hold") rw[h] <- rw[h] * hold_drift(r$ret[h], ifelse(is.na(at), 0L, at), r$date[h])
+    p$w <- rw[rows]
+  }
   # one firm counts once per date even if it has two overlapping events
   p <- p[!duplicated(paste(p$firm, as.numeric(p$date))) & !is.na(p$w), , drop = FALSE]
   lin <- model$linear
@@ -229,7 +308,6 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
     )
   }
   key <- as.numeric(p$date)
-  # value weights: each event keeps its weight over the holding period (Fama 1998)
   wmean <- function(v) as.numeric(tapply(v * p$w, key, sum) / tapply(p$w, key, sum))
   n_firms <- tapply(p$ret, key, length)
   dates <- as.Date(as.numeric(names(n_firms)), origin = "1970-01-01")
@@ -268,7 +346,8 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
     r_squared = if (loadings == "firm") NA_real_ else f$r_squared,
     n_days = nrow(reg), n_events = nrow(ev) - n_no_loadings,
     excess = isTRUE(lin$excess), min_firms = min_firms,
-    weights = weights %||% "equal", regression = regression,
+    weights = if (is.data.frame(weights)) "table" else weights %||% "equal",
+    lagged_weights = !is.null(wtab), rebalance = rebalance, regression = regression,
     loadings = loadings, n_no_loadings = n_no_loadings, se = se,
     lag = if (se == "HAC") lag %||% floor(4 * (nrow(reg) / 100)^(2 / 9))
   )
@@ -276,14 +355,32 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   out
 }
 
+# Row of the table holding each firm's latest value dated strictly before
+# `date`, so a weight for t uses no information from t (as es_market_return()).
+# One sorted numeric firm-date key, not a loop over firms.
+latest_before <- function(firm, date, tab_firm, tab_date) {
+  ids <- unique(c(tab_firm, firm))
+  key <- match(tab_firm, ids) * 1e6 + as.numeric(tab_date)
+  o <- order(key)
+  pos <- findInterval(match(firm, ids) * 1e6 + as.numeric(date) - 0.5, key[o])
+  at <- o[ifelse(pos > 0, pos, NA)]
+  at[which(tab_firm[at] != firm)] <- NA
+  at
+}
+
 #' @export
 print.es_calendar_time <- function(x, ...) {
   a <- x$coef[x$coef$term == "alpha", ]
   firm <- identical(x$loadings, "firm")
   cat(sprintf(
-    "<es_calendar_time> %s, holding window %s, %s-weighted%s, %s, %s standard errors%s\n",
+    "<es_calendar_time> %s, holding window %s, %s-weighted%s%s, %s, %s standard errors%s\n",
     x$model$label, window_label(x$window),
-    if (identical(x$weights %||% "equal", "equal")) "equal" else sprintf("value (`%s`)", x$weights),
+    if (identical(x$weights %||% "equal", "equal")) {
+      "equal"
+    } else {
+      sprintf("value (`%s`%s)", x$weights, if (isTRUE(x$lagged_weights)) ", lagged" else "")
+    },
+    if (identical(x$rebalance, "buy_hold")) ", buy-and-hold" else "",
     if (firm) ", firm loadings" else "", toupper(x$regression %||% "ols"),
     x$se %||% "classical", if (!is.null(x$lag)) sprintf(" (%d lags)", x$lag) else ""
   ))
@@ -324,7 +421,8 @@ glance.es_calendar_time <- function(x, ...) {
   tibble::tibble(
     r.squared = x$r_squared, sigma = x$sigma, df.residual = x$coef$df[1],
     nobs = x$n_days, model = x$model$name, window = window_label(x$window),
-    weights = x$weights %||% "equal", regression = x$regression %||% "ols",
+    weights = x$weights %||% "equal", rebalance = x$rebalance %||% "fixed",
+    regression = x$regression %||% "ols",
     loadings = x$loadings %||% "constant", se = x$se %||% "classical",
     n_events = x$n_events, n_days = x$n_days,
     mean_firms = mean(x$portfolio$n_firms), excess = x$excess,

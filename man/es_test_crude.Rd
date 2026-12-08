@@ -20,7 +20,9 @@ share calendar dates. It ignores event-induced variance.
 Brown and Warner's (1980, 1985) crude dependence adjustment. \eqn{s_{AAR}}
 is the time-series standard deviation of the average residual over the
 estimation window, so it absorbs cross-sectional correlation when events
-share calendar dates.
+share calendar dates. With weights, the average residual is that of the
+weighted portfolio of the tested events, over the members with a residual
+that day.
 }
 \section{Statistic}{
 Notation as in \link{es_tests}.\tabular{llll}{

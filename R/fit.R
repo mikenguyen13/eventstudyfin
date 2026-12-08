@@ -94,12 +94,18 @@ es_fit <- function(x, model = "market", quiet = FALSE) {
   ar <- do.call(rbind, lapply(fits, `[[`, "ar"))
   ar$sar <- ar$ar / sqrt(ar$var_ar)
   rownames(ar) <- NULL
+  # Control-firm models with unequal weights report them per event.
+  w <- Filter(Negate(is.null), lapply(fits, `[[`, "weights"))
+  w <- if (length(w)) do.call(rbind, Map(function(id, wi) cbind(event_id = id, wi), names(w), w))
   structure(
-    list(
-      ar = tibble::as_tibble(ar),
-      params = tibble::as_tibble(bind_rows_fill(lapply(fits, `[[`, "params"))),
-      events = events, model = model, cov = lapply(fits, `[[`, "cov"),
-      spec = x$spec, calendar = x$calendar
+    c(
+      list(
+        ar = tibble::as_tibble(ar),
+        params = tibble::as_tibble(bind_rows_fill(lapply(fits, `[[`, "params"))),
+        events = events, model = model, cov = lapply(fits, `[[`, "cov"),
+        spec = x$spec, calendar = x$calendar
+      ),
+      if (!is.null(w)) list(weights = tibble::as_tibble(w))
     ),
     class = "es_fit"
   )
@@ -162,7 +168,7 @@ fit_event <- function(idx, panel, model, spec) {
   ar$var_ar <- var_ar
   if ("market" %in% names(rows)) ar$market <- rows$market
   list(
-    ar = ar, cov = C,
+    ar = ar, cov = C, weights = fitted$weights,
     params = c(
       list(
         event_id = rows$event_id[1], firm = rows$firm[1],
@@ -239,6 +245,8 @@ print.es_fit <- function(x, ...) {
   }
   nd <- sum(x$events$status == "dropped")
   if (nd) cat(sprintf("  Dropped events: %d (see `$events`)\n", nd))
+  nb <- if ("balanced" %in% names(x$params)) sum(!x$params$balanced) else 0
+  if (nb) cat(sprintf("  Entropy balancing out of reach for %d of %d events: equal weights used\n", nb, n))
   cat("  Next: es_test(fit, window = c(-1, 1)), es_car(), es_aar(), autoplot()\n")
   invisible(x)
 }
