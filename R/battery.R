@@ -27,9 +27,12 @@
 #' * `"estimation"`: estimation windows of different lengths and gaps
 #'   ([es_sensitivity()]).
 #' * `"bootstrap"`: bootstrap-t by event and wild bootstrap clustered by
-#'   event date ([es_bootstrap()]).
+#'   event date ([es_bootstrap()]). The wild bootstrap needs at least five
+#'   event dates and is skipped, with a note, below that.
 #' * `"placebo"`: empirical p-values from pseudo-events of the same firms
-#'   ([es_placebo()]). It refits the study `n_sims` times and takes most of
+#'   ([es_placebo()]). When events share a date, the events of a date move
+#'   together to one pseudo-date (`cluster = "date"`), so the placebo
+#'   samples keep the cross-correlation of the real one. It refits the study `n_sims` times and takes most of
 #'   the run time, so leave it out of `checks` while iterating and run it
 #'   once at the end.
 #' * `"diagnose"`: the [es_diagnose()] checks. Tests that a flagged problem
@@ -82,6 +85,9 @@
 #'
 #' Simonsohn, U., Simmons, J. P., & Nelson, L. D. (2020). Specification
 #' curve analysis. *Nature Human Behaviour*, 4(11), 1208-1214.
+#'
+#' Webb, M. D. (2023). Reworking wild bootstrap-based inference for
+#' clustered errors. *Canadian Journal of Economics*, 56(3), 839-858.
 #' @family robustness
 #' @export
 #' @examples
@@ -181,17 +187,29 @@ es_robustness <- function(x,
       windows = list(w), measure = measure
     )
   })
-  res$bootstrap <- run("bootstrap", with_seed(seed, list(
-    t = es_bootstrap(fit, w, measure = measure, n_boot = n_boot),
-    wild_date = es_bootstrap(fit, w,
-      measure = measure, method = "wild", cluster = "date", n_boot = n_boot
-    )
-  )))
+  dates <- fit$events$trading_date[fit$events$event_id %in% fit$params$event_id]
+  n_dates <- length(unique(dates))
+  res$bootstrap <- run("bootstrap", with_seed(seed, {
+    b <- list(t = es_bootstrap(fit, w, measure = measure, n_boot = n_boot))
+    # with a handful of date clusters even Webb weights cannot mimic the
+    # sampling distribution (Webb 2023)
+    if (n_dates >= 5) {
+      b$wild_date <- es_bootstrap(fit, w,
+        measure = measure, method = "wild", cluster = "date", n_boot = n_boot
+      )
+    } else {
+      skipped$bootstrap <- sprintf(
+        "the wild bootstrap by date needs at least 5 event dates, and the sample has %d.", n_dates
+      )
+    }
+    b
+  }))
   res$placebo <- run("placebo", {
     need_data()
     es_placebo(d,
       n_sims = n_sims, model = fit$model, test = unique(c(test, es_default_tests(measure))),
-      window = w, measure = measure, alpha = alpha, seed = seed
+      window = w, measure = measure, alpha = alpha,
+      cluster = if (anyDuplicated(dates)) "date" else "event", seed = seed
     )
   })
   res$diagnose <- run("diagnose", es_diagnose(fit, window = w, measure = measure, alpha = alpha))

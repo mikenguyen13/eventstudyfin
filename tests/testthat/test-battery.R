@@ -60,6 +60,19 @@ test_that("es_robustness skips a failing check and keeps the rest", {
   expect_true(all(b$summary$test[b$summary$check == "tests"] %in% es_default_tests("bhar")))
 })
 
+test_that("es_robustness keeps same-date events together", {
+  s <- es_simulate(n_events = 12, seed = 4, pre_days = 300, post_days = 60, clustered = TRUE)
+  d <- es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
+  r <- es_robustness(d, checks = c("bootstrap", "placebo"), n_boot = 199, n_sims = 3, seed = 1, quiet = TRUE)
+  # one date is one cluster: no wild bootstrap by date, and a clustered placebo
+  expect_equal(r$summary$test[r$summary$check == "bootstrap"], "boot_t")
+  expect_match(r$skipped$reason[r$skipped$check == "bootstrap"], "at least 5 event dates.*has 1")
+  expect_equal(r$results$placebo$settings$cluster, "date")
+})
+
 test_that("es_robustness takes es_data and checks its arguments", {
   d <- small_data(n = 20, seed = 8)
   r <- es_robustness(d, checks = "windows", model = "ff3", quiet = TRUE)

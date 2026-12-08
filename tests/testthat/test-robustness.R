@@ -83,6 +83,32 @@ test_that("rebuilt multi-country samples keep each event's index and calendar", 
   expect_s3_class(es_placebo(d, n_sims = 3, seed = 1, test = "t", window = c(0, 0)), "es_placebo")
 })
 
+test_that("es_placebo(cluster = 'date') moves the events of a date together", {
+  s <- es_simulate(n_events = 12, seed = 3, pre_days = 300, post_days = 120, clustered = TRUE)
+  cal <- sort(unique(s$returns$date))
+  s$events$event_date[7:12] <- cal[match(s$events$event_date[1], cal) + 40]
+  d <- es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
+  draws <- function(cluster) {
+    seen <- list()
+    local_mocked_bindings(rebuild_es_data = function(x, events, ...) {
+      seen[[length(seen) + 1]] <<- events
+      stop("only the draws are needed")
+    })
+    expect_error(es_placebo(d, n_sims = 3, test = "t", cluster = cluster, seed = 2), "could be fitted")
+    lapply(seen, function(pe) {
+      orig <- d$events$trading_date[match(sub("_p[0-9]+$", "", pe$event_id), d$events$event_id)]
+      tapply(pe$event_date, format(orig), function(v) length(unique(v)))
+    })
+  }
+  # one pseudo-date per actual date, and each group stays away from its firms' events
+  for (n in draws("date")) expect_equal(unname(c(n)), c(1L, 1L))
+  expect_true(any(vapply(draws("event"), function(n) any(n > 1), NA)))
+  expect_error(es_placebo(d, cluster = "firm"), "not a valid option")
+})
+
 test_that("es_placebo: injected abnormal returns shift placebo CARs exactly", {
   s <- es_simulate(n_events = 10, seed = 6, pre_days = 140, post_days = 120)
   d <- es_data(s$returns, s$events,

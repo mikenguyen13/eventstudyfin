@@ -16,6 +16,7 @@ es_placebo(
   measure = "car",
   alpha = 0.05,
   exclude = NULL,
+  cluster = c("event", "date"),
   seed = NULL
 )
 }
@@ -37,6 +38,9 @@ es_placebo(
 \item{exclude}{Minimum distance in trading days between a pseudo-event
 and any actual event of the same firm. Default: the event-window
 length.}
+
+\item{cluster}{\code{"event"} (default): one pseudo-date per event.
+\code{"date"}: one pseudo-date per actual event date, shared by its events.}
 
 \item{seed}{Optional seed; the global RNG state is restored afterwards.}
 }
@@ -65,6 +69,14 @@ statistic is at least as extreme as the actual one. Pseudo-event dates
 are drawn so that the estimation and event windows fit in the firm's
 return history and are at least \code{exclude} trading days from any actual
 event of the firm.
+
+\strong{Clustered events.} When events share a date (a market-wide shock, an
+index change, a regulation), their abnormal returns are correlated, and
+pseudo-events drawn independently per firm lose that correlation, so the
+placebo distribution is too narrow and the empirical p-values too small.
+With \code{cluster = "date"}, all events of one actual date move together to
+one pseudo-date, drawn from the days that suit every firm of the group,
+so each placebo sample keeps the clustering of the real one.
 }
 \examples{
 \donttest{

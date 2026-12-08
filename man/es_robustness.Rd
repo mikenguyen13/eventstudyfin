@@ -93,9 +93,12 @@ event window.
 \item \code{"estimation"}: estimation windows of different lengths and gaps
 (\code{\link[=es_sensitivity]{es_sensitivity()}}).
 \item \code{"bootstrap"}: bootstrap-t by event and wild bootstrap clustered by
-event date (\code{\link[=es_bootstrap]{es_bootstrap()}}).
+event date (\code{\link[=es_bootstrap]{es_bootstrap()}}). The wild bootstrap needs at least five
+event dates and is skipped, with a note, below that.
 \item \code{"placebo"}: empirical p-values from pseudo-events of the same firms
-(\code{\link[=es_placebo]{es_placebo()}}). It refits the study \code{n_sims} times and takes most of
+(\code{\link[=es_placebo]{es_placebo()}}). When events share a date, the events of a date move
+together to one pseudo-date (\code{cluster = "date"}), so the placebo
+samples keep the cross-correlation of the real one. It refits the study \code{n_sims} times and takes most of
 the run time, so leave it out of \code{checks} while iterating and run it
 once at the end.
 \item \code{"diagnose"}: the \code{\link[=es_diagnose]{es_diagnose()}} checks. Tests that a flagged problem
@@ -138,6 +141,9 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 
 Simonsohn, U., Simmons, J. P., & Nelson, L. D. (2020). Specification
 curve analysis. \emph{Nature Human Behaviour}, 4(11), 1208-1214.
+
+Webb, M. D. (2023). Reworking wild bootstrap-based inference for
+clustered errors. \emph{Canadian Journal of Economics}, 56(3), 839-858.
 }
 \seealso{
 Other robustness: 
