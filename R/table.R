@@ -181,7 +181,10 @@ print.es_table <- function(x, ...) {
 regression_table <- function(models, stat, digits) {
   nm <- names(models) %||% rep("", length(models))
   nm[!nzchar(nm)] <- sprintf("(%d)", which(!nzchar(nm)))
-  terms <- unique(unlist(lapply(models, function(m) m$coef$term)))
+  es_check(!anyDuplicated(nm), sprintf("Model names must be unique, and %s repeats.", fmt_vec(unique(nm[duplicated(nm)]))),
+    fix = "Name each model in the list once, e.g. `list(fall = m1, pause = m2)`."
+  )
+  terms <-unique(unlist(lapply(models, function(m) m$coef$term)))
   num <- function(v) formatC(v, format = "f", digits = digits)
   below <- c(
     statistic = "statistic", p_value = "p_value", std_error = "std_error",

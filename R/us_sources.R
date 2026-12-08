@@ -454,7 +454,13 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
     type = "source", fix = "Pass the index ticker as `market`."
   )
   suffix <- if (is.null(ex) || is.na(ex$yahoo_suffix)) "" else ex$yahoo_suffix
-  ticker <- function(s) if (nzchar(suffix) && !endsWith(toupper(s), toupper(suffix))) paste0(s, suffix) else s
+  # A ticker that already names its Yahoo market keeps it: a KOSDAQ stock
+  # (247540.KQ) in a Korea Exchange sample, or a foreign listing in a mixed one
+  known <- setdiff(toupper(c(stats::na.omit(es_exchanges()$yahoo_suffix), ".KQ", ".TWO")), "")
+  ticker <- function(s) {
+    end <- toupper(regmatches(s, regexpr("\\.[A-Za-z]+$", s)))
+    if (nzchar(suffix) && !length(intersect(end, known))) paste0(s, suffix) else s
+  }
   if (is.null(get)) {
     get <- function(symbol, from, to) {
       es_check(requireNamespace("quantmod", quietly = TRUE), "es_source_yahoo() needs the quantmod package.",

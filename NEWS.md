@@ -37,6 +37,19 @@
   prices, tickers and exchange rates from quantmod, tidyfinance and FRED
   and benchmarks from the French, Jensen-Kelly-Pedersen and AQR libraries.
 
+## Fixed
+
+* `es_source_yahoo(exchange = )` no longer adds the exchange's suffix to a
+  ticker that already carries a Yahoo market suffix, so a KOSDAQ stock
+  (`247540.KQ`) in a Korea Exchange sample is not asked for as
+  `247540.KQ.KS`.
+* The Thailand, Philippines and Ho Chi Minh City profiles no longer name a
+  Yahoo index: `^SET.BK`, `PSEI.PS` and `^VNINDEX.VN` return no price
+  history, so `es_source_yahoo(exchange = )` now asks for `market` instead
+  of failing to download it.
+* `es_table()` stops when two regression models share a name, instead of
+  printing one column for both.
+
 # eventstudyfin 1.0.0
 
 First stable release. The API is frozen: exported functions and arguments
