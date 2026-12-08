@@ -66,9 +66,12 @@ the check reflects your market, period and data quality.
 The placebo distribution also gives an empirical p-value for the actual
 result: the share of placebo samples (with \code{abnormal = 0}) whose
 statistic is at least as extreme as the actual one. Pseudo-event dates
-are drawn so that the estimation and event windows fit in the firm's
-return history and are at least \code{exclude} trading days from any actual
-event of the firm.
+are drawn so that the event window and at least \code{min_estimation} days of
+a pre-event estimation window fit in the firm's return history, and are
+at least \code{exclude} trading days from any actual event of the firm.
+Events of other samples, such as other announcements in the same study,
+are not known here: drop their dates by giving \code{x} all events, or check
+the pseudo-dates the history allows.
 
 \strong{Clustered events.} When events share a date (a market-wide shock, an
 index change, a regulation), their abnormal returns are correlated, and

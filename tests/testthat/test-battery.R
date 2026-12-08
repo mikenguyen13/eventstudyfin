@@ -17,7 +17,7 @@ test_that("es_robustness runs every check and compares each with the baseline", 
   )
   s <- r$summary
   expect_s3_class(r, "es_robustness")
-  expect_equal(nrow(r$skipped), 0)
+  expect_equal(r$skipped, tibble::tibble(check = character(), reason = character()))
   expect_setequal(unique(s$check), c("baseline", setdiff(robustness_checks, c("diagnose", "mde"))))
   # the baseline is the study's first reported test
   base <- es_test(es$fit, test = es$tests$test[1], window = es$window)

@@ -260,7 +260,7 @@ es_robustness <- function(x,
     list(
       summary = summ, baseline = summ[1, ], results = res,
       skipped = tibble::tibble(
-        check = names(skipped),
+        check = as.character(names(skipped)),
         reason = vapply(skipped, identity, "", USE.NAMES = FALSE)
       ),
       study = study, alpha = alpha, measure = measure

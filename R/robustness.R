@@ -277,9 +277,12 @@ autoplot.es_bootstrap <- function(object, ...) {
 #' The placebo distribution also gives an empirical p-value for the actual
 #' result: the share of placebo samples (with `abnormal = 0`) whose
 #' statistic is at least as extreme as the actual one. Pseudo-event dates
-#' are drawn so that the estimation and event windows fit in the firm's
-#' return history and are at least `exclude` trading days from any actual
-#' event of the firm.
+#' are drawn so that the event window and at least `min_estimation` days of
+#' a pre-event estimation window fit in the firm's return history, and are
+#' at least `exclude` trading days from any actual event of the firm.
+#' Events of other samples, such as other announcements in the same study,
+#' are not known here: drop their dates by giving `x` all events, or check
+#' the pseudo-dates the history allows.
 #'
 #' **Clustered events.** When events share a date (a market-wide shock, an
 #' index change, a regulation), their abnormal returns are correlated, and
@@ -354,7 +357,13 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
   taken <- split(match(x$events$trading_date, cal), x$events$firm)
   lo <- min(sp$estimation_window[1], sp$event_window[1])
   hi <- max(sp$estimation_window[2], sp$event_window[2])
-  # Candidate days per firm: both windows inside the firm's history, away
+  # A pre-event estimation window may start before the firm's history, as
+  # es_data() allows, if it still holds `min_estimation` days: else one
+  # recently listed firm empties the pool of a whole date cluster.
+  if (!isTRUE(sp$per_event) && sp$estimation_window[2] < sp$event_window[1]) {
+    lo <- min(sp$event_window[1], sp$estimation_window[2] - sp$min_estimation + 1L)
+  }
+  # Candidate days per firm: the windows inside the firm's history, away
   # from every actual event of the firm.
   cand <- lapply(unique(ev$firm), function(f) {
     s <- span[[f]]

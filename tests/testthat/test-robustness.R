@@ -109,6 +109,22 @@ test_that("es_placebo(cluster = 'date') moves the events of a date together", {
   expect_error(es_placebo(d, cluster = "firm"), "not a valid option")
 })
 
+test_that("es_placebo draws pseudo-dates where es_data() has min_estimation days", {
+  s <- es_simulate(n_events = 4, seed = 7, pre_days = 300, post_days = 50, clustered = TRUE)
+  ev_day <- match(s$events$event_date[1], sort(unique(s$returns$date)))
+  # one firm listed 150 days before the event: enough for es_data(), not for
+  # a full 190-day estimation window
+  late <- s$returns$firm == s$events$firm[1] & match(s$returns$date, sort(unique(s$returns$date))) < ev_day - 150
+  s$returns <- s$returns[!late, ]
+  d <- es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-200, -11),
+    event_window = c(-5, 10), min_estimation = 100, quiet = TRUE
+  )
+  expect_equal(sum(d$events$status == "ok"), 4)
+  pl <- es_placebo(d, n_sims = 3, test = "t", window = c(0, 1), cluster = "date", seed = 1)
+  expect_equal(sum(!is.na(pl$raw$statistic)), 3)
+})
+
 test_that("es_placebo: injected abnormal returns shift placebo CARs exactly", {
   s <- es_simulate(n_events = 10, seed = 6, pre_days = 140, post_days = 120)
   d <- es_data(s$returns, s$events,
