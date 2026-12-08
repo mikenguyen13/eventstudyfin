@@ -10,6 +10,8 @@ runs the three steps in one call.
   : Run a complete finance event study in one call
 - [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
   : Prepare data for an event study
+- [`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md)
+  : Check a trading calendar
 - [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
   : Estimate expected returns and abnormal returns
 - [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
@@ -209,8 +211,8 @@ simulation. Grouped as in
 
 ## Analyses
 
-Cross-sectional regressions, subsamples, trading volume, volatility and
-the money value of events.
+Cross-sectional regressions, subsamples, trading volume, volatility, the
+speed of price adjustment and the money value of events.
 
 - [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)
   : Cross-sectional regression of abnormal returns
@@ -224,6 +226,9 @@ the money value of events.
   : Abnormal trading volume
 - [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
   : Abnormal volatility and event-induced variance
+- [`es_adjustment()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_adjustment.md)
+  **\[experimental\]** : Speed of price adjustment and duration of the
+  event effect
 - [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md)
   : Value created or destroyed by events, in money
 - [`es_intraday_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_returns.md)
@@ -313,7 +318,9 @@ figures.
 - [`summary(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.md)
   [`summary(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.md)
   : Summaries
-- [`tidy(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+- [`tidy(`*`<es_adjustment>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`glance(`*`<es_adjustment>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
@@ -365,7 +372,8 @@ figures.
   [`as.data.frame(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_coerce.md)
   [`fortify(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_coerce.md)
   : Coerce event-study objects to data frames
-- [`autoplot(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+- [`autoplot(`*`<es_adjustment>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_compare>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
@@ -394,10 +402,10 @@ figures.
 
 Adapters named after the data provider: CRSP, IBES and Compustat
 earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor’s
-price and event tables in local files or object storage; factors from
-their authors’ libraries, the Jensen-Kelly-Pedersen factor zoo, and
-factors built from your own stock data; multi-country, currency and
-credit-spread helpers.
+price and event tables in local files or object storage; factors for any
+country from their authors’ libraries (French, Jensen-Kelly-Pedersen,
+AQR and others), the factor zoo, and factors built from your own stock
+data; multi-country, currency and credit-spread helpers.
 
 - [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md)
   : CRSP data source via a DBI connection (e.g. WRDS)
@@ -428,7 +436,9 @@ credit-spread helpers.
 - [`es_french_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_french_factors.md)
   : Fama-French factors from the Kenneth French data library
 - [`es_jkp_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_jkp_factors.md)
-  : The factor zoo of Jensen, Kelly and Pedersen
+  : Factors of Jensen, Kelly and Pedersen for any country
+- [`es_aqr_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aqr_factors.md)
+  : AQR factors by country
 - [`es_cz_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cz_factors.md)
   : The open-source predictors of Chen and Zimmermann
 - [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md)

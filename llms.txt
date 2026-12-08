@@ -61,6 +61,45 @@ package:
   robustness, long horizons, reporting, data sources, validation and
   extending the package.
 
+On the website only:
+
+- **[Stock
+  exchanges](https://mikenguyen13.github.io/eventstudyfin/articles/exchanges.html)**:
+  a live world map of 48 exchanges, with trading hours, daily price
+  limits, settlement and Yahoo tickers for each.
+- **Case studies** on real data that anyone can download, one market and
+  one well-known event each: [United
+  States](https://mikenguyen13.github.io/eventstudyfin/articles/fomc-industries.html)
+  (FOMC announcements),
+  [Brazil](https://mikenguyen13.github.io/eventstudyfin/articles/brazil-election-2022.html)
+  (2022 election), [United
+  Kingdom](https://mikenguyen13.github.io/eventstudyfin/articles/uk-brexit.html)
+  (Brexit referendum),
+  [Germany](https://mikenguyen13.github.io/eventstudyfin/articles/germany-bayer-roundup.html)
+  (Bayer and the Roundup verdicts),
+  [China](https://mikenguyen13.github.io/eventstudyfin/articles/china-trade-war.html)
+  (2018 US tariffs),
+  [Japan](https://mikenguyen13.github.io/eventstudyfin/articles/japan-boj-negative-rates.html)
+  (negative interest rates),
+  [India](https://mikenguyen13.github.io/eventstudyfin/articles/india-adani-hindenburg.html)
+  (Adani and the Hindenburg report), [South
+  Korea](https://mikenguyen13.github.io/eventstudyfin/articles/korea-martial-law.html)
+  (martial law),
+  [Vietnam](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam-dividends.html)
+  (cash dividends, also [in
+  Vietnamese](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam-dividends-vi.html)),
+  [Southeast
+  Asia](https://mikenguyen13.github.io/eventstudyfin/articles/asean-liberation-day-tariffs.html)
+  (2025 US tariffs), [Saudi
+  Arabia](https://mikenguyen13.github.io/eventstudyfin/articles/saudi-arabia-msci-upgrade.html)
+  (MSCI upgrade),
+  [Turkey](https://mikenguyen13.github.io/eventstudyfin/articles/turkey-lira-crisis-2018.html)
+  (2018 lira crisis), [South
+  Africa](https://mikenguyen13.github.io/eventstudyfin/articles/south-africa-nenegate.html)
+  (the finance minister’s dismissal) and [automakers
+  worldwide](https://mikenguyen13.github.io/eventstudyfin/articles/global-autos.html)
+  (2025 US auto tariff).
+
 ## What is in the box
 
 | Step | Functions |
@@ -167,6 +206,8 @@ runs the three steps in one call.
   : Run a complete finance event study in one call
 - [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
   : Prepare data for an event study
+- [`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md)
+  : Check a trading calendar
 - [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
   : Estimate expected returns and abnormal returns
 - [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
@@ -366,8 +407,8 @@ simulation. Grouped as in
 
 ## Analyses
 
-Cross-sectional regressions, subsamples, trading volume, volatility and
-the money value of events.
+Cross-sectional regressions, subsamples, trading volume, volatility, the
+speed of price adjustment and the money value of events.
 
 - [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)
   : Cross-sectional regression of abnormal returns
@@ -381,6 +422,9 @@ the money value of events.
   : Abnormal trading volume
 - [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
   : Abnormal volatility and event-induced variance
+- [`es_adjustment()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_adjustment.md)
+  **\[experimental\]** : Speed of price adjustment and duration of the
+  event effect
 - [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md)
   : Value created or destroyed by events, in money
 - [`es_intraday_returns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_intraday_returns.md)
@@ -470,7 +514,9 @@ figures.
 - [`summary(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.md)
   [`summary(`*`<event_study>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_summary.md)
   : Summaries
-- [`tidy(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+- [`tidy(`*`<es_adjustment>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`glance(`*`<es_adjustment>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
@@ -522,7 +568,8 @@ figures.
   [`as.data.frame(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_coerce.md)
   [`fortify(`*`<es_fit>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_coerce.md)
   : Coerce event-study objects to data frames
-- [`autoplot(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+- [`autoplot(`*`<es_adjustment>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_compare>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
@@ -551,10 +598,10 @@ figures.
 
 Adapters named after the data provider: CRSP, IBES and Compustat
 earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor’s
-price and event tables in local files or object storage; factors from
-their authors’ libraries, the Jensen-Kelly-Pedersen factor zoo, and
-factors built from your own stock data; multi-country, currency and
-credit-spread helpers.
+price and event tables in local files or object storage; factors for any
+country from their authors’ libraries (French, Jensen-Kelly-Pedersen,
+AQR and others), the factor zoo, and factors built from your own stock
+data; multi-country, currency and credit-spread helpers.
 
 - [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md)
   : CRSP data source via a DBI connection (e.g. WRDS)
@@ -585,7 +632,9 @@ credit-spread helpers.
 - [`es_french_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_french_factors.md)
   : Fama-French factors from the Kenneth French data library
 - [`es_jkp_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_jkp_factors.md)
-  : The factor zoo of Jensen, Kelly and Pedersen
+  : Factors of Jensen, Kelly and Pedersen for any country
+- [`es_aqr_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aqr_factors.md)
+  : AQR factors by country
 - [`es_cz_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cz_factors.md)
   : The open-source predictors of Chen and Zimmermann
 - [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md)
@@ -723,5 +772,124 @@ results.
 
 - [Quick
   start](https://mikenguyen13.github.io/eventstudyfin/articles/eventstudyfin.md):
+
 - [The complete guide: event studies from design to
   publication](https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.md):
+
+- [Stock exchanges for event studies: world map, trading hours, price
+  limits and
+  settlement](https://mikenguyen13.github.io/eventstudyfin/articles/exchanges.md):
+
+  Live world map of 48 stock exchanges with trading hours, daily price
+  limits, settlement cycles, main indices and Yahoo tickers, for event
+  studies in R with eventstudyfin.
+
+### Case studies
+
+Event studies on real data that anyone can download, one market and one
+well-known event each, with what that market’s rules change.
+
+- [US event study: FOMC announcements and industry
+  returns](https://mikenguyen13.github.io/eventstudyfin/articles/fomc-industries.md):
+
+  Event study in R of FOMC announcements and US industry returns,
+  replicating Bernanke and Kuttner (2005) with free Federal Reserve and
+  Kenneth French data.
+
+- [Brazil event study: state-controlled firms and the 2022 presidential
+  election](https://mikenguyen13.github.io/eventstudyfin/articles/brazil-election-2022.md):
+
+  Event study in R of B3 stocks around Brazil’s 2022 presidential
+  election, comparing state-controlled firms such as Petrobras with
+  private firms.
+
+- [UK event study: the Brexit referendum and the
+  FTSE](https://mikenguyen13.github.io/eventstudyfin/articles/uk-brexit.md):
+
+  UK event study in R of the Brexit referendum on the London Stock
+  Exchange: FTSE 100 and FTSE 250 firms, pence prices, CARs in sterling
+  and dollars.
+
+- [Germany event study: Bayer and the Roundup
+  verdicts](https://mikenguyen13.github.io/eventstudyfin/articles/germany-bayer-roundup.md):
+
+  Germany event study in R of Bayer on Xetra after three US Roundup
+  cancer verdicts: one treated firm, DAX control firms and conformal
+  inference.
+
+- [China event study: the 2018 US tariff
+  announcements](https://mikenguyen13.github.io/eventstudyfin/articles/china-trade-war.md):
+
+  Event study in R of large A shares on the Shanghai and Shenzhen stock
+  exchanges around the 2018 US tariffs on China, with price limits and
+  halts.
+
+- [Japan event study: the Bank of Japan's negative interest rate, in and
+  out](https://mikenguyen13.github.io/eventstudyfin/articles/japan-boj-negative-rates.md):
+
+  Event study in R of Tokyo Stock Exchange shares around the Bank of
+  Japan’s 2016 move to negative interest rates and its 2024 exit, by
+  industry.
+
+- [India event study: the Hindenburg report on the Adani
+  Group](https://mikenguyen13.github.io/eventstudyfin/articles/india-adani-hindenburg.md):
+
+  Event study in R of the 2023 Hindenburg report on the Adani Group in
+  India, with NSE price bands, a holiday in the event window and
+  correlated returns.
+
+- [South Korea event study: martial law and the impeachment votes of
+  2024](https://mikenguyen13.github.io/eventstudyfin/articles/korea-martial-law.md):
+
+  Event study in R of martial law and the two impeachment votes in South
+  Korea in December 2024, for KOSPI and KOSDAQ stocks on the Korea
+  Exchange.
+
+- [Vietnam event study: cash dividend announcements on
+  HOSE](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam-dividends.md):
+
+  Event study in R of cash dividend announcements on HOSE in Vietnam,
+  2019 to 2025, with price limits, thin trading, interim dividends and a
+  selection model.
+
+- [Nghiên cứu sự kiện tại Việt Nam: thông báo cổ tức tiền mặt trên
+  HOSE](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam-dividends-vi.md):
+
+  Nghiên cứu sự kiện (event study) bằng R: thông báo cổ tức tiền mặt
+  trên HOSE, Việt Nam, với biên độ dao động giá, giao dịch mỏng và cổ
+  tức tạm ứng.
+
+- [ASEAN event study: the US Liberation Day tariffs and the 90-day
+  pause](https://mikenguyen13.github.io/eventstudyfin/articles/asean-liberation-day-tariffs.md):
+
+  Event study in R of the 2025 US Liberation Day tariffs and the 90-day
+  pause on IDX, SET, Bursa Malaysia, PSE and HOSE stocks in five ASEAN
+  markets.
+
+- [Saudi Arabia event study: the MSCI emerging-market upgrade of
+  2018](https://mikenguyen13.github.io/eventstudyfin/articles/saudi-arabia-msci-upgrade.md):
+
+  An event study in R of Saudi Arabia’s 2018 MSCI emerging-market
+  upgrade on Tadawul, with its Sunday to Thursday week, holidays and day
+  0.
+
+- [Turkey event study: the lira crash and US steel tariffs of 10 August
+  2018](https://mikenguyen13.github.io/eventstudyfin/articles/turkey-lira-crisis-2018.md):
+
+  An event study in R of Borsa Istanbul banks and exporters on 10 August
+  2018, when the lira crashed and the US doubled tariffs on Turkey.
+
+- [South Africa event study: Nenegate, a finance minister fired and
+  replaced in four
+  days](https://mikenguyen13.github.io/eventstudyfin/articles/south-africa-nenegate.md):
+
+  Event study in R of JSE stocks and the rand when South Africa fired
+  finance minister Nene in December 2015 (Nenegate) and reversed it four
+  days later.
+
+- [Global event study: automakers and the 2025 US auto
+  tariff](https://mikenguyen13.github.io/eventstudyfin/articles/global-autos.md):
+
+  Event study in R of 23 automakers on ten exchanges after the 2025 US
+  auto tariff, with Yahoo prices, FRED exchange rates and JKP, AQR and
+  French factors.

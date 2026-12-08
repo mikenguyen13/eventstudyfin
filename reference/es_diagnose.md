@@ -197,7 +197,7 @@ es_test(es_fit(d), test = dg$recommended)
 #>  7 dutta          (-1,1)    40 -0.199      -0.461   0.690 ""    Dutta-K… car    
 #>  8 date_portfolio (-1,1)    40 -0.00587    -0.267   0.790 ""    Event-d… car    
 #>  9 kp_overlap     (-1,1)    40 -0.00587    -0.308   0.760 ""    Kolari-… car    
-#> 10 sq             (-1,1)    40 -0.00587    -0.260   0.795 ""    Sample-… car    
+#> 10 sq             (-1,1)    40 -0.00587    -0.249   0.803 ""    Sample-… car    
 #> 11 grank_z        (-1,1)    40 -0.00587    -0.352   0.725 ""    Kolari-… car    
 #> 12 lamb           (-1,1)    40 -0.00587    -0.267   0.790 ""    Lamb po… car    
 #> 13 pooled         (-1,1)    40 -0.00196    -0.326   0.775 ""    Pooled … car    

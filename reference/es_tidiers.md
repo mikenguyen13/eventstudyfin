@@ -5,11 +5,21 @@ main table of an object as a tibble;
 [`glance()`](https://generics.r-lib.org/reference/glance.html) returns a
 one-row summary. Both follow the broom conventions, so
 [`modelsummary::modelsummary()`](https://modelsummary.com/man/modelsummary.html),
-`texreg`, `parameters` and `gtsummary` read them directly.
+`texreg` and `gtsummary` read them directly, and
+`causalverse::journal_table()` sets them in a journal's style. texreg
+skips the text columns of
+[`glance()`](https://generics.r-lib.org/reference/glance.html) (such as
+`model`) and warns that it did.
 
 ## Usage
 
 ``` r
+# S3 method for class 'es_adjustment'
+tidy(x, what = c("summary", "path"), ...)
+
+# S3 method for class 'es_adjustment'
+glance(x, ...)
+
 # S3 method for class 'es_att'
 tidy(x, what = c("estimate", "path"), ...)
 

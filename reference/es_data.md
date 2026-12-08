@@ -33,12 +33,14 @@ es_data(
   nontrading_event = c("next", "previous", "drop"),
   overlap = c("mask", "flag", "drop", "error"),
   after_close = NULL,
+  exchange = NULL,
   return_type = c("simple", "log"),
   excess = FALSE,
   price = NULL,
   dividend = NULL,
   adjust = NULL,
   volume = NULL,
+  zero_volume = c("keep", "missing"),
   trade_to_trade = FALSE,
   market_by = NULL,
   winsorize = NULL,
@@ -167,11 +169,24 @@ es_data(
 
 - after_close:
 
-  Optional exchange closing time `"HH:MM"`. When `event_date` holds
-  date-times (POSIXct), events at or after this local time are moved to
-  the next calendar day before rolling to a trading day. Date-times are
-  converted to dates in their own time zone (`tzone` attribute), never
-  in UTC.
+  Optional exchange closing time `"HH:MM"`, or a column of `events`
+  holding each event's close (`NA` falls back to the exchange's close).
+  When `event_date` holds date-times (POSIXct), events at or after this
+  local time are moved to the next trading day, whatever
+  `nontrading_event` says. Date-times are converted to dates in the
+  exchange's time zone if `exchange` is given, else in their own
+  (`tzone` attribute), never in UTC. See the section "Announcement
+  times".
+
+- exchange:
+
+  Optional exchange of the events: a MIC or acronym from
+  [`es_exchanges()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange.md),
+  an
+  [`es_exchange_profile()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange_profile.md),
+  or a column of `events` naming each event's exchange. Announcement
+  date-times are read in its time zone, and its closing time is the
+  default `after_close`.
 
 - return_type:
 
@@ -200,6 +215,13 @@ es_data(
   Optional column of trading volume, preferably share turnover (shares
   traded / shares outstanding), carried into the panel for
   [`es_volume()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volume.md).
+
+- zero_volume:
+
+  What a day with zero `volume` means: `"keep"` its return (default), or
+  treat it as a day without a trade and set its return (or its price,
+  with `price`) to missing, so the thin-trading rules and
+  `trade_to_trade` see it.
 
 - trade_to_trade:
 
@@ -354,7 +376,10 @@ always compounds on the simple scale.
 estimation returns; `max_zero_returns` also drops events whose share of
 zero returns in the estimation window is too high, the usual sign of a
 stock that rarely trades (Lesmond, Ogden and Trzcinka 1999). The share
-is reported in `$events$zero_share`.
+is reported in `$events$zero_share`. Where vendors carry the last close
+forward on days without a trade, as in many emerging markets,
+`zero_volume = "missing"` with `volume` turns those days into missing
+returns, and `trade_to_trade = TRUE` then spans them.
 
 ## Trading calendar
 
@@ -366,6 +391,51 @@ exchange calendar. Firm returns missing on a calendar date are treated
 as missing (thin trading), not skipped, so a stock that did not trade
 does not shift its own event clock. In multi-country samples with
 `market_by`, each event uses the calendar of its own index.
+
+Taking the calendar from the market index works in every country: it
+holds the days that market actually traded, whatever its weekend (Sunday
+to Thursday in Egypt and Bangladesh), its holidays (Lunar New Year, Eid,
+Diwali) or its unscheduled closures. Event and estimation windows of the
+same firm are compared in calendar dates, so overlap rules hold when a
+firm's events are counted on different calendars.
+
+Data problems shift this clock without any error, so `es_data()` warns
+when
+
+- a firm return falls on a date its calendar lacks, inside the
+  calendar's span. That return is dropped, and if the market data simply
+  miss a day the market was open, every later day moves one step in
+  event time.
+
+- a calendar it infers fails
+  [`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md):
+  trading on all seven days of the week (weekends filled in), many
+  exactly zero market returns (holidays filled with the last close), or
+  a gap of more than 20 calendar days. A calendar you pass as `calendar`
+  is taken as given.
+
+Drop reasons in `$events$reason` count the days a window reaches outside
+the trading calendar, where more data, not a looser rule, is the fix.
+
+## Announcement times
+
+Give `event_date` as date-times (POSIXct) to place announcements made
+after the close on the next trading day. Day 0 then depends on the local
+clock of the exchange, which `exchange` supplies: each announcement is
+read in the exchange's time zone (so times stored in UTC, as most news
+feeds store them, land on the right local day, daylight saving
+included), and its closing time from
+[`es_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange.md)
+is the default for `after_close`. A date-time without a time zone is
+read as the exchange's local clock. In multi-country samples, name a
+column of `events` that holds each event's exchange.
+
+The profiles hold today's hours. Where your sample had others, give
+`after_close` as a column of `events` with each event's close: half-day
+sessions before holidays (the NYSE closes at 13:00 the day after
+Thanksgiving), shorter sessions during Ramadan in Pakistan and
+Bangladesh, a late close on Korea's college entrance exam day, or a
+changed close (Tokyo moved from 15:00 to 15:30 on 5 November 2024).
 
 ## Defaults and their sources
 
@@ -393,7 +463,7 @@ does not shift its own event clock. In multi-country samples with
 - `nontrading_event = "next"`: an event dated on a non-trading day is
   first priced on the next trading day. Announcements after the close
   are moved to the next day only if you supply date-times and
-  `after_close`.
+  `after_close` or `exchange`.
 
 - `overlap = "mask"`: a firm's other events stay out of its benchmark
   without losing any event. The estimation-window days that fall in
@@ -437,6 +507,7 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 [`es_returns_from_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_returns_from_prices.md).
 
 Other pipeline:
+[`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md),
 [`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md),
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
 [`es_read_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read_arc.md),

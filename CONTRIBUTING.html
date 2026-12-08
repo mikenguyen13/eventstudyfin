@@ -21,6 +21,35 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="articles/eventstudyfin.html">Quick start</a></li>
     <li><a class="dropdown-item" href="articles/complete-guide.html">Complete guide</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="articles/exchanges.html">Stock exchanges: world map, hours, price limits</a></li>
+  </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-case-studies" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Case studies</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-case-studies"><li><h6 class="dropdown-header" data-toc-skip>Americas</h6></li>
+    <li><a class="dropdown-item" href="articles/fomc-industries.html">United States: FOMC announcements</a></li>
+    <li><a class="dropdown-item" href="articles/brazil-election-2022.html">Brazil: the 2022 presidential election</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Europe</h6></li>
+    <li><a class="dropdown-item" href="articles/uk-brexit.html">United Kingdom: the Brexit referendum</a></li>
+    <li><a class="dropdown-item" href="articles/germany-bayer-roundup.html">Germany: Bayer and the Roundup verdicts</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Asia Pacific</h6></li>
+    <li><a class="dropdown-item" href="articles/china-trade-war.html">China: the 2018 US tariffs</a></li>
+    <li><a class="dropdown-item" href="articles/japan-boj-negative-rates.html">Japan: the Bank of Japan's negative rates</a></li>
+    <li><a class="dropdown-item" href="articles/india-adani-hindenburg.html">India: Adani and the Hindenburg report</a></li>
+    <li><a class="dropdown-item" href="articles/korea-martial-law.html">South Korea: martial law and impeachment</a></li>
+    <li><a class="dropdown-item" href="articles/vietnam-dividends.html">Vietnam: cash dividends on HOSE</a></li>
+    <li><a class="dropdown-item" href="articles/vietnam-dividends-vi.html">Việt Nam: cổ tức tiền mặt (tiếng Việt)</a></li>
+    <li><a class="dropdown-item" href="articles/asean-liberation-day-tariffs.html">Southeast Asia: the 2025 US tariffs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Middle East and Africa</h6></li>
+    <li><a class="dropdown-item" href="articles/saudi-arabia-msci-upgrade.html">Saudi Arabia: the MSCI upgrade</a></li>
+    <li><a class="dropdown-item" href="articles/turkey-lira-crisis-2018.html">Turkey: the 2018 lira crisis</a></li>
+    <li><a class="dropdown-item" href="articles/south-africa-nenegate.html">South Africa: the finance minister's dismissal</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Global</h6></li>
+    <li><a class="dropdown-item" href="articles/global-autos.html">Automakers and the 2025 US auto tariff</a></li>
   </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json"></form></li>
@@ -63,7 +92,7 @@
 </div>
 <div class="section level2">
 <h2 id="code-style">Code style<a class="anchor" aria-label="anchor" href="#code-style"></a></h2>
-<ul><li>Follow the <a href="https://style.tidyverse.org" class="external-link">tidyverse style guide</a>. Run <code>styler::style_file()</code> on the files you changed and keep <code><a href="https://lintr.r-lib.org/reference/lint.html" class="external-link">lintr::lint_package()</a></code> clean (CI lints every pull request); the project’s settings are in <code>.lintr</code> (lines up to 120 characters, and matrix notation from the papers such as <code>X</code> or <code>XtX_inv</code> is allowed). Rows of markdown tables in roxygen comments cannot wrap, so put a wide table between <code># nolint start: line_length_linter.</code> and <code># nolint end</code>.</li>
+<ul><li>Follow the <a href="https://style.tidyverse.org" class="external-link">tidyverse style guide</a>. Run <code>styler::style_file()</code> on the files you changed and keep <code>lintr::lint_package()</code> clean (CI lints every pull request); the project’s settings are in <code>.lintr</code> (lines up to 120 characters, and matrix notation from the papers such as <code>X</code> or <code>XtX_inv</code> is allowed). Rows of markdown tables in roxygen comments cannot wrap, so put a wide table between <code># nolint start: line_length_linter.</code> and <code># nolint end</code>.</li>
 <li>Write succinct code. Comment why a step is there (a method choice, a citation, an edge case), not what the code already says.</li>
 <li>Check arguments with the internal one-line helpers in <code>R/utils.R</code>, such as <code>es_check(ok, message, type, fix)</code> and <code>check_count()</code>. Every error has the class <code>eventstudyfin_error_&lt;type&gt;</code> and ends with an <code>i Fix:</code> line that tells the user what to change.</li>
 <li>Keep argument names consistent with the existing API: <code>window</code>, <code>estimation_window</code>, <code>event_window</code>, <code>model</code>, <code>test</code>, <code>measure</code>.</li>

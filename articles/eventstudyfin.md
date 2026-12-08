@@ -76,9 +76,8 @@ is zero.
 autoplot(es)
 ```
 
-![Cumulative average abnormal return by trading day around the event,
-with a confidence band; it jumps on day
-0.](eventstudyfin_files/figure-html/unnamed-chunk-5-1.png)
+**Cumulative average abnormal return**  
+Market model; N = 40; 95% pointwise confidence band
 
 ## 3. The same thing in three steps
 

@@ -67,6 +67,7 @@ An `es_source`; `fetch(events)` needs `events` with `firm` (ticker) and
 ## See also
 
 Other data sources:
+[`es_aqr_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aqr_factors.md),
 [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md),
 [`es_cache_dir()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cache_dir.md),
 [`es_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_columns.md),

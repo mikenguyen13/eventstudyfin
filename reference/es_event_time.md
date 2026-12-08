@@ -62,6 +62,7 @@ sparse; overnight gaps count as one bar.
 ## See also
 
 Other pipeline:
+[`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md),
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),
 [`es_read_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read_arc.md),

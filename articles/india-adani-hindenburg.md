@@ -1,0 +1,668 @@
+# India event study: the Hindenburg report on the Adani Group
+
+**Abstract.** How did the listed companies of the Adani Group react to
+the short seller’s report that Hindenburg Research published in January
+2023? We measure the abnormal returns of the ten group companies listed
+on the National Stock Exchange of India (NSE), of two state-owned
+lenders with disclosed exposure to the group and of twenty large NSE
+firms outside it, with daily Yahoo Finance prices and the NIFTY 50 as
+the market. The ten group firms lost on average 4.4% on the first
+session after the report and 23.8% over the four sessions to the close
+of Adani Enterprises’ share offering. The event raises three problems
+that a textbook event study does not: a national holiday inside the
+event window, daily price bands that locked six of the ten stocks at
+their limit for days, and returns that are correlated because every firm
+had its news on the same day. Tests that ignore the correlation
+overstate the evidence by a factor of two to three.
+
+``` r
+
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+```
+
+## 1. The event
+
+Hindenburg Research, a US short seller, published “Adani Group: How The
+World’s 3rd Richest Man Is Pulling The Largest Con In Corporate History”
+on 24 January 2023, New York time. The report alleged stock manipulation
+and accounting fraud through offshore entities, and Hindenburg disclosed
+short positions in the group through bonds and non-Indian-traded
+derivatives. The Securities and Exchange Board of India (SEBI) later
+stated in its show-cause notice to Hindenburg (June 2024) that the
+report appeared on 25 January in India, before the market opened. The
+NSE had closed at 15:30 IST on 24 January, so the first session that
+could price the report was 25 January. That is day 0. The group’s stocks
+barely moved on 24 January, which agrees with this timing.
+
+Four other dates fall inside the event window:
+
+- 26 January (Thursday) was Republic Day, a market holiday. Day +1 is
+  therefore Friday 27 January.
+- Adani Enterprises’ follow-on public offering of Rs 20,000 crore was
+  open from 27 to 31 January (days +1 to +3). It was fully subscribed,
+  and the board withdrew it on the evening of 1 February (day +4), the
+  day of the Union Budget.
+- LIC disclosed its holdings in the group on 30 January (day +2): Rs
+  35,917 crore of equity and debt at book value, 0.975% of its assets
+  under management (LIC press release, 30 January 2023).
+- SBI’s chairman put the bank’s exposure at about Rs 27,000 crore, 0.88%
+  of its loan book, on 3 February, day +6 (PTI, 3 February 2023).
+
+The main window is therefore (0, +3), the report up to the close of the
+offering. Mallesha and Archana (2023) study the same event over a 21-day
+window, and Albuquerque, Martins and Moutinho (2025) study the stock
+market effects of Hindenburg’s reports more broadly. Two older
+literatures explain why a report about one family’s companies should
+move all of them together: Indian business groups share owners, lenders
+and reputation (Khanna and Palepu 2000), and their controlling
+shareholders can move resources between them (Bertrand, Mehta and
+Mullainathan 2002). Ljungqvist and Qian (2016) show how activist short
+sellers publish their research to make prices adjust.
+
+## 2. Data
+
+### 2.1 Rebuilding the data
+
+The script `data-raw/case_india-adani-hindenburg.R` downloads the prices
+from Yahoo Finance with `es_source_yahoo(exchange = "XNSE")`, which adds
+the `.NS` suffix to NSE symbols and uses the NIFTY 50 (`^NSEI`) as the
+market. A small replacement for the source’s downloader keeps the close,
+high and low of each day as well, for the price bands of Section 6.
+Nothing needs an account:
+
+``` r
+
+# Data for the article "India event study: the Hindenburg report on the
+# Adani Group". Prices come from Yahoo Finance through es_source_yahoo()
+# (quantmod) and need no account. Saves
+# the file the article reads, vignettes/articles/data/india-adani-hindenburg.rds.
+library(eventstudyfin)
+cache <- es_cache_dir()
+from <- as.Date("2021-12-01")
+to <- as.Date("2023-03-31")
+keep <- function(x) x[x$date >= from & x$date <= to, , drop = FALSE]
+
+# The ten listed group companies of January 2023 (Adani Transmission now
+# trades as Adani Energy Solutions, ADANIENSOL), two state-owned lenders
+# that disclosed their exposure (LIC on 30 January, SBI on 3 February 2023)
+# and twenty large NSE firms outside the group as controls
+firms <- data.frame(
+  firm = c(
+    "ADANIENT", "ADANIPORTS", "ADANIPOWER", "ADANIENSOL", "ADANIGREEN", "ATGL", "AWL",
+    "AMBUJACEM", "ACC", "NDTV", "LICI", "SBIN",
+    "RELIANCE", "TCS", "HDFCBANK", "ICICIBANK", "INFY", "HINDUNILVR", "ITC", "BHARTIARTL",
+    "KOTAKBANK", "LT", "BAJFINANCE", "ASIANPAINT", "AXISBANK", "MARUTI", "SUNPHARMA",
+    "TITAN", "HCLTECH", "NESTLEIND", "WIPRO", "TATASTEEL"
+  ),
+  name = c(
+    "Adani Enterprises", "Adani Ports", "Adani Power", "Adani Transmission", "Adani Green Energy",
+    "Adani Total Gas", "Adani Wilmar", "Ambuja Cements", "ACC", "NDTV", "LIC", "State Bank of India",
+    "Reliance Industries", "TCS", "HDFC Bank", "ICICI Bank", "Infosys", "Hindustan Unilever", "ITC",
+    "Bharti Airtel", "Kotak Mahindra Bank", "Larsen & Toubro", "Bajaj Finance", "Asian Paints",
+    "Axis Bank", "Maruti Suzuki", "Sun Pharma", "Titan", "HCL Technologies", "Nestle India",
+    "Wipro", "Tata Steel"
+  ),
+  group = rep(c("Adani", "Lender", "Control"), c(10, 2, 20)),
+  event_date = as.Date("2023-01-25")
+)
+
+# Keep the close, high and low with the adjusted close, for the price bands.
+# Each symbol is downloaded once and cached.
+ohlc <- function(symbol, from, to) {
+  f <- file.path(cache, sprintf("yahoo_ohlc_%s_%s_%s.rds", symbol, from, to))
+  if (!file.exists(f)) {
+    x <- quantmod::getSymbols(symbol, src = "yahoo", from = from, to = to, auto.assign = FALSE)
+    saveRDS(data.frame(
+      date = as.Date(zoo::index(x)), close = as.numeric(quantmod::Cl(x)),
+      high = as.numeric(quantmod::Hi(x)), low = as.numeric(quantmod::Lo(x)),
+      adjusted = as.numeric(quantmod::Ad(x))
+    ), f)
+    Sys.sleep(1)
+  }
+  readRDS(f)
+}
+
+nse <- es_source_yahoo(exchange = "XNSE", get = ohlc)$fetch(events = firms)
+returns <- keep(nse$returns)
+nifty <- keep(stats::setNames(nse$market_data, c("date", "nifty")))
+
+# Closes and day ranges of the group firms around the report, from the
+# files the source cached (it asks for 420 days either side of the event)
+rng <- as.Date("2023-01-25") + c(-420, 420)
+bands <- do.call(rbind, lapply(firms$firm[firms$group == "Adani"], function(s) {
+  p <- ohlc(paste0(s, ".NS"), rng[1], rng[2])
+  p <- p[!is.na(p$close), ]
+  p$prev_close <- c(NA, p$close[-nrow(p)])
+  near <- p$date >= as.Date("2023-01-18") & p$date <= as.Date("2023-03-10")
+  data.frame(firm = s, p[near, c("date", "close", "prev_close", "high", "low")])
+}))
+
+# The same stocks on BSE, for a check that the two venues agree
+bse_firms <- firms[firms$firm %in% c("ADANIENT", "ADANIPORTS", "ADANIPOWER"), ]
+bse <- es_source_yahoo(exchange = "XBOM", get = ohlc)$fetch(events = bse_firms)
+bse_returns <- bse$returns[bse$returns$date >= as.Date("2022-07-01") & bse$returns$date <= to, ]
+
+rownames(returns) <- rownames(bse_returns) <- rownames(bands) <- NULL
+saveRDS(
+  list(firms = firms, returns = returns, nifty = nifty, bands = bands, bse_returns = bse_returns),
+  "vignettes/articles/data/india-adani-hindenburg.rds",
+  compress = "xz"
+)
+```
+
+``` r
+
+x <- readRDS("data/india-adani-hindenburg.rds")
+table(x$firms$group)
+#> 
+#>   Adani Control  Lender 
+#>      10      20       2
+x$firms[x$firms$group != "Control", c("firm", "name", "group")]
+#>          firm                name  group
+#> 1    ADANIENT   Adani Enterprises  Adani
+#> 2  ADANIPORTS         Adani Ports  Adani
+#> 3  ADANIPOWER         Adani Power  Adani
+#> 4  ADANIENSOL  Adani Transmission  Adani
+#> 5  ADANIGREEN  Adani Green Energy  Adani
+#> 6        ATGL     Adani Total Gas  Adani
+#> 7         AWL        Adani Wilmar  Adani
+#> 8   AMBUJACEM      Ambuja Cements  Adani
+#> 9         ACC                 ACC  Adani
+#> 10       NDTV                NDTV  Adani
+#> 11       LICI                 LIC Lender
+#> 12       SBIN State Bank of India Lender
+```
+
+The group firms are the ten listed in January 2023: the seven that carry
+the Adani name, the cement makers Ambuja and ACC (bought in September
+2022) and the broadcaster NDTV (control acquired in December 2022).
+Adani Transmission has since been renamed Adani Energy Solutions, and
+Yahoo keeps its history under the new symbol. Adani Wilmar listed in
+February 2022 and LIC in May 2022, so their estimation windows are
+shorter.
+
+### 2.2 NSE and BSE prices agree
+
+Most large Indian stocks trade on both the NSE and BSE, and Yahoo
+carries both (`.NS` and `.BO`). The script downloads three group stocks
+from BSE with `es_source_yahoo(exchange = "XBOM")`. Their daily returns
+match the NSE returns closely, so the choice of venue does not matter
+for this study:
+
+``` r
+
+both <- merge(x$returns, x$bse_returns, by = c("firm", "date"), suffixes = c("_nse", "_bse"))
+t(sapply(split(both, both$firm), function(b) {
+  c(days = nrow(b), correlation = cor(b$ret_nse, b$ret_bse), max_gap_pct = 100 * max(abs(b$ret_nse - b$ret_bse)))
+}))
+#>            days correlation max_gap_pct
+#> ADANIENT    187   0.9998307   0.5507393
+#> ADANIPORTS  187   0.9995938   0.5093441
+#> ADANIPOWER  187   0.9989783   0.5944232
+```
+
+## 3. What makes the NSE different
+
+The exchange profile holds the rules an event study depends on:
+
+``` r
+
+nse <- es_exchange("XNSE")
+nse
+#> <es_exchange> XNSE (NSE): National Stock Exchange of India
+#>   IN, INR, Asia/Kolkata, 09:15-15:30 local
+#>   Settlement T+1; price limit tiered
+#>   Index: NIFTY 50
+#>   Yahoo: index ^NSEI, suffix ".NS"
+writeLines(strwrap(nse$notes, 78))
+#> Pre-open 09:00-09:15; normal market to 15:30; closing price is the VWAP of
+#> 15:00-15:30. SEBI closing auction for F&O stocks (which include all NIFTY 50
+#> constituents): from 2026-12-07 continuous trading runs to 15:30 and an
+#> auction 15:30-15:40 (random end 15:38-15:40) sets their close; from
+#> 2026-08-03 to 2026-12-06 it ran 15:15-15:35. Settlement T+2 (since
+#> 2003-04-01) -> T+1 phased from February 2022, complete 2023-01-27
+#> (secondary). Stock price bands up to +/-20% (exchanges may set 10% or 5%);
+#> stocks with derivatives have dynamic bands starting at 10%, widened in 5%
+#> steps. nseindia.com unreachable.
+```
+
+Three of them matter here.
+
+- Closing price. The NSE close is the volume-weighted average price of
+  the last 30 minutes, not the last trade. A stock that closes at its
+  day’s low therefore traded at that price for the whole final half
+  hour.
+- Price bands. Stocks without derivatives contracts have a band of up to
+  20% around the previous close (often 10% or 5%), which the exchange
+  sets and changes stock by stock. Stocks with derivatives have dynamic
+  bands that widen during the day. Section 6 shows what this did to the
+  Adani stocks.
+- Settlement. The last group of stocks moved from T+2 to T+1 settlement
+  on 27 January 2023, day +1 of this event. It changes nothing in daily
+  returns but matters for studies of short selling and lending.
+
+### 3.1 The trading calendar
+
+Event time counts trading days. Yahoo leaves NSE holidays out of its
+history, and
+[`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md)
+finds nothing wrong with the NIFTY 50 dates:
+
+``` r
+
+es_check_calendar(x$nifty$date, x$nifty$nifty)
+#> <es_source_check> 3 passed, 0 failed, 0 skipped
+#>   [ok  ] trades on at most six days of the week
+#>   [ok  ] market return not filled with zeros
+#>   [ok  ] no gap longer than 20 days
+weekdays <- seq(min(x$nifty$date), max(x$nifty$date), by = "day")
+weekdays <- weekdays[!format(weekdays, "%u") %in% c("6", "7")]
+format(as.Date(setdiff(weekdays, x$nifty$date)), "%a %d %b %Y")
+#>  [1] "Wed 26 Jan 2022" "Tue 01 Mar 2022" "Fri 18 Mar 2022" "Thu 14 Apr 2022"
+#>  [5] "Fri 15 Apr 2022" "Tue 03 May 2022" "Tue 09 Aug 2022" "Mon 15 Aug 2022"
+#>  [9] "Wed 31 Aug 2022" "Wed 05 Oct 2022" "Wed 26 Oct 2022" "Tue 08 Nov 2022"
+#> [13] "Thu 26 Jan 2023" "Tue 07 Mar 2023" "Thu 30 Mar 2023"
+```
+
+The weekday holidays include Republic Day, 26 January 2023. Diwali, 24
+October 2022, is not among them although it was an NSE holiday: the
+exchange held its one-hour Muhurat session that evening, and Yahoo
+records the session as an ordinary trading day.
+
+Some vendors fill holidays with the last close, which turns each holiday
+into a day with a return of exactly zero. A padded calendar shifts every
+later event day by one, and here it puts day +1 on Republic Day. The
+calendar check catches it:
+
+``` r
+
+pad <- function(r) {
+  r <- merge(data.frame(date = weekdays[weekdays >= min(r$date)]), r, all.x = TRUE)
+  r[is.na(r)] <- 0
+  r
+}
+nifty_padded <- pad(x$nifty)
+es_check_calendar(nifty_padded$date, nifty_padded$nifty)
+#> <es_source_check> 2 passed, 1 failed, 0 skipped
+#>   [ok  ] trades on at most six days of the week
+#>   [FAIL] market return not filled with zeros: The calendar has a market return of exactly 0 on 15 of 347 dates (e.g. `2022-01-26`, `2022-03-01`, `2022-03-18` (+12 more)), the usual sign of holidays filled with the last close.
+#>   [ok  ] no gap longer than 20 days
+```
+
+## 4. The event study
+
+The market model with the NIFTY 50, estimated over trading days -250 to
+-11, gives the abnormal returns. The event window runs from day -5 to
+day +10, to 9 February.
+
+``` r
+
+d <- es_data(x$returns, x$firms, market_data = x$nifty, market = "nifty", event_window = c(-5, 10))
+fit <- es_fit(d, "market")
+d$panel[d$panel$firm == "ADANIENT" & d$panel$event_time %in% -1:2, c("event_time", "date", "ret")]
+#> # A tibble: 4 × 3
+#>   event_time date            ret
+#>        <int> <date>        <dbl>
+#> 1         -1 2023-01-24  0.00164
+#> 2          0 2023-01-25 -0.0154 
+#> 3          1 2023-01-27 -0.185  
+#> 4          2 2023-01-30  0.0476
+```
+
+Day +1 is 27 January, and the holiday is skipped. With the padded data
+of Section 3.1, day +1 would be the holiday with a zero return, and the
+window (0, +1) would miss the largest fall:
+
+``` r
+
+padded <- do.call(rbind, lapply(split(x$returns, x$returns$firm), function(r) {
+  cbind(firm = r$firm[1], pad(r[c("date", "ret")]))
+}))
+adani <- x$firms[x$firms$group == "Adani", ]
+d_adani <- es_data(x$returns, adani,
+  market_data = x$nifty, market = "nifty", event_window = c(-5, 10), quiet = TRUE
+)
+d_padded <- es_data(padded, adani,
+  market_data = nifty_padded, market = "nifty", event_window = c(-5, 10), quiet = TRUE
+)
+#> Warning in es_data(padded, adani, market_data = nifty_padded, market = "nifty", : The trading calendar has a market return of exactly 0 on 15 of 347 dates (e.g. `2022-01-26`, `2022-03-01`, `2022-03-18` (+12 more)), the usual sign of holidays filled with the last close.
+#> i Fix: Drop the filled-in rows from the market data, or pass a checked `calendar =`.
+fit_adani <- es_fit(d_adani, "market")
+fit_padded <- suppressWarnings(es_fit(d_padded, "market"))
+sapply(list(trading_days = fit_adani, padded_weekdays = fit_padded), function(f) {
+  pct(es_test(f, test = "t", window = c(0, 1))$estimate)
+})
+#>    trading_days padded_weekdays 
+#>        "-16.9%"         "-4.6%"
+```
+
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+itself warns about the padded market data (the warning is silenced
+above). The reaction by group:
+
+``` r
+
+by_group <- es_split(fit, by = "group", test = c("t", "kp"), window = list(c(0, 0), c(0, 1), c(0, 3)))
+r <- by_group$results[by_group$results$test == "t", c("group", "window", "n", "estimate", "median")]
+r[c("estimate", "median")] <- round(100 * r[c("estimate", "median")], 2)
+r
+#> # A tibble: 9 × 5
+#>   group   window     n estimate median
+#>   <chr>   <chr>  <int>    <dbl>  <dbl>
+#> 1 Adani   (0,0)     10    -4.4   -4.61
+#> 2 Adani   (0,1)     10   -16.9  -18.3 
+#> 3 Adani   (0,3)     10   -23.8  -18.3 
+#> 4 Control (0,0)     20     0.48   0.6 
+#> 5 Control (0,1)     20     1.01   1.22
+#> 6 Control (0,3)     20     0.91   0.79
+#> 7 Lender  (0,0)      2    -1.87  -1.87
+#> 8 Lender  (0,1)      2    -4.57  -4.57
+#> 9 Lender  (0,3)      2    -4.49  -4.49
+```
+
+The ten group firms lost 4.4% on day 0, 16.9% by the close of day +1 and
+23.8% by day +3, against the NIFTY 50. Every one of them had a negative
+abnormal return on day 0. The two lenders lost 4.5% over (0, +3), a
+meaningful loss for a bank and an insurer of their size, but with two
+firms there is nothing to test. The control firms gained 0.9% relative
+to the index, which says less about them than about the index: the NIFTY
+50 holds Adani Enterprises, Adani Ports and SBI, and it fell with them.
+
+The paths show that the fall did not end with the offering:
+
+``` r
+
+ar <- es_ar(fit)
+ar <- ar[order(ar$firm, ar$event_time), ]
+ar$bhar <- ave(1 + ar$ret, ar$firm, FUN = cumprod) - ave(1 + ar$expected, ar$firm, FUN = cumprod)
+ar$group <- x$firms$group[match(ar$firm, x$firms$firm)]
+path <- aggregate(bhar ~ group + event_time, ar, mean)
+ggplot(path, aes(event_time, 100 * bhar, colour = group)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = c(-0.5, 3.5), linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  geom_point() +
+  annotate("text", x = 3.6, y = 5, label = "offering closes", hjust = 0, size = 3, colour = "grey40") +
+  scale_colour_manual(values = c(Adani = "#9e2a2b", Lender = "#d08c60", Control = "#1d5f99")) +
+  labs(x = "Trading day relative to 25 January 2023", y = "Average BHAR from day -5 (%)", colour = NULL)
+```
+
+Buy-and-hold abnormal returns compound the daily returns, which matters
+when a stock loses a fifth of its value in a day: a sum of daily
+abnormal returns over (0, +10) exceeds -100% for Adani Total Gas, a loss
+no shareholder can suffer.
+
+## 5. One date for every firm
+
+Every firm had its news on the same day, and the group firms share
+owners, lenders and the same allegations. Their abnormal returns are
+correlated, and tests that treat them as ten independent observations
+overstate the evidence (Brown and Warner 1985). The average correlation
+of the group firms’ estimation-window residuals is large:
+
+``` r
+
+residual_correlation(fit_adani)
+#> [1] 0.2498043
+```
+
+The cross-sectional t test, the Patell test and the standardized test of
+Boehmer, Musumeci and Poulsen (1991) ignore it. The crude dependence
+adjustment, the test of Kolari and Pynnonen (2010), the adjusted Patell
+test and the generalized rank test allow for it. The Kolari-Pynnonen
+test multiplies the BMP statistic by the square root of (1 - r) / (1 +
+(N - 1) r), with r the average residual correlation and N the number of
+firms:
+
+``` r
+
+tests <- c("t", "patell", "bmp", "crude", "kp", "adj_patell", "grank")
+es_table(es_test(fit_adani, test = tests, window = list(c(0, 0), c(0, 1), c(0, 3), c(-5, -1))))
+#>  Window  N  CAAR (%) Median (%) % positive t        Patell z  BMP t    Crude t 
+#>  (0,0)   10 -4.405   -4.613     0.0        -6.20*** -5.78***  -4.37*** -2.86***
+#>  (0,1)   10 -16.864  -18.318    0.0        -7.81*** -16.22*** -5.66*** -7.74***
+#>  (0,3)   10 -23.837  -18.291    0.0        -5.27*** -14.20*** -6.12*** -7.74***
+#>  (-5,-1) 10 -4.462   -4.246     10.0       -3.66*** -2.41**   -3.73*** -1.30   
+#>  KP t    adj_patell z GRANK t 
+#>  -2.10*  -3.20***     -2.16** 
+#>  -2.72** -9.00***     -2.35** 
+#>  -2.94** -7.88***     -2.65***
+#>  -1.79   -1.34        -1.89*  
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+With r = 0.25 and ten firms, the Kolari-Pynnonen factor is 0.48, so the
+BMP statistic of -5.66 over (0, +1) becomes -2.72. On day 0 alone the t
+statistic of -6.20 becomes a Kolari-Pynnonen statistic of -2.10,
+significant only at the 10% level. The losses over (0, +1) and (0, +3)
+are large enough to survive every test. The five days before the report
+show a loss of 4.5% that the naive t test calls significant at 1%. The
+Kolari-Pynnonen test does not, and the generalized rank test only at 10%
+(p = 0.06).
+
+[`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md)
+measures each assumption behind the tests on the sample and lists the
+tests that survive every problem it finds:
+
+``` r
+
+es_diagnose(fit_adani, window = c(0, 1))
+#> <es_diagnose> Market model, CAR (0,1), 10 events, checked for 5% tests
+#>   !! correlation      variance inflation                 4.330  size 34.6%
+#>       Event windows share calendar days and their residuals are correlated (mean 0.250
+#>       over shared days); tests that treat events as independent reject a true null 35% of
+#>       the time.
+#>       Unreliable: t, patell, bmp, sign, gen_sign, skew_adj_t, wilcoxon, hall, permutation, pw, egls, egls_z
+#>   ok kp_calibration   KP / actual variance factor            1  size 5.0%
+#>   !! event_variance   SCAR variance ratio                8.209  size 49.4%
+#>       CARs vary 8.21 times as much as the estimation window predicts; tests using the
+#>       estimation-window variance reject a true null 49% of the time.
+#>       Unreliable: patell, adj_patell, crude, corrado, cz_sign, date_portfolio, egls_z, lamb, sq
+#>   ok autocorrelation  residual lag-1 autocorrelation     0.053  size 5.6%
+#>   ok skewness         skewness                           0.327
+#>   ok tails            excess kurtosis                   -1.585
+#>   !! sample_size      events                                10
+#>       Only 10 events: tests with a normal reference distribution are approximate.
+#>       Unreliable: patell, adj_patell, corrado, cz_sign, sign, gen_sign, skew_adj_t, wilcoxon, hall, date_portfolio, grank_z, egls_z, lamb
+#>   !! event_dates      distinct event dates                   1
+#>       1 distinct event date: too few clusters for the event-date clustered test and for
+#>       the CRS test to reject.
+#>       Unreliable: cluster, crs
+#>   ok thin_trading     share of zero returns              0.002
+#> Tests robust to every flagged problem: kp, grank, dutta, kp_overlap, pooled, fama_macbeth
+#> Rules of thumb, not guarantees: es_placebo() measures each test's size on your data.
+```
+
+Besides the correlation, it flags the large event-induced variance (the
+firms fell by very different amounts), which invalidates the tests that
+take their variance from the estimation window, the crude and adjusted
+Patell tests among them. Of the tests above, it leaves the
+Kolari-Pynnonen and the generalized rank tests.
+
+## 6. Price bands
+
+The lower price band stops a stock from falling further that day. A
+stock locked at its band has not finished reacting, and the rest of its
+reaction arrives on later days (Kim and Rhee 1997).
+[`es_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_limit_hits.md)
+flags returns at a limit. The NSE profile has no single limit
+(`limit_type` is `"tiered"`), so we pass the smallest band, 5%, which
+flags every fall of 5% or more. Because the NSE close is an average over
+the last half hour, a flagged day whose close equals the day’s low is a
+day the stock spent locked at its band:
+
+``` r
+
+b <- x$bands[x$bands$date >= as.Date("2023-01-25") & x$bands$date <= as.Date("2023-02-09"), ]
+b$ret <- b$close / b$prev_close - 1
+b <- es_limit_hits(b, "NSE", limits = c(NSE = 0.05))
+b$locked <- b$limit_down & b$close == b$low
+b$name <- x$firms$name[match(b$firm, x$firms$firm)]
+table(b$name[b$locked], round(100 * b$ret[b$locked]))
+#>                     
+#>                      -20 -10 -5
+#>   Adani Green Energy   2   2  4
+#>   Adani Power          0   0  9
+#>   Adani Total Gas      2   3  5
+#>   Adani Transmission   1   3  1
+#>   Adani Wilmar         0   0  8
+#>   NDTV                 0   0  7
+```
+
+Over days 0 to +10, six of the ten stocks closed locked at a fall of
+exactly 5, 10 or 20%. The three with a 20% band on 27 January, Adani
+Transmission, Adani Green Energy and Adani Total Gas, show the exchanges
+cutting their bands to 10% and then 5% in the days that followed. Adani
+Power, Adani Wilmar and NDTV had a 5% band throughout and lost 5% on
+most days. The other four (Adani Enterprises, Adani Ports, Ambuja and
+ACC) never closed at a band: they fell by up to 28% in a day and
+recovered part of it the next, as only a stock with a dynamic band can.
+
+``` r
+
+b$status <- ifelse(b$firm %in% b$firm[b$locked], "Locked at a band", "No fixed band")
+p <- x$bands[x$bands$date >= as.Date("2023-01-24") & x$bands$date <= max(b$date), ]
+p$rel <- 100 * (p$close / ave(p$close, p$firm, FUN = function(c) c[1]) - 1)
+p <- merge(p, unique(b[c("firm", "name", "status")]), by = "firm")
+ends <- p[p$date == max(p$date), ]
+ends <- ends[order(ends$rel), ]
+for (i in seq_len(nrow(ends))[-1]) ends$rel[i] <- max(ends$rel[i], ends$rel[i - 1] + 3) # keep labels apart
+ggplot(p, aes(date, rel, group = firm, colour = status)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_line(linewidth = 0.7) +
+  geom_text(data = ends, aes(label = name), hjust = -0.05, size = 2.8, show.legend = FALSE) +
+  scale_x_date(expand = expansion(mult = c(0.02, 0.3))) +
+  scale_colour_manual(values = c("Locked at a band" = "#9e2a2b", "No fixed band" = "#1d5f99")) +
+  labs(x = NULL, y = "Close relative to 24 January (%)", colour = NULL)
+```
+
+For the event study the bands have two consequences. First, short
+windows understate the reaction of the locked stocks. Average CARs of
+the two kinds of stock, in percent:
+
+``` r
+
+car <- merge(es_car(fit_adani, c(0, 1)), es_car(fit_adani, c(0, 10))[c("firm", "car")],
+  by = "firm", suffixes = c("_01", "_010")
+)
+car$status <- b$status[match(car$firm, b$firm)]
+band_car <- round(100 * sapply(split(car[c("car_01", "car_010")], car$status), colMeans), 1)
+band_car
+#>         Locked at a band No fixed band
+#> car_01             -15.4         -19.0
+#> car_010            -61.3         -28.1
+```
+
+By day +1 the average CAR of the stocks that locked was -15.4%, smaller
+than the -19.0% of the others. By day +10 it was -61.3%, more than twice
+the -28.1% of the others, because the band spread their fall over two
+weeks while the others fell and partly recovered within days. Second, a
+locked stock’s return on a band day is the band, not the market’s view
+of the news, which compresses the cross-section of returns on that day.
+Report results with and without the locked stocks, or use a window long
+enough for them to trade freely again.
+
+## 7. Robustness
+
+The NIFTY 50 fell on days 0 and +1, partly because of the Adani stocks
+and the banks in it, so the market model credits part of the fall to the
+market. An equal-weighted index of the twenty control firms is a
+benchmark the news touched less. The market-adjusted model, which
+assumes a beta of one, is a third:
+
+``` r
+
+ctrl <- x$returns[x$returns$firm %in% x$firms$firm[x$firms$group == "Control"], ]
+ctrl_index <- aggregate(cbind(controls = ret) ~ date, ctrl, mean)
+m <- merge(x$nifty, ctrl_index, by = "date")
+ev <- x$firms[x$firms$group != "Control", ]
+d_nifty <- es_data(x$returns, ev, market_data = m, market = "nifty", event_window = c(-5, 10), quiet = TRUE)
+d_ctrl <- es_data(x$returns, ev, market_data = m, market = "controls", event_window = c(-5, 10), quiet = TRUE)
+fits <- list(
+  "Market model, NIFTY 50" = es_fit(d_nifty, "market"),
+  "Market-adjusted, NIFTY 50" = es_fit(d_nifty, "market_adjusted"),
+  "Market model, control index" = es_fit(d_ctrl, "market")
+)
+cmp <- do.call(rbind, lapply(fits, function(f) {
+  r <- es_split(f, by = "group", test = "kp", window = list(c(0, 0), c(0, 3)))$results
+  stats::setNames(round(100 * r$estimate, 1), paste(r$group, r$window))
+}))
+cmp
+#>                             Adani (0,0) Adani (0,3) Lender (0,0) Lender (0,3)
+#> Market model, NIFTY 50             -4.4       -23.8         -1.9         -4.5
+#> Market-adjusted, NIFTY 50          -4.3       -23.2         -1.8         -4.5
+#> Market model, control index        -5.0       -25.0         -2.4         -5.5
+```
+
+Over (0, +3) the three benchmarks put the group’s loss between 23.2% and
+25.0%, and the lenders’ loss between 4.5% and 5.5%. Both are largest
+against the control index, which rose relative to the NIFTY 50 in those
+days. The choice of benchmark matters little next to a loss of a quarter
+of the group’s value in four sessions.
+
+## 8. Notes for your own study
+
+- Day 0. A report published in New York on one date reaches Indian
+  investors on the next. Find the time in IST and compare it with the
+  15:30 close. For a date-time,
+  `es_data(after_close = , exchange = "XNSE")` does this for you.
+- Holidays. Check the calendar with
+  [`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md),
+  and pass `calendar =` if your vendor pads holidays. Remember Muhurat
+  sessions and the occasional special weekend session.
+- Price bands. Find which band each stock had on each day. The NSE
+  changes them stock by stock, and stocks with derivatives have dynamic
+  bands instead. Pass the bands to `es_limit_hits(limits = )`, and
+  confirm hits with the day’s low or high.
+- Business groups. Group firms share news, owners and lenders. Use a
+  test robust to cross-correlation, and include lenders, auditors and
+  rivals only if their exposure is documented.
+- Survivorship. Yahoo keeps firms that still trade under their current
+  symbols. For a sample that includes delisted firms use a research
+  database such as CMIE Prowess through
+  [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md).
+
+## References
+
+Albuquerque, B., Martins, A. M., & Moutinho, N. (2025). Stock market
+effects of corporate malpractices and misconduct: Evidence from the
+short-seller Hindenburg. *Finance Research Letters*, 72, 106495.
+<https://doi.org/10.1016/j.frl.2024.106495>
+
+Bertrand, M., Mehta, P., & Mullainathan, S. (2002). Ferreting out
+tunneling: An application to Indian business groups. *Quarterly Journal
+of Economics*, 117(1), 121-148.
+<https://doi.org/10.1162/003355302753399463>
+
+Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
+methodology under conditions of event-induced variance. *Journal of
+Financial Economics*, 30(2), 253-272.
+<https://doi.org/10.1016/0304-405X(91)90032-F>
+
+Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The
+case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+<https://doi.org/10.1016/0304-405X(85)90042-X>
+
+Khanna, T., & Palepu, K. (2000). Is group affiliation profitable in
+emerging markets? An analysis of diversified Indian business groups.
+*Journal of Finance*, 55(2), 867-891.
+<https://doi.org/10.1111/0022-1082.00229>
+
+Kim, K. A., & Rhee, S. G. (1997). Price limit performance: Evidence from
+the Tokyo Stock Exchange. *Journal of Finance*, 52(2), 885-901.
+<https://doi.org/10.1111/j.1540-6261.1997.tb04827.x>
+
+Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025. <https://doi.org/10.1093/rfs/hhq072>
+
+Ljungqvist, A., & Qian, W. (2016). How constraining are limits to
+arbitrage? *Review of Financial Studies*, 29(8), 1975-2028.
+<https://doi.org/10.1093/rfs/hhw028>
+
+Mallesha, L., & Archana, H. N. (2023). Impact of Hindenburg Research
+report on the stock prices of Adani Group companies: An event study.
+*Asia-Pacific Journal of Management Research and Innovation*, 19(1),
+40-46. <https://doi.org/10.1177/2319510X231169338>

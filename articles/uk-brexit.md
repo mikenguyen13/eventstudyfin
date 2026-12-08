@@ -1,0 +1,754 @@
+# UK event study: the Brexit referendum and the FTSE
+
+**Abstract.** How did London-listed firms react when the United Kingdom
+voted to leave the European Union? Following Davies and Studnicka
+(2018), we measure abnormal returns against the FTSE 350 for members of
+the FTSE 100 and FTSE 250 after the result of 23 June 2016, with free
+data: index members from June 2016, prices from Yahoo Finance and
+exchange rates from FRED. The average firm lost 3.9% against the market
+on the first trading day and 7.4% over the first two, close to the
+paper’s figures, and FTSE 250 firms lost about seven points more than
+FTSE 100 firms. Two things about London matter on the way. Yahoo quotes
+most London prices in pence and a few in dollars, which is harmless for
+returns once checked. And the currency of the returns changes the
+answer: in dollars against a developed-markets benchmark the same firms
+lost 15% in two days, with a much weaker test statistic, because the
+fall of sterling is common to every firm.
+
+``` r
+
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+```
+
+## 1. The event and the paper
+
+The referendum was held on Thursday 23 June 2016. Polls closed at 22:00
+British Summer Time, after the London close, and votes were counted
+overnight. The BBC forecast a Leave win shortly before 04:40, and the
+Chief Counting Officer declared the national result (51.9% Leave) in
+Manchester at 07:20, forty minutes before the London Stock Exchange
+opened. Day 0 is therefore Friday 24 June 2016, and day 1 is Monday 27
+June.
+
+Davies and Studnicka (2018) study the FTSE 350, the union of the FTSE
+100 and the FTSE 250, with adjusted closes from Yahoo Finance. Their
+market model uses the FTSE 350 as the market and an estimation window of
+150 trading days that ends 10 trading days before the vote (4 November
+2015 to 9 June 2016). Across 339 firms the mean abnormal return was
+-3.41% on 24 June and -3.80% on 27 June, and sterling fell 7.8% against
+the dollar on the first day. Their second stage relates the abnormal
+returns to the share of each firm’s affiliates in the UK and the EU,
+built from Orbis ownership data. They also tried a FTSE 250 dummy, which
+was never significant next to market capitalisation and their other
+controls. We repeat their first stage with free data, and use the one
+firm characteristic that free data give honestly, index membership.
+
+## 2. Data
+
+### 2.1 Sample
+
+The members are those after the FTSE quarterly review effective 20 June
+2016, as listed on the Wikipedia pages of the two indices on 18 June
+2016 (the script pins the revisions). The sample is all 100 FTSE 100
+members and a random draw of 80 of the 206 FTSE 250 members that are
+operating companies rather than investment trusts or other closed-end
+funds. Yahoo keeps no history for firms taken over or delisted since
+2016 (ARM, Sky, SABMiller, Shire and many FTSE 250 firms), so the sample
+is what survives:
+
+``` r
+
+x <- readRDS("data/uk-brexit.rds")
+with(x$firms, table(index, on_yahoo))
+#>           on_yahoo
+#> index      FALSE TRUE
+#>   FTSE 100    24   76
+#>   FTSE 250    40   40
+```
+
+Half of the drawn FTSE 250 firms are gone, against a quarter of the FTSE
+100. Firms that were later acquired may have reacted differently, so the
+survivors are not a random sample of the 2016 index, and research work
+should use a database with delisted firms, such as LSEG Datastream.
+
+### 2.2 Rebuilding the data
+
+The script `data-raw/case_uk-brexit.R` reads the two Wikipedia
+revisions, draws the FTSE 250 sample, asks Yahoo for each member’s quote
+currency, downloads adjusted closes for the survivors and the FTSE
+indices, the dollar price of sterling from FRED (`DEXUSUK`) and the
+developed-markets return of Kenneth French’s library. It writes the file
+this article reads. Nothing needs an account:
+
+``` r
+
+# Data for the article "UK event study: the Brexit referendum and the FTSE".
+# Every source is free and needs no account: index members from two
+# Wikipedia revisions of June 2016, prices and the members' quote currency
+# from Yahoo Finance through quantmod, the dollar price of sterling from
+# FRED, and a developed-markets return from Kenneth French's library. Run
+# from the package root with Rscript data-raw/case_uk-brexit.R. Saves
+# the file the article reads, vignettes/articles/data/uk-brexit.rds.
+library(eventstudyfin)
+cache <- file.path(es_cache_dir(), "uk-brexit")
+dir.create(cache, showWarnings = FALSE, recursive = TRUE)
+from <- as.Date("2015-09-01")
+to <- as.Date("2016-08-31")
+
+# Members after the FTSE quarterly review effective 20 June 2016, as listed
+# on the two index pages two days earlier. The FTSE 250 page still lists two
+# firms promoted to the FTSE 100 (DCC, Provident Financial): they count as
+# FTSE 100.
+wiki <- function(oldid, from, to) {
+  url <- sprintf("https://en.wikipedia.org/w/index.php?oldid=%s&action=raw", oldid)
+  x <- readLines(url, encoding = "UTF-8", warn = FALSE)
+  x <- x[seq(grep(from, x, fixed = TRUE)[1], grep(to, x, fixed = TRUE)[1])]
+  x <- x[startsWith(x, "* [[")]
+  data.frame(
+    page = sub("^\\* \\[\\[([^]|]*).*", "\\1", x),
+    name = sub("^\\* \\[\\[(?:[^]|]*\\|)?([^]]*)\\]\\].*", "\\1", x, perl = TRUE)
+  )
+}
+f100 <- wiki(725896003, "==Current constituents==", "==Past constituents==")
+f250 <- wiki(725903249, "==Constituents==", "==See also==")
+f250 <- f250[!f250$page %in% f100$page, ]
+
+# The FTSE 250 holds investment trusts and other closed-end funds, which are
+# portfolios of other assets rather than operating firms. A random draw of 80
+# of the other 206 keeps the download small.
+funds <- c(
+  "3i Infrastructure", "Aberforth Smaller Companies Trust", "Alliance Trust", "BH Macro",
+  "Bankers Investment Trust", "British Empire Trust", "Caledonia Investments", "City of London Investment Trust",
+  "Edinburgh Investment Trust", "Electra Private Equity", "F&C Commercial Property Trust",
+  "Fidelity China Special Situations", "Fidelity European Values", "Finsbury Growth & Income Trust",
+  "Foreign & Colonial Investment Trust", "GCP Infrastructure Investments", "Genesis Emerging Markets Fund",
+  "HICL Infrastructure Company", "HarbourVest Global Private Equity", "International Public Partnerships",
+  "JPMorgan American Investment Trust", "JPMorgan Emerging Markets Investment Trust",
+  "John Laing Infrastructure Fund", "Mercantile Investment Trust", "Monks Investment Trust",
+  "Murray International Trust", "NB Global", "P2P Global Investments", "Perpetual Income & Growth Investment Trust",
+  "Personal Assets Trust", "Polar Capital Technology Trust", "RIT Capital Partners",
+  "Renewables Infrastructure Group", "Riverstone Energy", "SVG Capital", "Scottish Investment Trust",
+  "Scottish Mortgage Investment Trust", "Temple Bar Investment Trust", "Templeton Emerging Markets Investment Trust",
+  "TR Property Investment Trust", "UK Commercial Property Trust", "Witan Investment Trust",
+  "Woodford Patient Capital Trust", "Worldwide Healthcare Trust"
+)
+stopifnot(all(funds %in% f250$name))
+set.seed(2016)
+drawn <- sort(sample(setdiff(f250$name, funds), 80))
+
+# Yahoo symbol of each firm's London line today: renamed firms keep their
+# price history under the new symbol (Royal Dutch Shell under SHEL, RBS under
+# NWG), and firms taken over or delisted since 2016 have none.
+symbol <- c(
+  "3i" = "III", "Admiral Group" = "ADM", "Anglo American" = "AAL", "Antofagasta" = "ANTO", "ARM Holdings" = "ARM",
+  "Ashtead Group" = "AHT", "Associated British Foods" = "ABF", "AstraZeneca" = "AZN", "Aviva" = "AV",
+  "Babcock International" = "BAB", "BAE Systems" = "BA", "Barclays" = "BARC", "Barratt Developments" = "BTRW",
+  "Berkeley Group Holdings" = "BKG", "BHP Billiton" = "BHP", "BP" = "BP", "British American Tobacco" = "BATS",
+  "British Land Company" = "BLND", "BT Group" = "BT-A", "Bunzl" = "BNZL", "Burberry" = "BRBY", "Capita" = "CPI",
+  "Carnival" = "CCL", "Centrica" = "CNA", "Coca-Cola HBC" = "CCH", "Compass Group" = "CPG", "CRH" = "CRH",
+  "DCC" = "DCC", "Diageo" = "DGE", "Direct Line" = "DLG", "Dixons Carphone" = "CURY", "easyJet" = "EZJ",
+  "Experian" = "EXPN", "Fresnillo" = "FRES", "GKN" = "GKN", "GlaxoSmithKline" = "GSK", "Glencore" = "GLEN",
+  "Hammerson" = "HMSO", "Hargreaves Lansdown" = "HL", "Hikma Pharmaceuticals" = "HIK", "HSBC" = "HSBA",
+  "Imperial Brands" = "IMB", "Informa" = "INF", "International Airlines Group" = "IAG",
+  "InterContinental Hotels Group" = "IHG", "Intertek" = "ITRK", "Intu Properties" = "INTU", "ITV" = "ITV",
+  "Johnson Matthey" = "JMAT", "Kingfisher" = "KGF", "Land Securities Group" = "LAND", "Legal & General" = "LGEN",
+  "Lloyds Banking Group" = "LLOY", "London Stock Exchange Group" = "LSEG", "Marks & Spencer" = "MKS",
+  "Mediclinic International" = "MDC", "Merlin Entertainments" = "MERL", "Mondi" = "MNDI", "Morrisons" = "MRW",
+  "National Grid" = "NG", "Next" = "NXT", "Old Mutual" = "OML", "Paddy Power Betfair" = "FLTR", "Pearson" = "PSON",
+  "Persimmon" = "PSN", "Provident" = "VANQ", "Prudential" = "PRU", "Randgold Resources" = "RRS",
+  "Reckitt Benckiser" = "RKT", "RELX Group" = "REL", "Rexam" = "REX", "Rio Tinto Group" = "RIO",
+  "Rolls-Royce" = "RR", "Royal Bank of Scotland Group" = "NWG", "Royal Dutch Shell" = "SHEL",
+  "Royal Mail" = "IDS", "RSA Insurance Group" = "RSA", "SABMiller" = "SAB", "Sage Group" = "SGE",
+  "J Sainsbury" = "SBRY", "Schroders" = "SDR", "SSE" = "SSE", "Severn Trent" = "SVT", "Shire" = "SHP", "Sky" = "SKY",
+  "Smith & Nephew" = "SN", "Standard Chartered" = "STAN", "Standard Life" = "ABDN", "St. James's Place" = "STJ",
+  "Taylor Wimpey" = "TW", "Tesco" = "TSCO", "Travis Perkins" = "TPK", "TUI" = "TUI", "Unilever" = "ULVR",
+  "United Utilities" = "UU", "Vodafone" = "VOD", "Whitbread" = "WTB", "Wolseley" = "FERG", "Worldpay" = "WPG",
+  "WPP" = "WPP",
+  "Aberdeen Asset Management" = "ADN", "Acacia Mining" = "ACA", "Allied Minds" = "ALM", "AO World" = "AO",
+  "Ascential" = "ASCL", "Assura" = "AGR", "B & M European Retail Value" = "BME", "Beazley Group" = "BEZ",
+  "Bellway" = "BWY", "Booker Group" = "BOK", "Capital & Counties Properties" = "SHC", "Clarkson" = "CKN",
+  "CLS Holdings" = "CLI", "Cobham" = "COB", "Computacenter" = "CCC", "Daejan Holdings" = "DJAN", "Debenhams" = "DEB",
+  "Derwent London" = "DLN", "Domino's Pizza" = "DOM", "Drax Group" = "DRX", "Dunelm Group" = "DNLM",
+  "Electrocomponents" = "RS1", "Elementis" = "ELM", "Entertainment One" = "ETO", "Esure" = "ESUR",
+  "Fidessa Group" = "FDSA", "FirstGroup" = "FGP", "Genus" = "GNS", "Greencore" = "GNC", "Halfords Group" = "HFD",
+  "Halma" = "HLMA", "Hastings Group" = "HSTG", "Howden Joinery" = "HWDN", "ICAP" = "IAP", "IMI" = "IMI",
+  "Inmarsat" = "ISAT", "Intermediate Capital Group" = "ICG", "International Personal Finance" = "IPF",
+  "Investec" = "INVP", "Jardine Lloyd Thompson" = "JLT", "John Laing Group" = "JLG", "JRP Group" = "JUST",
+  "Jupiter Fund Management" = "JUP", "Just Eat" = "JE", "Keller" = "KLR", "Kier Group" = "KIE", "Laird" = "LRD",
+  "Lancashire Holdings" = "LRE", "McCarthy & Stone" = "MCS", "Metro Bank" = "MTRO",
+  "Michael Page International" = "PAGE", "Millennium & Copthorne Hotels" = "MLC", "National Express Group" = "MCG",
+  "NCC Group" = "NCC", "Ocado Group" = "OCDO", "PZ Cussons" = "PZC", "Rathbone Brothers" = "RAT",
+  "Redefine International" = "RDI", "Redrow" = "RDW", "Regus" = "IWG", "Shawbrook Bank" = "SHAW", "SIG plc" = "SHI",
+  "Smurfit Kappa Group" = "SKG", "Sophos" = "SOPH", "Spectris" = "SXS", "Spire Healthcare" = "SPI",
+  "Sports Direct" = "FRAS", "St. Modwen Properties" = "SMP", "Stagecoach Group" = "SGC", "Tate & Lyle" = "TATE",
+  "Thomas Cook Group" = "TCG", "Tullow Oil" = "TLW", "UBM" = "UBM", "Unite Group" = "UTG",
+  "Vedanta Resources" = "VED", "Virgin Money" = "VM", "William Hill" = "WMH", "Wood Group" = "WG", "WS Atkins" = "ATK",
+  "Zoopla" = "ZPLA"
+)
+firms <- data.frame(
+  name = c(f100$name, drawn),
+  index = rep(c("FTSE 100", "FTSE 250"), c(nrow(f100), length(drawn)))
+)
+stopifnot(all(firms$name %in% names(symbol)))
+firms$firm <- unname(symbol[firms$name])
+
+# Yahoo's quote currency of each line: "GBp" is pence
+q <- quantmod::getQuote(paste0(firms$firm, ".L"), what = quantmod::yahooQF(c("Name", "Currency")))
+firms$yahoo_name <- q$Name
+firms$currency <- q$Currency
+
+# Adjusted closes, one symbol at a time with a pause, cached
+get <- function(s) {
+  f <- file.path(cache, paste0(s, ".rds"))
+  if (file.exists(f)) {
+    return(readRDS(f))
+  }
+  Sys.sleep(1)
+  x <- tryCatch(quantmod::getSymbols(s, from = from, to = to + 1, auto.assign = FALSE), error = function(e) NULL)
+  if (is.null(x)) {
+    return(NULL)
+  }
+  p <- data.frame(date = as.Date(zoo::index(x)), adjusted = as.numeric(quantmod::Ad(x)))
+  saveRDS(p, f)
+  p
+}
+listed <- firms$firm[!is.na(firms$currency)]
+prices <- do.call(rbind, lapply(listed, function(s) {
+  p <- get(paste0(s, ".L"))
+  if (!is.null(p)) data.frame(firm = s, p)
+}))
+prices <- prices[!is.na(prices$adjusted), ]
+firms$on_yahoo <- firms$firm %in% prices$firm
+
+# FTSE indices in points
+idx <- c(ftse350 = "^FTLC", ftse100 = "^FTSE", ftse250 = "^FTMC", allshare = "^FTAS")
+indices <- Reduce(function(a, b) merge(a, b, by = "date", all = TRUE), lapply(names(idx), function(i) {
+  stats::setNames(get(idx[[i]]), c("date", i))
+}))
+
+# FRED: US dollars per pound, noon buying rates in New York
+x <- quantmod::getSymbols("DEXUSUK", src = "FRED", auto.assign = FALSE)
+fx <- data.frame(date = as.Date(zoo::index(x)), currency = "GBP", rate = as.numeric(x))
+fx <- fx[fx$date >= from & fx$date <= to & !is.na(fx$rate), ]
+
+# A dollar benchmark: the developed-markets market return of the French
+# library (US dollars, the UK included)
+world <- es_french_factors("ff3_daily", region = "Developed", cache = es_cache_dir())
+world <- world[world$date >= from & world$date <= to, c("date", "market")]
+
+saveRDS(
+  list(firms = firms, prices = prices, indices = indices, fx = fx, world = world),
+  "vignettes/articles/data/uk-brexit.rds",
+  compress = "xz"
+)
+```
+
+## 3. What makes London different
+
+### 3.1 The exchange
+
+``` r
+
+es_exchange("XLON")
+#> <es_exchange> XLON (LSE): London Stock Exchange
+#>   GB, GBP, Europe/London, 08:00-16:35 local
+#>   Settlement T+2; price limit none
+#>   Index: FTSE 100
+#>   Yahoo: index ^FTSE, suffix ".L"
+```
+
+The London Stock Exchange runs an opening auction from 07:50, continuous
+trading from 08:00 and a closing auction from 16:30, so the official
+close of 16:35 is an auction price. There are no daily price limits:
+price monitoring halts continuous trading for an auction call when a
+price moves too far, which slows a large move but does not cap the day’s
+return, as it would in Shanghai or Ho Chi Minh City. Settlement moved
+from T+3 to T+2 in October 2014, so it was T+2 in 2016. Holidays are
+missing dates in Yahoo’s index series, not rows filled with the previous
+close, so the series passes the calendar checks. The weekdays without a
+London session in the sample are Christmas, New Year, Easter and the
+bank holidays:
+
+``` r
+
+mkt_px <- x$indices
+mkt <- data.frame(date = mkt_px$date[-1], lapply(mkt_px[-1], function(p) p[-1] / p[-length(p)] - 1))
+es_check_calendar(mkt$date, mkt$ftse350)
+#> <es_source_check> 3 passed, 0 failed, 0 skipped
+#>   [ok  ] trades on at most six days of the week
+#>   [ok  ] market return not filled with zeros
+#>   [ok  ] no gap longer than 20 days
+days <- seq(min(mkt$date), max(mkt$date), by = "day")
+days[!format(days, "%u") %in% c("6", "7") & !days %in% mkt$date]
+#> [1] "2015-12-25" "2015-12-28" "2016-01-01" "2016-03-25" "2016-03-28"
+#> [6] "2016-05-02" "2016-05-30" "2016-08-29"
+```
+
+### 3.2 Pence, pounds and dollars
+
+The London Stock Exchange quotes most shares in pence. Yahoo marks this
+with the currency code `GBp` (lower-case p), against `GBP` for pounds,
+and the data script stores the code it reports for each line:
+
+``` r
+
+table(x$firms$currency[x$firms$on_yahoo])
+#> 
+#> GBp USD 
+#> 114   2
+```
+
+Yahoo’s adjusted close for Barclays on 23 June 2016 below is in pence,
+not pounds. Returns do not care about the unit, so an event study on
+returns needs no conversion, but anything built from price levels does:
+a market capitalisation, a penny stock filter, a dividend yield, or a
+price compared with one from a source that quotes in pounds. The FTSE
+indices are in points.
+
+``` r
+
+p <- x$prices
+p[p$firm == "BARC" & p$date %in% as.Date(c("2016-06-23", "2016-06-24")), ]
+#>      firm       date adjusted
+#> 2492 BARC 2016-06-23 186.4290
+#> 2493 BARC 2016-06-24 153.4712
+```
+
+A vendor that switches a line between pence and pounds creates a return
+of -99% or +9,900%. None of the survivors has a daily price ratio
+anywhere near 100 (or 1/100) over the sample:
+
+``` r
+
+gbp <- es_returns_from_prices(p, price = "adjusted")
+range(gbp$ret, na.rm = TRUE)
+#> [1] -0.3008952  0.2200006
+```
+
+Two lines are quoted in dollars today: Compass Group and
+InterContinental Hotels Group. Yahoo shows their whole history in
+dollars, so it must have converted the old sterling prices. Had it
+converted each day at that day’s rate, their returns on 24 June would
+include sterling’s fall of almost 8%. They do not: both rose, as did
+other London firms with mostly foreign earnings, so the history was
+rescaled at one rate and the returns are still sterling returns:
+
+``` r
+
+d0 <- gbp[gbp$date == as.Date("2016-06-24"), ]
+d0$name <- x$firms$name[match(d0$firm, x$firms$firm)]
+d0[d0$firm %in% c("CPG", "IHG", "DGE", "BATS", "ULVR", "GSK"), c("name", "ret")]
+#>                                name        ret
+#> 3763       British American Tobacco 0.02561075
+#> 5795                  Compass Group 0.02299225
+#> 6303                         Diageo 0.02454989
+#> 7573                GlaxoSmithKline 0.03708871
+#> 9605  InterContinental Hotels Group 0.01248636
+#> 18241                      Unilever 0.02479177
+```
+
+London tickers trip up the conversion to Yahoo symbols in one more way.
+Codes such as `BP.`, `RR.` and `BT.A` end in or contain a dot, which
+Yahoo drops or replaces (`BP.L`, `RR.L`, `BT-A.L`).
+`es_source_yahoo(exchange = "XLON")` makes this conversion, and the data
+script uses the Yahoo symbols directly.
+
+## 4. The event study in sterling
+
+The first design follows the paper: sterling returns, the FTSE 350 as
+the market, the estimation window (-160, -11) and an event window from
+day -5 to day +20.
+
+``` r
+
+ev <- x$firms[x$firms$on_yahoo, c("firm", "name", "index")]
+ev$event_date <- as.Date("2016-06-24")
+ev$ftse250 <- as.integer(ev$index == "FTSE 250")
+design <- list(events = ev, estimation_window = c(-160, -11), event_window = c(-5, 20), quiet = TRUE)
+d_gbp <- do.call(es_data, c(list(gbp, market_data = mkt, market = "ftse350"), design))
+fit_gbp <- es_fit(d_gbp, "market")
+fit_gbp
+#> <es_fit> Market model, 115 events
+#>   Estimation window: (-160,-11); event window: (-5,20)
+#>   Median estimation obs: 150; median sigma: 0.0140
+#>   AAR(0) = -0.03851 (t = -5.08); CAAR(-5,20) = -0.04473
+#>   Dropped events: 1 (see `$events`)
+#>   Next: es_test(fit, window = c(-1, 1)), es_car(), es_aar(), autoplot()
+```
+
+Metro Bank, listed in March 2016, has too short a history and is
+dropped. Every firm has its news on the same day, so the abnormal
+returns share that day’s shocks and a test that treats them as
+independent overstates the evidence (Brown and Warner 1985). The crude
+dependence adjustment takes the standard deviation from the time series
+of average abnormal returns in the estimation window. The test of Kolari
+and Pynnonen (2010) deflates the standardized test of Boehmer, Musumeci
+and Poulsen (1991) by the average correlation of the estimation-window
+residuals:
+
+``` r
+
+residual_correlation(fit_gbp)
+#> [1] 0.02438823
+tests <- c("t", "crude", "bmp", "kp")
+es_table(es_test(fit_gbp, test = tests, window = list(c(0, 0), c(1, 1), c(0, 1), c(-1, 4), c(-1, 19))))
+#>  Window  N   CAAR (%) Median (%) % positive t        Crude t   BMP t   
+#>  (0,0)   115 -3.851   -3.245     38.3       -5.08*** -16.17*** -4.94***
+#>  (1,1)   115 -3.581   -3.113     30.4       -6.41*** -15.04*** -6.27***
+#>  (0,1)   115 -7.432   -6.600     33.9       -5.99*** -22.07*** -5.80***
+#>  (-1,4)  115 -6.542   -5.386     33.9       -5.62*** -11.22*** -4.86***
+#>  (-1,19) 115 -5.492   -4.467     39.1       -4.93*** -5.03***  -4.63***
+#>  KP t    
+#>  -2.51** 
+#>  -3.19***
+#>  -2.95***
+#>  -2.47** 
+#>  -2.35** 
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+The average abnormal return was -3.85% on 24 June and -3.58% on 27 June,
+against -3.41% and -3.80% in the paper’s larger sample. Both days are
+significant under every test. The crude statistic is the largest (-22.1
+over the two days) because its standard deviation comes from the
+estimation window, when the average abnormal return of 115 firms barely
+moved, and it ignores the jump in variance on the event days. The
+Kolari-Pynnonen statistic, -2.95, is the most cautious: with 115 firms,
+even a small average residual correlation shrinks the standardized test
+by half.
+
+The days before the vote are not quiet:
+
+``` r
+
+aar[aar$event_time <= 2, c("event_time", "aar", "t")]
+#> # A tibble: 8 × 3
+#>   event_time       aar       t
+#>        <int>     <dbl>   <dbl>
+#> 1         -5  0.00840   4.52  
+#> 2         -4  0.00944   4.83  
+#> 3         -3 -0.000767 -0.707 
+#> 4         -2  0.000106  0.0766
+#> 5         -1  0.000962  0.905 
+#> 6          0 -0.0385   -5.08  
+#> 7          1 -0.0358   -6.41  
+#> 8          2  0.00915   3.28
+```
+
+Abnormal returns were positive on 17 and 20 June (days -5 and -4), as in
+the paper’s Table 1. A referendum is a probabilistic event: if investors
+raised the probability of Remain before the vote, the reaction on 24
+June measures the surprise relative to that probability and understates
+the value effect of leaving.
+
+## 5. The currency of the returns
+
+Sterling fell from 1.48 to 1.36 dollars between the noon rates of 23 and
+24 June, and to 1.32 dollars by 27 June. FRED publishes noon buying
+rates in New York, which is 17:00 in London, 25 minutes after the close,
+so the currency return of each day covers nearly the same hours as the
+stock return.
+[`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md)
+turns a sterling return into a dollar return, (1 + R) times the ratio of
+today’s to yesterday’s dollar price of sterling, for firms and indices
+alike:
+
+``` r
+
+usd <- es_convert_currency(gbp, x$fx, currency = "GBP", firm = "firm")
+mkt_usd <- es_convert_currency(mkt, x$fx, ret = names(mkt)[-1], currency = "GBP")
+fx_ret <- es_convert_currency(data.frame(date = mkt$date, sterling = 0), x$fx, ret = "sterling", currency = "GBP")
+fx_ret[fx_ret$date >= as.Date("2016-06-23") & fx_ret$date <= as.Date("2016-06-28"), ]
+#>           date     sterling
+#> 205 2016-06-23  0.008037052
+#> 206 2016-06-24 -0.078445946
+#> 207 2016-06-27 -0.030940685
+#> 208 2016-06-28  0.005825830
+```
+
+In raw returns the difference is the currency move. Over the first two
+trading days, in percent:
+
+``` r
+
+two_days <- function(r) {
+  r <- r[r$date %in% as.Date(c("2016-06-24", "2016-06-27")) & r$firm %in% ev$firm, ]
+  car <- tapply(r$ret, r$firm, function(v) prod(1 + v) - 1)
+  100 * tapply(car, ev$index[match(names(car), ev$firm)], mean)
+}
+round(rbind(sterling = two_days(gbp), dollars = two_days(usd)), 1)
+#>          FTSE 100 FTSE 250
+#> sterling    -11.6    -17.4
+#> dollars     -21.1    -26.3
+```
+
+Abnormal returns depend on what the benchmark does with that move. Two
+dollar designs bracket the question:
+
+- Dollars against the FTSE 350 in dollars. Firm and market gain the same
+  currency return s, so with a market model the dollar abnormal return
+  is about the sterling one plus (1 - beta) times s: the currency moves
+  the abnormal return only through the part of the firm not explained by
+  the market. Low-beta firms look worse in dollars, high-beta firms
+  better.
+- Dollars against the developed-markets return. This is the view of an
+  investor who holds the world market and asks how UK stocks did
+  relative to it. The French library’s daily developed-markets return is
+  in dollars and includes the UK. Its dates include UK holidays, so
+  returns are compounded over each London trading day.
+
+``` r
+
+w <- x$world
+w$date <- mkt$date[findInterval(w$date, mkt$date, left.open = TRUE) + 1]
+w <- aggregate(market ~ date, w, function(r) prod(1 + r) - 1)
+fits <- list(
+  "Sterling, FTSE 350" = fit_gbp,
+  "Dollars, FTSE 350" = es_fit(do.call(es_data, c(list(usd, market_data = mkt_usd, market = "ftse350"), design))),
+  "Dollars, developed markets" = es_fit(do.call(es_data, c(list(usd, market_data = w, market = "market"), design)))
+)
+cmp <- es_compare(fits, test = c("t", "kp"), windows = list(c(0, 0), c(0, 1), c(-1, 19)))
+es_table(cmp)
+#>  Model                      Window  N   CAAR (%) Median (%) % positive
+#>  Sterling, FTSE 350         (0,0)   115 -3.851   -3.245     38.3      
+#>  Sterling, FTSE 350         (0,1)   115 -7.432   -6.600     33.9      
+#>  Sterling, FTSE 350         (-1,19) 115 -5.492   -4.467     39.1      
+#>  Dollars, FTSE 350          (0,0)   115 -3.338   -3.996     34.8      
+#>  Dollars, FTSE 350          (0,1)   115 -6.670   -7.276     33.0      
+#>  Dollars, FTSE 350          (-1,19) 115 -5.087   -3.629     39.1      
+#>  Dollars, developed markets (0,0)   115 -8.342   -8.071     14.8      
+#>  Dollars, developed markets (0,1)   115 -15.106  -14.992    12.2      
+#>  Dollars, developed markets (-1,19) 115 -10.420  -9.270     17.4      
+#>  t         KP t    
+#>  -5.08***  -2.51** 
+#>  -5.99***  -2.95***
+#>  -4.93***  -2.35** 
+#>  -4.16***  -2.68***
+#>  -5.05***  -3.06***
+#>  -4.79***  -2.66***
+#>  -11.39*** -1.96*  
+#>  -12.56*** -2.11** 
+#>  -10.00*** -1.72*  
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+Against the FTSE 350, the currency hardly matters: the two-day CAAR is
+-7.4% in sterling and -6.7% in dollars. Against the developed markets it
+is -15.1%, twice as large, and only 12% of firms beat the benchmark. Yet
+the evidence is weaker: the Kolari-Pynnonen statistic falls to -2.11.
+With a world benchmark, every UK firm’s abnormal return contains the
+fall of the UK market and of sterling, a shock common to all of them,
+and the average residual correlation rises from 0.02 in sterling against
+the FTSE 350 to 0.24. One date and one country make 115 firms worth far
+fewer independent observations. The choice of currency and benchmark is
+a choice of question (Campbell, Cowan and Salotti 2010). Against the
+local index in sterling, it is how a firm did relative to the UK market.
+In dollars against the world, it is what a dollar investor lost by
+holding UK stocks rather than the world.
+
+``` r
+
+path <- do.call(rbind, lapply(names(fits), function(m) {
+  ar <- es_ar(fits[[m]])
+  ar <- ar[ar$window == "event" & ar$event_time >= -1, ]
+  ar$index <- ev$index[match(ar$firm, ev$firm)]
+  p <- aggregate(ar ~ index + event_time, ar, mean)
+  p <- p[order(p$index, p$event_time), ]
+  p$caar <- ave(p$ar, p$index, FUN = cumsum)
+  data.frame(design = factor(m, names(fits)), p)
+}))
+ggplot(path, aes(event_time, 100 * caar, colour = design)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~index) +
+  scale_colour_manual(values = c("#1d5f99", "#5b8fc7", "#9e2a2b")) +
+  labs(
+    x = "Trading day relative to 24 June 2016", y = "CAAR from day -1 (%)", colour = NULL,
+    title = "London-listed firms after the Brexit referendum"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**London-listed firms after the Brexit referendum**  
+
+## 6. Which firms fell most
+
+The FTSE 100 holds more multinationals with foreign earnings, whose
+sterling value rises when the pound falls. The FTSE 250 is more
+domestic.
+[`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)
+regresses the two-day CAR on a FTSE 250 dummy. With one event date, the
+usual heteroskedasticity-robust (HC3) errors ignore the common shock.
+The portfolio approach of Sefcik and Thompson (1986) captures it, by
+reading each coefficient as the CAR of a portfolio and taking its
+variance from the estimation window:
+
+``` r
+
+cs <- es_cross_section(fit_gbp, car ~ ftse250, window = c(0, 1))
+cs_pf <- es_cross_section(fit_gbp, car ~ ftse250, window = c(0, 1), portfolio = TRUE)
+t(sapply(list(HC3 = cs, portfolio = cs_pf), function(m) unlist(m$coef[2, c("estimate", "std_error", "statistic")])))
+#>              estimate   std_error  statistic
+#> HC3       -0.07368543 0.023031173  -3.199378
+#> portfolio -0.07368543 0.006687603 -11.018213
+```
+
+FTSE 250 firms lost 7.4% more than FTSE 100 firms over the two days. The
+portfolio standard error is less than a third of the HC3 one, and here
+it is the wrong one to trust. It comes from the estimation window, where
+the median residual standard deviation was 1.40% a day. On 24 June the
+cross-sectional standard deviation of abnormal returns was 8.1%. The
+portfolio test misses this event-induced variance and overstates the
+evidence, as
+[`?es_cross_section`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)
+warns. HC3 uses the event-window dispersion, and for a slope that
+compares two groups on the same day, a common shock that hits both
+groups alike cancels. Its t statistic of -3.2 is the one to report.
+
+The gap barely depends on the currency, while the level does:
+
+``` r
+
+gap <- t(sapply(fits, function(f) {
+  coef(es_cross_section(f, car ~ ftse250, window = c(0, 1)))
+}))
+round(100 * gap, 2)
+#>                            (Intercept) ftse250
+#> Sterling, FTSE 350               -4.93   -7.37
+#> Dollars, FTSE 350                -3.87   -8.25
+#> Dollars, developed markets      -12.64   -7.26
+```
+
+Converting to dollars adds nearly the same currency return to every
+firm, which moves the intercept and leaves the difference between groups
+almost unchanged. A cross-sectional question is in this sense robust to
+the currency choice, a time-series question about the level of the loss
+is not.
+
+Index membership is a crude proxy. In Davies and Studnicka’s
+regressions, which also hold market capitalisation and the location of
+affiliates, the FTSE 250 dummy was never significant. The firms that
+fell most in our sample were housebuilders, airlines and London property
+companies, and the firms that rose most were miners, oil majors and
+AstraZeneca, which earn mostly in dollars:
+
+``` r
+
+car <- es_car(fit_gbp, c(0, 1))
+car <- car[order(car$car), c("name", "index", "car")]
+rbind(head(car, 6), tail(car, 6))
+#> # A tibble: 12 × 3
+#>    name                 index       car
+#>    <chr>                <chr>     <dbl>
+#>  1 Taylor Wimpey        FTSE 100 -0.377
+#>  2 Barratt Developments FTSE 100 -0.370
+#>  3 Persimmon            FTSE 100 -0.358
+#>  4 Bellway              FTSE 250 -0.357
+#>  5 Howden Joinery       FTSE 250 -0.321
+#>  6 easyJet              FTSE 100 -0.321
+#>  7 Rio Tinto Group      FTSE 100  0.122
+#>  8 AstraZeneca          FTSE 100  0.123
+#>  9 BP                   FTSE 100  0.123
+#> 10 BHP Billiton         FTSE 100  0.124
+#> 11 Royal Dutch Shell    FTSE 100  0.133
+#> 12 Fresnillo            FTSE 100  0.218
+```
+
+## 7. Robustness
+
+The two-day CAAR in sterling with other choices of benchmark, model and
+estimation window, tested with the Kolari-Pynnonen statistic and the
+generalized rank test of Kolari and Pynnonen (2011), which is robust to
+event-induced variance and to non-normal returns:
+
+``` r
+
+robust <- list(
+  "FTSE 350, (-160, -11)" = fit_gbp,
+  "FTSE All-Share" = es_fit(do.call(es_data, c(list(gbp, market_data = mkt, market = "allshare"), design))),
+  "Estimation window (-200, -11)" = es_fit(do.call(es_data, c(
+    list(gbp, market_data = mkt, market = "ftse350"),
+    utils::modifyList(design, list(estimation_window = c(-200, -11)))
+  ))),
+  "Market-adjusted" = es_fit(d_gbp, "market_adjusted")
+)
+rcmp <- es_compare(robust, test = c("kp", "grank"), windows = list(c(0, 1)))
+rb <- rcmp$results
+es_table(rcmp)
+#>  Model                         Window N   CAAR (%) Median (%) % positive
+#>  FTSE 350, (-160, -11)         (0,1)  115 -7.432   -6.600     33.9      
+#>  FTSE All-Share                (0,1)  115 -7.291   -6.480     33.9      
+#>  Estimation window (-200, -11) (0,1)  115 -7.557   -7.086     33.9      
+#>  Market-adjusted               (0,1)  115 -7.284   -5.854     30.4      
+#>  KP t     GRANK t
+#>  -2.95*** -2.42**
+#>  -2.91*** -2.37**
+#>  -2.94*** -2.43**
+#>  -2.58**  -2.15**
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+The two-day CAAR stays between -7.6% and -7.3%, and both tests reject at
+the 5% level in every row. The FTSE All-Share adds the small caps to the
+FTSE 350, which weigh little in a value-weighted index, so it barely
+changes the benchmark. The market-adjusted model, a beta of one for
+every firm, gives the weakest statistics, since it leaves in each firm’s
+abnormal return the part of the market’s fall that a beta below or above
+one would have explained.
+
+## 8. Notes for your own study
+
+- Units. Check the currency code of every London line before using price
+  levels: `GBp` is pence, `GBP` pounds, and some lines trade in dollars
+  or euros. Returns are unit-free, but market values and dividend yields
+  are not.
+- Tickers. London codes ending in a dot (`BP.`, `RR.`, `AV.`) lose the
+  dot on Yahoo, and `BT.A` becomes `BT-A.L`. Firms renamed since the
+  event appear under their new code (Royal Dutch Shell as `SHEL`, RBS as
+  `NWG`), and firms acquired since are missing.
+- Currency. Measure returns in the currency of the question. Convert
+  firm and benchmark together with
+  [`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md),
+  never one of them alone, and expect much more cross-sectional
+  correlation when the benchmark is foreign.
+- One date for every firm. Use the crude adjustment or the
+  Kolari-Pynnonen test for the mean, and check whether the
+  Sefcik-Thompson standard errors of a cross-section are too small
+  because of event-induced variance.
+- Expected events. Polls and betting markets priced the result before
+  the vote. The day-0 reaction is the surprise, not the full effect.
+
+## References
+
+Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
+methodology under conditions of event-induced variance. *Journal of
+Financial Economics*, 30(2), 253-272.
+<https://doi.org/10.1016/0304-405X(91)90032-F>
+
+Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The
+case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+<https://doi.org/10.1016/0304-405X(85)90042-X>
+
+Campbell, C. J., Cowan, A. R., & Salotti, V. (2010). Multi-country
+event-study methods. *Journal of Banking and Finance*, 34(12),
+3078-3090. <https://doi.org/10.1016/j.jbankfin.2010.07.016>
+
+Davies, R. B., & Studnicka, Z. (2018). The heterogeneous impact of
+Brexit: Early indications from the FTSE. *European Economic Review*,
+110, 1-17. <https://doi.org/10.1016/j.euroecorev.2018.08.003>
+
+Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025. <https://doi.org/10.1093/rfs/hhq072>
+
+Kolari, J. W., & Pynnonen, S. (2011). Nonparametric rank tests for event
+studies. *Journal of Empirical Finance*, 18(5), 953-971.
+<https://doi.org/10.1016/j.jempfin.2011.08.003>
+
+Sefcik, S. E., & Thompson, R. (1986). An approach to statistical
+inference in cross-sectional models with security abnormal returns as
+dependent variable. *Journal of Accounting Research*, 24(2), 316-334.
+<https://doi.org/10.2307/2491136>

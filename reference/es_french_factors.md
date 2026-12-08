@@ -31,9 +31,9 @@ es_french_factors(
 
 - region:
 
-  `"US"` (default), `"Developed"`, `"Developed ex US"`, `"Europe"`,
-  `"Japan"`, `"Asia Pacific ex Japan"`, `"North America"` or
-  `"Emerging"`.
+  `"us"` (default), `"developed"`, `"developed_ex_us"`, `"europe"`,
+  `"japan"`, `"asia_pacific_ex_japan"`, `"north_america"` or
+  `"emerging"`.
 
 - download:
 
@@ -57,21 +57,39 @@ A tibble with `date` and one column per role.
 
 ## Details
 
+**Regions.** Besides the US factors, the library has factors for
+developed markets as a whole, developed markets outside the US, Europe,
+Japan, Asia Pacific outside Japan and North America (Fama and French
+2012, 2017), daily and monthly, and for emerging markets (monthly
+five-factor and momentum only). These are US-dollar returns, and `rf` is
+the US one-month Treasury bill rate, so pair them with stock returns in
+US dollars
+([`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md)).
+
 The library is revised about monthly. With `cache`, each dataset is
 downloaded once and read from disk afterwards; `refresh = TRUE` fetches
 it again. Regional factors use the US one-month Treasury bill as `rf`,
 as the library does. Emerging-market factors are monthly only and come
-in the five-factor file. Values the library codes as missing (-99.99)
-become `NA`.
+in the five-factor file. Values the library codes as missing (-99.99,
+-999) become `NA`.
 
 ## References
 
 French, K. R. Data Library.
 <https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html>
 
+Fama, E. F., & French, K. R. (2012). Size, value, and momentum in
+international stock returns. *Journal of Financial Economics*, 105(3),
+457-472.
+
+Fama, E. F., & French, K. R. (2017). International tests of a
+five-factor asset pricing model. *Journal of Financial Economics*,
+123(3), 441-463.
+
 ## See also
 
 Other data sources:
+[`es_aqr_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aqr_factors.md),
 [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md),
 [`es_cache_dir()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cache_dir.md),
 [`es_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_columns.md),
@@ -91,6 +109,10 @@ Other data sources:
 [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md),
 [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md),
 [`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md)
+
+Other factor libraries:
+[`es_aqr_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aqr_factors.md),
+[`es_jkp_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_jkp_factors.md)
 
 ## Examples
 

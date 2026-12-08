@@ -63,7 +63,7 @@ es_exchange("HOSE")
 #>   VN, VND, Asia/Ho_Chi_Minh, 09:15-14:45 local
 #>   Settlement T+2; price limit 7%
 #>   Index: VN-Index (symbols VNINDEX, VN30)
-#>   Yahoo: index ^VNINDEX.VN, suffix ".VN"
+#>   Yahoo: suffix ".VN"
 es_exchanges(country = c("VN", "US"))
 #> # A tibble: 5 × 15
 #>   mic   acronym name    country currency tz    open  close settlement limit_type

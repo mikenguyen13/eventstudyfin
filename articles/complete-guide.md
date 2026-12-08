@@ -350,7 +350,11 @@ is allowed.
 day adds variance but no signal (Brown and Warner 1985). Use `(0, 0)` or
 `(0, 1)` when the date is precise, `(-1, 1)` when news may arrive a day
 early or late, and wider or separate pre- and post-event windows to
-check leakage and drift.
+check leakage and drift. Picking the window that looks best on the same
+events that then test it overstates significance, so
+[`es_adjustment()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_adjustment.md)
+chooses it on half the events and tests it on the other half (Section
+[10.1](#mechanisms)).
 [`es_windows()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_windows.md)
 returns the standard set that fits inside the event window:
 
@@ -428,11 +432,6 @@ ggplot(spans, aes(y = window)) +
   labs(x = "Trading days relative to day 0", y = NULL) +
   theme_minimal()
 ```
-
-![Timeline in trading days: estimation window from day -250 to -21, then
-the event window from -20 to 20; a second panel zooms in on the nested
-test windows around day
-0.](complete-guide_files/figure-html/unnamed-chunk-10-1.png)
 
 ![Figure 3. Choosing the event window and the
 measure.](figures/choose-window.svg)
@@ -706,10 +705,6 @@ ggplot(bw_results, aes(abnormal, rejection_rate, colour = test)) +
   theme_minimal()
 ```
 
-![Rejection rates of each test against the injected abnormal return, one
-panel per scenario, with the 5% nominal size
-marked.](complete-guide_files/figure-html/unnamed-chunk-18-1.png)
-
 ## 7. Main results
 
 ### 7.1 The average reaction
@@ -756,9 +751,7 @@ after.
 autoplot(by_news)
 ```
 
-![CAAR paths for good-news and bad-news announcements; flat before day
-0, then diverging by about three percentage
-points.](complete-guide_files/figure-html/unnamed-chunk-20-1.png)
+**CAAR by news**  
 
 ### 7.2 Did the timing rule matter?
 
@@ -891,9 +884,7 @@ absolute value and accumulates them:
 autoplot(val)
 ```
 
-![Cumulative dollar value by group as events are added from largest to
-smallest; a few events account for most of the
-total.](complete-guide_files/figure-html/unnamed-chunk-24-1.png)
+**How much of the total comes from the largest events**  
 
 ``` r
 
@@ -1151,10 +1142,6 @@ ggplot(m2$data, aes(sue, car, colour = ifelse(size < 6, "Small (size < 6)", "Lar
   theme(legend.position = "bottom")
 ```
 
-![Two-day CARs against SUE with separate fitted lines for small and
-large firms; the small-firm line is
-steeper.](complete-guide_files/figure-html/unnamed-chunk-30-1.png)
-
 Columns (2), (4), (5) and (6) share one estimate and differ only in its
 interval; WLS moves the estimate itself. A coefficient plot shows this
 at a glance
@@ -1179,10 +1166,6 @@ ggplot(coefs, aes(estimate, spec)) +
   labs(x = "Coefficient with 95% interval", y = NULL) +
   theme_minimal()
 ```
-
-![Estimates and 95 percent intervals of the SUE slope and its small-firm
-interaction under five standard-error
-choices.](complete-guide_files/figure-html/unnamed-chunk-31-1.png)
 
 ### 9.2 Sample splits
 
@@ -1211,8 +1194,7 @@ by_size
 autoplot(by_size)
 ```
 
-![CAR with confidence interval for each size tercile, small to
-large.](complete-guide_files/figure-html/unnamed-chunk-32-1.png)
+**CAAR by size**  
 
 Report N, mean and median CAR and the share positive per group, with a
 parametric and a rank-based difference test.
@@ -1247,6 +1229,34 @@ es_table(es_test(fit_good,
 
 Neither leakage nor drift appears, as simulated: the market absorbs the
 news within two days.
+
+**How fast, and for how long?**
+[`es_adjustment()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_adjustment.md)
+reads the speed of adjustment off the CAAR path. It reports the share of
+the reaction that arrives after the first two days (the delayed response
+ratio of DellaVigna and Pollet 2009), the half-life of a
+partial-adjustment curve (Amihud and Mendelson 1987), and the last day
+whose AAR lies outside a sup-t band. The band controls the familywise
+error rate, so that day is a lower confidence bound on how long the
+effect lasts. With mixed good and bad news, pass the surprise through
+`surprise =` so the two do not cancel.
+
+``` r
+
+adj <- es_adjustment(fit_good, window = c(0, 20), n_boot = 499, seed = 1)
+adj
+#> <es_adjustment> Market model, window (0,20), 103 events (103 events), response = CAAR
+#>   Total 0.02637 (t = 3.23); first 2 periods 0.01601, delayed ratio 0.393 [-0.254, 0.681]
+#>   Partial adjustment: theta 0.600 [0.14, 0.931], half-life 1.36 periods [0.353, 9.64]
+#>   50% of the response by period 1 [0, 5]
+#>   90% of the response by period 17 [1, 20]
+#>   Effect lasts at least through period 1 (95% sup-t band)
+#>   Window chosen on half the events: (0,5); on the other half 0.01733 (t = 2.39, p = 0.021)
+autoplot(adj)
+```
+
+**Cumulative response and partial adjustment fit**  
+Dashed: fitted A(1 - theta^k). Band: pointwise interval
 
 ### 10.2 Information versus disagreement: volume and volatility
 
@@ -1292,9 +1302,8 @@ normal.
 autoplot(av_mkt)
 ```
 
-![Cumulative average abnormal log turnover by day; flat before the event
-and a step up on days 0 and
-1.](complete-guide_files/figure-html/unnamed-chunk-35-1.png)
+**Cumulative average abnormal return**  
+Market model (log turnover); N = 200; 95% pointwise confidence band
 
 **Abnormal volatility.**
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
@@ -1318,9 +1327,8 @@ vol
 autoplot(vol)
 ```
 
-![Mean squared standardized abnormal return by day; close to 1 except a
-spike on days 0 and
-1.](complete-guide_files/figure-html/unnamed-chunk-37-1.png)
+**Abnormal volatility around the event**  
+Dashed line: expected value with no volatility effect
 
 Return variance rises around the announcement, partly the simulated 1.5x
 and partly the spread between good- and bad-news reactions. This is why
@@ -1358,8 +1366,8 @@ ch
 autoplot(ch)
 ```
 
-![Coefficient plot of the channel regression; the interaction interval
-spans zero.](complete-guide_files/figure-html/unnamed-chunk-39-1.png)
+**Cross-sectional regression of CAR(0,1)**  
+N = 200; OLS, cluster standard errors; 95% confidence intervals
 
 The interaction `sue:smallTRUE` is the difference in response
 coefficients (simulated: 0.0045). Here it has the right sign but is
@@ -1524,11 +1532,6 @@ ggplot(est, aes(estimate, model)) +
   theme_minimal()
 ```
 
-![Day-0 estimates with 95 percent t intervals by model against the true
-3 percent effect; factor models and plain control comparisons sit to the
-right of the truth, synth and gsynth near
-it.](complete-guide_files/figure-html/unnamed-chunk-42-1.png)
-
 The factor models and plain control comparisons absorb the latent
 factor’s move into the “abnormal” return and overstate the effect. The
 synthetic control and generalized synthetic control pick controls (or
@@ -1558,8 +1561,8 @@ att
 autoplot(att)
 ```
 
-![Synthetic-control ATT by event day with placebo
-band.](complete-guide_files/figure-html/unnamed-chunk-43-1.png)
+**Synthetic control (w \>= 0) (cohort level)**  
+placebo inference
 
 With several event dates, `inference = "cluster"` clusters by event date
 instead, and `test = "cluster"` does the same for any model in
@@ -1659,10 +1662,6 @@ ggplot(res[res$inference == "placebo", ], aes(model, bias, fill = scenario)) +
   theme(legend.position = "bottom")
 ```
 
-![Bias of the day-0 ATT by model in the misspecified and well-specified
-scenarios; factor models are biased only when
-misspecified.](complete-guide_files/figure-html/unnamed-chunk-47-1.png)
-
 When the factor model is right, every estimator is nearly unbiased. When
 it is wrong, only the synthetic and generalized synthetic controls
 remove most of the bias. Per-event t intervals under-cover when all
@@ -1717,10 +1716,6 @@ ggplot(
   theme_minimal() +
   theme(legend.position = "bottom")
 ```
-
-![Densities of one-year BHARs and CARs with no true effect; neither is
-centred on zero and the BHAR has a long right
-tail.](complete-guide_files/figure-html/unnamed-chunk-49-1.png)
 
 ### 11.6 Practical guidance
 
@@ -1797,8 +1792,7 @@ es_table(cmp_good, test = c("t", "bmp", "corrado"))
 autoplot(cmp_good)
 ```
 
-![CAAR by window for four models; filled points are significant at 5
-percent.](complete-guide_files/figure-html/unnamed-chunk-51-1.png)
+**CAAR by model and window**  
 
 Every model, test and window in one grid shows where the evidence is
 fragile:
@@ -1819,10 +1813,6 @@ ggplot(r, aes(test, model, fill = evidence)) +
   theme_minimal() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 ```
-
-![Grid of p-values by model and test, one panel per window, shaded by
-significance
-level.](complete-guide_files/figure-html/unnamed-chunk-52-1.png)
 
 Here only `kp` under the constant-mean model fails, and the rank tests
 weaken under that model in the 11-day window. Models agree over short
@@ -1887,10 +1877,6 @@ ggplot(s, aes(estimate, factor(model, levels = rev(unique(model))))) +
   theme_minimal()
 ```
 
-![Two-day CAAR with 95 percent intervals for each estimation-window
-length and gap; the estimates barely
-move.](complete-guide_files/figure-html/unnamed-chunk-55-1.png)
-
 ### 12.3 Bootstrap inference
 
 The default bootstrap-t resamples events and compares $`t`$ with the
@@ -1921,9 +1907,8 @@ es_bootstrap(fit_good, window = c(0, 1), cluster = "date", n_boot = 999, seed = 
 autoplot(b)
 ```
 
-![Histograms of bootstrap t statistics under the null for three windows,
-with the observed statistic marked far in the right
-tail.](complete-guide_files/figure-html/unnamed-chunk-57-1.png)
+**Bootstrap distribution**  
+Red line: observed value
 
 ### 12.4 Placebo event dates
 
@@ -1953,9 +1938,8 @@ pl
 autoplot(pl)
 ```
 
-![Rejection rate of each test under no effect and a 1% effect across
-placebo
-samples.](complete-guide_files/figure-html/unnamed-chunk-58-1.png)
+**Size and power (Brown-Warner simulation)**  
+20 replications of 103 events; dashed line = nominal size
 
 With 20 samples, 10% is within noise of 5% (`pl$summary$mc_se`) and the
 smallest possible empirical p-value is 1/21. Use several hundred in a
@@ -2011,8 +1995,8 @@ pw
 autoplot(pw)
 ```
 
-![Power of each test by number of events and size of the abnormal
-return.](complete-guide_files/figure-html/unnamed-chunk-60-1.png)
+**Power and size by sample size**  
+Dashed line: nominal size
 
 Twenty replications per cell keep this guide fast; use 500 or more.
 
@@ -2132,9 +2116,10 @@ The noise around the dashed line is why the alpha is imprecise:
 autoplot(ct[["EW, OLS"]])
 ```
 
-![Cumulative abnormal return of the equal-weighted calendar-time
-portfolio over calendar dates, with the alpha drift as a dashed
-line.](complete-guide_files/figure-html/unnamed-chunk-64-1.png)
+**Calendar-time portfolio**  
+Fama-French three-factor, equal-weighted; daily alpha 0.00056 (t = 2.17)
+
+Dashed: alpha x portfolio days
 
 |  | BHAR | Calendar time |
 |----|----|----|
@@ -2203,7 +2188,7 @@ latex <- es_table(main,
 cat(latex, sep = "\n")
 #> \begin{table}
 #> 
-#> \caption{\label{tab:unnamed-chunk-67}Cumulative abnormal returns}
+#> \caption{\label{tab:unnamed-chunk-68}Cumulative abnormal returns}
 #> \centering
 #> \begin{tabular}[t]{lrrrrrrr}
 #> \toprule
@@ -2266,10 +2251,6 @@ autoplot(fit_good) +
   theme_classic(base_size = 11)
 ```
 
-![CAAR in percent from day -20 to +20 with a 95 percent confidence band
-and a jump at day
-0.](complete-guide_files/figure-html/unnamed-chunk-70-1.png)
-
 ``` r
 
 ggplot(es_aar(fit_good), aes(event_time, aar)) +
@@ -2279,17 +2260,13 @@ ggplot(es_aar(fit_good), aes(event_time, aar)) +
   theme_classic()
 ```
 
-![Bar chart of daily average abnormal returns with error bars; days 0
-and 1 stand
-out.](complete-guide_files/figure-html/unnamed-chunk-71-1.png)
-
 ``` r
 
 autoplot(fit_good, type = "car_dist", car_window = c(0, 1))
 ```
 
-![Histogram of two-day CARs with the mean
-marked.](complete-guide_files/figure-html/unnamed-chunk-72-1.png)
+**Distribution of cumulative abnormal returns**  
+Market model; N = 103, mean = 0.0160, median = 0.0186
 
 Every result object has a default figure:
 
@@ -2378,6 +2355,31 @@ arguments of
 take bare names as well as strings:
 `es_data(crsp, events, firm = permno, market = vwretd)`.
 
+Each journal has its own rules for tables and figures: whether stars are
+allowed and at which levels, what goes in parentheses, how captions and
+notes read, fonts and line weights.
+[causalverse](https://github.com/mikenguyen13/causalverse) applies them.
+Cross-sectional regressions go into `journal_table()` as models, other
+results through
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html), and every
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+takes `theme_journal()` because it sets no theme of its own:
+
+``` r
+
+library(causalverse)
+journal_table(list("OLS" = m2, "Date cluster" = m4),
+  journal = "jf", title = "CARs and earnings surprises"
+)
+journal_table(tidy(fit_good), journal = "aer")
+p <- autoplot(fit_good) + theme_journal("jf")
+journal_check(p, "jf", width = 6.5) # problems the journal would flag
+export_tab(list("OLS" = m2), "table_car", journal = "jf") # .tex, .docx, ...
+export_fig(p, "figure_caar", journal = "jf")
+```
+
+`journal_list()` shows the journals it covers.
+
 ### 14.4 The methods paragraph
 
 Filled in from the objects above: *We study 200 earnings announcements.
@@ -2437,7 +2439,7 @@ es_exchange("HOSE")
 #>   VN, VND, Asia/Ho_Chi_Minh, 09:15-14:45 local
 #>   Settlement T+2; price limit 7%
 #>   Index: VN-Index (symbols VNINDEX, VN30)
-#>   Yahoo: index ^VNINDEX.VN, suffix ".VN"
+#>   Yahoo: suffix ".VN"
 es_exchanges(country = c("US", "VN"))[c("mic", "acronym", "tz", "close", "settlement", "limit", "index")]
 #> # A tibble: 5 × 7
 #>   mic   acronym tz               close settlement limit index           
@@ -2777,6 +2779,35 @@ Both models recover the 2% reaction here, because each firm loads only
 on its home index. The world model earns its place when firms also price
 global or currency news that their local index misses.
 
+**Factors for any country.** Three free libraries build factors the same
+way in every country, and each has an adapter that returns a date-level
+table for `market_data`. Their returns are in US dollars, so pair them
+with dollar stock returns from
+[`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md).
+These need a network connection and are not run here:
+
+``` r
+
+# Kenneth French: US, developed, developed ex US, Europe, Japan,
+# Asia Pacific ex Japan, North America (daily), emerging (monthly)
+jp_ff <- es_french_factors(c("ff5_daily", "mom_daily"), region = "Japan", cache = es_cache_dir())
+
+# Jensen, Kelly and Pedersen: the market, 153 factors and 13 themes for
+# more than 90 countries; value weights for a market model's market
+home <- es_jkp_factors(c("jpn", "deu", "usa"), "mkt", weighting = "vw", cache = es_cache_dir())
+themes <- es_jkp_factors("world", c("mkt", "all_themes"), cache = es_cache_dir())
+
+# AQR: betting against beta, quality minus junk and HML Devil, with
+# market, size, value and momentum, for 24 countries and five aggregates
+aqr <- es_aqr_factors("qmj_daily", c("JPN", "Global"), cache = es_cache_dir())
+```
+
+With several countries, columns are named by country (`jpn_mktrf`), so
+`market_by` can give each event its own country’s market. The case study
+“Global: automakers and the 2025 US auto tariff” runs all of them on one
+sample, with prices from Yahoo through quantmod and tidyfinance and
+exchange rates from FRED.
+
 ### A.5 Bonds and credit default swaps
 
 Credit markets react to the same news as stocks, often first. The
@@ -2808,6 +2839,8 @@ d_cds <- es_data(es_spread_changes(cds), data.frame(firm = names_cds, event_date
   market_data = es_spread_changes(cds_index, cols = "index", firm = NULL),
   estimation_window = c(-200, -11), event_window = c(-5, 5), quiet = TRUE
 )
+#> Warning in es_data(es_spread_changes(cds), data.frame(firm = names_cds, : The trading calendar has dates on all seven days of the week in `2022`, so weekends were probably filled in and count as trading days.
+#> i Fix: Drop the filled-in rows from the market data, or pass `calendar =` with the exchange's trading days.
 cds_test <- es_test(es_fit(d_cds, model = "market_adjusted"),
   test = c("t", "grank"),
   window = list(c(0, 0), c(-5, -1))
@@ -2860,9 +2893,11 @@ Four independent layers run in the test suite (`tests/testthat/`):
     MacKinlay’s (1997) eq. 13, and rebuilt that way its firm t and
     pooled z agree too.
 3.  **Control-firm estimators.** `synth` matches `nnls` to $`10^{-6}`$,
-    `sdid` matches `synthdid::synthdid_estimate()` to $`10^{-5}`$, and
-    `gsynth` matches `gsynth::gsynth()` to $`10^{-8}`$ for a single
-    treated firm.
+    `sdid` matches
+    [`synthdid::synthdid_estimate()`](https://rdrr.io/pkg/synthdid/man/synthdid_estimate.html)
+    to $`10^{-5}`$, and `gsynth` matches
+    [`gsynth::gsynth()`](https://rdrr.io/pkg/gsynth/man/gsynth.html) to
+    $`10^{-8}`$ for a single treated firm.
 4.  **Published tables.** The two-day changes in constant-maturity
     Treasury yields on the five QE1 announcement dates in Krishnamurthy
     and Vissing-Jorgensen (2011, Table 1), rebuilt from FRED yields with

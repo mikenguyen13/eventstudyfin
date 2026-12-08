@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Finance Event Studies: Abnormal Returns, CAR, BHAR and Test Statistics • eventstudyfin</title>
+<title>eventstudyfin: event studies in R for finance • eventstudyfin</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -17,9 +17,11 @@
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
-<meta property="og:title" content="Finance Event Studies: Abnormal Returns, CAR, BHAR and Test Statistics">
-<meta name="description" content="Tools for finance event studies in the tradition of Fama, Fisher, Jensen and Roll (1969) &lt;doi:10.2307/2525569&gt;, Brown and Warner (1985) &lt;doi:10.1016/0304-405X(85)90042-X&gt; and MacKinlay (1997) &lt;https://www.jstor.org/stable/2729691&gt;. Builds estimation and event windows on a trading calendar, estimates expected returns with pluggable models (constant mean, market-adjusted, market model, CAPM, Fama-French three-, five- and six-factor, Carhart four-factor, q-factor, mispricing and behavioural factor models, principal components of a factor zoo, or user supplied), and computes abnormal returns, cumulative and buy-and-hold abnormal returns, and calendar-time portfolio alphas. Provides pluggable test statistics including the cross-sectional t test, Patell (1976) &lt;doi:10.2307/2490543&gt;, Boehmer, Musumeci and Poulsen (1991) &lt;doi:10.1016/0304-405X(91)90032-F&gt;, Kolari and Pynnonen (2010) &lt;doi:10.1093/rfs/hhq072&gt;, Corrado (1989) &lt;doi:10.1016/0304-405X(89)90064-0&gt;, Cowan (1992) &lt;doi:10.1007/BF00939016&gt; and the Kolari and Pynnonen (2011) &lt;doi:10.1016/j.jempfin.2011.08.003&gt; generalized rank test. Following Goldsmith-Pinkham and Lyu (2025) &lt;doi:10.48550/arXiv.2511.15123&gt;, also estimates the average effect on the treated with control-firm counterfactuals (difference in means, difference in differences, synthetic control, synthetic difference in differences, generalized synthetic control) and placebo or event-date clustered inference, plus simulation tools to check size, power, bias and coverage. The optional datacore client for Vietnamese market data is available from &lt;https://github.com/DataCore-VietNam/datacore-r&gt;.">
-<meta property="og:description" content="Tools for finance event studies in the tradition of Fama, Fisher, Jensen and Roll (1969) &lt;doi:10.2307/2525569&gt;, Brown and Warner (1985) &lt;doi:10.1016/0304-405X(85)90042-X&gt; and MacKinlay (1997) &lt;https://www.jstor.org/stable/2729691&gt;. Builds estimation and event windows on a trading calendar, estimates expected returns with pluggable models (constant mean, market-adjusted, market model, CAPM, Fama-French three-, five- and six-factor, Carhart four-factor, q-factor, mispricing and behavioural factor models, principal components of a factor zoo, or user supplied), and computes abnormal returns, cumulative and buy-and-hold abnormal returns, and calendar-time portfolio alphas. Provides pluggable test statistics including the cross-sectional t test, Patell (1976) &lt;doi:10.2307/2490543&gt;, Boehmer, Musumeci and Poulsen (1991) &lt;doi:10.1016/0304-405X(91)90032-F&gt;, Kolari and Pynnonen (2010) &lt;doi:10.1093/rfs/hhq072&gt;, Corrado (1989) &lt;doi:10.1016/0304-405X(89)90064-0&gt;, Cowan (1992) &lt;doi:10.1007/BF00939016&gt; and the Kolari and Pynnonen (2011) &lt;doi:10.1016/j.jempfin.2011.08.003&gt; generalized rank test. Following Goldsmith-Pinkham and Lyu (2025) &lt;doi:10.48550/arXiv.2511.15123&gt;, also estimates the average effect on the treated with control-firm counterfactuals (difference in means, difference in differences, synthetic control, synthetic difference in differences, generalized synthetic control) and placebo or event-date clustered inference, plus simulation tools to check size, power, bias and coverage. The optional datacore client for Vietnamese market data is available from &lt;https://github.com/DataCore-VietNam/datacore-r&gt;.">
+<meta property="og:title" content="eventstudyfin: event studies in R for finance">
+<meta name="description" content="Free R package for finance event studies: abnormal returns, CAR, CAAR and BHAR, tests robust to clustered events, and case studies on real data from 47 stock exchanges, from the US and Vietnam to China and India.
+">
+<meta property="og:description" content="Free R package for finance event studies: abnormal returns, CAR, CAAR and BHAR, tests robust to clustered events, and case studies on real data from 47 stock exchanges, from the US and Vietnam to China and India.
+">
 <meta property="og:image" content="https://mikenguyen13.github.io/eventstudyfin/logo.svg">
 </head>
 <body>
@@ -46,6 +48,37 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/eventstudyfin.html">Quick start</a></li>
     <li><a class="dropdown-item" href="articles/complete-guide.html">Complete guide</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="articles/exchanges.html">Stock exchanges: world map, hours, price limits</a></li>
+  </ul>
+</li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-case-studies" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Case studies</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-case-studies">
+<li><h6 class="dropdown-header" data-toc-skip>Americas</h6></li>
+    <li><a class="dropdown-item" href="articles/fomc-industries.html">United States: FOMC announcements</a></li>
+    <li><a class="dropdown-item" href="articles/brazil-election-2022.html">Brazil: the 2022 presidential election</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Europe</h6></li>
+    <li><a class="dropdown-item" href="articles/uk-brexit.html">United Kingdom: the Brexit referendum</a></li>
+    <li><a class="dropdown-item" href="articles/germany-bayer-roundup.html">Germany: Bayer and the Roundup verdicts</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Asia Pacific</h6></li>
+    <li><a class="dropdown-item" href="articles/china-trade-war.html">China: the 2018 US tariffs</a></li>
+    <li><a class="dropdown-item" href="articles/japan-boj-negative-rates.html">Japan: the Bank of Japan's negative rates</a></li>
+    <li><a class="dropdown-item" href="articles/india-adani-hindenburg.html">India: Adani and the Hindenburg report</a></li>
+    <li><a class="dropdown-item" href="articles/korea-martial-law.html">South Korea: martial law and impeachment</a></li>
+    <li><a class="dropdown-item" href="articles/vietnam-dividends.html">Vietnam: cash dividends on HOSE</a></li>
+    <li><a class="dropdown-item" href="articles/vietnam-dividends-vi.html">Việt Nam: cổ tức tiền mặt (tiếng Việt)</a></li>
+    <li><a class="dropdown-item" href="articles/asean-liberation-day-tariffs.html">Southeast Asia: the 2025 US tariffs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Middle East and Africa</h6></li>
+    <li><a class="dropdown-item" href="articles/saudi-arabia-msci-upgrade.html">Saudi Arabia: the MSCI upgrade</a></li>
+    <li><a class="dropdown-item" href="articles/turkey-lira-crisis-2018.html">Turkey: the 2018 lira crisis</a></li>
+    <li><a class="dropdown-item" href="articles/south-africa-nenegate.html">South Africa: the finance minister's dismissal</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Global</h6></li>
+    <li><a class="dropdown-item" href="articles/global-autos.html">Automakers and the 2025 US auto tariff</a></li>
   </ul>
 </li>
       </ul>
@@ -121,6 +154,13 @@
 <strong>Quick start</strong> (<code><a href="articles/eventstudyfin.html">vignette("eventstudyfin")</a></code>): from data to result in five minutes.</li>
 <li>
 <strong>The complete guide</strong> (<code><a href="articles/complete-guide.html">vignette("complete-guide")</a></code>): the full method, written like a paper. Design, models, inference, dollar value created, heterogeneity, mechanisms, causal estimators, robustness, long horizons, reporting, data sources, validation and extending the package.</li>
+</ul>
+<p>On the website only:</p>
+<ul>
+<li>
+<strong><a href="https://mikenguyen13.github.io/eventstudyfin/articles/exchanges.html">Stock exchanges</a></strong>: a live world map of 48 exchanges, with trading hours, daily price limits, settlement and Yahoo tickers for each.</li>
+<li>
+<strong>Case studies</strong> on real data that anyone can download, one market and one well-known event each: <a href="https://mikenguyen13.github.io/eventstudyfin/articles/fomc-industries.html">United States</a> (FOMC announcements), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/brazil-election-2022.html">Brazil</a> (2022 election), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/uk-brexit.html">United Kingdom</a> (Brexit referendum), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/germany-bayer-roundup.html">Germany</a> (Bayer and the Roundup verdicts), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/china-trade-war.html">China</a> (2018 US tariffs), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/japan-boj-negative-rates.html">Japan</a> (negative interest rates), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/india-adani-hindenburg.html">India</a> (Adani and the Hindenburg report), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/korea-martial-law.html">South Korea</a> (martial law), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/vietnam-dividends.html">Vietnam</a> (cash dividends, also <a href="https://mikenguyen13.github.io/eventstudyfin/articles/vietnam-dividends-vi.html">in Vietnamese</a>), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/asean-liberation-day-tariffs.html">Southeast Asia</a> (2025 US tariffs), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/saudi-arabia-msci-upgrade.html">Saudi Arabia</a> (MSCI upgrade), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/turkey-lira-crisis-2018.html">Turkey</a> (2018 lira crisis), <a href="https://mikenguyen13.github.io/eventstudyfin/articles/south-africa-nenegate.html">South Africa</a> (the finance minister’s dismissal) and <a href="https://mikenguyen13.github.io/eventstudyfin/articles/global-autos.html">automakers worldwide</a> (2025 US auto tariff).</li>
 </ul>
 </div>
 <div class="section level2">

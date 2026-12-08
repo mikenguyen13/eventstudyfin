@@ -31,6 +31,35 @@ the Fama-French part of any model."><meta property="og:image" content="https://m
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/eventstudyfin.html">Quick start</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html">Complete guide</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/exchanges.html">Stock exchanges: world map, hours, price limits</a></li>
+  </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-case-studies" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Case studies</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-case-studies"><li><h6 class="dropdown-header" data-toc-skip>Americas</h6></li>
+    <li><a class="dropdown-item" href="../articles/fomc-industries.html">United States: FOMC announcements</a></li>
+    <li><a class="dropdown-item" href="../articles/brazil-election-2022.html">Brazil: the 2022 presidential election</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Europe</h6></li>
+    <li><a class="dropdown-item" href="../articles/uk-brexit.html">United Kingdom: the Brexit referendum</a></li>
+    <li><a class="dropdown-item" href="../articles/germany-bayer-roundup.html">Germany: Bayer and the Roundup verdicts</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Asia Pacific</h6></li>
+    <li><a class="dropdown-item" href="../articles/china-trade-war.html">China: the 2018 US tariffs</a></li>
+    <li><a class="dropdown-item" href="../articles/japan-boj-negative-rates.html">Japan: the Bank of Japan's negative rates</a></li>
+    <li><a class="dropdown-item" href="../articles/india-adani-hindenburg.html">India: Adani and the Hindenburg report</a></li>
+    <li><a class="dropdown-item" href="../articles/korea-martial-law.html">South Korea: martial law and impeachment</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam-dividends.html">Vietnam: cash dividends on HOSE</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam-dividends-vi.html">Việt Nam: cổ tức tiền mặt (tiếng Việt)</a></li>
+    <li><a class="dropdown-item" href="../articles/asean-liberation-day-tariffs.html">Southeast Asia: the 2025 US tariffs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Middle East and Africa</h6></li>
+    <li><a class="dropdown-item" href="../articles/saudi-arabia-msci-upgrade.html">Saudi Arabia: the MSCI upgrade</a></li>
+    <li><a class="dropdown-item" href="../articles/turkey-lira-crisis-2018.html">Turkey: the 2018 lira crisis</a></li>
+    <li><a class="dropdown-item" href="../articles/south-africa-nenegate.html">South Africa: the finance minister's dismissal</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Global</h6></li>
+    <li><a class="dropdown-item" href="../articles/global-autos.html">Automakers and the 2025 US auto tariff</a></li>
   </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -84,9 +113,9 @@ are merged by date. Monthly dates are month ends.</p></dd>
 
 
 <dt id="arg-region">region<a class="anchor" aria-label="anchor" href="#arg-region"></a></dt>
-<dd><p><code>"US"</code> (default), <code>"Developed"</code>, <code>"Developed ex US"</code>,
-<code>"Europe"</code>, <code>"Japan"</code>, <code>"Asia Pacific ex Japan"</code>, <code>"North America"</code> or
-<code>"Emerging"</code>.</p></dd>
+<dd><p><code>"us"</code> (default), <code>"developed"</code>, <code>"developed_ex_us"</code>,
+<code>"europe"</code>, <code>"japan"</code>, <code>"asia_pacific_ex_japan"</code>, <code>"north_america"</code> or
+<code>"emerging"</code>.</p></dd>
 
 
 <dt id="arg-download">download<a class="anchor" aria-label="anchor" href="#arg-download"></a></dt>
@@ -109,21 +138,35 @@ downloads, such as <code><a href="es_cache_dir.html">es_cache_dir()</a></code>.<
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The library is revised about monthly. With <code>cache</code>, each dataset is
+    <p><strong>Regions.</strong> Besides the US factors, the library has factors for
+developed markets as a whole, developed markets outside the US, Europe,
+Japan, Asia Pacific outside Japan and North America (Fama and French
+2012, 2017), daily and monthly, and for emerging markets (monthly
+five-factor and momentum only). These are US-dollar returns, and <code>rf</code> is
+the US one-month Treasury bill rate, so pair them with stock returns in
+US dollars (<code><a href="es_convert_currency.html">es_convert_currency()</a></code>).</p>
+<p>The library is revised about monthly. With <code>cache</code>, each dataset is
 downloaded once and read from disk afterwards; <code>refresh = TRUE</code> fetches
 it again. Regional factors use the US one-month Treasury bill as <code>rf</code>,
 as the library does. Emerging-market factors are monthly only and come
-in the five-factor file. Values the library codes as missing (-99.99)
+in the five-factor file. Values the library codes as missing (-99.99, -999)
 become <code>NA</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>French, K. R. Data Library.
 <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html" class="external-link">https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html</a></p>
+<p>Fama, E. F., &amp; French, K. R. (2012). Size, value, and momentum in
+international stock returns. <em>Journal of Financial Economics</em>, 105(3),
+457-472.</p>
+<p>Fama, E. F., &amp; French, K. R. (2017). International tests of a
+five-factor asset pricing model. <em>Journal of Financial Economics</em>,
+123(3), 441-463.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other data sources:
+<code><a href="es_aqr_factors.html">es_aqr_factors()</a></code>,
 <code><a href="es_build_factors.html">es_build_factors()</a></code>,
 <code><a href="es_cache_dir.html">es_cache_dir()</a></code>,
 <code><a href="es_columns.html">es_columns()</a></code>,
@@ -142,7 +185,10 @@ become <code>NA</code>.</p>
 <code><a href="es_source_files.html">es_source_files()</a></code>,
 <code><a href="es_source_tables.html">es_source_tables()</a></code>,
 <code><a href="es_source_yahoo.html">es_source_yahoo()</a></code>,
-<code><a href="es_spread_changes.html">es_spread_changes()</a></code></p></div>
+<code><a href="es_spread_changes.html">es_spread_changes()</a></code></p>
+<p>Other factor libraries:
+<code><a href="es_aqr_factors.html">es_aqr_factors()</a></code>,
+<code><a href="es_jkp_factors.html">es_jkp_factors()</a></code></p></div>
     </div>
 
     <div class="section level2">

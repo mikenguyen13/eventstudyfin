@@ -22,6 +22,7 @@ The folder path. It may not exist yet.
 ## See also
 
 Other data sources:
+[`es_aqr_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aqr_factors.md),
 [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md),
 [`es_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_columns.md),
 [`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md),

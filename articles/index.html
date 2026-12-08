@@ -21,6 +21,35 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/eventstudyfin.html">Quick start</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html">Complete guide</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/exchanges.html">Stock exchanges: world map, hours, price limits</a></li>
+  </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-case-studies" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Case studies</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-case-studies"><li><h6 class="dropdown-header" data-toc-skip>Americas</h6></li>
+    <li><a class="dropdown-item" href="../articles/fomc-industries.html">United States: FOMC announcements</a></li>
+    <li><a class="dropdown-item" href="../articles/brazil-election-2022.html">Brazil: the 2022 presidential election</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Europe</h6></li>
+    <li><a class="dropdown-item" href="../articles/uk-brexit.html">United Kingdom: the Brexit referendum</a></li>
+    <li><a class="dropdown-item" href="../articles/germany-bayer-roundup.html">Germany: Bayer and the Roundup verdicts</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Asia Pacific</h6></li>
+    <li><a class="dropdown-item" href="../articles/china-trade-war.html">China: the 2018 US tariffs</a></li>
+    <li><a class="dropdown-item" href="../articles/japan-boj-negative-rates.html">Japan: the Bank of Japan's negative rates</a></li>
+    <li><a class="dropdown-item" href="../articles/india-adani-hindenburg.html">India: Adani and the Hindenburg report</a></li>
+    <li><a class="dropdown-item" href="../articles/korea-martial-law.html">South Korea: martial law and impeachment</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam-dividends.html">Vietnam: cash dividends on HOSE</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam-dividends-vi.html">Việt Nam: cổ tức tiền mặt (tiếng Việt)</a></li>
+    <li><a class="dropdown-item" href="../articles/asean-liberation-day-tariffs.html">Southeast Asia: the 2025 US tariffs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Middle East and Africa</h6></li>
+    <li><a class="dropdown-item" href="../articles/saudi-arabia-msci-upgrade.html">Saudi Arabia: the MSCI upgrade</a></li>
+    <li><a class="dropdown-item" href="../articles/turkey-lira-crisis-2018.html">Turkey: the 2018 lira crisis</a></li>
+    <li><a class="dropdown-item" href="../articles/south-africa-nenegate.html">South Africa: the finance minister's dismissal</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Global</h6></li>
+    <li><a class="dropdown-item" href="../articles/global-autos.html">Automakers and the 2025 US auto tariff</a></li>
   </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -49,8 +78,46 @@
         <dd>
         </dd><dt><a href="complete-guide.html">The complete guide: event studies from design to publication</a></dt>
         <dd>
+        </dd><dt><a href="exchanges.html">Stock exchanges for event studies: world map, trading hours, price limits and settlement</a></dt>
+        <dd><p>Live world map of 48 stock exchanges with trading hours, daily price limits, settlement cycles, main indices and Yahoo tickers, for event studies in R with eventstudyfin.</p>
       </dd></dl></div>
-  </main></div>
+    <div class="section ">
+      <h3>Case studies</h3>
+      <div class="section-desc"><p>Event studies on real data that anyone can download, one market and one well-known event each, with what that market’s rules change.</p></div>
+
+      <dl><dt><a href="fomc-industries.html">US event study: FOMC announcements and industry returns</a></dt>
+        <dd><p>Event study in R of FOMC announcements and US industry returns, replicating Bernanke and Kuttner (2005) with free Federal Reserve and Kenneth French data.</p>
+        </dd><dt><a href="brazil-election-2022.html">Brazil event study: state-controlled firms and the 2022 presidential election</a></dt>
+        <dd><p>Event study in R of B3 stocks around Brazil’s 2022 presidential election, comparing state-controlled firms such as Petrobras with private firms.</p>
+        </dd><dt><a href="uk-brexit.html">UK event study: the Brexit referendum and the FTSE</a></dt>
+        <dd><p>UK event study in R of the Brexit referendum on the London Stock Exchange: FTSE 100 and FTSE 250 firms, pence prices, CARs in sterling and dollars.</p>
+        </dd><dt><a href="germany-bayer-roundup.html">Germany event study: Bayer and the Roundup verdicts</a></dt>
+        <dd><p>Germany event study in R of Bayer on Xetra after three US Roundup cancer verdicts: one treated firm, DAX control firms and conformal inference.</p>
+        </dd><dt><a href="china-trade-war.html">China event study: the 2018 US tariff announcements</a></dt>
+        <dd><p>Event study in R of large A shares on the Shanghai and Shenzhen stock exchanges around the 2018 US tariffs on China, with price limits and halts.</p>
+        </dd><dt><a href="japan-boj-negative-rates.html">Japan event study: the Bank of Japan's negative interest rate, in and out</a></dt>
+        <dd><p>Event study in R of Tokyo Stock Exchange shares around the Bank of Japan’s 2016 move to negative interest rates and its 2024 exit, by industry.</p>
+        </dd><dt><a href="india-adani-hindenburg.html">India event study: the Hindenburg report on the Adani Group</a></dt>
+        <dd><p>Event study in R of the 2023 Hindenburg report on the Adani Group in India, with NSE price bands, a holiday in the event window and correlated returns.</p>
+        </dd><dt><a href="korea-martial-law.html">South Korea event study: martial law and the impeachment votes of 2024</a></dt>
+        <dd><p>Event study in R of martial law and the two impeachment votes in South Korea in December 2024, for KOSPI and KOSDAQ stocks on the Korea Exchange.</p>
+        </dd><dt><a href="vietnam-dividends.html">Vietnam event study: cash dividend announcements on HOSE</a></dt>
+        <dd><p>Event study in R of cash dividend announcements on HOSE in Vietnam, 2019 to 2025, with price limits, thin trading, interim dividends and a selection model.</p>
+        </dd><dt><a href="vietnam-dividends-vi.html">Nghiên cứu sự kiện tại Việt Nam: thông báo cổ tức tiền mặt trên HOSE</a></dt>
+        <dd><p>Nghiên cứu sự kiện (event study) bằng R: thông báo cổ tức tiền mặt trên HOSE, Việt Nam, với biên độ dao động giá, giao dịch mỏng và cổ tức tạm ứng.</p>
+        </dd><dt><a href="asean-liberation-day-tariffs.html">ASEAN event study: the US Liberation Day tariffs and the 90-day pause</a></dt>
+        <dd><p>Event study in R of the 2025 US Liberation Day tariffs and the 90-day pause on IDX, SET, Bursa Malaysia, PSE and HOSE stocks in five ASEAN markets.</p>
+        </dd><dt><a href="saudi-arabia-msci-upgrade.html">Saudi Arabia event study: the MSCI emerging-market upgrade of 2018</a></dt>
+        <dd><p>An event study in R of Saudi Arabia’s 2018 MSCI emerging-market upgrade on Tadawul, with its Sunday to Thursday week, holidays and day 0.</p>
+        </dd><dt><a href="turkey-lira-crisis-2018.html">Turkey event study: the lira crash and US steel tariffs of 10 August 2018</a></dt>
+        <dd><p>An event study in R of Borsa Istanbul banks and exporters on 10 August 2018, when the lira crashed and the US doubled tariffs on Turkey.</p>
+        </dd><dt><a href="south-africa-nenegate.html">South Africa event study: Nenegate, a finance minister fired and replaced in four days</a></dt>
+        <dd><p>Event study in R of JSE stocks and the rand when South Africa fired finance minister Nene in December 2015 (Nenegate) and reversed it four days later.</p>
+        </dd><dt><a href="global-autos.html">Global event study: automakers and the 2025 US auto tariff</a></dt>
+        <dd><p>Event study in R of 23 automakers on ten exchanges after the 2025 US auto tariff, with Yahoo prices, FRED exchange rates and JKP, AQR and French factors.</p>
+      </dd></dl></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

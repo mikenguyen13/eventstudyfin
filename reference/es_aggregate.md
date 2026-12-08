@@ -53,9 +53,10 @@ es_bhar(
 
   For `es_aar()`: `"pointwise"` (default) intervals hold day by day;
   `"uniform"` (sup-t) bands cover the whole AAR and CAAR paths jointly
-  at `level`, from a Rademacher multiplier bootstrap over events
-  (Montiel Olea and Plagborg-Moller 2019). Use uniform bands to read a
-  path, e.g. "no pre-event drift on any day".
+  at `level`, from a Rademacher multiplier bootstrap over events with
+  each draw studentized by its own standard error (Montiel Olea and
+  Plagborg-Moller 2019). Use uniform bands to read a path, e.g. "no
+  pre-event drift on any day".
 
 - n_boot, seed:
 
@@ -84,7 +85,9 @@ A tibble. See Details for columns.
 
 - `es_ar()`: abnormal returns, one row per event and relative day, with
   the single-event test \\p\\-value of each event-window AR (`p_value`,
-  two-sided, \\SAR\_{it} \sim t\_{df_i}\\).
+  two-sided, \\SAR\_{it} \sim t\_{df_i}\\), then the other columns of
+  the event table, such as a group or surprise, matched on `event_id`.
+  An event column named like an AR column is left out.
 
 - `es_aar()`: average abnormal return (AAR) per relative day and the
   cumulative average abnormal return (CAAR) from the start of `window`,

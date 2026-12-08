@@ -21,6 +21,35 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/eventstudyfin.html">Quick start</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html">Complete guide</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/exchanges.html">Stock exchanges: world map, hours, price limits</a></li>
+  </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-case-studies" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Case studies</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-case-studies"><li><h6 class="dropdown-header" data-toc-skip>Americas</h6></li>
+    <li><a class="dropdown-item" href="../articles/fomc-industries.html">United States: FOMC announcements</a></li>
+    <li><a class="dropdown-item" href="../articles/brazil-election-2022.html">Brazil: the 2022 presidential election</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Europe</h6></li>
+    <li><a class="dropdown-item" href="../articles/uk-brexit.html">United Kingdom: the Brexit referendum</a></li>
+    <li><a class="dropdown-item" href="../articles/germany-bayer-roundup.html">Germany: Bayer and the Roundup verdicts</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Asia Pacific</h6></li>
+    <li><a class="dropdown-item" href="../articles/china-trade-war.html">China: the 2018 US tariffs</a></li>
+    <li><a class="dropdown-item" href="../articles/japan-boj-negative-rates.html">Japan: the Bank of Japan's negative rates</a></li>
+    <li><a class="dropdown-item" href="../articles/india-adani-hindenburg.html">India: Adani and the Hindenburg report</a></li>
+    <li><a class="dropdown-item" href="../articles/korea-martial-law.html">South Korea: martial law and impeachment</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam-dividends.html">Vietnam: cash dividends on HOSE</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam-dividends-vi.html">Việt Nam: cổ tức tiền mặt (tiếng Việt)</a></li>
+    <li><a class="dropdown-item" href="../articles/asean-liberation-day-tariffs.html">Southeast Asia: the 2025 US tariffs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Middle East and Africa</h6></li>
+    <li><a class="dropdown-item" href="../articles/saudi-arabia-msci-upgrade.html">Saudi Arabia: the MSCI upgrade</a></li>
+    <li><a class="dropdown-item" href="../articles/turkey-lira-crisis-2018.html">Turkey: the 2018 lira crisis</a></li>
+    <li><a class="dropdown-item" href="../articles/south-africa-nenegate.html">South Africa: the finance minister's dismissal</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Global</h6></li>
+    <li><a class="dropdown-item" href="../articles/global-autos.html">Automakers and the 2025 US auto tariff</a></li>
   </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -42,6 +71,40 @@
       <small>Source: <a href="https://github.com/mikenguyen13/eventstudyfin/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="eventstudyfin-development-version">eventstudyfin (development version)<a class="anchor" aria-label="anchor" href="#eventstudyfin-development-version"></a></h2>
+<div class="section level3">
+<h3 id="new-development-version">New<a class="anchor" aria-label="anchor" href="#new-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/es_adjustment.html">es_adjustment()</a></code>: how fast prices absorb an event and how long the effect lasts. Reports the partial-adjustment half-life (Amihud and Mendelson 1987), the delayed response ratio (DellaVigna and Pollet 2009), times to 50% and 90% of the response, a sup-t lower bound on the duration, the weighted price contribution (Barclay and Warner 1993) and unbiasedness slopes (Biais, Hillion and Spatt 1999), with bootstrap intervals. It picks the most powerful event window on half the events and tests it on the other half. With <code>surprise</code>, the response is the slope on each event’s news, so good and bad news do not cancel.</li>
+<li>Trading calendars in any country: <code><a href="../reference/es_check_calendar.html">es_check_calendar()</a></code> flags calendars that trade on all seven days of the week, hold holidays filled with zero market returns, or skip more than 20 days, without assuming which days are the weekend. <code><a href="../reference/es_data.html">es_data()</a></code> runs it on each calendar it infers, and warns when a firm return falls on a date missing from its calendar, so a day missing from the market data cannot shift event time unnoticed.</li>
+<li>
+<code>es_data(exchange = )</code> reads announcement date-times in the exchange’s time zone and takes its closing time as the default <code>after_close</code>, with one exchange per event if needed. News after the close goes to the next session whatever <code>nontrading_event</code> says. <code>after_close</code> may name a column of <code>events</code> for half-day sessions, Ramadan hours or a changed close, and <code>zero_volume = "missing"</code> treats days without volume as days without a trade. Overlap rules compare calendar dates, so they hold when a firm’s events use different calendars (<code>market_by</code>).</li>
+<li>
+<code><a href="../reference/es_aqr_factors.html">es_aqr_factors()</a></code> downloads AQR’s betting against beta, quality minus junk and HML Devil factors, with market, size, value and momentum, for 24 countries and five aggregates.</li>
+<li>
+<code><a href="../reference/es_jkp_factors.html">es_jkp_factors()</a></code> takes several locations at once, naming columns by location (<code>jpn_mktrf</code>) for <code>market_by</code>, and accepts <code>"mkt"</code> in <code>factors</code>.</li>
+<li>
+<code><a href="../reference/es_source_yahoo.html">es_source_yahoo()</a></code> skips the empty rows Yahoo inserts on some holidays, so the next return spans the gap.</li>
+<li>New case study “Global: automakers and the 2025 US auto tariff”, with prices, tickers and exchange rates from quantmod, tidyfinance and FRED and benchmarks from the French, Jensen-Kelly-Pedersen and AQR libraries.</li>
+<li>KOSDAQ exchange profile (<code>es_exchange("XKOS")</code> or <code>"KOSDAQ"</code>), with the KOSDAQ Composite index, the Yahoo suffix <code>.KQ</code> and the daily price limit history (15% from 28 March 2005, 30% from 15 June 2015). KOSDAQ stocks no longer need a hand-built profile in <code>es_source_yahoo(exchange = "XKOS")</code> or <code><a href="../reference/es_limit_hits.html">es_limit_hits()</a></code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="fixed-development-version">Fixed<a class="anchor" aria-label="anchor" href="#fixed-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/es_aggregate.html">es_ar()</a></code> keeps the other columns of the event table, such as a group or surprise column, matched on <code>event_id</code>, as <code><a href="../reference/es_aggregate.html">es_car()</a></code> and <code><a href="../reference/es_aggregate.html">es_bhar()</a></code> already did. They come after the existing columns, which keep their names and order, and an event column named like one of them is left out.</li>
+<li>
+<code>es_source_yahoo(exchange = )</code> no longer adds the exchange’s suffix to a ticker that already carries a Yahoo market suffix, so a KOSDAQ stock (<code>247540.KQ</code>) in a Korea Exchange sample is not asked for as <code>247540.KQ.KS</code>.</li>
+<li>Nine exchange profiles no longer name a Yahoo index, because Yahoo returns no price history for it: Thailand (<code>^SET.BK</code>), the Philippines (<code>PSEI.PS</code>), Ho Chi Minh City (<code>^VNINDEX.VN</code>), Saudi Arabia (<code>^TASI.SR</code>), Dubai (<code>DFMGI.AE</code>), Argentina (<code>^MERV</code>), Chile (<code>MXIPSAPC.SN</code>), Egypt (<code>^CASE30</code>) and Poland (<code>WIG20.WA</code>). <code>es_source_yahoo(exchange = )</code> now asks for <code>market</code> there instead of failing to download it.</li>
+<li>
+<code><a href="../reference/es_table.html">es_table()</a></code> stops when two regression models share a name, instead of printing one column for both.</li>
+<li>
+<code>es_source_yahoo(exchange = )</code> writes share classes the way Yahoo does (<code>BT.A</code> is asked for as <code>BT-A.L</code>) and drops the trailing dot of two-letter London codes (<code>BP.</code> as <code>BP.L</code>).</li>
+<li>
+<code><a href="../reference/es_source_yahoo.html">es_source_yahoo()</a></code> drops the holidays Yahoo pads with a stale close and no volume (seen on the JSE and HOSE), so they no longer enter the trading calendar and shift event time. A day counts as padded when the index, or every stock in a sample of two or more, shows no volume and no price change.</li>
+<li>The sample-quantile test (<code>"sq"</code>) maps a CAR below the median window from the lower tail, so a CAR below every window gets the documented smallest p-value of 2/(S+1) instead of a statistic of <code>-Inf</code>.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.0.0" id="eventstudyfin-100">eventstudyfin 1.0.0<a class="anchor" aria-label="anchor" href="#eventstudyfin-100"></a></h2>
 <p>First stable release. The API is frozen: exported functions and arguments change only through the deprecation steps in <code>CONTRIBUTING.md</code>.</p>

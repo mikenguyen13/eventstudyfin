@@ -29,6 +29,35 @@ Nothing is estimated here."><meta property="og:image" content="https://mikenguye
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/eventstudyfin.html">Quick start</a></li>
     <li><a class="dropdown-item" href="../articles/complete-guide.html">Complete guide</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/exchanges.html">Stock exchanges: world map, hours, price limits</a></li>
+  </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-case-studies" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Case studies</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-case-studies"><li><h6 class="dropdown-header" data-toc-skip>Americas</h6></li>
+    <li><a class="dropdown-item" href="../articles/fomc-industries.html">United States: FOMC announcements</a></li>
+    <li><a class="dropdown-item" href="../articles/brazil-election-2022.html">Brazil: the 2022 presidential election</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Europe</h6></li>
+    <li><a class="dropdown-item" href="../articles/uk-brexit.html">United Kingdom: the Brexit referendum</a></li>
+    <li><a class="dropdown-item" href="../articles/germany-bayer-roundup.html">Germany: Bayer and the Roundup verdicts</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Asia Pacific</h6></li>
+    <li><a class="dropdown-item" href="../articles/china-trade-war.html">China: the 2018 US tariffs</a></li>
+    <li><a class="dropdown-item" href="../articles/japan-boj-negative-rates.html">Japan: the Bank of Japan's negative rates</a></li>
+    <li><a class="dropdown-item" href="../articles/india-adani-hindenburg.html">India: Adani and the Hindenburg report</a></li>
+    <li><a class="dropdown-item" href="../articles/korea-martial-law.html">South Korea: martial law and impeachment</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam-dividends.html">Vietnam: cash dividends on HOSE</a></li>
+    <li><a class="dropdown-item" href="../articles/vietnam-dividends-vi.html">Việt Nam: cổ tức tiền mặt (tiếng Việt)</a></li>
+    <li><a class="dropdown-item" href="../articles/asean-liberation-day-tariffs.html">Southeast Asia: the 2025 US tariffs</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Middle East and Africa</h6></li>
+    <li><a class="dropdown-item" href="../articles/saudi-arabia-msci-upgrade.html">Saudi Arabia: the MSCI upgrade</a></li>
+    <li><a class="dropdown-item" href="../articles/turkey-lira-crisis-2018.html">Turkey: the 2018 lira crisis</a></li>
+    <li><a class="dropdown-item" href="../articles/south-africa-nenegate.html">South Africa: the finance minister's dismissal</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Global</h6></li>
+    <li><a class="dropdown-item" href="../articles/global-autos.html">Automakers and the 2025 US auto tariff</a></li>
   </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -82,12 +111,14 @@ Nothing is estimated here.</p>
 <span>  nontrading_event <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"next"</span>, <span class="st">"previous"</span>, <span class="st">"drop"</span><span class="op">)</span>,</span>
 <span>  overlap <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mask"</span>, <span class="st">"flag"</span>, <span class="st">"drop"</span>, <span class="st">"error"</span><span class="op">)</span>,</span>
 <span>  after_close <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  exchange <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  return_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"simple"</span>, <span class="st">"log"</span><span class="op">)</span>,</span>
 <span>  excess <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  price <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  dividend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  volume <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  zero_volume <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"keep"</span>, <span class="st">"missing"</span><span class="op">)</span>,</span>
 <span>  trade_to_trade <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  market_by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  winsorize <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -212,11 +243,20 @@ firm; <code>"error"</code> stops. Masked days count as missing for
 
 
 <dt id="arg-after-close">after_close<a class="anchor" aria-label="anchor" href="#arg-after-close"></a></dt>
-<dd><p>Optional exchange closing time <code>"HH:MM"</code>. When
-<code>event_date</code> holds date-times (POSIXct), events at or after this local
-time are moved to the next calendar day before rolling to a trading day.
-Date-times are converted to dates in their own time zone (<code>tzone</code>
-attribute), never in UTC.</p></dd>
+<dd><p>Optional exchange closing time <code>"HH:MM"</code>, or a column
+of <code>events</code> holding each event's close (<code>NA</code> falls back to the
+exchange's close). When <code>event_date</code> holds date-times (POSIXct), events
+at or after this local time are moved to the next trading day, whatever
+<code>nontrading_event</code> says. Date-times are converted to dates in the
+exchange's time zone if <code>exchange</code> is given, else in their own (<code>tzone</code>
+attribute), never in UTC. See the section "Announcement times".</p></dd>
+
+
+<dt id="arg-exchange">exchange<a class="anchor" aria-label="anchor" href="#arg-exchange"></a></dt>
+<dd><p>Optional exchange of the events: a MIC or acronym from
+<code><a href="es_exchange.html">es_exchanges()</a></code>, an <code><a href="es_exchange_profile.html">es_exchange_profile()</a></code>, or a column of <code>events</code>
+naming each event's exchange. Announcement date-times are read in its
+time zone, and its closing time is the default <code>after_close</code>.</p></dd>
 
 
 <dt id="arg-return-type">return_type<a class="anchor" aria-label="anchor" href="#arg-return-type"></a></dt>
@@ -244,6 +284,13 @@ convention), used with <code>price</code>.</p></dd>
 <dd><p>Optional column of trading volume, preferably share
 turnover (shares traded / shares outstanding), carried into the panel
 for <code><a href="es_volume.html">es_volume()</a></code>.</p></dd>
+
+
+<dt id="arg-zero-volume">zero_volume<a class="anchor" aria-label="anchor" href="#arg-zero-volume"></a></dt>
+<dd><p>What a day with zero <code>volume</code> means: <code>"keep"</code> its
+return (default), or treat it as a day without a trade and set its
+return (or its price, with <code>price</code>) to missing, so the thin-trading
+rules and <code>trade_to_trade</code> see it.</p></dd>
 
 
 <dt id="arg-trade-to-trade">trade_to_trade<a class="anchor" aria-label="anchor" href="#arg-trade-to-trade"></a></dt>
@@ -384,7 +431,10 @@ compounds on the simple scale.</p>
 non-missing estimation returns; <code>max_zero_returns</code> also drops events
 whose share of zero returns in the estimation window is too high, the
 usual sign of a stock that rarely trades (Lesmond, Ogden and Trzcinka
-1999). The share is reported in <code>$events$zero_share</code>.</p>
+1999). The share is reported in <code>$events$zero_share</code>. Where vendors carry
+the last close forward on days without a trade, as in many emerging
+markets, <code>zero_volume = "missing"</code> with <code>volume</code> turns those days into
+missing returns, and <code>trade_to_trade = TRUE</code> then spans them.</p>
     </div>
     <div class="section level2">
     <h2 id="trading-calendar">Trading calendar<a class="anchor" aria-label="anchor" href="#trading-calendar"></a></h2>
@@ -398,6 +448,43 @@ exchange calendar. Firm returns missing on a calendar date are treated as
 missing (thin trading), not skipped, so a stock that did not trade does not
 shift its own event clock. In multi-country samples with <code>market_by</code>, each
 event uses the calendar of its own index.</p>
+<p>Taking the calendar from the market index works in every country: it holds
+the days that market actually traded, whatever its weekend (Sunday to
+Thursday in Egypt and Bangladesh), its holidays (Lunar New Year, Eid,
+Diwali) or its unscheduled closures. Event and estimation windows of the
+same firm are compared in calendar dates, so overlap rules hold when a
+firm's events are counted on different calendars.</p>
+<p>Data problems shift this clock without any error, so <code>es_data()</code> warns
+when</p><ul><li><p>a firm return falls on a date its calendar lacks, inside the
+calendar's span. That return is dropped, and if the market data simply
+miss a day the market was open, every later day moves one step in
+event time.</p></li>
+<li><p>a calendar it infers fails <code><a href="es_check_calendar.html">es_check_calendar()</a></code>: trading on all seven
+days of the week (weekends filled in), many exactly zero market returns
+(holidays filled with the last close), or a gap of more than 20
+calendar days. A calendar you pass as <code>calendar</code> is taken as given.</p></li>
+</ul><p>Drop reasons in <code>$events$reason</code> count the days a window reaches outside
+the trading calendar, where more data, not a looser rule, is the fix.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="announcement-times">Announcement times<a class="anchor" aria-label="anchor" href="#announcement-times"></a></h2>
+
+
+<p>Give <code>event_date</code> as date-times (POSIXct) to place announcements made
+after the close on the next trading day. Day 0 then depends on the local
+clock of the exchange, which <code>exchange</code> supplies: each announcement is
+read in the exchange's time zone (so times stored in UTC, as most news
+feeds store them, land on the right local day, daylight saving
+included), and its closing time from <code><a href="es_exchange.html">es_exchange()</a></code> is the default for
+<code>after_close</code>. A date-time without a time zone is read as the exchange's
+local clock. In multi-country samples, name a column of <code>events</code> that
+holds each event's exchange.</p>
+<p>The profiles hold today's hours. Where your sample had others, give
+<code>after_close</code> as a column of <code>events</code> with each event's close: half-day
+sessions before holidays (the NYSE closes at 13:00 the day after
+Thanksgiving), shorter sessions during Ramadan in Pakistan and
+Bangladesh, a late close on Korea's college entrance exam day, or a
+changed close (Tokyo moved from 15:00 to 15:30 on 5 November 2024).</p>
     </div>
     <div class="section level2">
     <h2 id="defaults-and-their-sources">Defaults and their sources<a class="anchor" aria-label="anchor" href="#defaults-and-their-sources"></a></h2>
@@ -421,7 +508,8 @@ approximation are unstable). Lower it for thinly traded samples and say so in yo
 missing, so every CAR covers the same number of days.</p></li>
 <li><p><code>nontrading_event = "next"</code>: an event dated on a non-trading day is
 first priced on the next trading day. Announcements after the close are
-moved to the next day only if you supply date-times and <code>after_close</code>.</p></li>
+moved to the next day only if you supply date-times and <code>after_close</code>
+or <code>exchange</code>.</p></li>
 <li><p><code>overlap = "mask"</code>: a firm's other events stay out of its benchmark
 without losing any event. The estimation-window days that fall in
 another event window of the same firm are set to missing, the effect of
@@ -453,6 +541,7 @@ transaction costs. <em>Review of Financial Studies</em>, 12(5), 1113-1141.</p>
     <div class="dont-index"><p><code><a href="es_fit.html">es_fit()</a></code>, <code><a href="event_study.html">event_study()</a></code>, <code><a href="es_simulate.html">es_simulate()</a></code>,
 <code><a href="es_returns_from_prices.html">es_returns_from_prices()</a></code>.</p>
 <p>Other pipeline:
+<code><a href="es_check_calendar.html">es_check_calendar()</a></code>,
 <code><a href="es_event_time.html">es_event_time()</a></code>,
 <code><a href="es_fit.html">es_fit()</a></code>,
 <code><a href="es_read_arc.html">es_read_arc()</a></code>,

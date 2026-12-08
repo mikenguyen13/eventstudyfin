@@ -1,5 +1,95 @@
 # Changelog
 
+## eventstudyfin (development version)
+
+### New
+
+- [`es_adjustment()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_adjustment.md):
+  how fast prices absorb an event and how long the effect lasts. Reports
+  the partial-adjustment half-life (Amihud and Mendelson 1987), the
+  delayed response ratio (DellaVigna and Pollet 2009), times to 50% and
+  90% of the response, a sup-t lower bound on the duration, the weighted
+  price contribution (Barclay and Warner 1993) and unbiasedness slopes
+  (Biais, Hillion and Spatt 1999), with bootstrap intervals. It picks
+  the most powerful event window on half the events and tests it on the
+  other half. With `surprise`, the response is the slope on each event’s
+  news, so good and bad news do not cancel.
+- Trading calendars in any country:
+  [`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md)
+  flags calendars that trade on all seven days of the week, hold
+  holidays filled with zero market returns, or skip more than 20 days,
+  without assuming which days are the weekend.
+  [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+  runs it on each calendar it infers, and warns when a firm return falls
+  on a date missing from its calendar, so a day missing from the market
+  data cannot shift event time unnoticed.
+- `es_data(exchange = )` reads announcement date-times in the exchange’s
+  time zone and takes its closing time as the default `after_close`,
+  with one exchange per event if needed. News after the close goes to
+  the next session whatever `nontrading_event` says. `after_close` may
+  name a column of `events` for half-day sessions, Ramadan hours or a
+  changed close, and `zero_volume = "missing"` treats days without
+  volume as days without a trade. Overlap rules compare calendar dates,
+  so they hold when a firm’s events use different calendars
+  (`market_by`).
+- [`es_aqr_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aqr_factors.md)
+  downloads AQR’s betting against beta, quality minus junk and HML Devil
+  factors, with market, size, value and momentum, for 24 countries and
+  five aggregates.
+- [`es_jkp_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_jkp_factors.md)
+  takes several locations at once, naming columns by location
+  (`jpn_mktrf`) for `market_by`, and accepts `"mkt"` in `factors`.
+- [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md)
+  skips the empty rows Yahoo inserts on some holidays, so the next
+  return spans the gap.
+- New case study “Global: automakers and the 2025 US auto tariff”, with
+  prices, tickers and exchange rates from quantmod, tidyfinance and FRED
+  and benchmarks from the French, Jensen-Kelly-Pedersen and AQR
+  libraries.
+- KOSDAQ exchange profile (`es_exchange("XKOS")` or `"KOSDAQ"`), with
+  the KOSDAQ Composite index, the Yahoo suffix `.KQ` and the daily price
+  limit history (15% from 28 March 2005, 30% from 15 June 2015). KOSDAQ
+  stocks no longer need a hand-built profile in
+  `es_source_yahoo(exchange = "XKOS")` or
+  [`es_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_limit_hits.md).
+
+### Fixed
+
+- [`es_ar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+  keeps the other columns of the event table, such as a group or
+  surprise column, matched on `event_id`, as
+  [`es_car()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+  and
+  [`es_bhar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_aggregate.md)
+  already did. They come after the existing columns, which keep their
+  names and order, and an event column named like one of them is left
+  out.
+- `es_source_yahoo(exchange = )` no longer adds the exchange’s suffix to
+  a ticker that already carries a Yahoo market suffix, so a KOSDAQ stock
+  (`247540.KQ`) in a Korea Exchange sample is not asked for as
+  `247540.KQ.KS`.
+- Nine exchange profiles no longer name a Yahoo index, because Yahoo
+  returns no price history for it: Thailand (`^SET.BK`), the Philippines
+  (`PSEI.PS`), Ho Chi Minh City (`^VNINDEX.VN`), Saudi Arabia
+  (`^TASI.SR`), Dubai (`DFMGI.AE`), Argentina (`^MERV`), Chile
+  (`MXIPSAPC.SN`), Egypt (`^CASE30`) and Poland (`WIG20.WA`).
+  `es_source_yahoo(exchange = )` now asks for `market` there instead of
+  failing to download it.
+- [`es_table()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_table.md)
+  stops when two regression models share a name, instead of printing one
+  column for both.
+- `es_source_yahoo(exchange = )` writes share classes the way Yahoo does
+  (`BT.A` is asked for as `BT-A.L`) and drops the trailing dot of
+  two-letter London codes (`BP.` as `BP.L`).
+- [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md)
+  drops the holidays Yahoo pads with a stale close and no volume (seen
+  on the JSE and HOSE), so they no longer enter the trading calendar and
+  shift event time. A day counts as padded when the index, or every
+  stock in a sample of two or more, shows no volume and no price change.
+- The sample-quantile test (`"sq"`) maps a CAR below the median window
+  from the lower tail, so a CAR below every window gets the documented
+  smallest p-value of 2/(S+1) instead of a statistic of `-Inf`.
+
 ## eventstudyfin 1.0.0
 
 First stable release. The API is frozen: exported functions and

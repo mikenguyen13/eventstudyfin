@@ -142,6 +142,7 @@ EventStudyTools. Instructions for the event study calculators.
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md).
 
 Other pipeline:
+[`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md),
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
 [`es_event_time()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.md),
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md),

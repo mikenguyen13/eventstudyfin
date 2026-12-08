@@ -9,6 +9,9 @@ result, and of the other result objects listed under Usage.
 ## Usage
 
 ``` r
+# S3 method for class 'es_adjustment'
+autoplot(object, type = c("path", "wpc", "unbiased"), ...)
+
 # S3 method for class 'es_att'
 autoplot(object, cumulative = TRUE, ...)
 
@@ -104,15 +107,21 @@ autoplot(object, ...)
   A result object: an `es_fit`, `event_study`, `es_data` or any other
   class with a method listed under Usage.
 
-- cumulative:
+- type:
 
-  For `es_att`: plot the cumulative ATT (default) or the daily ATT.
+  For fits: `"caar"`, `"aar"`, `"car_dist"`, `"ar"`, `"car"`,
+  `"residuals"`, `"qq"` or `"acf"`. For `es_data`: `"cumulative"` or
+  `"returns"`. For `es_adjustment`: `"path"`, `"wpc"` or `"unbiased"`.
 
 - ...:
 
   Passed from [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
   to
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+
+- cumulative:
+
+  For `es_att`: plot the cumulative ATT (default) or the daily ATT.
 
 - level:
 
@@ -127,12 +136,6 @@ autoplot(object, ...)
 
   For an `es_intraday_test`: show only the first `bars` bars after each
   event (default: until the day's end or the next event).
-
-- type:
-
-  For fits: `"caar"`, `"aar"`, `"car_dist"`, `"ar"`, `"car"`,
-  `"residuals"`, `"qq"` or `"acf"`. For `es_data`: `"cumulative"` or
-  `"returns"`.
 
 - window:
 

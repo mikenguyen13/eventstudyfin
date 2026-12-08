@@ -1,0 +1,590 @@
+# South Korea event study: martial law and the impeachment votes of 2024
+
+**Abstract.** How did Korean stocks price the martial law declaration of
+3 December 2024 and the two impeachment votes that followed? We measure
+the reaction of the KOSPI and KOSDAQ indices and of the twenty largest
+stocks of each board, with daily Yahoo Finance prices. The KOSDAQ fell
+more than the KOSPI each time the news was bad: 2.0% against 1.4% on the
+morning after martial law, and 5.2% against 2.8% after the first
+impeachment vote failed. The passed vote moved neither index. Against
+their own index the large stocks of both boards show little abnormal
+return on average, with one exception: the bank holding companies, whose
+shares had risen on the government’s Value-up program, lost 5% to 14%
+more than the KOSPI in three days after martial law. Measured against
+the KOSPI instead, large KOSDAQ stocks lost 2.5% more than the KOSPI
+implied on the day after the failed vote. The daily limit of 30% never
+came close to binding.
+
+``` r
+
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+```
+
+## 1. The events
+
+President Yoon Suk Yeol declared emergency martial law in a televised
+address shortly before 22:30 KST on Tuesday 3 December 2024, seven hours
+after the Korea Exchange had closed. The National Assembly voted to lift
+it after midnight, and the government lifted it before dawn, about six
+hours after the declaration (Asia Economy, 4 December 2024). The market
+opened as usual on Wednesday 4 December, which is day 0.
+
+The National Assembly then voted twice on impeachment, both times on a
+Saturday:
+
+- On 7 December the first motion lapsed without a count, because most
+  lawmakers of the ruling People Power Party left the chamber and fewer
+  than the 200 members needed cast a ballot. Day 0 is Monday 9 December.
+- On 14 December the second motion passed with 204 votes of 300,
+  announced at 17:00 KST (Korea Times, 14 December 2024). Day 0 is
+  Monday 16 December.
+
+Two policies shape the setting. The Financial Services Commission had
+banned short selling of all listed stocks from November 2023 to 30 March
+2025 (FSC press releases of 13 June 2024 and 24 March 2025), so
+pessimistic investors could only sell what they held. And the Corporate
+Value-up Program of 2024, a government plan to raise shareholder
+returns, had lifted the shares of banks and insurers, which analysts
+expected to pay out more. The martial law episode put the program’s
+future in doubt (Asia Economy, 5 December 2024).
+
+Political uncertainty is priced (Pastor and Veronesi 2013), and event
+studies of political news go back at least to Fisman (2001). Here the
+news reached every firm on the same day, so the questions are how much
+the market as a whole fell, and which firms fell more than their market.
+
+## 2. Data
+
+### 2.1 Rebuilding the data
+
+The script `data-raw/case_korea-martial-law.R` downloads the prices from
+Yahoo Finance. Korean stocks have six-digit codes. KOSPI stocks carry
+the suffix `.KS` and KOSDAQ stocks `.KQ`. The two boards have their own
+profiles, XKRX with the KOSPI as its index and XKOS with the KOSDAQ
+(`^KQ11`), so the script calls
+[`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md)
+once per board:
+
+``` r
+
+# Data for the article "South Korea event study: martial law and the
+# impeachment votes of December 2024". Prices come from Yahoo Finance
+# through es_source_yahoo() (quantmod) and need no account. Saves
+# the file the article reads, vignettes/articles/data/korea-martial-law.rds.
+library(eventstudyfin)
+cache <- es_cache_dir()
+from <- as.Date("2023-10-01")
+to <- as.Date("2025-01-31")
+
+# Twenty large firms of each board, by market value in late 2024
+kospi <- data.frame(
+  firm = c(
+    "005930", "000660", "373220", "207940", "005380", "000270", "068270", "105560", "055550",
+    "086790", "005490", "035420", "035720", "012450", "028260", "012330", "006400", "051910",
+    "032830", "033780"
+  ),
+  name = c(
+    "Samsung Electronics", "SK hynix", "LG Energy Solution", "Samsung Biologics", "Hyundai Motor",
+    "Kia", "Celltrion", "KB Financial", "Shinhan Financial", "Hana Financial", "POSCO Holdings",
+    "NAVER", "Kakao", "Hanwha Aerospace", "Samsung C&T", "Hyundai Mobis", "Samsung SDI", "LG Chem",
+    "Samsung Life", "KT&G"
+  )
+)
+kosdaq <- data.frame(
+  firm = c(
+    "196170", "247540", "086520", "028300", "141080", "348370", "214150", "000250", "403870",
+    "277810", "058470", "263750", "035900", "145020", "068760", "293490", "140860", "039030",
+    "257720", "214450"
+  ),
+  name = c(
+    "Alteogen", "EcoPro BM", "EcoPro", "HLB", "LigaChem Biosciences", "Enchem", "Classys",
+    "Sam Chun Dang Pharm", "HPSP", "Rainbow Robotics", "Leeno Industrial", "Pearl Abyss",
+    "JYP Entertainment", "Hugel", "Celltrion Pharm", "Kakao Games", "Park Systems", "EO Technics",
+    "Silicon2", "PharmaResearch"
+  )
+)
+kospi$board <- "KOSPI"
+kosdaq$board <- "KOSDAQ"
+firms <- rbind(kospi, kosdaq)
+
+# Three events, each priced first on the Monday or Wednesday given here
+events <- merge(firms, data.frame(
+  event = c("Martial law", "Failed vote", "Impeachment"),
+  event_date = as.Date(c("2024-12-04", "2024-12-09", "2024-12-16"))
+))
+
+# Each board has its own profile: XKRX (KOSPI, .KS) and XKOS (KOSDAQ, .KQ)
+got <- list(
+  KOSPI = es_source_yahoo(exchange = "XKRX", cache = cache)$fetch(events = events[events$board == "KOSPI", ]),
+  KOSDAQ = es_source_yahoo(exchange = "XKOS", cache = cache)$fetch(events = events[events$board == "KOSDAQ", ])
+)
+keep <- function(x) x[x$date >= from & x$date <= to, , drop = FALSE]
+returns <- keep(rbind(got$KOSPI$returns, got$KOSDAQ$returns))
+indices <- keep(merge(
+  stats::setNames(got$KOSPI$market_data, c("date", "kospi")),
+  stats::setNames(got$KOSDAQ$market_data, c("date", "kosdaq")),
+  by = "date", all = TRUE
+))
+
+rownames(returns) <- rownames(events) <- NULL
+saveRDS(
+  list(events = events, returns = returns, indices = indices),
+  "vignettes/articles/data/korea-martial-law.rds",
+  compress = "xz"
+)
+```
+
+``` r
+
+x <- readRDS("data/korea-martial-law.rds")
+ev <- x$events
+table(ev$event, ev$board)
+#>              
+#>               KOSDAQ KOSPI
+#>   Failed vote     20    20
+#>   Impeachment     20    20
+#>   Martial law     20    20
+```
+
+Each of the 40 firms has three events, one per date. `event_date` holds
+day 0, the first session after each announcement.
+
+### 2.2 From announcement time to day 0
+
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+can find day 0 itself from the clock time of an announcement. With
+`exchange = "XKRX"` it reads date-times in Seoul time and moves any
+announcement at or after the 15:30 close, or on a weekend, to the next
+trading day:
+
+``` r
+
+announced <- data.frame(
+  firm = "005930",
+  event_date = as.POSIXct(c("2024-12-03 22:28", "2024-12-14 17:00"), tz = "Asia/Seoul")
+)
+d0 <- es_data(x$returns, announced, market_data = x$indices, market = "kospi", exchange = "XKRX", quiet = TRUE)
+data.frame(announced = format(announced$event_date, "%a %d %b %H:%M"), day_0 = d0$events$trading_date)
+#>          announced      day_0
+#> 1 Tue 03 Dec 22:28 2024-12-04
+#> 2 Sat 14 Dec 17:00 2024-12-16
+```
+
+## 3. What makes the Korea Exchange different
+
+``` r
+
+krx <- es_exchange("XKRX")
+krx
+#> <es_exchange> XKRX (KRX): Korea Exchange (Stock Market)
+#>   KR, KRW, Asia/Seoul, 09:00-15:30 local
+#>   Settlement T+2; price limit 30%
+#>   Index: KOSPI
+#>   Yahoo: index ^KS11, suffix ".KS"
+writeLines(strwrap(krx$notes, 78))
+#> Continuous 09:00-15:20, closing call auction 15:20-15:30, no lunch break;
+#> close was 15:00 before 2016-08-01 (news). An after-market session 16:00-20:00
+#> from 2026-09-14 does not change the regular session. Settlement T+2 (start
+#> date not found). Daily limit +/-30% since 2015-06-15 (15% from 1998-12-07).
+#> KOSDAQ, a segment of this exchange, has its own profile (XKOS).
+krx$limits
+#>         from limit board
+#> 1 1998-12-07  0.15  main
+#> 2 2015-06-15  0.30  main
+es_exchange("XKOS")$limits
+#>         from limit board
+#> 1 2005-03-28  0.15  main
+#> 2 2015-06-15  0.30  main
+```
+
+- Two boards, one exchange. The Korea Exchange runs the KOSPI market
+  (XKRX) for large firms and KOSDAQ (XKOS) for younger and smaller ones.
+  They share hours and settlement, and price limits since March 2005,
+  but have separate indices and Yahoo suffixes.
+- Hours. Continuous trading runs from 09:00 to 15:20 and a closing
+  auction sets the 15:30 close. All three announcements fell outside
+  these hours.
+- Price limits. A stock may move at most 30% from the previous close in
+  a day, on both boards, since 15 June 2015 (15% before). Section 7
+  checks whether the limit bound.
+
+### 3.1 The trading calendar
+
+Korea’s holidays include some that no fixed rule predicts: election days
+and holidays the government designates at short notice. Yahoo leaves
+them out of both index histories, and
+[`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md)
+passes them:
+
+``` r
+
+es_check_calendar(x$indices$date, x$indices$kospi)
+#> <es_source_check> 3 passed, 0 failed, 0 skipped
+#>   [ok  ] trades on at most six days of the week
+#>   [ok  ] market return not filled with zeros
+#>   [ok  ] no gap longer than 20 days
+weekdays <- seq(min(x$indices$date), max(x$indices$date), by = "day")
+weekdays <- weekdays[!format(weekdays, "%u") %in% c("6", "7")]
+format(as.Date(setdiff(weekdays, x$indices$date)), "%a %d %b %Y")
+#>  [1] "Mon 25 Dec 2023" "Fri 29 Dec 2023" "Mon 01 Jan 2024" "Fri 09 Feb 2024"
+#>  [5] "Mon 12 Feb 2024" "Fri 01 Mar 2024" "Wed 10 Apr 2024" "Wed 01 May 2024"
+#>  [9] "Mon 06 May 2024" "Wed 15 May 2024" "Thu 06 Jun 2024" "Thu 15 Aug 2024"
+#> [13] "Mon 16 Sep 2024" "Tue 17 Sep 2024" "Wed 18 Sep 2024" "Tue 01 Oct 2024"
+#> [17] "Thu 03 Oct 2024" "Wed 09 Oct 2024" "Wed 25 Dec 2024" "Tue 31 Dec 2024"
+#> [21] "Wed 01 Jan 2025" "Mon 27 Jan 2025" "Tue 28 Jan 2025" "Wed 29 Jan 2025"
+#> [25] "Thu 30 Jan 2025"
+```
+
+The list holds the general election of 10 April 2024, the temporary
+holiday of 1 October 2024, the exchange’s year-end closing days (29
+December 2023 and 31 December 2024) and 27 January 2025, a temporary
+holiday added to the Lunar New Year break. None falls inside the event
+windows, but a calendar built from rules would miss them and shift event
+time.
+
+## 4. The market’s reaction
+
+The two indices are the first thing to measure. With the market itself
+as the “firm”, the market model has nothing to explain it with, so the
+constant mean model is the benchmark: the abnormal return is the day’s
+return minus the index’s mean return over trading days -250 to -11, and
+its standardized value divides by the standard deviation of that window.
+
+``` r
+
+idx <- rbind(
+  data.frame(firm = "KOSPI", date = x$indices$date, ret = x$indices$kospi),
+  data.frame(firm = "KOSDAQ", date = x$indices$date, ret = x$indices$kosdaq)
+)
+idx_events <- merge(data.frame(firm = c("KOSPI", "KOSDAQ")), unique(ev[c("event", "event_date")]))
+d_idx <- es_data(idx, idx_events, event_window = c(-1, 2), quiet = TRUE)
+fit_idx <- es_fit(d_idx, "mean")
+day0 <- es_ar(fit_idx) # keeps the `event` column of the event table
+day0 <- day0[day0$event_time == 0, ]
+day0 <- day0[order(day0$date, day0$firm), c("event", "firm", "date", "ar", "sar", "p_value")]
+day0$ar <- round(100 * day0$ar, 2)
+day0
+#> # A tibble: 6 × 6
+#>   event       firm   date          ar    sar  p_value
+#>   <chr>       <chr>  <date>     <dbl>  <dbl>    <dbl>
+#> 1 Martial law KOSDAQ 2024-12-04 -1.91 -1.32  0.187   
+#> 2 Martial law KOSPI  2024-12-04 -1.44 -1.20  0.230   
+#> 3 Failed vote KOSDAQ 2024-12-09 -5.12 -3.54  0.000478
+#> 4 Failed vote KOSPI  2024-12-09 -2.79 -2.32  0.0209  
+#> 5 Impeachment KOSDAQ 2024-12-16  0.76  0.519 0.604   
+#> 6 Impeachment KOSPI  2024-12-16 -0.22 -0.183 0.855
+```
+
+On the morning after martial law the abnormal return was -1.44% for the
+KOSPI and -1.91% for the KOSDAQ. Neither fall is unusual for a single
+day: the estimation window holds the crash of 5 August 2024, and the
+standardized returns are -1.20 and -1.32. The losses continued over the
+next two days, to 2.9% and 4.1% over (0, +2). The failed vote produced
+the largest one-day abnormal loss, 2.79% for the KOSPI and 5.12% for the
+KOSDAQ, and both indices recovered it over the next two days. The passed
+vote moved neither. Individual investors sold heavily on the morning
+after the failed vote (Asia Economy, 9 December 2024).
+
+``` r
+
+path <- x$indices[x$indices$date >= as.Date("2024-11-29") & x$indices$date <= as.Date("2024-12-20"), ]
+path[1, c("kospi", "kosdaq")] <- 0 # start from the close of 29 November
+path <- rbind(
+  data.frame(index = "KOSPI", date = path$date, cum = cumprod(1 + path$kospi) - 1),
+  data.frame(index = "KOSDAQ", date = path$date, cum = cumprod(1 + path$kosdaq) - 1)
+)
+ggplot(path, aes(date, 100 * cum, colour = index)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(
+    xintercept = as.Date(c("2024-12-04", "2024-12-09", "2024-12-16")),
+    linetype = "dashed", colour = "grey60"
+  ) +
+  geom_line(linewidth = 0.8) +
+  geom_point() +
+  annotate("text",
+    x = as.Date(c("2024-12-04", "2024-12-09", "2024-12-16")), y = 4,
+    label = c("martial law", "failed vote", "impeachment"), hjust = -0.05, size = 3, colour = "grey40"
+  ) +
+  scale_colour_manual(values = c(KOSPI = "#1d5f99", KOSDAQ = "#9e2a2b")) +
+  labs(x = NULL, y = "Cumulative return since 29 November (%)", colour = NULL)
+```
+
+## 5. Several events on one calendar
+
+The firm-level study puts all 120 events, three per firm, through one
+call. `market_by = "index"` gives each event the index of its board, the
+KOSPI for KOSPI firms and the KOSDAQ for KOSDAQ firms, so each firm’s
+abnormal return is measured against its own market (Campbell, Cowan and
+Salotti 2010). The event window (-1, +2) of the martial law event ends
+on 6 December, which is day -1 of the failed vote, and
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
+flags the overlap:
+
+``` r
+
+ev$index <- tolower(ev$board)
+ev$group <- paste(ev$event, ev$board)
+d <- es_data(x$returns, ev,
+  market_data = x$indices, factors = c(kospi = "kospi", kosdaq = "kosdaq"),
+  market_by = "index", event_window = c(-1, 2)
+)
+#> 80 kept events overlap another event of the same firm (see `$events$overlap`).
+table(d$events$event, d$events$overlap)
+#>              
+#>               none overlapping_event_window
+#>   Failed vote    0                       40
+#>   Impeachment   40                        0
+#>   Martial law    0                       40
+fit <- es_fit(d, "market")
+```
+
+Every event’s estimation window ends on 29 November or earlier, before
+any of the news, so no event contaminates another’s benchmark. The test
+windows (0, 0) and (0, +2) of the three events share no day, so each
+event can be tested on its own. Within an event every firm shares the
+date, so the Kolari and Pynnonen (2010) correction of the standardized
+test of Boehmer, Musumeci and Poulsen (1991) guards against correlated
+abnormal returns, and the generalized rank test against the fat tails of
+daily returns:
+
+``` r
+
+wide <- function(res) { # one row per group and window, a p-value per test
+  res <- as.data.frame(res[c("group", "window", "n", "estimate", "test", "p_value")])
+  res$estimate <- round(100 * res$estimate, 2)
+  res$p_value <- round(res$p_value, 3)
+  res <- reshape(res, idvar = c("group", "window", "n", "estimate"), timevar = "test", direction = "wide")
+  res <- res[order(match(sub(" KOS.*", "", res$group), c("Martial law", "Failed vote", "Impeachment"))), ]
+  `rownames<-`(res, NULL)
+}
+by_event <- es_split(fit, by = "group", test = c("t", "kp", "grank"), window = list(c(0, 0), c(0, 2)))
+wide(by_event$results)
+#>                 group window  n estimate p_value.t p_value.kp p_value.grank
+#> 1  Martial law KOSDAQ  (0,0) 20     0.47     0.399      0.326         0.202
+#> 2  Martial law KOSDAQ  (0,2) 20     1.17     0.407      0.321         0.386
+#> 3   Martial law KOSPI  (0,0) 20    -0.26     0.735      0.874         0.825
+#> 4   Martial law KOSPI  (0,2) 20    -1.56     0.199      0.399         0.467
+#> 5  Failed vote KOSDAQ  (0,0) 20     0.47     0.550      0.775         0.669
+#> 6  Failed vote KOSDAQ  (0,2) 20    -2.71     0.022      0.008         0.011
+#> 7   Failed vote KOSPI  (0,0) 20    -0.06     0.921      0.820         0.789
+#> 8   Failed vote KOSPI  (0,2) 20    -0.44     0.493      0.692         0.424
+#> 9  Impeachment KOSDAQ  (0,0) 20    -1.56     0.030      0.036         0.095
+#> 10 Impeachment KOSDAQ  (0,2) 20    -1.13     0.473      0.405         0.362
+#> 11  Impeachment KOSPI  (0,0) 20    -0.41     0.276      0.307         0.357
+#> 12  Impeachment KOSPI  (0,2) 20    -0.08     0.910      0.996         0.727
+```
+
+Against their own index the average large firm moved with its market.
+Only two averages stand out: a CAAR of -2.71% for KOSDAQ firms over (0,
++2) of the failed vote (Kolari-Pynnonen p = 0.008), because the large
+KOSDAQ stocks rebounded less than their index on 10 and 11 December, and
+-1.56% on the day after the passed vote (p = 0.036). With six groups and
+two windows there are twelve tests, and after a Bonferroni correction
+for twelve the two p-values become 0.10 and 0.44.
+
+The averages hide the financial groups. Their CARs over (0, +2) of the
+martial law event, against the KOSPI:
+
+``` r
+
+car <- es_car(fit, c(0, 2))
+fin_names <- c("KB Financial", "Shinhan Financial", "Hana Financial", "Samsung Life")
+fin <- car[car$event == "Martial law" & car$name %in% fin_names, ]
+fin <- fin[order(fin$car), c("name", "car")]
+fin$car <- round(100 * fin$car, 1)
+fin
+#> # A tibble: 4 × 2
+#>   name                car
+#>   <chr>             <dbl>
+#> 1 KB Financial      -14.1
+#> 2 Shinhan Financial  -6.7
+#> 3 Hana Financial     -5.5
+#> 4 Samsung Life       -3.4
+```
+
+The three bank holding companies lost 5.5% to 14.1% more than the KOSPI
+in three days, KB Financial the most. After the failed vote they lost
+another 1.5% to 3.8%. Their abnormal returns are the clearest firm-level
+trace of the episode, consistent with investors marking down the
+Value-up program.
+
+``` r
+
+ar <- es_ar(fit)
+caar_path <- aggregate(ar ~ event + board + event_time, ar, mean)
+caar_path <- caar_path[order(caar_path$event, caar_path$board, caar_path$event_time), ]
+caar_path$caar <- ave(caar_path$ar, caar_path$event, caar_path$board, FUN = cumsum)
+caar_path$event <- factor(caar_path$event, c("Martial law", "Failed vote", "Impeachment"))
+ggplot(caar_path, aes(event_time, 100 * caar, colour = board)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  geom_point() +
+  facet_wrap(~event) +
+  scale_colour_manual(values = c(KOSPI = "#1d5f99", KOSDAQ = "#9e2a2b")) +
+  labs(x = "Trading day relative to day 0", y = "CAAR from day -1, own index (%)", colour = NULL)
+```
+
+## 6. KOSPI and KOSDAQ firms against one benchmark
+
+The firm-level comparison of Section 5 asks whether a KOSDAQ firm fell
+more than the KOSDAQ. To compare the two boards directly, measure both
+against the same index. With the KOSPI as everyone’s market, the KOSDAQ
+firms’ abnormal return includes the KOSDAQ’s own extra fall:
+
+``` r
+
+d_kospi <- es_data(x$returns, ev, market_data = x$indices, market = "kospi", event_window = c(-1, 2), quiet = TRUE)
+both <- list("Own index" = fit, "KOSPI for all" = es_fit(d_kospi, "market"))
+day_0 <- sapply(both, function(f) {
+  s <- es_split(f, by = "group", test = "kp", window = c(0, 0))$results
+  stats::setNames(round(100 * s$estimate, 2), s$group)
+})
+day_0[order(match(sub(" KOS.*", "", rownames(day_0)), c("Martial law", "Failed vote", "Impeachment"))), ]
+#>                    Own index KOSPI for all
+#> Martial law KOSDAQ      0.47         -0.22
+#> Martial law KOSPI      -0.26         -0.26
+#> Failed vote KOSDAQ      0.47         -2.47
+#> Failed vote KOSPI      -0.06         -0.06
+#> Impeachment KOSDAQ     -1.56         -0.48
+#> Impeachment KOSPI      -0.41         -0.41
+```
+
+On the day after the failed vote, large KOSDAQ firms lost 2.5% more than
+the KOSPI implied. The naive t statistic is -3.43, the Kolari-Pynnonen
+statistic -2.01 (p = 0.059). With the KOSPI as benchmark the KOSDAQ’s
+common move stays in the residuals, so the firms’ abnormal returns are
+correlated (average residual correlation 0.084, against -0.005 with
+their own index), and the correction takes it into account. Against
+their own index the same firms had a positive abnormal return that day,
+because the large firms fell less than the KOSDAQ as a whole, so the
+rest of the board fell more. Both answers are right. They answer
+different questions, and `market_by` decides which.
+
+## 7. The 30% limit
+
+[`es_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_limit_hits.md)
+reads the limit in force on each date from each firm’s profile. Over the
+whole sample, only a few returns reach it:
+
+``` r
+
+boards <- unique(ev[c("firm", "board")])
+hits <- es_limit_hits(x$returns, setNames(c(KOSPI = "XKRX", KOSDAQ = "XKOS")[boards$board], boards$firm))
+hits <- hits[hits$limit_up | hits$limit_down, ]
+hits$name <- ev$name[match(hits$firm, ev$firm)]
+hits[c("name", "date", "ret")]
+#>                      name       date        ret
+#> 6675            EcoPro BM 2023-11-06  0.3000000
+#> 6992               EcoPro 2023-11-06  0.2998430
+#> 7438                  HLB 2024-05-17 -0.2995825
+#> 7439                  HLB 2024-05-20 -0.2995529
+#> 7470                  HLB 2024-07-03  0.2994924
+#> 8009               Enchem 2024-02-13  0.2985437
+#> 8671  Sam Chun Dang Pharm 2024-03-25  0.2994152
+#> 8854  Sam Chun Dang Pharm 2024-12-23  0.2997459
+#> 9493     Rainbow Robotics 2025-01-02  0.2999385
+#> 10834     Celltrion Pharm 2024-01-02  0.2993493
+#> 12188            Silicon2 2024-05-09  0.2982005
+#> 12189            Silicon2 2024-05-10  0.2995049
+event_days <- unique(d$panel$date[d$panel$window == "event"])
+max(abs(x$returns$ret[x$returns$date %in% event_days]))
+#> [1] 0.2006993
+```
+
+None falls in an event window: the largest move on any event-window day
+was 20.1%. Against a 30% limit the political news was small, and none of
+the 12 hits falls near it. EcoPro and EcoPro BM rose by the limit on 6
+November 2023, the first session after the FSC decided on 5 November to
+ban short selling, before the estimation windows begin. Of the others, 8
+fall inside the estimation windows, among them HLB’s two consecutive
+days at the lower limit in May 2024. A day at the limit inflates the
+firm’s estimated variance and lowers its weight in the standardized
+tests, so dropping such firms is a robustness check worth running.
+
+## 8. Robustness
+
+The two choices worth checking are the financials, which moved against
+the market, and the firms with limit days in their estimation window.
+Without both:
+
+``` r
+
+in_window <- hits$date %in% d$panel$date[d$panel$window == "estimation"]
+drop <- c("105560", "055550", "086790", "032830", unique(hits$firm[in_window]))
+d_rest <- es_data(x$returns, ev[!ev$firm %in% drop, ],
+  market_data = x$indices, factors = c(kospi = "kospi", kosdaq = "kosdaq"),
+  market_by = "index", event_window = c(-1, 2), quiet = TRUE
+)
+fit_rest <- es_fit(d_rest, "market")
+rest <- wide(es_split(fit_rest, by = "group", test = "kp", window = list(c(0, 0), c(0, 2)))$results)
+rest
+#>                 group window  n estimate p_value.kp
+#> 1  Martial law KOSDAQ  (0,0) 15     0.84      0.307
+#> 2  Martial law KOSDAQ  (0,2) 15     2.40      0.188
+#> 3   Martial law KOSPI  (0,0) 16     0.82      0.249
+#> 4   Martial law KOSPI  (0,2) 16    -0.10      0.666
+#> 5  Failed vote KOSDAQ  (0,0) 15     0.55      0.814
+#> 6  Failed vote KOSDAQ  (0,2) 15    -2.74      0.022
+#> 7   Failed vote KOSPI  (0,0) 16     0.18      0.546
+#> 8   Failed vote KOSPI  (0,2) 16     0.13      0.739
+#> 9  Impeachment KOSDAQ  (0,0) 15    -2.24      0.028
+#> 10 Impeachment KOSDAQ  (0,2) 15    -2.16      0.202
+#> 11  Impeachment KOSPI  (0,0) 16    -0.36      0.388
+#> 12  Impeachment KOSPI  (0,2) 16    -0.33      0.785
+```
+
+Without the financials, the KOSPI firms’ martial law CAAR over (0, +2)
+moves from -1.56% to -0.10%: the four financials were all of it. The
+KOSDAQ averages move by up to 1.2 percentage points and keep their
+signs, and the same two stand out, the failed vote over (0, +2) and the
+day after the passed vote.
+
+## 9. Notes for your own study
+
+- Day 0. Korean political news often breaks in the evening or on
+  weekends. Record the time in KST and let `es_data(exchange = "XKRX")`
+  move it to the next session.
+- Boards. Give each firm the index of its own board with `market_by`,
+  and decide whether you want the abnormal return against that board or
+  against a single market. For KOSDAQ tickers on Yahoo, pass
+  `exchange = "XKOS"`, which adds the `.KQ` suffix and uses the KOSDAQ
+  index.
+- Several events per firm. Check `d$events$overlap`, keep estimation
+  windows before the first event, and test each event on windows that do
+  not overlap.
+- Limits and bans. The 30% limit rarely binds for large firms, but check
+  the estimation window too. Remember the short-selling ban of November
+  2023 to March 2025 when you compare reactions across periods.
+- Survivorship. Yahoo drops delisted firms. For a full cross-section use
+  a research database through
+  [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md).
+
+## References
+
+Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
+methodology under conditions of event-induced variance. *Journal of
+Financial Economics*, 30(2), 253-272.
+<https://doi.org/10.1016/0304-405X(91)90032-F>
+
+Campbell, C. J., Cowan, A. R., & Salotti, V. (2010). Multi-country
+event-study methods. *Journal of Banking and Finance*, 34(12),
+3078-3090. <https://doi.org/10.1016/j.jbankfin.2010.07.016>
+
+Fisman, R. (2001). Estimating the value of political connections.
+*American Economic Review*, 91(4), 1095-1102.
+<https://doi.org/10.1257/aer.91.4.1095>
+
+Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025. <https://doi.org/10.1093/rfs/hhq072>
+
+Kolari, J. W., & Pynnonen, S. (2011). Nonparametric rank tests for event
+studies. *Journal of Empirical Finance*, 18(5), 953-971.
+<https://doi.org/10.1016/j.jempfin.2011.08.003>
+
+Pastor, L., & Veronesi, P. (2013). Political uncertainty and risk
+premia. *Journal of Financial Economics*, 110(3), 520-545.
+<https://doi.org/10.1016/j.jfineco.2013.08.007>

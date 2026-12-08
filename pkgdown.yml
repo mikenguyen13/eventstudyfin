@@ -2,9 +2,25 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
+  articles/asean-liberation-day-tariffs: asean-liberation-day-tariffs.html
+  articles/brazil-election-2022: brazil-election-2022.html
+  articles/china-trade-war: china-trade-war.html
   complete-guide: complete-guide.html
   eventstudyfin: eventstudyfin.html
-last_built: 2026-12-08T01:31Z
+  articles/exchanges: exchanges.html
+  articles/fomc-industries: fomc-industries.html
+  articles/germany-bayer-roundup: germany-bayer-roundup.html
+  articles/global-autos: global-autos.html
+  articles/india-adani-hindenburg: india-adani-hindenburg.html
+  articles/japan-boj-negative-rates: japan-boj-negative-rates.html
+  articles/korea-martial-law: korea-martial-law.html
+  articles/saudi-arabia-msci-upgrade: saudi-arabia-msci-upgrade.html
+  articles/south-africa-nenegate: south-africa-nenegate.html
+  articles/turkey-lira-crisis-2018: turkey-lira-crisis-2018.html
+  articles/uk-brexit: uk-brexit.html
+  articles/vietnam-dividends-vi: vietnam-dividends-vi.html
+  articles/vietnam-dividends: vietnam-dividends.html
+last_built: 2026-12-08T06:54Z
 urls:
   reference: https://mikenguyen13.github.io/eventstudyfin/reference
   article: https://mikenguyen13.github.io/eventstudyfin/articles
