@@ -369,7 +369,7 @@ in both currencies. Whether exporters were hurt at all does not.
 
 ```{r, fig.alt = "Two panels of average cumulative abnormal returns by group from day -5 to day +10. In lira, exporters stay slightly above zero while banks fall to about -10% on day +1 and domestic firms drift down. In dollars all three groups fall by roughly 30 to 40% by day +1, exporters least, and recover part of it as the lira rebounds."}
 path <- function(f, label) {
-  a <- merge(es_ar(f, c(-5, 10)), d$events[c("event_id", "group")])
+  a <- es_ar(f, c(-5, 10))
   a <- a[order(a$event_id, a$event_time), ]
   a$car <- ave(a$ar, a$event_id, FUN = cumsum)
   data.frame(aggregate(car ~ group + event_time, a, mean), view = label)

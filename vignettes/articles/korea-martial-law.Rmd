@@ -75,10 +75,9 @@ the market as a whole fell, and which firms fell more than their market.
 
 The script `data-raw/case_korea-martial-law.R` downloads the prices from
 Yahoo Finance. Korean stocks have six-digit codes. KOSPI stocks carry the
-suffix `.KS` and KOSDAQ stocks `.KQ`, and the XKRX profile holds the
-first, with the KOSPI as its index. The script therefore builds a small
-profile for KOSDAQ with `es_exchange_profile()`, with the `.KQ` suffix and
-the KOSDAQ index (`^KQ11`), and passes it to `es_source_yahoo()`:
+suffix `.KS` and KOSDAQ stocks `.KQ`. The two boards have their own
+profiles, XKRX with the KOSPI as its index and XKOS with the KOSDAQ
+(`^KQ11`), so the script calls `es_source_yahoo()` once per board:
 
 ```{r, eval = FALSE, code = readLines("../../data-raw/case_korea-martial-law.R")}
 ```
@@ -115,11 +114,13 @@ krx <- es_exchange("XKRX")
 krx
 writeLines(strwrap(krx$notes, 78))
 krx$limits
+es_exchange("XKOS")$limits
 ```
 
-* Two boards, one exchange. The Korea Exchange runs the KOSPI market for
-  large firms and KOSDAQ for younger and smaller ones, with the same
-  hours, settlement and price limits but separate indices.
+* Two boards, one exchange. The Korea Exchange runs the KOSPI market
+  (XKRX) for large firms and KOSDAQ (XKOS) for younger and smaller ones.
+  They share hours and settlement, and price limits since March 2005, but
+  have separate indices and Yahoo suffixes.
 * Hours. Continuous trading runs from 09:00 to 15:20 and a closing
   auction sets the 15:30 close. All three announcements fell outside
   these hours.
@@ -162,8 +163,8 @@ idx <- rbind(
 idx_events <- merge(data.frame(firm = c("KOSPI", "KOSDAQ")), unique(ev[c("event", "event_date")]))
 d_idx <- es_data(idx, idx_events, event_window = c(-1, 2), quiet = TRUE)
 fit_idx <- es_fit(d_idx, "mean")
-day0 <- es_ar(fit_idx)
-day0 <- merge(day0[day0$event_time == 0, ], d_idx$events[c("event_id", "event")], by = "event_id")
+day0 <- es_ar(fit_idx) # keeps the `event` column of the event table
+day0 <- day0[day0$event_time == 0, ]
 day0 <- day0[order(day0$date, day0$firm), c("event", "firm", "date", "ar", "sar", "p_value")]
 day0$ar <- round(100 * day0$ar, 2)
 day0
@@ -301,7 +302,6 @@ the Value-up program.
 
 ```{r, fig.alt = "Three panels, one per event, with the cumulative average abnormal return of KOSPI and KOSDAQ firms from day -1 to day +2 against their own index. All lines stay within about three percent of zero. KOSDAQ firms drift down after the failed vote and on the day after the impeachment."}
 ar <- es_ar(fit)
-ar <- merge(ar, d$events[c("event_id", "event", "board")], by = "event_id")
 caar_path <- aggregate(ar ~ event + board + event_time, ar, mean)
 caar_path <- caar_path[order(caar_path$event, caar_path$board, caar_path$event_time), ]
 caar_path$caar <- ave(caar_path$ar, caar_path$event, caar_path$board, FUN = cumsum)
@@ -356,11 +356,12 @@ whole, so the rest of the board fell more. Both answers are right. They answer d
 
 # 7. The 30% limit
 
-`es_limit_hits()` reads the limit in force on each date from the profile.
-Over the whole sample, only a few returns reach it:
+`es_limit_hits()` reads the limit in force on each date from each firm's
+profile. Over the whole sample, only a few returns reach it:
 
 ```{r}
-hits <- es_limit_hits(x$returns, "XKRX")
+boards <- unique(ev[c("firm", "board")])
+hits <- es_limit_hits(x$returns, setNames(c(KOSPI = "XKRX", KOSDAQ = "XKOS")[boards$board], boards$firm))
 hits <- hits[hits$limit_up | hits$limit_down, ]
 hits$name <- ev$name[match(hits$firm, ev$firm)]
 hits[c("name", "date", "ret")]
@@ -423,8 +424,9 @@ failed vote over (0, +2) and the day after the passed vote.
   move it to the next session.
 * Boards. Give each firm the index of its own board with `market_by`, and
   decide whether you want the abnormal return against that board or
-  against a single market. For KOSDAQ tickers on Yahoo, build a profile
-  with the `.KQ` suffix as the data script does.
+  against a single market. For KOSDAQ tickers on Yahoo, pass
+  `exchange = "XKOS"`, which adds the `.KQ` suffix and uses the KOSDAQ
+  index.
 * Several events per firm. Check `d$events$overlap`, keep estimation
   windows before the first event, and test each event on windows that do
   not overlap.

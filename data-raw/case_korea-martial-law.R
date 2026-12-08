@@ -44,14 +44,10 @@ events <- merge(firms, data.frame(
   event_date = as.Date(c("2024-12-04", "2024-12-09", "2024-12-16"))
 ))
 
-# KOSDAQ stocks carry Yahoo's .KQ suffix and the KOSDAQ index, which the
-# XKRX profile (KOSPI, .KS) does not, so they get a profile of their own
-xkos <- es_exchange_profile("XKOS", "KOSDAQ", "KR", "KRW", "Asia/Seoul",
-  open = "09:00", close = "15:30", yahoo_index = "^KQ11", yahoo_suffix = ".KQ"
-)
+# Each board has its own profile: XKRX (KOSPI, .KS) and XKOS (KOSDAQ, .KQ)
 got <- list(
   KOSPI = es_source_yahoo(exchange = "XKRX", cache = cache)$fetch(events = events[events$board == "KOSPI", ]),
-  KOSDAQ = es_source_yahoo(exchange = xkos, cache = cache)$fetch(events = events[events$board == "KOSDAQ", ])
+  KOSDAQ = es_source_yahoo(exchange = "XKOS", cache = cache)$fetch(events = events[events$board == "KOSDAQ", ])
 )
 keep <- function(x) x[x$date >= from & x$date <= to, , drop = FALSE]
 returns <- keep(rbind(got$KOSPI$returns, got$KOSDAQ$returns))

@@ -328,7 +328,7 @@ ggplot(est, aes(100 * car, group, colour = decision)) +
 The paths show when the moves happened:
 
 ```{r}
-ar <- merge(es_ar(fit), d$events[c("event_id", "decision", "group")], by = "event_id")
+ar <- es_ar(fit) # carries the decision and group of each event
 path <- aggregate(ar ~ decision + group + event_time, ar, mean)
 path <- path[order(path$decision, path$group, path$event_time), ]
 path$caar <- ave(path$ar, path$decision, path$group, FUN = cumsum)
