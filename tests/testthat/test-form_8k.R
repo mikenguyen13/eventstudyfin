@@ -49,7 +49,8 @@ test_that("es_event_count matches a direct count over the four quarters", {
       length(seq(as.Date(cut(min(d), "quarter")), as.Date(cut(max(d), "quarter")), by = "quarter"))
     }))
   )
-  expect_true(all(out$period_end >= as.Date(cut(as.Date(first[out$firm]), "quarter"))))
+  # tapply() drops the Date class, and R < 4.3 needs an origin to convert back
+  expect_true(all(out$period_end >= as.Date(cut(as.Date(first[out$firm], origin = "1970-01-01"), "quarter"))))
 })
 
 test_that("es_event_count lags, sets incomplete windows to NA and keeps panel columns", {
