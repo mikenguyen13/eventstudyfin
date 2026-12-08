@@ -1,6 +1,6 @@
 ---
 title: "Stock exchanges for event studies: world map, trading hours, price limits and settlement"
-description: "Live world map of 47 stock exchanges with trading hours, daily price limits, settlement cycles, main indices and Yahoo tickers, for event studies in R with eventstudyfin."
+description: "Live world map of 48 stock exchanges with trading hours, daily price limits, settlement cycles, main indices and Yahoo tickers, for event studies in R with eventstudyfin."
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -30,7 +30,7 @@ the market where each stock trades. Four of them change results:
 * **Settlement** sets how many days before the record date a buyer must
   trade to receive a dividend, and so where the ex-date falls.
 
-eventstudyfin keeps a profile of 47 exchanges, keyed by their ISO 10383
+eventstudyfin keeps a profile of 48 exchanges, keyed by their ISO 10383
 market identifier code (MIC), with a source for every rule. This page
 maps and lists them, and the map and tables are built from those profiles
 each time the site is built.
@@ -104,7 +104,8 @@ the case studies from its country, which have a dark ring.
 
 ```{r, echo = FALSE}
 # The city each exchange trades from. HNX and UPCoM share a Hanoi address,
-# so UPCoM sits slightly apart to stay clickable.
+# and KOSPI and KOSDAQ a Seoul one, so UPCoM and KOSDAQ sit slightly apart
+# to stay clickable.
 coords <- read.csv(text = "mic,lat,lng
 XDFM,25.23,55.29
 XBUE,-34.60,-58.37
@@ -131,6 +132,7 @@ XNSE,19.06,72.86
 XMIL,45.46,9.19
 XTKS,35.68,139.78
 XKRX,37.53,126.93
+XKOS,37.48,126.99
 XCOL,6.93,79.86
 XMEX,19.43,-99.13
 XKLS,3.14,101.69

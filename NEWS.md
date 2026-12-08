@@ -36,18 +36,23 @@
 * New case study "Global: automakers and the 2025 US auto tariff", with
   prices, tickers and exchange rates from quantmod, tidyfinance and FRED
   and benchmarks from the French, Jensen-Kelly-Pedersen and AQR libraries.
+* KOSDAQ exchange profile (`es_exchange("XKOS")` or `"KOSDAQ"`), with the
+  KOSDAQ Composite index, the Yahoo suffix `.KQ` and the daily price limit
+  history (15% from 28 March 2005, 30% from 15 June 2015). KOSDAQ stocks no
+  longer need a hand-built profile in `es_source_yahoo(exchange = "XKOS")`
+  or `es_limit_hits()`.
 
 ## Fixed
 
+* `es_ar()` keeps the other columns of the event table, such as a group or
+  surprise column, matched on `event_id`, as `es_car()` and `es_bhar()`
+  already did. They come after the existing columns, which keep their
+  names and order, and an event column named like one of them is left out.
 * `es_source_yahoo(exchange = )` no longer adds the exchange's suffix to a
   ticker that already carries a Yahoo market suffix, so a KOSDAQ stock
   (`247540.KQ`) in a Korea Exchange sample is not asked for as
   `247540.KQ.KS`.
 * Nine exchange profiles no longer name a Yahoo index, because Yahoo
-* `es_ar()` keeps the other columns of the event table, such as a group or
-  surprise column, matched on `event_id`, as `es_car()` and `es_bhar()`
-  already did. They come after the existing columns, which keep their
-  names and order, and an event column named like one of them is left out.
   returns no price history for it: Thailand (`^SET.BK`), the Philippines
   (`PSEI.PS`), Ho Chi Minh City (`^VNINDEX.VN`), Saudi Arabia
   (`^TASI.SR`), Dubai (`DFMGI.AE`), Argentina (`^MERV`), Chile

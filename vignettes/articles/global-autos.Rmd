@@ -61,7 +61,7 @@ the broader tariffs announced on 2 April.
 |---|---|---|
 | Exchange conventions, Yahoo suffixes and indices | Built in, with cited sources | `es_exchanges()` |
 | Index members with Yahoo tickers | iShares fund holdings | `tidyfinance::download_data("constituents")` |
-| Daily prices, any of 47 exchanges | Yahoo Finance | `es_source_yahoo()` (quantmod), or `tidyfinance::download_data("stock_prices")` with `es_returns_from_prices()` |
+| Daily prices, any of 48 exchanges | Yahoo Finance | `es_source_yahoo()` (quantmod), or `tidyfinance::download_data("stock_prices")` with `es_returns_from_prices()` |
 | Exchange rates | FRED (`DEXJPUS`, `DEXUSEU`, ...) | `quantmod::getSymbols(src = "FRED")`, then `es_convert_currency()` |
 | Risk-free rate | FRED (`DTB3`), or the French library | `es_rf_from_yield()`, `es_french_factors()` |
 | Fama-French factors for the US and six regions | Kenneth French data library | `es_french_factors(region = )` (frenchdata) |

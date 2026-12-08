@@ -456,7 +456,7 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
   suffix <- if (is.null(ex) || is.na(ex$yahoo_suffix)) "" else ex$yahoo_suffix
   # A ticker that already names its Yahoo market keeps it: a KOSDAQ stock
   # (247540.KQ) in a Korea Exchange sample, or a foreign listing in a mixed one
-  known <- setdiff(toupper(c(stats::na.omit(es_exchanges()$yahoo_suffix), ".KQ", ".TWO")), "")
+  known <- setdiff(toupper(c(stats::na.omit(es_exchanges()$yahoo_suffix), ".TWO")), "")
   # Yahoo writes share classes with a hyphen (BT.A is BT-A.L) and drops the
   # trailing dot of two-letter London codes (BP. is BP.L)
   ticker <- function(s) {

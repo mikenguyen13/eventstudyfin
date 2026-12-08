@@ -64,7 +64,7 @@ and in the package:
 On the website only:
 
 * **[Stock exchanges](https://mikenguyen13.github.io/eventstudyfin/articles/exchanges.html)**:
-  a live world map of 47 exchanges, with trading hours, daily price
+  a live world map of 48 exchanges, with trading hours, daily price
   limits, settlement and Yahoo tickers for each.
 * **Case studies** on real data that anyone can download, one market and
   one well-known event each:
