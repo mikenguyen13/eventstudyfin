@@ -1,0 +1,499 @@
+---
+title: "ASEAN event study: the US Liberation Day tariffs and the 90-day pause"
+description: "Event study in R of the 2025 US Liberation Day tariffs and the 90-day pause on IDX, SET, Bursa Malaysia, PSE and HOSE stocks in five ASEAN markets."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{ASEAN event study: the US Liberation Day tariffs and the 90-day pause}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+```
+
+**Abstract.** On 2 April 2025 the United States announced "reciprocal"
+tariffs of 46% on Vietnam, 36% on Thailand, 32% on Indonesia, 24% on
+Malaysia and 17% on the Philippines, and on 9 April it paused them for 90
+days. Both announcements came after the close in Southeast Asia. Jakarta
+was shut for Nyepi and Eid al-Fitr from 28 March to 7 April, and the
+other four exchanges closed for holidays of their own. With ten large
+caps per market and each market on its own trading calendar, the
+announcement is day 0 on 3 April in four markets and on 8 April in
+Indonesia, and the pause falls two to five trading days later. From the
+announcement to the eve of the pause, Vietnamese large caps lost 16.9%
+against their own mean return, Malaysian 10.6%, Thai 6.3%, Indonesian
+6.0% and Philippine 3.9%. On the day of the pause they gained between
+1.1% (Philippines) and 6.8% (Vietnam). Across the five countries the fall
+and the rebound both grow with the announced tariff rate, a pattern that
+five data points can describe but not test.
+
+```{r}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+```
+
+# 1. The event
+
+The White House announced the tariffs in the Rose Garden at an event
+scheduled for 4 p.m. US Eastern time on Wednesday 2 April 2025, after the
+New York close. Annex I of Executive Order 14257 set the country rates,
+on top of a 10% tariff on almost all imports. The higher rates took effect
+at 12:01 a.m. on 9 April. Just before 1:30 p.m. Eastern time that day the
+President announced a 90-day pause on social media (NBC News, 9 April
+2025), and Executive Order 14266 cut the rate for every listed country
+except China to 10%. In Southeast Asia, 4 p.m. in Washington is 3 a.m.
+the next day in Jakarta, Bangkok and Ho Chi Minh City and 4 a.m. in Kuala
+Lumpur and Manila. The pause came at 0:30 and 1:30 a.m. on 10 April.
+Neither announcement reached any of the five markets during a session.
+
+Al-Kharusi and Elroukh (2026) study the same announcement with daily
+index returns from 77 countries and the historical mean model, which they
+prefer to the market model because a world benchmark would include the
+markets hit by the news. They find significant losses in most countries,
+and no stronger reaction where rates were above the 10% baseline.
+Nurhasan and Susilowati (2026) study 62 export-exposed Indonesian firms
+with the market-adjusted model. This page follows the first design with
+stocks instead of indices, for the five ASEAN countries in Annex I with
+large stock exchanges (Singapore was left at the 10% baseline). It
+differs from the other case studies. [Vietnam dividends](vietnam-dividends.html)
+studies firm-specific news on one exchange, and [global automakers](global-autos.html)
+studies one industry on a day when all its markets were open, so all its
+firms share day 0. Here every firm in a country gets the same news, and
+day 0 depends on the exchange.
+
+# 2. Data and how to rebuild it
+
+Yahoo Finance serves adjusted closes and volume for stocks in Jakarta
+(`.JK`), Bangkok (`.BK`), Kuala Lumpur (`.KL`) and Ho Chi Minh City
+(`.VN`). It no longer carries Philippine stocks, so their closes and traded
+values come from PSE Edge, the Philippine Stock Exchange's disclosure
+site. These are not adjusted for dividends, which matters little over a
+few weeks. Yahoo keeps a history for two indices only, the Jakarta
+Composite (`^JKSE`) and the FTSE Bursa Malaysia KLCI (`^KLSE`). Its pages
+for the SET Index, the PSEi and the VN-Index quote the latest level but
+return no history, so `es_source_yahoo(exchange = "XBKK")` cannot
+download its market. For those three markets Section 3.2 builds an equal-weighted
+market from the sample. The script `data-raw/case_asean-liberation-day-tariffs.R`
+downloads everything and saves the file this article reads:
+
+```{r, eval = FALSE, code = readLines("../../data-raw/case_asean-liberation-day-tariffs.R")}
+```
+
+```{r}
+x <- readRDS("data/asean-liberation-day-tariffs.rds")
+country <- c(XIDX = "Indonesia", XBKK = "Thailand", XKLS = "Malaysia", XPHS = "Philippines", XSTC = "Vietnam")
+mics <- names(country)
+x$firms$country <- country[x$firms$exchange]
+aggregate(firm ~ country, x$firms, paste, collapse = " ")
+```
+
+# 3. Five exchanges, five calendars
+
+The exchange profiles hold the conventions that matter here:
+
+```{r}
+ex <- es_exchanges()
+ex[match(mics, ex$mic), c("mic", "acronym", "tz", "open", "close", "settlement", "limit_type", "limit", "index")]
+```
+
+All five settle on T+2 and close before New York opens. HOSE caps a
+day's move at 7%. The Stock Exchange of Thailand normally allows 30%, but it halved
+the ceiling and floor from 8 April until trading resumed after Songkran
+on 16 April (The Nation, 10 April 2025), which the profile records:
+
+```{r}
+es_exchange("XBKK")$limits
+```
+
+The Indonesia Stock Exchange reopened on 8 April with the trading-halt
+trigger widened from a 5% to an 8% index fall and the lower
+auto-rejection limit set at 15% (Bisnis.com, 8 April 2025). Within
+minutes the Jakarta Composite was down 9.2%, and trading stopped for 30
+minutes (The Jakarta Post, 8 April 2025). No Indonesian stock of the
+sample fell 15% that day, and the limits of Bursa Malaysia and the
+Philippine exchange did not bind for these large caps either.
+
+## 3.1 Checking the calendars
+
+`es_data()` reads each market's trading days from the dates with a market
+return. A vendor that fills a closed day with the previous close adds a
+day and a zero return. `es_check_calendar()` looks for this, and it fails
+for the Thai and Vietnamese markets built from the raw Yahoo rows:
+
+```{r}
+check <- function(r) {
+  ew <- lapply(split(r, r$exchange), es_market_return, weights = "equal")
+  sapply(ew, function(m) es_check_calendar(m$date, m$market)$status)
+}
+check(x$returns)
+ew_vn <- es_market_return(x$returns[x$returns$exchange == "XSTC", ], weights = "equal")
+ew_vn$date[ew_vn$market == 0 & ew_vn$date >= as.Date("2025-01-01")]
+```
+
+In Vietnam these are mostly holidays (New Year, Tet, Hung Kings day on 7
+April, Reunification and Labour Day) on which Yahoo repeats the last
+close with zero volume. Three are trading days with a stale close for all
+ten stocks. In Thailand, Yahoo repeats the previous close for all ten
+stocks on 33 trading days between March and October 2024, almost always
+with zero volume, and for some of the ten on 45 more. Dropping rows with
+zero volume, and days on which no stock of a market moved, removes both.
+The Thai days then leave the calendar although the market was open,
+which lengthens the Thai estimation windows but leaves the event windows
+of 2025 alone.
+
+```{r}
+r <- x$returns[x$returns$volume > 0, ]
+r <- r[stats::ave(r$ret != 0, r$exchange, r$date, FUN = any), ]
+check(r)
+```
+
+## 3.2 A market for each exchange
+
+`es_market_return()` builds an equal-weighted market from the ten stocks
+of each exchange. Where Yahoo has an index, it is the better benchmark,
+and the sample market tracks it closely:
+
+```{r}
+ew <- lapply(split(r, r$exchange), es_market_return, weights = "equal")
+mk <- Reduce(
+  function(a, b) merge(a, b, by = "date", all = TRUE),
+  lapply(mics, function(e) stats::setNames(ew[[e]][c("date", "market")], c("date", e)))
+)
+both <- merge(mk[c("date", "XIDX", "XKLS")], x$indices, by = "date", suffixes = c("_sample", "_index"))
+track <- function(e) cor(both[[paste0(e, "_sample")]], both[[paste0(e, "_index")]], use = "complete.obs")
+round(c(Indonesia = track("XIDX"), Malaysia = track("XKLS")), 2)
+mk[c("XIDX", "XKLS")] <- both[match(mk$date, both$date), c("XIDX_index", "XKLS_index")]
+```
+
+Trading days (`x`) around the two announcements:
+
+```{r}
+days <- mk$date[mk$date >= as.Date("2025-03-27") & mk$date <= as.Date("2025-04-18")]
+grid <- sapply(mics, function(e) ifelse(is.na(mk[[e]][match(days, mk$date)]), ".", "x"))
+dimnames(grid) <- list(format(days), country)
+noquote(grid)
+```
+
+Jakarta closed from 28 March to 7 April for Nyepi and Eid al-Fitr
+(Bisnis.com, 27 March 2025). Kuala Lumpur closed on 31 March and 1 April
+for Hari Raya Aidilfitri (The Star, 26 March 2025). Manila closed on 1
+April for Eid'l Fitr, on 9 April for the Day of Valor and on 17 and 18
+April for Holy Week (PSE circular CN-2025-0010). Bangkok closed on 7 April,
+the substitute day for Chakri Memorial Day, and on 14 and 15 April for
+Songkran, and Ho Chi Minh City on 7 April for Hung Kings day. The data
+show every one of these closures.
+
+# 4. Day 0 in five time zones
+
+Give the announcements as date-times and name each event's exchange.
+`es_data()` then reads each time on the exchange's clock, moves news after
+the close to the next session, and with `market_by` counts each event's
+days on its own market's calendar. The two times on each local clock:
+
+```{r}
+x$firms$tariff <- c(XIDX = 32, XBKK = 36, XKLS = 24, XPHS = 17, XSTC = 46)[x$firms$exchange]
+# any time between the Asian close and midnight in New York gives the same day 0
+news <- as.POSIXct(c(tariffs = "2025-04-02 16:00", pause = "2025-04-09 13:30"), tz = "America/New_York")
+sapply(stats::setNames(mics, country), function(e) format(news, "%Y-%m-%d %H:%M", tz = es_exchange(e)$tz))
+```
+
+```{r}
+study <- function(events, event_window = c(-5, 10), ...) {
+  es_data(r, events, market_data = mk, factors = stats::setNames(mics, mics), market_by = "exchange",
+    exchange = "exchange", event_window = event_window, ...)
+}
+d_tariffs <- study(transform(x$firms, event_date = news[["tariffs"]]))
+d_pause <- study(transform(x$firms, event_date = news[["pause"]]), quiet = TRUE)
+day0 <- function(d) d$events$trading_date[match(mics, d$events$exchange)]
+data.frame(country, tariffs = day0(d_tariffs), pause = day0(d_pause))
+```
+
+Day 0 of the announcement is 3 April in four markets and 8 April in
+Indonesia, the first session after the closure. Two shortcuts get this
+wrong. An event date of 2 April without a time puts day 0 on 2 April in
+the four open markets, a session that ended hours before the news:
+
+```{r}
+d_naive <- study(transform(x$firms, event_date = as.Date("2025-04-02")), quiet = TRUE)
+day0(d_naive)
+```
+
+And one calendar for all firms, here Vietnam's, gives Indonesian,
+Malaysian, Thai and Philippine stocks missing returns on the days their
+markets were shut, so their events fail the rule that the event window
+has no missing returns:
+
+```{r}
+d_one <- es_data(r, transform(x$firms, event_date = news[["tariffs"]]),
+  market_data = mk, market = "XSTC", exchange = "exchange", event_window = c(-5, 10), quiet = TRUE)
+table(d_one$events$country, d_one$events$status)
+```
+
+With each market on its own calendar, the pause of 10 April falls on a
+different day of the announcement's event time in each market:
+
+```{r}
+fit_tariffs <- es_fit(d_tariffs, "mean")
+fit_pause <- es_fit(d_pause, "mean")
+ar <- merge(es_ar(fit_tariffs), x$firms[c("firm", "exchange", "country")], by = "firm")
+on_pause <- ar[ar$date == as.Date("2025-04-10"), ]
+pause_day <- tapply(on_pause$event_time, on_pause$exchange, max)
+pause_day
+```
+
+A window of (0, 2) therefore contains the pause in Indonesia and in no
+other market.
+
+# 5. The event study
+
+Every firm in a country received the same news on the same day, and the
+country index moved with it. The market model against the home index
+would remove most of the effect (Section 7). So the benchmark is each
+stock's mean return over trading days -250 to -11, the constant mean
+return model (MacKinlay 1997), as in Al-Kharusi and Elroukh (2026). The
+cross-sectional t test treats the ten stocks of a market as independent,
+which they are not on a day of country-wide news. The crude dependence
+adjustment of Brown and Warner (1985) takes the standard deviation of the
+average abnormal return from the estimation window instead:
+
+```{r}
+fit_tariffs$events$country <- fit_pause$events$country <- country[fit_tariffs$events$exchange]
+es_table(es_split(fit_tariffs, by = "country", test = c("t", "crude"), window = list(c(0, 0), c(0, 1))))
+```
+
+```{r, echo = FALSE}
+sp <- es_split(fit_tariffs, by = "country", test = "t", window = c(0, 0))$results
+pct <- function(v) sprintf("%.1f%%", 100 * v)
+d0 <- stats::setNames(sp$estimate, sp$group)
+```
+
+On day 0 the Vietnamese and Indonesian large caps lost
+`r pct(-d0[["Vietnam"]])` and `r pct(-d0[["Indonesia"]])`. The other three markets lost
+between `r pct(-max(d0[c("Malaysia", "Philippines", "Thailand")]))` and
+`r pct(-min(d0[c("Malaysia", "Philippines", "Thailand")]))`. The two
+groups are not comparable. Indonesia's day 0 came after three sessions of
+the global sell-off that the other markets traded through one by one,
+while every Vietnamese stock closed at its 7% floor. Ten nearly identical
+returns have almost no cross-sectional variance, which is why the
+Vietnamese day-0 t statistic is in the hundreds.
+
+## 5.1 From the announcement to the eve of the pause
+
+A comparable measure runs from each market's day 0 to its last session
+before the pause, 9 April everywhere except Manila, closed that day. The
+window ends on day 1 in Indonesia, day 4 in Malaysia and day 3 elsewhere.
+`es_data()` takes per-event windows from columns of the event table:
+
+```{r}
+episode <- transform(x$firms,
+  event_date = news[["tariffs"]], from = 0L, to = unname(pause_day[x$firms$exchange]) - 1L
+)
+d_episode <- study(episode, event_window = c("from", "to"), quiet = TRUE)
+fit_episode <- es_fit(d_episode, "mean")
+fit_episode$events$country <- country[fit_episode$events$exchange]
+w <- d_episode$spec$event_window
+es_table(es_split(fit_episode, by = "country", test = c("t", "crude"), window = w))
+```
+
+The window label shows the longest window, (0, 4). Each event's CAR sums
+its own window only. The crude test rejects in Vietnam, Malaysia and
+Thailand at the 1% level and in Indonesia at 5%, and not in the
+Philippines.
+
+## 5.2 The pause
+
+The pause reached every market on 10 April, the same day 0 everywhere:
+
+```{r}
+es_table(es_split(fit_pause, by = "country", test = c("t", "crude"), window = list(c(0, 0), c(0, 1))))
+```
+
+Every Vietnamese stock closed at its 7% ceiling on 10 April, and Delta
+Electronics at the Thai ceiling, then 15% (Section 7), so day 0
+understates the rebound in both markets. In Vietnam it continued on 11
+April. The paths in calendar time show the whole episode:
+
+```{r, fig.alt = "Lines of the cumulative average abnormal return of each market's ten large caps from 28 March to 17 April 2025. Indonesia has no points from 28 March to 7 April, when its exchange was closed, and falls about 7% when it reopens on 8 April. Vietnam falls most, by about 17%, before rebounding after the pause on 10 April. Every market rises on 10 April."}
+path <- aggregate(ar ~ country + date, ar[ar$date >= as.Date("2025-03-28") & ar$date <= as.Date("2025-04-17"), ], mean)
+path <- path[order(path$country, path$date), ]
+path$caar <- ave(path$ar, path$country, FUN = cumsum)
+ggplot(path, aes(date, 100 * caar, colour = country)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = as.Date(c("2025-04-02", "2025-04-09")) + 0.5, linetype = "dashed", colour = "grey50") +
+  geom_line(linewidth = 0.8) +
+  geom_point() +
+  annotate("text", x = as.Date(c("2025-04-02", "2025-04-09")) + 0.6, y = 6, label = c("Tariffs", "Pause"), hjust = 0, size = 3.2) +
+  scale_colour_brewer(palette = "Dark2") +
+  labs(x = NULL, y = "CAAR from 28 March (%)", colour = NULL)
+```
+
+# 6. Tariff rates and the size of the fall
+
+Did markets facing higher rates fall more? The rate varies by country, so
+the regression of the 50 CARs on it has five distinct regressor values,
+and its errors share each country's shocks. `es_cross_section()` gives
+HC3 errors, which treat the 50 stocks as independent, errors clustered by
+country (five clusters), and the portfolio errors of Sefcik and Thompson
+(1986), which take each coefficient's variance from the estimation window
+and so allow for correlation across stocks:
+
+```{r}
+cs <- function(fit, window, label) stats::setNames(list(
+  es_cross_section(fit, car ~ tariff, window = window),
+  es_cross_section(fit, car ~ tariff, window = window, se = "cluster", cluster = "exchange"),
+  es_cross_section(fit, car ~ tariff, window = window, portfolio = TRUE)
+), paste(label, c("HC3", "country", "portfolio")))
+tab <- c(cs(fit_episode, w, "Fall"), cs(fit_pause, c(0, 0), "Pause"))
+es_table(tab, stat = "std_error", digits = 4)
+```
+
+The first three columns are the episode to the eve of the pause, the last
+three day 0 of the pause. Per point of tariff, the episode CAR is lower
+by `r sprintf("%.2f", -100 * coef(tab[["Fall HC3"]])[["tariff"]])` of a
+point and the pause CAR higher by
+`r sprintf("%.2f", 100 * coef(tab[["Pause HC3"]])[["tariff"]])`. Only the
+errors clustered by country leave the fall short of the 5% level. No
+standard error fixes the real limit: five countries differ in much
+besides their tariff, from trade with the United States to what their
+markets had already priced. The country means make the point:
+
+```{r}
+cars <- rbind(
+  transform(es_car(fit_episode, w)[c("country", "tariff", "car")], event = "Announcement to eve of pause"),
+  transform(es_car(fit_pause, c(0, 0))[c("country", "tariff", "car")], event = "Pause, day 0")
+)
+means <- aggregate(car ~ event + country + tariff, cars, mean)
+means[order(means$event, means$tariff), ]
+five <- summary(stats::lm(car ~ tariff, means[means$event == "Announcement to eve of pause", ]))
+round(five$coefficients, 4)
+```
+
+```{r, echo = FALSE}
+rho <- sapply(split(means, means$event), function(m) cor(m$car, m$tariff))
+```
+
+Across the five countries the correlation between the tariff rate and the
+mean CAR is `r sprintf("%.2f", rho[[1]])` for the fall and
+`r sprintf("%.2f", rho[[2]])` for the rebound. A regression on the five
+means has three degrees of freedom and a slope p-value of
+`r sprintf("%.2f", five$coefficients["tariff", 4])`. Malaysia, with the
+second-lowest rate and the second-largest fall, is the main exception.
+Read the pattern as a description of five markets, not as evidence that
+the rate caused the difference. Across 77 countries, Al-Kharusi and
+Elroukh (2026) find no stronger reaction where rates were higher.
+
+```{r, fig.alt = "Two panels of five points each, the mean CAR of each country against its announced tariff rate. In the left panel, from the announcement to the eve of the pause, CARs are negative and lower at higher rates, with Malaysia below the trend. In the right panel, day 0 of the pause, CARs are positive and higher at higher rates."}
+ggplot(means, aes(tariff, 100 * car, label = country)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_point(size = 2.5, colour = "#1d5f99") +
+  geom_text(aes(vjust = ifelse(country == "Thailand", 1.9, -0.9)), size = 3.2) +
+  facet_wrap(~event) +
+  scale_x_continuous(expand = expansion(mult = 0.15)) +
+  scale_y_continuous(expand = expansion(mult = 0.15)) +
+  labs(x = "Announced US tariff rate (%)", y = "Mean CAR of ten large caps (%)")
+```
+
+# 7. Robustness
+
+## 7.1 The market model
+
+Against the home market the episode CARs shrink, because the market
+carries the news:
+
+```{r}
+fit_mm <- es_fit(d_episode, "market")
+fit_mm$events$country <- country[fit_mm$events$exchange]
+mm <- es_split(fit_mm, by = "country", test = "t", window = w)$results
+stats::setNames(round(100 * mm$estimate, 2), mm$group)
+```
+
+In Thailand, the Philippines and Vietnam the market is the equal-weighted
+average of the same ten stocks, so their average market-model abnormal
+return is zero by construction, up to the days some stocks lack. In
+Indonesia and Malaysia it measures how the ten large caps did against the
+official index, a question about firms within a country.
+
+## 7.2 Price limits
+
+`es_limit_hits()` flags returns at the limit in force on each date, so it
+reads the Thai 15% band of 8 to 15 April from the profile:
+
+```{r}
+hits <- es_limit_hits(r[r$exchange %in% c("XBKK", "XSTC"), ], stats::setNames(x$firms$exchange, x$firms$firm))
+hits <- hits[hits$date >= as.Date("2025-04-03") & hits$date <= as.Date("2025-04-11"), ]
+aggregate(cbind(limit_up, limit_down) ~ country + date, merge(hits, x$firms[c("firm", "country")]), sum)
+```
+
+Every Vietnamese stock hit its floor on 3 April and nine of ten on 8
+April. A return at the limit understates the size of the reaction, so
+the Vietnamese CARs of Sections 5 and 6 understate both the fall and the
+rebound, and only a multi-day window lets the price catch up.
+
+# 8. Notes for your own study
+
+* Give announcements as date-times with a time zone, and the exchange of
+  each event. Foreign policy news usually arrives outside local hours.
+* Use `market_by` so each event counts its own exchange's trading days,
+  and check windows set in event days against calendar dates.
+* Run `es_check_calendar()` on every market. Yahoo fills some closed days
+  with the last close, and zero volume gives most of them away.
+* When every firm in a market gets the same news, a benchmark built from
+  that market removes the effect. Use the mean model or a benchmark
+  outside the affected markets (Singapore, at the 10% baseline, is one
+  candidate), and allow for cross-sectional dependence in the tests.
+* A regressor that varies by country has as many independent values as
+  there are countries. With five, report the pattern as descriptive.
+* Returns here are in local currency. The rupiah fell to a record low on
+  8 April (The Star, 8 April 2025), so dollar returns would show a larger
+  Indonesian loss (`es_convert_currency()`).
+
+# References
+
+Al-Kharusi, S., & Elroukh, A. W. (2026). Trump Liberation Day tariffs and
+stock market reactions: New insights from global analysis. *Studies in
+Economics and Finance*, 43(2), 415-435.
+https://doi.org/10.1108/SEF-08-2025-0536
+
+Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
+of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+https://doi.org/10.1016/0304-405X(85)90042-X
+
+Executive Order 14257 of April 2, 2025. Regulating imports with a
+reciprocal tariff to rectify trade practices that contribute to large and
+persistent annual United States goods trade deficits. *Federal Register*,
+90(65), 15041-15109, 7 April 2025.
+
+Executive Order 14266 of April 9, 2025. Modifying reciprocal tariff rates
+to reflect trading partner retaliation and alignment. *Federal Register*,
+90(71), 15625-15628, 15 April 2025.
+
+MacKinlay, A. C. (1997). Event studies in economics and finance. *Journal
+of Economic Literature*, 35(1), 13-39.
+
+Nurhasan, A., & Susilowati, R. Y. N. (2026). Indonesian stock market
+reaction to U.S. Liberation Day tariff on export firms. *Studi Akuntansi
+dan Bisnis Indonesia*, 2(2), 107-119.
+https://doi.org/10.61401/sabi.v2i2.495
+
+Sefcik, S. E., & Thompson, R. (1986). An approach to statistical inference
+in cross-sectional models with security abnormal returns as dependent
+variable. *Journal of Accounting Research*, 24(2), 316-334.
+https://doi.org/10.2307/2491136
+
+News and exchange notices: Bisnis.com, "Jadwal libur bursa selama
+Idulfitri 1446 Hijriah Lebaran 2025", 27 March 2025, and "Perdagangan
+perdana hari ini, BEI ubah ketentuan auto-reject bawah & trading halt",
+8 April 2025. The Jakarta Post, "Jakarta stocks dive after holiday break,
+triggering trading pause", 8 April 2025. NBC News, "Trump suddenly backs
+off major tariff plan after days of economic and market turmoil", 9 April
+2025. Philippine Stock Exchange, memorandum CN-2025-0010, "Non-trading
+days", 21 March 2025. The Nation (Thailand), "Thailand to ease stock
+market restrictions following Songkran break", 10 April 2025. The Star,
+"Bursa Malaysia, subsidiaries to close for Hari Raya Aidilfitri", 26
+March 2025, and "Indonesia stock market falls 9%, rupiah drops to record
+low", 8 April 2025.
