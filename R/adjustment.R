@@ -172,7 +172,9 @@ es_adjustment <- function(fit, window = NULL, surprise = NULL, immediate = 2L,
     check_columns(fit$events, c(surprise = surprise), "fit$events")
     s <- fit$events[[surprise]][match(ids, fit$events$event_id)]
     check_numeric_col(s, surprise, "surprise")
-    if (anyNA(s)) es_warn(sprintf("Dropped %d event%s with a missing `%s`.", sum(is.na(s)), plural(sum(is.na(s))), surprise))
+    if (anyNA(s)) {
+      es_warn(sprintf("Dropped %d event%s with a missing `%s`.", sum(is.na(s)), plural(sum(is.na(s))), surprise))
+    }
     M <- M[!is.na(s), , drop = FALSE]
     ids <- rownames(M)
     s <- s[!is.na(s)]
@@ -199,7 +201,10 @@ es_adjustment <- function(fit, window = NULL, surprise = NULL, immediate = 2L,
   se <- adj_se(C, s, cl)
   if (abs(est$R[L]) < 2 * se[L]) {
     es_warn(sprintf(
-      "The total response over %s is within two standard errors of zero, so shares, the delayed ratio and times to completion are unstable.",
+      paste(
+        "The total response over %s is within two standard errors of zero, so shares,",
+        "the delayed ratio and times to completion are unstable."
+      ),
       window_label(window)
     ))
   }
@@ -209,7 +214,8 @@ es_adjustment <- function(fit, window = NULL, surprise = NULL, immediate = 2L,
     # Sup-t band on the increments as in es_aar(band = "uniform"): a
     # studentized multiplier bootstrap of the cluster influences. The
     # pairs-bootstrap max-t rejects too often with few events.
-    crit <- sup_t_crit(list(sweep(G * adj_influence(M, s, cl), 2, est$inc, "+")), list(est$inc), list(inc_se), level, n_boot)
+    infl <- sweep(G * adj_influence(M, s, cl), 2, est$inc, "+")
+    crit <- sup_t_crit(list(infl), list(est$inc), list(inc_se), level, n_boot)
     draws <- replicate(n_boot, {
       ix <- unlist(groups[sample.int(G, G, replace = TRUE)], use.names = FALSE)
       sb <- s[ix]
@@ -438,7 +444,10 @@ autoplot.es_adjustment <- function(object, type = c("path", "wpc", "unbiased"), 
         subtitle = "Dashed line: share per period if moves were spread evenly"
       ),
     unbiased = g + ggplot2::geom_hline(yintercept = 1, linetype = "dashed", colour = "grey40") +
-      ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$slope_low, ymax = .data$slope_high), fill = "#4C72B0", alpha = 0.2) +
+      ggplot2::geom_ribbon(
+        ggplot2::aes(ymin = .data$slope_low, ymax = .data$slope_high),
+        fill = "#4C72B0", alpha = 0.2
+      ) +
       ggplot2::geom_line(ggplot2::aes(y = .data$unbiased_slope), colour = "#4C72B0") +
       ggplot2::labs(
         x = x_lab, y = "Slope of final on cumulative response",

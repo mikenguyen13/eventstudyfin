@@ -297,7 +297,8 @@ rets <- rets[rets$date >= px_from, ]
 traded <- do.call(rbind, lapply(syms, function(s) {
   y <- yahoo(paste0(s, ".VN"))
   p <- y$px[y$px$date %in% calendar & !is.na(y$px$close), ]
-  data.frame(firm = s, date = p$date, close = p$close / vapply(p$date, function(d) prod(y$splits$ratio[y$splits$date > d]), 1))
+  later <- vapply(p$date, function(d) prod(y$splits$ratio[y$splits$date > d]), 1)
+  data.frame(firm = s, date = p$date, close = p$close / later)
 }))
 # Dividend yield on the last traded price before the notice
 k <- vapply(seq_len(nrow(div)), function(i) {
@@ -340,7 +341,8 @@ panel$headroom <- fund$e_undistribued_profit[k] / fund$e_owner_cap[k]
 # Shares in issue at the previous fiscal year end are charter capital over the
 # VND 10,000 par value
 shares <- function(firm, year) {
-  as.numeric(capital$e_owner_cap)[match(paste(firm, year), paste(toupper(trimws(capital$symbol)), as.integer(capital$year)))] / 1e4
+  at <- match(paste(firm, year), paste(toupper(trimws(capital$symbol)), as.integer(capital$year)))
+  as.numeric(capital$e_owner_cap)[at] / 1e4
 }
 div$mcap_vnd <- div$close * shares(div$firm, div$year - 1L)
 

@@ -5,7 +5,7 @@
 # from Yahoo Finance through quantmod, except Philippine prices, which Yahoo
 # no longer carries and which come from the exchange's own PSE Edge site.
 # Nothing needs an account. Saves
-# vignettes/articles/data/asean-liberation-day-tariffs.rds.
+# the file the article reads, vignettes/articles/data/asean-liberation-day-tariffs.rds.
 library(eventstudyfin)
 cache <- es_cache_dir()
 dir.create(cache, showWarnings = FALSE, recursive = TRUE)

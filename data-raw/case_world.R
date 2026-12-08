@@ -4,7 +4,7 @@
 # the Treasury bill yield from FRED through quantmod, index members from
 # iShares through tidyfinance, and factors from the libraries of Kenneth
 # French, Jensen, Kelly and Pedersen, and AQR. Saves
-# vignettes/articles/data/world.rds.
+# the file the article reads, vignettes/articles/data/world.rds.
 library(eventstudyfin)
 cache <- es_cache_dir()
 from <- as.Date("2023-06-01")

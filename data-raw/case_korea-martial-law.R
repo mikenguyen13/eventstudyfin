@@ -1,7 +1,7 @@
 # Data for the article "South Korea event study: martial law and the
 # impeachment votes of December 2024". Prices come from Yahoo Finance
 # through es_source_yahoo() (quantmod) and need no account. Saves
-# vignettes/articles/data/korea-martial-law.rds.
+# the file the article reads, vignettes/articles/data/korea-martial-law.rds.
 library(eventstudyfin)
 cache <- es_cache_dir()
 from <- as.Date("2023-10-01")

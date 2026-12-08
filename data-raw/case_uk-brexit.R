@@ -4,7 +4,7 @@
 # from Yahoo Finance through quantmod, the dollar price of sterling from
 # FRED, and a developed-markets return from Kenneth French's library. Run
 # from the package root with Rscript data-raw/case_uk-brexit.R. Saves
-# vignettes/articles/data/uk-brexit.rds.
+# the file the article reads, vignettes/articles/data/uk-brexit.rds.
 library(eventstudyfin)
 cache <- file.path(es_cache_dir(), "uk-brexit")
 dir.create(cache, showWarnings = FALSE, recursive = TRUE)
@@ -16,7 +16,8 @@ to <- as.Date("2016-08-31")
 # firms promoted to the FTSE 100 (DCC, Provident Financial): they count as
 # FTSE 100.
 wiki <- function(oldid, from, to) {
-  x <- readLines(sprintf("https://en.wikipedia.org/w/index.php?oldid=%s&action=raw", oldid), encoding = "UTF-8", warn = FALSE)
+  url <- sprintf("https://en.wikipedia.org/w/index.php?oldid=%s&action=raw", oldid)
+  x <- readLines(url, encoding = "UTF-8", warn = FALSE)
   x <- x[seq(grep(from, x, fixed = TRUE)[1], grep(to, x, fixed = TRUE)[1])]
   x <- x[startsWith(x, "* [[")]
   data.frame(

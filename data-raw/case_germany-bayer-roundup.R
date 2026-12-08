@@ -2,7 +2,7 @@
 # Daily adjusted closes of Bayer, the other DAX members and the DAX from
 # Yahoo Finance through quantmod. Free, no account. Run from the package
 # root with Rscript data-raw/case_germany-bayer-roundup.R. Saves
-# vignettes/articles/data/germany-bayer-roundup.rds.
+# the file the article reads, vignettes/articles/data/germany-bayer-roundup.rds.
 library(eventstudyfin)
 cache <- file.path(es_cache_dir(), "germany-bayer-roundup")
 dir.create(cache, showWarnings = FALSE, recursive = TRUE)

@@ -152,7 +152,8 @@ ohlcv <- function(symbol) {
   if (is.null(x)) {
     return(NULL)
   }
-  x <- data.frame(date = as.Date(zoo::index(x)), setNames(as.data.frame(x), c("open", "high", "low", "close", "volume", "adjusted")))
+  cols <- c("open", "high", "low", "close", "volume", "adjusted")
+  x <- data.frame(date = as.Date(zoo::index(x)), setNames(as.data.frame(x), cols))
   saveRDS(x, path)
   x
 }

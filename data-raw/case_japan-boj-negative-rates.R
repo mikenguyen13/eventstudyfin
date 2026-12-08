@@ -3,7 +3,7 @@
 # ETF around two Bank of Japan decisions, the adoption of negative interest
 # rates (29 January 2016) and their end (19 March 2024). Yahoo Finance
 # through es_source_yahoo() (quantmod). Free, no account. Saves
-# vignettes/articles/data/japan-boj-negative-rates.rds.
+# the file the article reads, vignettes/articles/data/japan-boj-negative-rates.rds.
 #
 # Run from the package root:
 #   Rscript data-raw/case_japan-boj-negative-rates.R
@@ -86,8 +86,9 @@ topix <- es_source_yahoo(market = "1306.T", exchange = "XTKS", buffer_days = 420
 
 # Keep about fourteen months before and two months after each decision
 keep <- function(x) {
-  x[(x$date >= as.Date("2014-12-01") & x$date <= as.Date("2016-03-31")) |
-    (x$date >= as.Date("2023-01-04") & x$date <= as.Date("2024-05-31")), , drop = FALSE]
+  in_2016 <- x$date >= as.Date("2014-12-01") & x$date <= as.Date("2016-03-31")
+  in_2024 <- x$date >= as.Date("2023-01-04") & x$date <= as.Date("2024-05-31")
+  x[in_2016 | in_2024, , drop = FALSE]
 }
 returns <- keep(got$returns)
 rownames(returns) <- NULL

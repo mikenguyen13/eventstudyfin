@@ -1,7 +1,7 @@
 # Data for the article "India event study: the Hindenburg report on the
 # Adani Group". Prices come from Yahoo Finance through es_source_yahoo()
 # (quantmod) and need no account. Saves
-# vignettes/articles/data/india-adani-hindenburg.rds.
+# the file the article reads, vignettes/articles/data/india-adani-hindenburg.rds.
 library(eventstudyfin)
 cache <- es_cache_dir()
 from <- as.Date("2021-12-01")
@@ -59,7 +59,8 @@ bands <- do.call(rbind, lapply(firms$firm[firms$group == "Adani"], function(s) {
   p <- ohlc(paste0(s, ".NS"), rng[1], rng[2])
   p <- p[!is.na(p$close), ]
   p$prev_close <- c(NA, p$close[-nrow(p)])
-  data.frame(firm = s, p[p$date >= as.Date("2023-01-18") & p$date <= as.Date("2023-03-10"), c("date", "close", "prev_close", "high", "low")])
+  near <- p$date >= as.Date("2023-01-18") & p$date <= as.Date("2023-03-10")
+  data.frame(firm = s, p[near, c("date", "close", "prev_close", "high", "low")])
 }))
 
 # The same stocks on BSE, for a check that the two venues agree
