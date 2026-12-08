@@ -49,7 +49,14 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">es_test_method</span><span class="op">(</span><span class="va">name</span>, <span class="va">fn</span>, measures <span class="op">=</span> <span class="st">"car"</span>, label <span class="op">=</span> <span class="va">name</span>, reference <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">es_test_method</span><span class="op">(</span></span>
+<span>  <span class="va">name</span>,</span>
+<span>  <span class="va">fn</span>,</span>
+<span>  measures <span class="op">=</span> <span class="st">"car"</span>,</span>
+<span>  label <span class="op">=</span> <span class="va">name</span>,</span>
+<span>  reference <span class="op">=</span> <span class="st">""</span>,</span>
+<span>  weighted <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -82,6 +89,10 @@ list with:</p><dl><dt>values</dt>
 <dt>fit</dt>
 <dd><p>the <code>es_fit</code> object.</p></dd>
 
+<dt>weights</dt>
+<dd><p>only when <code><a href="es_test.html">es_test()</a></code> is called with <code>weights</code>: the
+event weights, aligned with <code>values</code> and summing to one.</p></dd>
+
 
 </dl></dd>
 
@@ -96,6 +107,12 @@ list with:</p><dl><dt>values</dt>
 
 <dt id="arg-reference">reference<a class="anchor" aria-label="anchor" href="#arg-reference"></a></dt>
 <dd><p>Citation string.</p></dd>
+
+
+<dt id="arg-weighted">weighted<a class="anchor" aria-label="anchor" href="#arg-weighted"></a></dt>
+<dd><p>Does <code>fn</code> use <code>ctx$weights</code>? Default <code>FALSE</code>, and
+<code><a href="es_test.html">es_test()</a></code> then refuses <code>weights</code> for this test instead of ignoring
+them.</p></dd>
 
 </dl></div>
     <div class="section level2">

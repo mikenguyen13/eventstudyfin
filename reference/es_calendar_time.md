@@ -21,7 +21,8 @@ es_calendar_time(
   regression = c("ols", "wls"),
   loadings = c("constant", "firm"),
   se = c("classical", "HC1", "HAC"),
-  lag = NULL
+  lag = NULL,
+  rebalance = c("fixed", "buy_hold")
 )
 ```
 
@@ -49,8 +50,10 @@ es_calendar_time(
 
 - weights:
 
-  `NULL` (equal weights) or the name of a positive numeric event column
-  used as value weights.
+  `NULL` (equal weights), the name of a positive numeric event column
+  used as value weights, or time-varying weights: a data frame with
+  columns `firm`, `date` and `weight`, used lagged one period (see
+  Details).
 
 - regression:
 
@@ -72,16 +75,24 @@ es_calendar_time(
   Number of lags for `se = "HAC"`; default \\\lfloor 4 (T/100)^{2/9}
   \rfloor\\.
 
+- rebalance:
+
+  `"fixed"` (default: each member is reset to its weight every period)
+  or `"buy_hold"` (weights drift with each member's return since the
+  weight was set). See Details.
+
 ## Value
 
 An object of class `es_calendar_time` with elements `coef` (tibble:
 `term`, `estimate`, `std_error`, `statistic`, `df`, `p_value`),
 `portfolio` (tibble of daily portfolio returns and firm counts),
 `model`, `window`, `sigma`, `r_squared`, `n_days`, `n_events`, `excess`
-(whether returns were measured in excess of `rf`), `weights`,
-`loadings`, `n_no_loadings` (events left out for lack of an estimation
-window), `se` and `lag`. With `loadings = "firm"`, `portfolio` also has
-the daily abnormal return `ar`, and `coef` has only `alpha`.
+(whether returns were measured in excess of `rf`), `weights` (`"equal"`,
+the column name, or `"table"` for a data frame), `lagged_weights`,
+`rebalance`, `loadings`, `n_no_loadings` (events left out for lack of an
+estimation window), `se` and `lag`. With `loadings = "firm"`,
+`portfolio` also has the daily abnormal return `ar`, and `coef` has only
+`alpha`.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 draws the cumulative abnormal portfolio return over calendar time.
 
@@ -113,9 +124,36 @@ are allowed.
 **Weighting.** Portfolios are equal-weighted by default. `weights =`
 names an event column (for example market capitalisation at the event
 date) for a value-weighted portfolio: each event firm keeps that weight
-throughout its holding period. Fama (1998) and Mitchell and Stafford
+throughout its holding period. For value weights updated every period,
+as in Fama (1998), give time-varying weights instead: a data frame with
+columns `firm`, `date` and `weight`, such as daily or monthly market
+capitalisation. A firm's weight on date \\t\\ is then its latest weight
+dated before \\t\\, so the portfolio uses no information from \\t\\, as
+in
+[`es_market_return()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_return.md).
+Missing weights are skipped, and a firm with no earlier weight stays out
+of the portfolio until it has one. Fama (1998) and Mitchell and Stafford
 (2000) stress that equal- and value-weighted results can differ a lot,
-because long-run anomalies concentrate in small firms; report both.
+because long-run anomalies concentrate in small firms. Report both.
+
+**Rebalancing.** `rebalance = "fixed"` (default) resets every member to
+its weight each period: equal weights rebalanced daily, or the
+event-date value held throughout. Rebalancing to equal or other fixed
+weights biases the mean portfolio return upward, because bid-ask bounce
+and other noise in prices add to the measured return of the rebalanced
+portfolio (Blume and Stambaugh 1983; Roll 1983).
+`rebalance = "buy_hold"` lets each member's weight grow with its own
+gross return since the weight was set. For equal or event-column weights
+that is the date the firm entered the portfolio, so equal weights give
+the buy-and-hold equal-weighted portfolio and market capitalisation at
+the event tracks each member's current market value. For time-varying
+weights it is the date of the latest weight: with daily market values
+the two settings agree, and with monthly ones the weights are reset each
+month and drift in between. A missing return leaves the weight
+unchanged. Members leave when their returns stop (for example at
+delisting) and the weights of the others are renormalised. Holding
+periods and lags count periods of the trading calendar, so the same
+rules apply to monthly returns.
 
 **Standard errors.** `se = "classical"` (default) is OLS; `"HC1"` is
 White's heteroskedasticity-robust estimator, useful because the number
@@ -149,6 +187,10 @@ reported.
 
 ## References
 
+Blume, M. E., & Stambaugh, R. F. (1983). Biases in computed returns: An
+application to the size effect. *Journal of Financial Economics*, 12(3),
+387-404.
+
 Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite,
 heteroskedasticity and autocorrelation consistent covariance matrix.
 *Econometrica*, 55(3), 703-708.
@@ -172,6 +214,9 @@ Jensen, M. C. (1968). The performance of mutual funds in the period
 Mitchell, M. L., & Stafford, E. (2000). Managerial decisions and
 long-term stock price performance. *Journal of Business*, 73(3),
 287-329.
+
+Roll, R. (1983). On computing mean returns and the small firm premium.
+*Journal of Financial Economics*, 12(3), 371-386.
 
 ## See also
 
@@ -210,4 +255,18 @@ es_calendar_time(d, window = c(1, 60), model = "market", loadings = "firm")
 #> <es_calendar_time> Market model (excess returns), holding window (1,60), equal-weighted, firm loadings, OLS, classical standard errors
 #>   40 events, 307 portfolio days, mean 7.8 firms per day, 0 events without an estimation window left out
 #>   Daily alpha = 0.00027 (t = 0.53, p = 0.594), excess returns
+# buy-and-hold equal weights: equal at entry, then drifting with returns
+es_calendar_time(d, window = c(1, 60), model = "market", rebalance = "buy_hold")
+#> <es_calendar_time> Market model (excess returns), holding window (1,60), equal-weighted, buy-and-hold, OLS, classical standard errors
+#>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.591
+#>   Daily alpha = 0.00035 (t = 0.67, p = 0.502), excess returns
+# value weights updated daily from lagged market values (a made-up path:
+# the event-date value compounded with the firm's returns)
+mv <- sim_returns[order(sim_returns$firm, sim_returns$date), c("firm", "date", "ret")]
+mv$weight <- d$events$mcap[match(mv$firm, d$events$firm)] *
+  stats::ave(1 + mv$ret, mv$firm, FUN = cumprod)
+es_calendar_time(d, window = c(1, 60), model = "market", weights = mv)
+#> <es_calendar_time> Market model (excess returns), holding window (1,60), value (`table`, lagged)-weighted, OLS, classical standard errors
+#>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.452
+#>   Daily alpha = 0.00043 (t = 0.62, p = 0.539), excess returns
 ```

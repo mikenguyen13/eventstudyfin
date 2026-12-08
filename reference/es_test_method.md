@@ -5,7 +5,14 @@ Build a custom test statistic
 ## Usage
 
 ``` r
-es_test_method(name, fn, measures = "car", label = name, reference = "")
+es_test_method(
+  name,
+  fn,
+  measures = "car",
+  label = name,
+  reference = "",
+  weighted = FALSE
+)
 ```
 
 ## Arguments
@@ -47,6 +54,13 @@ es_test_method(name, fn, measures = "car", label = name, reference = "")
 
   :   the `es_fit` object.
 
+  weights
+
+  :   only when
+      [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
+      is called with `weights`: the event weights, aligned with `values`
+      and summing to one.
+
 - measures:
 
   Measures the test applies to: `"car"`, `"bhar"` or both.
@@ -58,6 +72,12 @@ es_test_method(name, fn, measures = "car", label = name, reference = "")
 - reference:
 
   Citation string.
+
+- weighted:
+
+  Does `fn` use `ctx$weights`? Default `FALSE`, and
+  [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
+  then refuses `weights` for this test instead of ignoring them.
 
 ## Value
 

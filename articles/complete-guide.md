@@ -88,7 +88,8 @@ CAR_i(\tau_1, \tau_2) = \sum_{t=\tau_1}^{\tau_2} AR_{it}, \qquad
 where the second term inside the brackets accounts for estimation error
 in $`\hat\alpha_i, \hat\beta_i`$ (MacKinlay 1997, eq. 13); the package
 always uses this exact form. Averaging over $`N`$ events gives the
-**CAAR**, $`\overline{CAR} = N^{-1} \sum_i CAR_i`$. The **buy-and-hold
+**CAAR**, $`\overline{CAR} = N^{-1} \sum_i CAR_i`$, with equal weights
+unless you choose others ([section 8.3](#weighting)). The **buy-and-hold
 abnormal return** compounds instead of summing,
 
 ``` math
@@ -558,19 +559,19 @@ es_compare(d_us, models = list("market", "ff6", "q5", "sy4", "bs6", es_model_zoo
 ``` r
 
 es_list_tests()
-#> # A tibble: 28 × 5
-#>    name       label                           measures  source   reference      
-#>    <chr>      <chr>                           <chr>     <chr>    <chr>          
-#>  1 t          Cross-sectional t               car, bhar built-in Brown and Warn…
-#>  2 crude      Crude dependence adjustment     car       built-in Brown and Warn…
-#>  3 patell     Patell standardised residual    car       built-in Patell (1976)  
-#>  4 cluster    Event-date clustered t          car, bhar built-in Goldsmith-Pink…
-#>  5 bmp        Boehmer-Musumeci-Poulsen        car       built-in Boehmer, Musum…
-#>  6 kp         Kolari-Pynnonen adjusted BMP    car       built-in Kolari and Pyn…
-#>  7 adj_patell Kolari-Pynnonen adjusted Patell car       built-in Kolari and Pyn…
-#>  8 corrado    Corrado rank                    car       built-in Corrado (1989)…
-#>  9 cz_sign    Corrado-Zivney sign             car       built-in Corrado and Zi…
-#> 10 sign       Sign                            car, bhar built-in Cowan (1992)   
+#> # A tibble: 28 × 6
+#>    name       label                           measures source reference weighted
+#>    <chr>      <chr>                           <chr>    <chr>  <chr>     <lgl>   
+#>  1 t          Cross-sectional t               car, bh… built… Brown an… TRUE    
+#>  2 crude      Crude dependence adjustment     car      built… Brown an… TRUE    
+#>  3 patell     Patell standardised residual    car      built… Patell (… FALSE   
+#>  4 cluster    Event-date clustered t          car, bh… built… Goldsmit… TRUE    
+#>  5 bmp        Boehmer-Musumeci-Poulsen        car      built… Boehmer,… FALSE   
+#>  6 kp         Kolari-Pynnonen adjusted BMP    car      built… Kolari a… FALSE   
+#>  7 adj_patell Kolari-Pynnonen adjusted Patell car      built… Kolari a… FALSE   
+#>  8 corrado    Corrado rank                    car      built… Corrado … FALSE   
+#>  9 cz_sign    Corrado-Zivney sign             car      built… Corrado … FALSE   
+#> 10 sign       Sign                            car, bh… built… Cowan (1… FALSE   
 #> # ℹ 18 more rows
 es_default_tests()
 #> [1] "t"        "patell"   "bmp"      "kp"       "corrado"  "gen_sign" "grank"
@@ -913,6 +914,46 @@ invested, rather than of the average firm (`ew_return`). When small
 firms react more, as here, the value-weighted figure is smaller in
 absolute value. Report both.
 
+[`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)
+tests a weighted CAAR directly. `weights` names an event column, here
+market value before the event, and `"per_firm"` counts each firm once,
+so that serial announcers do not dominate the average. The t, crude and
+event-date clustered tests accept weights. Rank, sign and standardised
+tests refuse them, because they have no agreed weighted form.
+
+``` r
+
+cols <- c("test", "n", "estimate", "statistic", "p_value", "weights")
+es_test(fit, test = c("t", "crude", "cluster"), window = c(0, 1), weights = "mcap")[cols]
+#> # A tibble: 3 × 6
+#>   test        n  estimate statistic p_value weights
+#>   <chr>   <int>     <dbl>     <dbl>   <dbl> <chr>  
+#> 1 t         200 0.0000383   0.00567   0.995 mcap   
+#> 2 crude     200 0.0000383   0.00584   0.995 mcap   
+#> 3 cluster   200 0.0000383   0.00564   0.996 mcap
+es_test(fit, window = c(0, 1), weights = "per_firm")[cols]
+#> # A tibble: 1 × 6
+#>   test      n estimate statistic p_value weights 
+#>   <chr> <int>    <dbl>     <dbl>   <dbl> <chr>   
+#> 1 t       200  0.00122     0.432   0.666 per_firm
+```
+
+Weighting is a choice at almost every stage of a study, and a referee
+may ask about any of them:
+
+| Stage | Options | Where |
+|----|----|----|
+| Market index | value, equal, or capped value weights, on total or free-float market value | `es_market_return(weights = , cap = , float = )` |
+| Average across events | equal, any event column, one weight per firm | `es_test(weights = )` |
+|  | precision (inverse variance) | tests `"patell"`, `"bmp"`, `"pw"`, `"egls"` |
+|  | dollar-weighted | [`es_value()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_value.md) (`vw_return`) |
+| Portfolio of events | fixed or buy-and-hold weights | `es_portfolio(weights = , rebalance = )` |
+| Cross-sectional regression | OLS, inverse CAR variance, any event column, one weight per firm, GLS | `es_cross_section(weights = )`, [`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md) |
+| Long horizon | equal or value, fixed, buy-and-hold or updated each period, OLS or WLS | `es_calendar_time(weights = , rebalance = , regression = )` |
+| Control firms | equal, kernel, entropy balancing, synthetic control | `es_model_control(weights = )`, `es_model_did(weights = )`, [`es_model_synth()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md), [`es_model_sdid()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md) |
+| Staggered panels | sampling weights, covariates by outcome regression, IPW or doubly robust | `es_panel(weights = , covariates = , est_method = )` |
+| Bootstrap | Rademacher, Webb or Mammen draws | `es_bootstrap(method = "wild", weights = )` |
+
 ### 8.4 Local currencies and constant prices
 
 Outside the United States, market values come in local currency. A
@@ -1112,7 +1153,7 @@ ggplot(m2$data, aes(sue, car, colour = ifelse(size < 6, "Small (size < 6)", "Lar
 
 ![Two-day CARs against SUE with separate fitted lines for small and
 large firms; the small-firm line is
-steeper.](complete-guide_files/figure-html/unnamed-chunk-29-1.png)
+steeper.](complete-guide_files/figure-html/unnamed-chunk-30-1.png)
 
 Columns (2), (4), (5) and (6) share one estimate and differ only in its
 interval; WLS moves the estimate itself. A coefficient plot shows this
@@ -1141,7 +1182,7 @@ ggplot(coefs, aes(estimate, spec)) +
 
 ![Estimates and 95 percent intervals of the SUE slope and its small-firm
 interaction under five standard-error
-choices.](complete-guide_files/figure-html/unnamed-chunk-30-1.png)
+choices.](complete-guide_files/figure-html/unnamed-chunk-31-1.png)
 
 ### 9.2 Sample splits
 
@@ -1171,7 +1212,7 @@ autoplot(by_size)
 ```
 
 ![CAR with confidence interval for each size tercile, small to
-large.](complete-guide_files/figure-html/unnamed-chunk-31-1.png)
+large.](complete-guide_files/figure-html/unnamed-chunk-32-1.png)
 
 Report N, mean and median CAR and the share positive per group, with a
 parametric and a rank-based difference test.
@@ -1253,7 +1294,7 @@ autoplot(av_mkt)
 
 ![Cumulative average abnormal log turnover by day; flat before the event
 and a step up on days 0 and
-1.](complete-guide_files/figure-html/unnamed-chunk-34-1.png)
+1.](complete-guide_files/figure-html/unnamed-chunk-35-1.png)
 
 **Abnormal volatility.**
 [`es_volatility()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.md)
@@ -1279,7 +1320,7 @@ autoplot(vol)
 
 ![Mean squared standardized abnormal return by day; close to 1 except a
 spike on days 0 and
-1.](complete-guide_files/figure-html/unnamed-chunk-36-1.png)
+1.](complete-guide_files/figure-html/unnamed-chunk-37-1.png)
 
 Return variance rises around the announcement, partly the simulated 1.5x
 and partly the spread between good- and bad-news reactions. This is why
@@ -1318,7 +1359,7 @@ autoplot(ch)
 ```
 
 ![Coefficient plot of the channel regression; the interaction interval
-spans zero.](complete-guide_files/figure-html/unnamed-chunk-38-1.png)
+spans zero.](complete-guide_files/figure-html/unnamed-chunk-39-1.png)
 
 The interaction `sue:smallTRUE` is the difference in response
 coefficients (simulated: 0.0045). Here it has the right sign but is
@@ -1486,7 +1527,7 @@ ggplot(est, aes(estimate, model)) +
 ![Day-0 estimates with 95 percent t intervals by model against the true
 3 percent effect; factor models and plain control comparisons sit to the
 right of the truth, synth and gsynth near
-it.](complete-guide_files/figure-html/unnamed-chunk-41-1.png)
+it.](complete-guide_files/figure-html/unnamed-chunk-42-1.png)
 
 The factor models and plain control comparisons absorb the latent
 factor’s move into the “abnormal” return and overstate the effect. The
@@ -1518,7 +1559,7 @@ autoplot(att)
 ```
 
 ![Synthetic-control ATT by event day with placebo
-band.](complete-guide_files/figure-html/unnamed-chunk-42-1.png)
+band.](complete-guide_files/figure-html/unnamed-chunk-43-1.png)
 
 With several event dates, `inference = "cluster"` clusters by event date
 instead, and `test = "cluster"` does the same for any model in
@@ -1620,7 +1661,7 @@ ggplot(res[res$inference == "placebo", ], aes(model, bias, fill = scenario)) +
 
 ![Bias of the day-0 ATT by model in the misspecified and well-specified
 scenarios; factor models are biased only when
-misspecified.](complete-guide_files/figure-html/unnamed-chunk-46-1.png)
+misspecified.](complete-guide_files/figure-html/unnamed-chunk-47-1.png)
 
 When the factor model is right, every estimator is nearly unbiased. When
 it is wrong, only the synthetic and generalized synthetic controls
@@ -1679,7 +1720,7 @@ ggplot(
 
 ![Densities of one-year BHARs and CARs with no true effect; neither is
 centred on zero and the BHAR has a long right
-tail.](complete-guide_files/figure-html/unnamed-chunk-48-1.png)
+tail.](complete-guide_files/figure-html/unnamed-chunk-49-1.png)
 
 ### 11.6 Practical guidance
 
@@ -1757,7 +1798,7 @@ autoplot(cmp_good)
 ```
 
 ![CAAR by window for four models; filled points are significant at 5
-percent.](complete-guide_files/figure-html/unnamed-chunk-50-1.png)
+percent.](complete-guide_files/figure-html/unnamed-chunk-51-1.png)
 
 Every model, test and window in one grid shows where the evidence is
 fragile:
@@ -1781,7 +1822,7 @@ ggplot(r, aes(test, model, fill = evidence)) +
 
 ![Grid of p-values by model and test, one panel per window, shaded by
 significance
-level.](complete-guide_files/figure-html/unnamed-chunk-51-1.png)
+level.](complete-guide_files/figure-html/unnamed-chunk-52-1.png)
 
 Here only `kp` under the constant-mean model fails, and the rank tests
 weaken under that model in the 11-day window. Models agree over short
@@ -1848,7 +1889,7 @@ ggplot(s, aes(estimate, factor(model, levels = rev(unique(model))))) +
 
 ![Two-day CAAR with 95 percent intervals for each estimation-window
 length and gap; the estimates barely
-move.](complete-guide_files/figure-html/unnamed-chunk-54-1.png)
+move.](complete-guide_files/figure-html/unnamed-chunk-55-1.png)
 
 ### 12.3 Bootstrap inference
 
@@ -1882,7 +1923,7 @@ autoplot(b)
 
 ![Histograms of bootstrap t statistics under the null for three windows,
 with the observed statistic marked far in the right
-tail.](complete-guide_files/figure-html/unnamed-chunk-56-1.png)
+tail.](complete-guide_files/figure-html/unnamed-chunk-57-1.png)
 
 ### 12.4 Placebo event dates
 
@@ -1914,7 +1955,7 @@ autoplot(pl)
 
 ![Rejection rate of each test under no effect and a 1% effect across
 placebo
-samples.](complete-guide_files/figure-html/unnamed-chunk-57-1.png)
+samples.](complete-guide_files/figure-html/unnamed-chunk-58-1.png)
 
 With 20 samples, 10% is within noise of 5% (`pl$summary$mc_se`) and the
 smallest possible empirical p-value is 1/21. Use several hundred in a
@@ -1971,7 +2012,7 @@ autoplot(pw)
 ```
 
 ![Power of each test by number of events and size of the abnormal
-return.](complete-guide_files/figure-html/unnamed-chunk-59-1.png)
+return.](complete-guide_files/figure-html/unnamed-chunk-60-1.png)
 
 Twenty replications per cell keep this guide fast; use 500 or more.
 
@@ -2093,7 +2134,7 @@ autoplot(ct[["EW, OLS"]])
 
 ![Cumulative abnormal return of the equal-weighted calendar-time
 portfolio over calendar dates, with the alpha drift as a dashed
-line.](complete-guide_files/figure-html/unnamed-chunk-63-1.png)
+line.](complete-guide_files/figure-html/unnamed-chunk-64-1.png)
 
 |  | BHAR | Calendar time |
 |----|----|----|
@@ -2162,7 +2203,7 @@ latex <- es_table(main,
 cat(latex, sep = "\n")
 #> \begin{table}
 #> 
-#> \caption{\label{tab:unnamed-chunk-66}Cumulative abnormal returns}
+#> \caption{\label{tab:unnamed-chunk-67}Cumulative abnormal returns}
 #> \centering
 #> \begin{tabular}[t]{lrrrrrrr}
 #> \toprule
@@ -2227,7 +2268,7 @@ autoplot(fit_good) +
 
 ![CAAR in percent from day -20 to +20 with a 95 percent confidence band
 and a jump at day
-0.](complete-guide_files/figure-html/unnamed-chunk-69-1.png)
+0.](complete-guide_files/figure-html/unnamed-chunk-70-1.png)
 
 ``` r
 
@@ -2240,7 +2281,7 @@ ggplot(es_aar(fit_good), aes(event_time, aar)) +
 
 ![Bar chart of daily average abnormal returns with error bars; days 0
 and 1 stand
-out.](complete-guide_files/figure-html/unnamed-chunk-70-1.png)
+out.](complete-guide_files/figure-html/unnamed-chunk-71-1.png)
 
 ``` r
 
@@ -2248,7 +2289,7 @@ autoplot(fit_good, type = "car_dist", car_window = c(0, 1))
 ```
 
 ![Histogram of two-day CARs with the mean
-marked.](complete-guide_files/figure-html/unnamed-chunk-71-1.png)
+marked.](complete-guide_files/figure-html/unnamed-chunk-72-1.png)
 
 Every result object has a default figure:
 

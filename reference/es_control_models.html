@@ -76,9 +76,23 @@ returns difference those factors out.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">es_model_control</span><span class="op">(</span>n_match <span class="op">=</span> <span class="cn">NULL</span>, controls <span class="op">=</span> <span class="cn">NULL</span>, min_controls <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">es_model_control</span><span class="op">(</span></span>
+<span>  n_match <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  controls <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  min_controls <span class="op">=</span> <span class="fl">10L</span>,</span>
+<span>  weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"kernel"</span>, <span class="st">"ebal"</span><span class="op">)</span>,</span>
+<span>  bandwidth <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"beta"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">es_model_did</span><span class="op">(</span>n_match <span class="op">=</span> <span class="cn">NULL</span>, controls <span class="op">=</span> <span class="cn">NULL</span>, min_controls <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span>
+<span><span class="fu">es_model_did</span><span class="op">(</span></span>
+<span>  n_match <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  controls <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  min_controls <span class="op">=</span> <span class="fl">10L</span>,</span>
+<span>  weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"kernel"</span>, <span class="st">"ebal"</span><span class="op">)</span>,</span>
+<span>  bandwidth <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"beta"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">es_model_synth</span><span class="op">(</span></span>
 <span>  intercept <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -122,6 +136,22 @@ vector of candidate control firm ids, or a data frame with columns
 
 <dt id="arg-min-controls">min_controls<a class="anchor" aria-label="anchor" href="#arg-min-controls"></a></dt>
 <dd><p>Minimum number of eligible controls per event.</p></dd>
+
+
+<dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
+<dd><p>For <code>"control"</code>/<code>"did"</code>: <code>"equal"</code> (default), <code>"kernel"</code>
+or <code>"ebal"</code> weights on the controls (see Control weights).</p></dd>
+
+
+<dt id="arg-bandwidth">bandwidth<a class="anchor" aria-label="anchor" href="#arg-bandwidth"></a></dt>
+<dd><p>For <code>weights = "kernel"</code>: <code>NULL</code> for 1.1 times the
+largest control distance of each event, or one positive bandwidth in
+the units of the distance.</p></dd>
+
+
+<dt id="arg-balance">balance<a class="anchor" aria-label="anchor" href="#arg-balance"></a></dt>
+<dd><p>For <code>weights = "ebal"</code>: the estimation-window moments to
+balance, one or more of <code>"mean"</code>, <code>"beta"</code> and <code>"sd"</code>.</p></dd>
 
 
 <dt id="arg-intercept-sum-to-one">intercept, sum_to_one<a class="anchor" aria-label="anchor" href="#arg-intercept-sum-to-one"></a></dt>
@@ -184,7 +214,8 @@ controls used as pseudo-treated units. Default 100.</p></dd>
 of the controls (or of the <code>n_match</code> controls whose estimation-window
 returns are closest to the event firm's). Consistent when treatment is
 as good as randomly assigned across firms. Pass <code>controls</code> for
-characteristic-matched controls (size, book-to-market, industry).</p></li>
+characteristic-matched controls (size, book-to-market, industry), and
+<code>weights</code> to weight them unequally (see Control weights).</p></li>
 <li><p><strong>did</strong>: difference in differences: as <code>"control"</code> plus the event
 firm's average estimation-window return gap.</p></li>
 <li><p><strong>synth</strong>: synthetic control, Goldsmith-Pinkham and Lyu (2025,
@@ -249,6 +280,51 @@ characteristic matching). Events with fewer than <code>min_controls</code> eligi
 controls are dropped by <code><a href="es_fit.html">es_fit()</a></code> with a reason.</p>
     </div>
     <div class="section level2">
+    <h2 id="control-weights">Control weights<a class="anchor" aria-label="anchor" href="#control-weights"></a></h2>
+
+
+<p><code>weights</code> sets how <code>"control"</code> and <code>"did"</code> average the controls of each
+event. The weights are fixed on the estimation window and applied on the
+event days.</p><ul><li><p><code>"equal"</code> (default): \(w_j = 1/J\).</p></li>
+<li><p><code>"kernel"</code>: Epanechnikov kernel weights
+\(w_j \propto \max\{0, 1 - (d_j/h)^2\}\), decreasing in the distance
+\(d_j\) between control \(j\) and the event firm, as in the kernel
+matching of Heckman, Ichimura and Todd (1997, 1998). The distance is the
+<code>distance</code> column of a per-event <code>controls</code> table, such as the
+characteristic distance returned by <code><a href="es_match_controls.html">es_match_controls()</a></code>. Without one
+it is the root mean squared estimation-window return gap, the criterion
+<code>n_match</code> ranks by. The default bandwidth \(h\) is 1.1 times the
+largest distance in the event's control set, so the farthest control
+keeps a positive weight (about a sixth of a perfect match's). A numeric
+<code>bandwidth</code> is one \(h\) for every event: controls at distance
+\(h\) or more get no weight, and an event with none closer is dropped.</p></li>
+<li><p><code>"ebal"</code>: entropy balancing (Hainmueller 2012), the weights closest to
+uniform in Kullback-Leibler divergence for which the weighted average of
+the controls' estimation-window <code>balance</code> moments equals the event
+firm's: mean return (<code>"mean"</code>), market beta (<code>"beta"</code>, which needs the
+market role) and return standard deviation (<code>"sd"</code>). The default
+balances the mean and the beta: when returns follow the market model
+with firm-specific intercepts and betas, these make the weighted
+controls match the event firm's intercept and market exposure, the two
+sources of bias in the counterfactual. The volatility is a firm
+characteristic that does not enter that bias, and each extra moment
+makes balance harder to reach. <code><a href="es_match_controls.html">es_match_controls()</a></code> returns distances
+rather than the characteristics themselves, so characteristic matches
+are weighted with <code>"kernel"</code>. The weights come from the convex dual of
+the problem, solved by Newton steps. They exist only when the event
+firm's moments lie inside the convex hull of its controls' moments,
+which a large pool (the default) usually provides and ten matched
+controls often do not. Other events fall back to equal weights, the
+<code>balanced</code> column of <code>tidy(fit, "params")</code> records which, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>
+and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> count them. Each balanced moment other than the mean
+costs one residual degree of freedom.</p></li>
+</ul><p>Unequal weights store the realised weights in the fit, one row per event
+and control in <code>tidy(fit, "weights")</code>, and the effective number of
+controls \(1/\sum_j w_j^2\) as <code>ess</code> in <code>tidy(fit, "params")</code>. The
+prediction-error variance treats the weights as fixed, as it treats the
+<code>n_match</code> selection.</p>
+    </div>
+    <div class="section level2">
     <h2 id="inference">Inference<a class="anchor" aria-label="anchor" href="#inference"></a></h2>
 
 
@@ -279,6 +355,15 @@ difference-in-differences and synthetic control methods: A synthesis.
 NBER Working Paper 22791.</p>
 <p>Goldsmith-Pinkham, P., &amp; Lyu, T. (2025). Causal inference in financial
 event studies. arXiv:2511.15123.</p>
+<p>Hainmueller, J. (2012). Entropy balancing for causal effects: A
+multivariate reweighting method to produce balanced samples in
+observational studies. <em>Political Analysis</em>, 20(1), 25-46.</p>
+<p>Heckman, J. J., Ichimura, H., &amp; Todd, P. E. (1997). Matching as an
+econometric evaluation estimator: Evidence from evaluating a job training
+programme. <em>Review of Economic Studies</em>, 64(4), 605-654.</p>
+<p>Heckman, J. J., Ichimura, H., &amp; Todd, P. (1998). Matching as an
+econometric evaluation estimator. <em>Review of Economic Studies</em>, 65(2),
+261-294.</p>
 <p>Xu, Y. (2017). Generalized synthetic control method: Causal inference
 with interactive fixed effects models. <em>Political Analysis</em>, 25(1),
 57-76.</p>
@@ -322,6 +407,18 @@ with interactive fixed effects models. <em>Political Analysis</em>, 25(1),
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> t     (0,0)     12   0.035<span style="text-decoration: underline;">9</span>      5.20 2.93<span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span> ***   Cros… car                0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 6 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span>
+<span class="r-in"><span><span class="co"># DID with controls entropy-balanced on mean return and market beta</span></span></span>
+<span class="r-in"><span><span class="va">fit_e</span> <span class="op">&lt;-</span> <span class="fu"><a href="es_fit.html">es_fit</a></span><span class="op">(</span><span class="va">d</span>, model <span class="op">=</span> <span class="fu">es_model_did</span><span class="op">(</span>weights <span class="op">=</span> <span class="st">"ebal"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fit_e</span>, <span class="st">"weights"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   event_id         firm    weight</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> F0045_2015-12-31 F0001 1.50<span style="color: #949494;">e</span><span style="color: #BB0000;">- 4</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> F0045_2015-12-31 F0002 2.25<span style="color: #949494;">e</span><span style="color: #BB0000;">- 8</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> F0045_2015-12-31 F0003 4.09<span style="color: #949494;">e</span><span style="color: #BB0000;">-10</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> F0045_2015-12-31 F0004 3.02<span style="color: #949494;">e</span><span style="color: #BB0000;">- 7</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> F0045_2015-12-31 F0005 4.34<span style="color: #949494;">e</span><span style="color: #BB0000;">- 7</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> F0045_2015-12-31 F0006 2.24<span style="color: #949494;">e</span><span style="color: #BB0000;">- 4</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

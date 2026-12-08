@@ -44,7 +44,11 @@ es_cross_section(
 
 - weights:
 
-  `"ols"` (default) or `"wls"` (inverse CAR variance).
+  `"ols"` (default), `"wls"` (inverse CAR variance), the name of a
+  numeric event column with non-negative weights such as market
+  capitalisation (WLS with those weights), or `"per_firm"` (WLS with
+  each firm counted once). A column called `per_firm` is an error, so
+  the keyword cannot be mistaken for it.
 
 - se:
 
@@ -92,7 +96,17 @@ inefficient and its classical standard errors are wrong.
 estimation window (for BHARs \\1/(\hat\sigma_i^2 L_i)\\), as recommended
 by Karafiath (1994) and Chandra and Balachandran (1990). Weighting by
 inverse variance is the same as regressing standardised CARs scaled the
-same way.
+same way. Your own weights answer a different question: with market
+capitalisation the coefficients describe the average dollar rather than
+the average firm, and `"per_firm"` gives each event the weight 1/(number
+of its firm's events in the sample), so serial announcers count once.
+Events with a missing or zero weight are dropped. Every standard error
+below applies to any weights, as the sandwich forms for weighted least
+squares (what
+[`sandwich::vcovHC()`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)
+and
+[`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
+give for `lm(weights = )`).
 
 **Standard errors.** `"HC3"` (default) is the jackknife-like
 heteroskedasticity-consistent estimator of MacKinnon and White (1985),
@@ -185,7 +199,7 @@ cs
 #>  (Intercept) 0.03356  0.04535   0.74  0.464      
 #>  size        0.00104  0.00566   0.18  0.855      
 #>  true_beta   -0.02357 0.02158   -1.09 0.282      
-#>   R-squared 0.037, adjusted -0.015; largest VIF 1.0 (true_beta)
+#>   R-squared 0.037, adjusted -0.015; largest VIF 1.0 (size)
 autoplot(cs)
 
 es_cross_section(fit, car ~ size, weights = "wls", se = "HC3")
@@ -194,6 +208,13 @@ es_cross_section(fit, car ~ size, weights = "wls", se = "HC3")
 #>  (Intercept) 0.04799  0.03312   1.45  0.156      
 #>  size        -0.00414 0.00461   -0.90 0.375      
 #>   R-squared 0.030, adjusted 0.004; largest VIF 1.0 (size)
+fit$events$mcap <- exp(fit$events$size) # `size` is log market cap
+es_cross_section(fit, car ~ true_beta, weights = "mcap")
+#> <es_cross_section> CAR(-1,1) on 40 events: WLS by mcap, HC3 standard errors
+#>  term        estimate std_error t     p_value sig
+#>  (Intercept) 0.08469  0.03392   2.50  0.017   ** 
+#>  true_beta   -0.05601 0.03211   -1.74 0.089   *  
+#>   R-squared 0.104, adjusted 0.080; largest VIF 1.0 (true_beta)
 es_cross_section(fit, car ~ size, portfolio = TRUE)
 #> <es_cross_section> CAR(-1,1) on 40 events: OLS, portfolio standard errors
 #>  term        estimate std_error t    p_value sig

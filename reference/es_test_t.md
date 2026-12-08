@@ -19,7 +19,9 @@ An `es_test_method` object for the `test` argument of
 ## Details
 
 It uses only the cross-section of CARs, so it is robust to event-induced
-variance but not to cross-sectional correlation.
+variance but not to cross-sectional correlation. With
+`es_test(weights = )` it is the `"pw"` statistic with the user's weights
+in place of precision weights.
 
 A jackknife test is not offered: the jackknife standard error of a mean
 equals \\s/\sqrt N\\, so a jackknifed CAAR test is this test.

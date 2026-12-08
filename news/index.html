@@ -76,6 +76,16 @@
 <li>
 <code>es_source_yahoo(exchange = )</code> covers markets worldwide with the exchange’s Yahoo index and ticker suffix.</li>
 <li>The test suite reproduces the QE1 Treasury yield responses of Krishnamurthy and Vissing-Jorgensen (2011, Table 1) from public FRED data.</li>
+<li>
+<code>es_test(weights = )</code> tests a CAAR weighted by any event column (market value, deal value) or with <code>"per_firm"</code>, which counts each firm once. The <code>"t"</code>, <code>"crude"</code> and <code>"cluster"</code> tests accept weights, other tests refuse them, and <code>es_test_method(weighted = )</code> flags custom tests that do. <code>es_cross_section(weights = )</code> takes the same column names and <code>"per_firm"</code> for weighted least squares.</li>
+<li>
+<code>es_portfolio(rebalance = "buy_hold")</code> and <code>es_calendar_time(rebalance = "buy_hold")</code>: buy-and-hold weights that drift with each member’s return, free of the rebalancing bias of Blume and Stambaugh (1983) and Roll (1983). <code>es_calendar_time(weights = )</code> also takes a firm-date table of market values, used lagged, for value weights updated every period.</li>
+<li>
+<code>es_market_return(weights = "capped", cap = )</code> caps every firm’s index weight and spreads the excess pro rata, and <code>float =</code> weights by free-float market value.</li>
+<li>
+<code><a href="../reference/es_control_models.html">es_model_control()</a></code> and <code><a href="../reference/es_control_models.html">es_model_did()</a></code> weight control firms by an Epanechnikov kernel in the match distance (<code>weights = "kernel"</code>, Heckman, Ichimura and Todd 1997, 1998) or by entropy balancing on each event firm’s estimation-window mean return and market beta (<code>weights = "ebal"</code>, Hainmueller 2012). <code>tidy(fit, "weights")</code> returns the weights.</li>
+<li>
+<code>es_panel(weights = , covariates = , est_method = )</code>: sampling weights in every method, and covariates in every method but <code>"dcdh"</code>. With covariates, <code>"callaway_santanna"</code> uses the outcome-regression, inverse probability weighted or doubly robust (default) estimators of Sant’Anna and Zhao (2020), with influence functions that carry the estimation of both models. Estimates match <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html" class="external-link">did::att_gt()</a></code> and <code>fixest</code>.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="renamed-functions-and-arguments-1-0-0">Renamed functions and arguments<a class="anchor" aria-label="anchor" href="#renamed-functions-and-arguments-1-0-0"></a></h3>

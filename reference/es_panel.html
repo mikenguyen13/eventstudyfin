@@ -85,6 +85,9 @@ the event-study estimates are to violations of parallel trends.</p>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base_period <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"varying"</span>, <span class="st">"universal"</span><span class="op">)</span>,</span>
 <span>  bin <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  est_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dr"</span>, <span class="st">"ipw"</span>, <span class="st">"reg"</span><span class="op">)</span>,</span>
 <span>  conf <span class="op">=</span> <span class="fu">deprecated</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -156,6 +159,22 @@ restored.</p></dd>
 <dd><p>For <code>"dynamic"</code>: bin event times beyond the window into the end
 points instead of dropping those observations. An error for
 <code>"stacked"</code>, whose sub-experiments end at the window.</p></dd>
+
+
+<dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
+<dd><p><code>NULL</code> or the name of a column of non-negative sampling
+weights, constant within units.</p></dd>
+
+
+<dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
+<dd><p><code>NULL</code>, column names, or a one-sided formula such as
+<code>~ size + factor(industry)</code>. Not for <code>"dcdh"</code>.</p></dd>
+
+
+<dt id="arg-est-method">est_method<a class="anchor" aria-label="anchor" href="#arg-est-method"></a></dt>
+<dd><p>For <code>"callaway_santanna"</code> with <code>covariates</code>: <code>"dr"</code>
+(doubly robust), <code>"ipw"</code> (inverse probability weighting) or <code>"reg"</code>
+(outcome regression).</p></dd>
 
 
 <dt id="arg-conf">conf<a class="anchor" aria-label="anchor" href="#arg-conf"></a></dt>
@@ -244,8 +263,8 @@ functions, including the estimation of the weights. <code>n_boot &gt; 0</code> r
 the multiplier bootstrap (Rademacher weights drawn by cluster) of
 their Algorithm 1: its standard errors replace the analytic ones, and
 <code>band_low</code>, <code>band_high</code> give uniform (sup-t) bands for the event-time
-path and for ATT(g,t). Without covariates the outcome-regression, IPW
-and doubly robust estimators coincide.</p></li>
+path and for ATT(g,t). With <code>covariates</code>, each ATT(g,t) is a
+conditional comparison (see "Weights and covariates").</p></li>
 <li><p><code>"dcdh"</code>: \(DID_\ell\) of de Chaisemartin and D'Haultfoeuille
 (2024): for each switcher, the outcome change from \(G_i - 1\) to
 \(G_i - 1 + \ell\) minus the mean change of units not yet treated at
@@ -321,6 +340,49 @@ effects are nested in clusters), as <code>fixest</code>, and use \(t_{G-1}\)
 critical values. The other methods use normal ones.</p>
     </div>
     <div class="section level2">
+    <h2 id="weights-and-covariates">Weights and covariates<a class="anchor" aria-label="anchor" href="#weights-and-covariates"></a></h2>
+
+
+<p><code>weights</code> names a column of sampling (population) weights, constant
+within units. Units with zero weight are dropped. Every method then
+targets the weighted population. The regression methods use weighted
+least squares, and their cluster-robust standard errors sum the weighted
+scores, as <code>fixest</code>. For <code>"stacked"</code> the corrective weights use weighted
+unit counts and multiply the sampling weights. <code>"callaway_santanna"</code> and
+<code>"dcdh"</code> use weighted means of the outcome changes and weight cohorts and
+switchers by their summed weights (as <code><a href="https://bcallaway11.github.io/did/reference/aggte.html" class="external-link">did::aggte()</a></code>), and the influence
+functions and both bootstraps carry the weights. <code>"bjs"</code> fits the
+imputation model by weighted least squares and averages
+\(\hat\tau_{it}\) with weights proportional to the sampling weights, as
+<code>didimputation</code>, and its variance uses the implied observation weights
+\(v_{it}\) of that weighted fit. The averages over event times or
+cohorts (the <code>att</code> of <code>"dynamic"</code>, the cohort shares of <code>"sun_abraham"</code>)
+also weight by summed weights rather than counts. <code>n_obs</code> still counts
+observations.</p>
+<p><code>covariates</code> enter <code>"twfe"</code>, <code>"dynamic"</code>, <code>"sun_abraham"</code> and
+<code>"stacked"</code> as regressors with a common slope. Covariates constant within
+units are absorbed by the unit effects and dropped. In <code>"bjs"</code> they enter
+the first-stage model of \(Y_{it}(0)\), fitted to the untreated
+observations (Borusyak, Jaravel and Spiess 2024), and the implied weights
+of the variance include their estimation. In <code>"callaway_santanna"</code> each
+ATT(g,t) conditions on the covariates in the earlier of its two periods
+(Callaway and Sant'Anna 2021), as the did package does. That is the base
+period except for pre-treatment ATT(g,t) under <code>base_period = "universal"</code>. The comparison uses a 2x2 estimator of Sant'Anna and Zhao
+(2020) chosen by <code>est_method</code>. <code>"reg"</code> regresses the control units' outcome
+change on the covariates. <code>"ipw"</code> reweights the controls by the odds of a
+logit propensity score, with weights normalized to sum to one. <code>"dr"</code>, the
+default, combines the two and is consistent if either model is right.
+Without covariates the three coincide. The influence functions include
+the estimation of the propensity score and the outcome regression, so
+the analytic standard errors and the multiplier bootstrap account for
+it. As in the DRDID package, propensity scores are capped at \(1 -
+10^{-6}\) and control units with a score above 0.995 get no weight. A
+warning flags such controls and scores above 0.999 (weak overlap, where
+did drops the ATT(g,t) instead). An ATT(g,t) whose covariates are
+collinear among its units is dropped with a warning. <code>"dcdh"</code> does not
+take covariates. Rows with a missing covariate are dropped.</p>
+    </div>
+    <div class="section level2">
     <h2 id="data-requirements">Data requirements<a class="anchor" aria-label="anchor" href="#data-requirements"></a></h2>
 
 
@@ -364,6 +426,9 @@ treatment timing. <em>Journal of Econometrics</em>, 225(2), 254-277.</p>
 <p>Roth, J. (2022). Pretest with caution: Event-study estimates after
 testing for parallel trends. <em>American Economic Review: Insights</em>, 4(3),
 305-322.</p>
+<p>Sant'Anna, P. H. C., &amp; Zhao, J. (2020). Doubly robust
+difference-in-differences estimators. <em>Journal of Econometrics</em>, 219(1),
+101-122.</p>
 <p>Sun, L., &amp; Abraham, S. (2021). Estimating dynamic treatment effects in
 event studies with heterogeneous treatment effects. <em>Journal of
 Econometrics</em>, 225(2), 175-199.</p>
@@ -439,6 +504,27 @@ difference-in-differences. NBER Working Paper 32054.
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate std_error statistic  p_value conf_low conf_high</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>     1.60     0.187      8.57 5.99<span style="color: #949494;">e</span><span style="color: #BB0000;">-12</span>     1.23      1.98</span>
+<span class="r-in"><span><span class="co"># sampling weights and a covariate, doubly robust</span></span></span>
+<span class="r-in"><span><span class="va">panel</span><span class="op">$</span><span class="va">size</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">60</span><span class="op">)</span><span class="op">[</span><span class="va">panel</span><span class="op">$</span><span class="va">unit</span><span class="op">]</span></span></span>
+<span class="r-in"><span><span class="va">panel</span><span class="op">$</span><span class="va">pop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">60</span>, <span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span><span class="op">[</span><span class="va">panel</span><span class="op">$</span><span class="va">unit</span><span class="op">]</span></span></span>
+<span class="r-in"><span><span class="fu">es_panel</span><span class="op">(</span><span class="va">panel</span>, <span class="st">"unit"</span>, <span class="st">"year"</span>, <span class="st">"y"</span>, <span class="st">"first_treated"</span>,</span></span>
+<span class="r-in"><span>  method <span class="op">=</span> <span class="st">"callaway_santanna"</span>, leads <span class="op">=</span> <span class="fl">3</span>, lags <span class="op">=</span> <span class="fl">3</span>,</span></span>
+<span class="r-in"><span>  weights <span class="op">=</span> <span class="st">"pop"</span>, covariates <span class="op">=</span> <span class="op">~</span><span class="va">size</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_panel&gt; Callaway and Sant'Anna (2021); controls: never treated</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   60 units (15 never treated), 3 cohorts, 600 observations, balanced panel</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   weights: pop; covariates: ~size; est_method: dr</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ATT = 2.286 (SE 0.2406, p = &lt;1e-04; 95% CI 1.815 to 2.758)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Pre-trends: Wald chi2(3) = 0.96, p = 0.812</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  rel_time estimate std_error  p_value n_obs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -3    0.181     0.405 6.55e-01    30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -2   -0.157     0.328 6.32e-01    45</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -1    0.274     0.335 4.14e-01    45</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         0    0.765     0.274 5.18e-03    45</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         1    1.821     0.294 5.93e-10    45</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         2    2.222     0.283 3.79e-15    45</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         3    3.022     0.283 1.36e-26    30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Next: tidy(x), glance(x), autoplot(x)</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

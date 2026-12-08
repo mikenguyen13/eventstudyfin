@@ -70,7 +70,9 @@ dates. With few use <code><a href="es_test_crs.html">es_test_crs()</a></code>.</
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Cross-sectional t with CR1 standard errors clustered by the event's
 trading date (\(G\) dates). Goldsmith-Pinkham and Lyu (2025, Remark 2)
-recommend clustering on event timing. <code>NA</code> (with a warning) for one date.</p>
+recommend clustering on event timing. <code>NA</code> (with a warning) for one date.
+With weights it tests the weighted mean, as <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> on a
+weighted intercept-only regression.</p>
     </div>
     <div class="section level2">
     <h2 id="statistic">Statistic<a class="anchor" aria-label="anchor" href="#statistic"></a></h2>

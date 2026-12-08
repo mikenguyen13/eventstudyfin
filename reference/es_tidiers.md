@@ -82,7 +82,7 @@ glance(x, ...)
 # S3 method for class 'es_fit'
 tidy(
   x,
-  what = c("aar", "car", "ar", "params", "events"),
+  what = c("aar", "car", "ar", "params", "events", "weights"),
   window = c(-1L, 1L),
   conf.int = FALSE,
   conf.level = 0.95,
@@ -178,6 +178,11 @@ scale).
   `AAR[k]`, with the CAAR alongside; `what = "car"` per-event CARs over
   `window`; `"ar"` abnormal returns; `"params"` per-event model
   parameters; `"events"` the event table with status and drop reasons.
+  `"weights"` gives the control-firm weights of
+  [`es_model_control()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md)
+  and
+  [`es_model_did()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_control_models.md)
+  fitted with `weights = "kernel"` or `"ebal"`.
 
 - `tidy(<event_study>)` the test results.
 

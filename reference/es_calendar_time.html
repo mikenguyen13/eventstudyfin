@@ -79,7 +79,8 @@ portfolio is a single time series.</p>
 <span>  regression <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ols"</span>, <span class="st">"wls"</span><span class="op">)</span>,</span>
 <span>  loadings <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"constant"</span>, <span class="st">"firm"</span><span class="op">)</span>,</span>
 <span>  se <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"classical"</span>, <span class="st">"HC1"</span>, <span class="st">"HAC"</span><span class="op">)</span>,</span>
-<span>  lag <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  lag <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rebalance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fixed"</span>, <span class="st">"buy_hold"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -108,8 +109,10 @@ enter the regression.</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
-<dd><p><code>NULL</code> (equal weights) or the name of a positive numeric
-event column used as value weights.</p></dd>
+<dd><p><code>NULL</code> (equal weights), the name of a positive numeric
+event column used as value weights, or time-varying weights: a data
+frame with columns <code>firm</code>, <code>date</code> and <code>weight</code>, used lagged one period
+(see Details).</p></dd>
 
 
 <dt id="arg-regression">regression<a class="anchor" aria-label="anchor" href="#arg-regression"></a></dt>
@@ -131,6 +134,12 @@ loadings; see Details).</p></dd>
 <dd><p>Number of lags for <code>se = "HAC"</code>; default
 \(\lfloor 4 (T/100)^{2/9} \rfloor\).</p></dd>
 
+
+<dt id="arg-rebalance">rebalance<a class="anchor" aria-label="anchor" href="#arg-rebalance"></a></dt>
+<dd><p><code>"fixed"</code> (default: each member is reset to its weight
+every period) or <code>"buy_hold"</code> (weights drift with each member's return
+since the weight was set). See Details.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -138,8 +147,9 @@ loadings; see Details).</p></dd>
 (tibble: <code>term</code>, <code>estimate</code>, <code>std_error</code>, <code>statistic</code>, <code>df</code>, <code>p_value</code>),
 <code>portfolio</code> (tibble of daily portfolio returns and firm counts),
 <code>model</code>, <code>window</code>, <code>sigma</code>, <code>r_squared</code>, <code>n_days</code>, <code>n_events</code>,
-<code>excess</code> (whether returns were measured in excess of <code>rf</code>), <code>weights</code>,
-<code>loadings</code>, <code>n_no_loadings</code> (events left out for lack of an estimation
+<code>excess</code> (whether returns were measured in excess of <code>rf</code>), <code>weights</code>
+(<code>"equal"</code>, the column name, or <code>"table"</code> for a data frame),
+<code>lagged_weights</code>, <code>rebalance</code>, <code>loadings</code>, <code>n_no_loadings</code> (events left out for lack of an estimation
 window), <code>se</code> and <code>lag</code>. With <code>loadings = "firm"</code>, <code>portfolio</code> also has
 the daily abnormal return <code>ar</code>, and <code>coef</code> has only <code>alpha</code>. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the cumulative abnormal portfolio
 return over calendar time.</p>
@@ -166,9 +176,33 @@ output says so.</p>
 <p><strong>Weighting.</strong> Portfolios are equal-weighted by default. <code>weights =</code>
 names an event column (for example market capitalisation at the event
 date) for a value-weighted portfolio: each event firm keeps that weight
-throughout its holding period. Fama (1998) and Mitchell and Stafford
-(2000) stress that equal- and value-weighted results can differ a lot,
-because long-run anomalies concentrate in small firms; report both.</p>
+throughout its holding period. For value weights updated every period,
+as in Fama (1998), give time-varying weights instead: a data frame with
+columns <code>firm</code>, <code>date</code> and <code>weight</code>, such as daily or monthly market
+capitalisation. A firm's weight on date \(t\) is then its latest weight dated before
+\(t\), so the portfolio uses no information from \(t\), as in
+<code><a href="es_market_return.html">es_market_return()</a></code>. Missing weights are skipped, and a firm with no
+earlier weight stays out of the portfolio until it has one. Fama (1998) and
+Mitchell and Stafford (2000) stress that equal- and value-weighted
+results can differ a lot, because long-run anomalies concentrate in
+small firms. Report both.</p>
+<p><strong>Rebalancing.</strong> <code>rebalance = "fixed"</code> (default) resets every member to
+its weight each period: equal weights rebalanced daily, or the
+event-date value held throughout. Rebalancing to equal or other fixed
+weights biases the mean portfolio return upward, because bid-ask bounce
+and other noise in prices add to the measured return of the rebalanced
+portfolio (Blume and Stambaugh 1983; Roll 1983). <code>rebalance = "buy_hold"</code> lets each member's weight grow with its own gross return
+since the weight was set. For equal or event-column weights that is the
+date the firm entered the portfolio, so equal weights give the
+buy-and-hold equal-weighted portfolio and market capitalisation at the
+event tracks each member's current market value. For time-varying
+weights it is the date of the latest weight: with daily market values
+the two settings agree, and with monthly ones the weights are reset each
+month and drift in between. A missing return leaves the weight
+unchanged. Members leave when their returns stop (for example at
+delisting) and the weights of the others are renormalised. Holding
+periods and lags count periods of the trading calendar, so the same rules
+apply to monthly returns.</p>
 <p><strong>Standard errors.</strong> <code>se = "classical"</code> (default) is OLS; <code>"HC1"</code> is
 White's heteroskedasticity-robust estimator, useful because the number
 of firms in the portfolio, and so its variance, changes over time;
@@ -198,7 +232,10 @@ reported.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite,
+    <p>Blume, M. E., &amp; Stambaugh, R. F. (1983). Biases in computed returns: An
+application to the size effect. <em>Journal of Financial Economics</em>, 12(3),
+387-404.</p>
+<p>Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite,
 heteroskedasticity and autocorrelation consistent covariance matrix.
 <em>Econometrica</em>, 55(3), 703-708.</p>
 <p>Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
@@ -214,6 +251,8 @@ tests of long-run abnormal stock returns. <em>Journal of Finance</em>, 54(1),
 1945-1964. <em>Journal of Finance</em>, 23(2), 389-416.</p>
 <p>Mitchell, M. L., &amp; Stafford, E. (2000). Managerial decisions and long-term
 stock price performance. <em>Journal of Business</em>, 73(3), 287-329.</p>
+<p>Roll, R. (1983). On computing mean returns and the small firm premium.
+<em>Journal of Financial Economics</em>, 12(3), 371-386.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -252,6 +291,20 @@ stock price performance. <em>Journal of Business</em>, 73(3), 287-329.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_calendar_time&gt; Market model (excess returns), holding window (1,60), equal-weighted, firm loadings, OLS, classical standard errors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   40 events, 307 portfolio days, mean 7.8 firms per day, 0 events without an estimation window left out</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Daily alpha = 0.00027 (t = 0.53, p = 0.594), excess returns</span>
+<span class="r-in"><span><span class="co"># buy-and-hold equal weights: equal at entry, then drifting with returns</span></span></span>
+<span class="r-in"><span><span class="fu">es_calendar_time</span><span class="op">(</span><span class="va">d</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">60</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"market"</span>, rebalance <span class="op">=</span> <span class="st">"buy_hold"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_calendar_time&gt; Market model (excess returns), holding window (1,60), equal-weighted, buy-and-hold, OLS, classical standard errors</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.591</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Daily alpha = 0.00035 (t = 0.67, p = 0.502), excess returns</span>
+<span class="r-in"><span><span class="co"># value weights updated daily from lagged market values (a made-up path:</span></span></span>
+<span class="r-in"><span><span class="co"># the event-date value compounded with the firm's returns)</span></span></span>
+<span class="r-in"><span><span class="va">mv</span> <span class="op">&lt;-</span> <span class="va">sim_returns</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">sim_returns</span><span class="op">$</span><span class="va">firm</span>, <span class="va">sim_returns</span><span class="op">$</span><span class="va">date</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm"</span>, <span class="st">"date"</span>, <span class="st">"ret"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-in"><span><span class="va">mv</span><span class="op">$</span><span class="va">weight</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">mcap</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">mv</span><span class="op">$</span><span class="va">firm</span>, <span class="va">d</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">firm</span><span class="op">)</span><span class="op">]</span> <span class="op">*</span></span></span>
+<span class="r-in"><span>  <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/ave.html" class="external-link">ave</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="va">mv</span><span class="op">$</span><span class="va">ret</span>, <span class="va">mv</span><span class="op">$</span><span class="va">firm</span>, FUN <span class="op">=</span> <span class="va">cumprod</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">es_calendar_time</span><span class="op">(</span><span class="va">d</span>, window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">60</span><span class="op">)</span>, model <span class="op">=</span> <span class="st">"market"</span>, weights <span class="op">=</span> <span class="va">mv</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_calendar_time&gt; Market model (excess returns), holding window (1,60), value (`table`, lagged)-weighted, OLS, classical standard errors</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   40 events, 307 portfolio days, mean 7.8 firms per day, R-squared 0.452</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Daily alpha = 0.00043 (t = 0.62, p = 0.539), excess returns</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

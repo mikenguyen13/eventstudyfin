@@ -21,7 +21,9 @@ An `es_test_method` object for the `test` argument of
 Brown and Warner's (1980, 1985) crude dependence adjustment.
 \\s\_{AAR}\\ is the time-series standard deviation of the average
 residual over the estimation window, so it absorbs cross-sectional
-correlation when events share calendar dates.
+correlation when events share calendar dates. With weights, the average
+residual is that of the weighted portfolio of the tested events, over
+the members with a residual that day.
 
 ## Statistic
 

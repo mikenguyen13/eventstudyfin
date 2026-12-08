@@ -22,7 +22,9 @@ An `es_test_method` object for the `test` argument of
 Cross-sectional t with CR1 standard errors clustered by the event's
 trading date (\\G\\ dates). Goldsmith-Pinkham and Lyu (2025, Remark 2)
 recommend clustering on event timing. `NA` (with a warning) for one
-date.
+date. With weights it tests the weighted mean, as
+[`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
+on a weighted intercept-only regression.
 
 ## Statistic
 

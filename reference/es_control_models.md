@@ -14,9 +14,23 @@ returns difference those factors out.
 ## Usage
 
 ``` r
-es_model_control(n_match = NULL, controls = NULL, min_controls = 10L)
+es_model_control(
+  n_match = NULL,
+  controls = NULL,
+  min_controls = 10L,
+  weights = c("equal", "kernel", "ebal"),
+  bandwidth = NULL,
+  balance = c("mean", "beta")
+)
 
-es_model_did(n_match = NULL, controls = NULL, min_controls = 10L)
+es_model_did(
+  n_match = NULL,
+  controls = NULL,
+  min_controls = 10L,
+  weights = c("equal", "kernel", "ebal"),
+  bandwidth = NULL,
+  balance = c("mean", "beta")
+)
 
 es_model_synth(
   intercept = FALSE,
@@ -59,6 +73,22 @@ es_model_gsynth(
 - min_controls:
 
   Minimum number of eligible controls per event.
+
+- weights:
+
+  For `"control"`/`"did"`: `"equal"` (default), `"kernel"` or `"ebal"`
+  weights on the controls (see Control weights).
+
+- bandwidth:
+
+  For `weights = "kernel"`: `NULL` for 1.1 times the largest control
+  distance of each event, or one positive bandwidth in the units of the
+  distance.
+
+- balance:
+
+  For `weights = "ebal"`: the estimation-window moments to balance, one
+  or more of `"mean"`, `"beta"` and `"sd"`.
 
 - intercept, sum_to_one:
 
@@ -128,7 +158,8 @@ An `es_model` object.
   of the controls (or of the `n_match` controls whose estimation-window
   returns are closest to the event firm's). Consistent when treatment is
   as good as randomly assigned across firms. Pass `controls` for
-  characteristic-matched controls (size, book-to-market, industry).
+  characteristic-matched controls (size, book-to-market, industry), and
+  `weights` to weight them unequally (see Control weights).
 
 - **did**: difference in differences: as `"control"` plus the event
   firm's average estimation-window return gap.
@@ -199,6 +230,59 @@ control set (for characteristic matching). Events with fewer than
 [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
 with a reason.
 
+## Control weights
+
+`weights` sets how `"control"` and `"did"` average the controls of each
+event. The weights are fixed on the estimation window and applied on the
+event days.
+
+- `"equal"` (default): \\w_j = 1/J\\.
+
+- `"kernel"`: Epanechnikov kernel weights \\w_j \propto \max\\0, 1 -
+  (d_j/h)^2\\\\, decreasing in the distance \\d_j\\ between control
+  \\j\\ and the event firm, as in the kernel matching of Heckman,
+  Ichimura and Todd (1997, 1998). The distance is the `distance` column
+  of a per-event `controls` table, such as the characteristic distance
+  returned by
+  [`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md).
+  Without one it is the root mean squared estimation-window return gap,
+  the criterion `n_match` ranks by. The default bandwidth \\h\\ is 1.1
+  times the largest distance in the event's control set, so the farthest
+  control keeps a positive weight (about a sixth of a perfect match's).
+  A numeric `bandwidth` is one \\h\\ for every event: controls at
+  distance \\h\\ or more get no weight, and an event with none closer is
+  dropped.
+
+- `"ebal"`: entropy balancing (Hainmueller 2012), the weights closest to
+  uniform in Kullback-Leibler divergence for which the weighted average
+  of the controls' estimation-window `balance` moments equals the event
+  firm's: mean return (`"mean"`), market beta (`"beta"`, which needs the
+  market role) and return standard deviation (`"sd"`). The default
+  balances the mean and the beta: when returns follow the market model
+  with firm-specific intercepts and betas, these make the weighted
+  controls match the event firm's intercept and market exposure, the two
+  sources of bias in the counterfactual. The volatility is a firm
+  characteristic that does not enter that bias, and each extra moment
+  makes balance harder to reach.
+  [`es_match_controls()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_match_controls.md)
+  returns distances rather than the characteristics themselves, so
+  characteristic matches are weighted with `"kernel"`. The weights come
+  from the convex dual of the problem, solved by Newton steps. They
+  exist only when the event firm's moments lie inside the convex hull of
+  its controls' moments, which a large pool (the default) usually
+  provides and ten matched controls often do not. Other events fall back
+  to equal weights, the `balanced` column of `tidy(fit, "params")`
+  records which, and [`print()`](https://rdrr.io/r/base/print.html) and
+  [`glance()`](https://generics.r-lib.org/reference/glance.html) count
+  them. Each balanced moment other than the mean costs one residual
+  degree of freedom.
+
+Unequal weights store the realised weights in the fit, one row per event
+and control in `tidy(fit, "weights")`, and the effective number of
+controls \\1/\sum_j w_j^2\\ as `ess` in `tidy(fit, "params")`. The
+prediction-error variance treats the weights as fixed, as it treats the
+`n_match` selection.
+
 ## Inference
 
 Abnormal returns from these models plug into every
@@ -237,6 +321,18 @@ NBER Working Paper 22791.
 
 Goldsmith-Pinkham, P., & Lyu, T. (2025). Causal inference in financial
 event studies. arXiv:2511.15123.
+
+Hainmueller, J. (2012). Entropy balancing for causal effects: A
+multivariate reweighting method to produce balanced samples in
+observational studies. *Political Analysis*, 20(1), 25-46.
+
+Heckman, J. J., Ichimura, H., & Todd, P. E. (1997). Matching as an
+econometric evaluation estimator: Evidence from evaluating a job
+training programme. *Review of Economic Studies*, 64(4), 605-654.
+
+Heckman, J. J., Ichimura, H., & Todd, P. (1998). Matching as an
+econometric evaluation estimator. *Review of Economic Studies*, 65(2),
+261-294.
 
 Xu, Y. (2017). Generalized synthetic control method: Causal inference
 with interactive fixed effects models. *Political Analysis*, 25(1),
@@ -281,4 +377,16 @@ es_test(fit_r, test = "t", window = c(0, 0))
 #> 1 t     (0,0)     12   0.0359      5.20 2.93e-4 ***   Cros… car                0
 #> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
 #> #   alternative <chr>, median <dbl>, pct_positive <dbl>
+# DID with controls entropy-balanced on mean return and market beta
+fit_e <- es_fit(d, model = es_model_did(weights = "ebal"))
+head(tidy(fit_e, "weights"))
+#> # A tibble: 6 × 3
+#>   event_id         firm    weight
+#>   <chr>            <chr>    <dbl>
+#> 1 F0045_2015-12-31 F0001 1.50e- 4
+#> 2 F0045_2015-12-31 F0002 2.25e- 8
+#> 3 F0045_2015-12-31 F0003 4.09e-10
+#> 4 F0045_2015-12-31 F0004 3.02e- 7
+#> 5 F0045_2015-12-31 F0005 4.34e- 7
+#> 6 F0045_2015-12-31 F0006 2.24e- 4
 ```

@@ -64,7 +64,12 @@ portfolio's benchmark follows its members even when their dates differ.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">es_portfolio</span><span class="op">(</span><span class="va">x</span>, by <span class="op">=</span> <span class="st">"event_date"</span>, weights <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">es_portfolio</span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  by <span class="op">=</span> <span class="st">"event_date"</span>,</span>
+<span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rebalance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fixed"</span>, <span class="st">"buy_hold"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,14 +88,21 @@ portfolio's benchmark follows its members even when their dates differ.</p>
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
 <dd><p><code>NULL</code> (default) for equal weights, or a column of
 <code>x$events</code> holding non-negative weights, such as market capitalisation
-before the event. Weights stay fixed over the window.</p></dd>
+before the event.</p></dd>
+
+
+<dt id="arg-rebalance">rebalance<a class="anchor" aria-label="anchor" href="#arg-rebalance"></a></dt>
+<dd><p><code>"fixed"</code> (default) keeps each member's weight constant
+over the window, or <code>"buy_hold"</code> lets it drift with the member's own
+return. See Details.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An <code>es_data</code> object with one event per portfolio. <code>events</code> gains
 <code>n_members</code>; the element <code>members</code> lists each member's portfolio,
-<code>event_id</code>, <code>firm</code> and normalised <code>weight</code>.</p>
+<code>event_id</code>, <code>firm</code> and normalised (initial) <code>weight</code>. <code>spec$portfolio</code>
+records <code>by</code>, <code>weights</code> and <code>rebalance</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -109,13 +121,34 @@ of Brown and Warner (1980).</p></li>
 </ul><p>The cost is power: a test on G portfolios has G observations, not N
 events. Members missing a return on a day drop out of that day's mean,
 and the benchmark is averaged over the same members.</p>
+<p><strong>Rebalancing.</strong> With <code>rebalance = "fixed"</code> (default) each member keeps
+its weight on every day, so the portfolio is rebalanced to its initial
+weights daily. Rebalancing to equal or other fixed weights biases the
+mean return upward, because bid-ask bounce and other noise in prices add
+to the measured return of the rebalanced portfolio (Blume and Stambaugh
+1983; Roll 1983). <code>rebalance = "buy_hold"</code> holds the initial positions
+instead: member \(i\)'s weight on relative day \(\tau\) is
+proportional to \(w_i \prod_{s &lt; \tau} (1 + R_{is})\), the product
+running over the earlier days of the same window. The weights restart at
+\(w_i\) on the first day of the estimation window and again on the
+first day of the event window, so the event-window portfolio is a
+buy-and-hold position from its first day, and the estimation window the
+models are fitted on is formed the same way. With equal weights this is
+the buy-and-hold equal-weighted portfolio. A missing return leaves a
+member's weight unchanged. A member whose returns stop, for example at a
+delisting, leaves the portfolio, and the weights are renormalised over
+the members still trading. The benchmark is averaged with the same
+weights.</p>
 <p>The result has the event-time layout, since a portfolio has no single
 firm or calendar to look up: calendar-time portfolios, BHARs from
 <code><a href="es_data.html">es_data()</a></code>, control-firm models and matching need the firm-level object.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Brown, S. J., &amp; Warner, J. B. (1980). Measuring security price
+    <p>Blume, M. E., &amp; Stambaugh, R. F. (1983). Biases in computed returns: An
+application to the size effect. <em>Journal of Financial Economics</em>, 12(3),
+387-404.</p>
+<p>Brown, S. J., &amp; Warner, J. B. (1980). Measuring security price
 performance. <em>Journal of Financial Economics</em>, 8(3), 205-258.</p>
 <p>Brown, S. J., &amp; Warner, J. B. (1985). Using daily stock returns: The case
 of event studies. <em>Journal of Financial Economics</em>, 14(1), 3-31.</p>
@@ -123,6 +156,8 @@ of event studies. <em>Journal of Financial Economics</em>, 14(1), 3-31.</p>
 of Business</em>, 47(3), 410-428.</p>
 <p>MacKinlay, A. C. (1997). Event studies in economics and finance.
 <em>Journal of Economic Literature</em>, 35(1), 13-39.</p>
+<p>Roll, R. (1983). On computing mean returns and the small firm premium.
+<em>Journal of Financial Economics</em>, 12(3), 371-386.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -171,6 +206,16 @@ of Business</em>, 47(3), 410-428.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> t     (-1,1)     2   0.018<span style="text-decoration: underline;">0</span>      4.82   0.130 <span style="color: #949494;">""</span>    Cros… car               -<span style="color: #BB0000;">1</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 6 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span>
+<span class="r-in"><span><span class="co"># buy-and-hold value weights: each member's weight drifts with its return</span></span></span>
+<span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">mcap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">size</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">es_portfolio</span><span class="op">(</span><span class="va">d</span>, by <span class="op">=</span> <span class="st">"big"</span>, weights <span class="op">=</span> <span class="st">"mcap"</span>, rebalance <span class="op">=</span> <span class="st">"buy_hold"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_data&gt; finance event study data</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Layout:            event_time</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Events:            2 usable of 2 (2 firms)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Estimation window: (-250,-11), min 100 obs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Event window:      (-10,10)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Returns:           simple</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Roles available:   market</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

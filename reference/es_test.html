@@ -67,7 +67,8 @@ over one or more windows.</p>
 <span>  benchmark <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"model"</span>, <span class="st">"market"</span><span class="op">)</span>,</span>
 <span>  winsorize <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  trim <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  p_adjust <span class="op">=</span> <span class="st">"none"</span></span>
+<span>  p_adjust <span class="op">=</span> <span class="st">"none"</span>,</span>
+<span>  weights <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -122,16 +123,32 @@ windows of each test, any method of <code><a href="https://rdrr.io/r/stats/p.adj
 <code>"BH"</code>). Default <code>"none"</code>. Adjusted values go to <code>p_adjusted</code>; <code>stars</code>
 then follow them.</p></dd>
 
+
+<dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
+<dd><p><code>NULL</code> (default) for equal weights. Otherwise the name of
+a numeric column of the events (carried over from <code>events</code> in
+<code><a href="es_data.html">es_data()</a></code>) holding non-negative weights, such as market
+capitalisation before the event or deal value, or <code>"per_firm"</code>, which
+gives each event the weight 1/(number of its firm's events in the test)
+so that every firm counts once. Weights are normalised to sum to one
+over the events that enter each test, after <code>winsorize</code>, <code>trim</code> and
+missing measures. Events with a missing or zero weight are left out.
+Only <code>"t"</code>, <code>"crude"</code> and <code>"cluster"</code> accept weights (see Details and
+<code>es_list_tests()$weighted</code>), and <code>test</code> then defaults to <code>"t"</code>. An
+event column called <code>per_firm</code> is an error, so the keyword cannot be
+mistaken for it.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble with one row per test and window: <code>test</code>, <code>window</code>, <code>n</code>,
-<code>estimate</code> (mean CAR or BHAR), <code>statistic</code>, <code>p_value</code>, <code>stars</code> (<code>*</code>
-p &lt; 0.10, <code>**</code> p &lt; 0.05, <code>***</code> p &lt; 0.01), then <code>label</code>, <code>measure</code>,
-<code>window_start</code>, <code>window_end</code>, <code>df</code>, <code>distribution</code>, <code>alternative</code>,
-<code>median</code> (median CAR or BHAR) and <code>pct_positive</code> (share of events with
-a positive measure). See <code><a href="es_compare.html">es_compare()</a></code> and <code><a href="es_table.html">es_table()</a></code> for
-comparison and publication tables.</p>
+<code>estimate</code> (mean CAR or BHAR, weighted with <code>weights</code>), <code>statistic</code>,
+<code>p_value</code>, <code>stars</code> (<code>*</code> p &lt; 0.10, <code>**</code> p &lt; 0.05, <code>***</code> p &lt; 0.01), then
+<code>label</code>, <code>measure</code>, <code>window_start</code>, <code>window_end</code>, <code>df</code>, <code>distribution</code>,
+<code>alternative</code>, <code>median</code> (median CAR or BHAR) and <code>pct_positive</code> (share
+of events with a positive measure), and with <code>weights</code> a <code>weights</code>
+column naming them. See <code><a href="es_compare.html">es_compare()</a></code> and <code><a href="es_table.html">es_table()</a></code> for comparison
+and publication tables.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -140,6 +157,30 @@ short windows; prefer <code>"kp"</code> when events cluster in calendar time;
 add <code>"corrado"</code>, <code>"gen_sign"</code> or <code>"grank"</code> when returns are fat-tailed or
 samples small; use <code>"skew_adj_t"</code> for BHARs. See
 <code><a href="../articles/complete-guide.html">vignette("complete-guide", package = "eventstudyfin")</a></code>, section 6.</p>
+<p><strong>Weights.</strong> By default every event counts equally. With <code>weights</code>, the
+estimate is the weighted mean \(\sum_i w_i CAR_i\) with
+\(\sum_i w_i = 1\), and the tests that accept weights test it:
+<code>"t"</code> divides it by its heteroskedasticity-robust standard error
+\(\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j CAR_j)^2}\) (the
+intercept of a weighted least-squares regression with HC1 errors,
+MacKinnon and White 1985) on \(N-1\) degrees of freedom, <code>"crude"</code>
+takes the time-series standard deviation of the weighted portfolio's
+estimation-window abnormal return, and <code>"cluster"</code> uses the CR1 standard
+error of the weighted mean clustered by event date. Market-capitalisation
+weights measure the effect on the average dollar invested rather than the
+average firm (Fama 1998), and <code>"per_firm"</code> keeps serial announcers from
+dominating the sample. Rank, sign and standardised tests have no agreed
+weighted form, so they refuse weights. To run them on a value-weighted
+portfolio, build it with <code><a href="es_portfolio.html">es_portfolio()</a></code> (<code>weights =</code>) before
+<code><a href="es_fit.html">es_fit()</a></code>. <code>median</code> and <code>pct_positive</code> stay unweighted.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
+finance. <em>Journal of Financial Economics</em>, 49(3), 283-306.</p>
+<p>MacKinnon, J. G., &amp; White, H. (1985). Some heteroskedasticity-consistent
+covariance matrix estimators with improved finite sample properties.
+<em>Journal of Econometrics</em>, 29(3), 305-325.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -189,6 +230,24 @@ samples small; use <code>"skew_adj_t"</code> for BHARs. See
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> sign  (0,10)    40   0.027<span style="text-decoration: underline;">4</span>      1.26  0.206  <span style="color: #949494;">""</span>    Sign  bhar               0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 6 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;</span></span>
+<span class="r-in"><span><span class="co"># value-weighted CAAR (`size` is log market cap), and each firm counted once</span></span></span>
+<span class="r-in"><span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">mcap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">size</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">es_test</span><span class="op">(</span><span class="va">fit</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"crude"</span>, <span class="st">"cluster"</span><span class="op">)</span>, weights <span class="op">=</span> <span class="st">"mcap"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 3 × 17</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   test  window     n estimate statistic p_value stars label measure window_start</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> t     (-1,1)    40   0.030<span style="text-decoration: underline;">7</span>      2.04  0.048<span style="text-decoration: underline;">0</span> **    Cros… car               -<span style="color: #BB0000;">1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> crude (-1,1)    40   0.030<span style="text-decoration: underline;">7</span>      2.46  0.014<span style="text-decoration: underline;">5</span> **    Crud… car               -<span style="color: #BB0000;">1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> clus… (-1,1)    40   0.030<span style="text-decoration: underline;">7</span>      2.04  0.049<span style="text-decoration: underline;">9</span> **    Even… car               -<span style="color: #BB0000;">1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 7 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;, weights &lt;chr&gt;</span></span>
+<span class="r-in"><span><span class="fu">es_test</span><span class="op">(</span><span class="va">fit</span>, weights <span class="op">=</span> <span class="st">"per_firm"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 17</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   test  window     n estimate statistic p_value stars label measure window_start</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> t     (-1,1)    40   0.018<span style="text-decoration: underline;">6</span>      3.14 0.003<span style="text-decoration: underline;">22</span> ***   Cros… car               -<span style="color: #BB0000;">1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 7 more variables: window_end &lt;int&gt;, df &lt;dbl&gt;, distribution &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   alternative &lt;chr&gt;, median &lt;dbl&gt;, pct_positive &lt;dbl&gt;, weights &lt;chr&gt;</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

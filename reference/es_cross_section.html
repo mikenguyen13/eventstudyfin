@@ -90,7 +90,11 @@ you put in <code>events</code> are carried along) and from <code>data</code>.</p
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
-<dd><p><code>"ols"</code> (default) or <code>"wls"</code> (inverse CAR variance).</p></dd>
+<dd><p><code>"ols"</code> (default), <code>"wls"</code> (inverse CAR variance), the
+name of a numeric event column with non-negative weights such as market
+capitalisation (WLS with those weights), or <code>"per_firm"</code> (WLS with each
+firm counted once). A column called <code>per_firm</code> is an error, so the
+keyword cannot be mistaken for it.</p></dd>
 
 
 <dt id="arg-se">se<a class="anchor" aria-label="anchor" href="#arg-se"></a></dt>
@@ -132,7 +136,14 @@ inefficient and its classical standard errors are wrong. <code>weights = "wls"</
 estimation window (for BHARs \(1/(\hat\sigma_i^2 L_i)\)), as
 recommended by Karafiath (1994) and Chandra and Balachandran (1990).
 Weighting by inverse variance is the same as regressing standardised
-CARs scaled the same way.</p>
+CARs scaled the same way. Your own weights answer a different question:
+with market capitalisation the coefficients describe the average dollar
+rather than the average firm, and <code>"per_firm"</code> gives each event the
+weight 1/(number of its firm's events in the sample), so serial
+announcers count once. Events with a missing or zero weight are dropped.
+Every standard error below applies to any weights, as the sandwich forms
+for weighted least squares (what <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> and
+<code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> give for <code>lm(weights = )</code>).</p>
 <p><strong>Standard errors.</strong> <code>"HC3"</code> (default) is the jackknife-like
 heteroskedasticity-consistent estimator of MacKinnon and White (1985),
 which keeps its size in the small samples typical of event studies
@@ -216,7 +227,7 @@ estimator and a direct test for heteroskedasticity. <em>Econometrica</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept) 0.03356  0.04535   0.74  0.464      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  size        0.00104  0.00566   0.18  0.855      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  true_beta   -0.02357 0.02158   -1.09 0.282      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   R-squared 0.037, adjusted -0.015; largest VIF 1.0 (true_beta)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   R-squared 0.037, adjusted -0.015; largest VIF 1.0 (size)</span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">cs</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="es_cross_section-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu">es_cross_section</span><span class="op">(</span><span class="va">fit</span>, <span class="va">car</span> <span class="op">~</span> <span class="va">size</span>, weights <span class="op">=</span> <span class="st">"wls"</span>, se <span class="op">=</span> <span class="st">"HC3"</span><span class="op">)</span></span></span>
@@ -225,6 +236,13 @@ estimator and a direct test for heteroskedasticity. <em>Econometrica</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept) 0.04799  0.03312   1.45  0.156      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  size        -0.00414 0.00461   -0.90 0.375      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   R-squared 0.030, adjusted 0.004; largest VIF 1.0 (size)</span>
+<span class="r-in"><span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">mcap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">events</span><span class="op">$</span><span class="va">size</span><span class="op">)</span> <span class="co"># `size` is log market cap</span></span></span>
+<span class="r-in"><span><span class="fu">es_cross_section</span><span class="op">(</span><span class="va">fit</span>, <span class="va">car</span> <span class="op">~</span> <span class="va">true_beta</span>, weights <span class="op">=</span> <span class="st">"mcap"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_cross_section&gt; CAR(-1,1) on 40 events: WLS by mcap, HC3 standard errors</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  term        estimate std_error t     p_value sig</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept) 0.08469  0.03392   2.50  0.017   ** </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  true_beta   -0.05601 0.03211   -1.74 0.089   *  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   R-squared 0.104, adjusted 0.080; largest VIF 1.0 (true_beta)</span>
 <span class="r-in"><span><span class="fu">es_cross_section</span><span class="op">(</span><span class="va">fit</span>, <span class="va">car</span> <span class="op">~</span> <span class="va">size</span>, portfolio <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_cross_section&gt; CAR(-1,1) on 40 events: OLS, portfolio standard errors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  term        estimate std_error t    p_value sig</span>

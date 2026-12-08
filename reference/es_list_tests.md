@@ -11,7 +11,7 @@ es_list_tests()
 ## Value
 
 A tibble with one row per test: `name`, `label`, `measures`, `source`,
-`reference`.
+`reference` and `weighted` (does it accept `es_test(weights = )`?).
 
 ## See also
 
@@ -26,18 +26,18 @@ Other tests:
 
 ``` r
 es_list_tests()
-#> # A tibble: 28 × 5
-#>    name       label                           measures  source   reference      
-#>    <chr>      <chr>                           <chr>     <chr>    <chr>          
-#>  1 t          Cross-sectional t               car, bhar built-in Brown and Warn…
-#>  2 crude      Crude dependence adjustment     car       built-in Brown and Warn…
-#>  3 patell     Patell standardised residual    car       built-in Patell (1976)  
-#>  4 cluster    Event-date clustered t          car, bhar built-in Goldsmith-Pink…
-#>  5 bmp        Boehmer-Musumeci-Poulsen        car       built-in Boehmer, Musum…
-#>  6 kp         Kolari-Pynnonen adjusted BMP    car       built-in Kolari and Pyn…
-#>  7 adj_patell Kolari-Pynnonen adjusted Patell car       built-in Kolari and Pyn…
-#>  8 corrado    Corrado rank                    car       built-in Corrado (1989)…
-#>  9 cz_sign    Corrado-Zivney sign             car       built-in Corrado and Zi…
-#> 10 sign       Sign                            car, bhar built-in Cowan (1992)   
+#> # A tibble: 28 × 6
+#>    name       label                           measures source reference weighted
+#>    <chr>      <chr>                           <chr>    <chr>  <chr>     <lgl>   
+#>  1 t          Cross-sectional t               car, bh… built… Brown an… TRUE    
+#>  2 crude      Crude dependence adjustment     car      built… Brown an… TRUE    
+#>  3 patell     Patell standardised residual    car      built… Patell (… FALSE   
+#>  4 cluster    Event-date clustered t          car, bh… built… Goldsmit… TRUE    
+#>  5 bmp        Boehmer-Musumeci-Poulsen        car      built… Boehmer,… FALSE   
+#>  6 kp         Kolari-Pynnonen adjusted BMP    car      built… Kolari a… FALSE   
+#>  7 adj_patell Kolari-Pynnonen adjusted Patell car      built… Kolari a… FALSE   
+#>  8 corrado    Corrado rank                    car      built… Corrado … FALSE   
+#>  9 cz_sign    Corrado-Zivney sign             car      built… Corrado … FALSE   
+#> 10 sign       Sign                            car, bh… built… Cowan (1… FALSE   
 #> # ℹ 18 more rows
 ```

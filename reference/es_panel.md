@@ -33,6 +33,9 @@ es_panel(
   seed = NULL,
   base_period = c("varying", "universal"),
   bin = FALSE,
+  weights = NULL,
+  covariates = NULL,
+  est_method = c("dr", "ipw", "reg"),
   conf = deprecated()
 )
 ```
@@ -102,6 +105,22 @@ es_panel(
   For `"dynamic"`: bin event times beyond the window into the end points
   instead of dropping those observations. An error for `"stacked"`,
   whose sub-experiments end at the window.
+
+- weights:
+
+  `NULL` or the name of a column of non-negative sampling weights,
+  constant within units.
+
+- covariates:
+
+  `NULL`, column names, or a one-sided formula such as
+  `~ size + factor(industry)`. Not for `"dcdh"`.
+
+- est_method:
+
+  For `"callaway_santanna"` with `covariates`: `"dr"` (doubly robust),
+  `"ipw"` (inverse probability weighting) or `"reg"` (outcome
+  regression).
 
 - conf:
 
@@ -198,8 +217,8 @@ Write \\G_i\\ for unit \\i\\'s first treated period (its cohort) and \\e
   the multiplier bootstrap (Rademacher weights drawn by cluster) of
   their Algorithm 1: its standard errors replace the analytic ones, and
   `band_low`, `band_high` give uniform (sup-t) bands for the event-time
-  path and for ATT(g,t). Without covariates the outcome-regression, IPW
-  and doubly robust estimators coincide.
+  path and for ATT(g,t). With `covariates`, each ATT(g,t) is a
+  conditional comparison (see "Weights and covariates").
 
 - `"dcdh"`: \\DID\_\ell\\ of de Chaisemartin and D'Haultfoeuille (2024):
   for each switcher, the outcome change from \\G_i - 1\\ to \\G_i - 1 +
@@ -277,6 +296,51 @@ the period (for `"stacked"`, sub-experiment x period) effects (unit
 effects are nested in clusters), as `fixest`, and use \\t\_{G-1}\\
 critical values. The other methods use normal ones.
 
+## Weights and covariates
+
+`weights` names a column of sampling (population) weights, constant
+within units. Units with zero weight are dropped. Every method then
+targets the weighted population. The regression methods use weighted
+least squares, and their cluster-robust standard errors sum the weighted
+scores, as `fixest`. For `"stacked"` the corrective weights use weighted
+unit counts and multiply the sampling weights. `"callaway_santanna"` and
+`"dcdh"` use weighted means of the outcome changes and weight cohorts
+and switchers by their summed weights (as
+[`did::aggte()`](https://bcallaway11.github.io/did/reference/aggte.html)),
+and the influence functions and both bootstraps carry the weights.
+`"bjs"` fits the imputation model by weighted least squares and averages
+\\\hat\tau\_{it}\\ with weights proportional to the sampling weights, as
+`didimputation`, and its variance uses the implied observation weights
+\\v\_{it}\\ of that weighted fit. The averages over event times or
+cohorts (the `att` of `"dynamic"`, the cohort shares of `"sun_abraham"`)
+also weight by summed weights rather than counts. `n_obs` still counts
+observations.
+
+`covariates` enter `"twfe"`, `"dynamic"`, `"sun_abraham"` and
+`"stacked"` as regressors with a common slope. Covariates constant
+within units are absorbed by the unit effects and dropped. In `"bjs"`
+they enter the first-stage model of \\Y\_{it}(0)\\, fitted to the
+untreated observations (Borusyak, Jaravel and Spiess 2024), and the
+implied weights of the variance include their estimation. In
+`"callaway_santanna"` each ATT(g,t) conditions on the covariates in the
+earlier of its two periods (Callaway and Sant'Anna 2021), as the did
+package does. That is the base period except for pre-treatment ATT(g,t)
+under `base_period = "universal"`. The comparison uses a 2x2 estimator
+of Sant'Anna and Zhao (2020) chosen by `est_method`. `"reg"` regresses
+the control units' outcome change on the covariates. `"ipw"` reweights
+the controls by the odds of a logit propensity score, with weights
+normalized to sum to one. `"dr"`, the default, combines the two and is
+consistent if either model is right. Without covariates the three
+coincide. The influence functions include the estimation of the
+propensity score and the outcome regression, so the analytic standard
+errors and the multiplier bootstrap account for it. As in the DRDID
+package, propensity scores are capped at \\1 - 10^{-6}\\ and control
+units with a score above 0.995 get no weight. A warning flags such
+controls and scores above 0.999 (weak overlap, where did drops the
+ATT(g,t) instead). An ATT(g,t) whose covariates are collinear among its
+units is dropped with a warning. `"dcdh"` does not take covariates. Rows
+with a missing covariate are dropped.
+
 ## Data requirements
 
 `time` must be whole numbers one unit apart (years, or a period index);
@@ -326,6 +390,10 @@ treatment timing. *Journal of Econometrics*, 225(2), 254-277.
 Roth, J. (2022). Pretest with caution: Event-study estimates after
 testing for parallel trends. *American Economic Review: Insights*, 4(3),
 305-322.
+
+Sant'Anna, P. H. C., & Zhao, J. (2020). Doubly robust
+difference-in-differences estimators. *Journal of Econometrics*, 219(1),
+101-122.
 
 Sun, L., & Abraham, S. (2021). Estimating dynamic treatment effects in
 event studies with heterogeneous treatment effects. *Journal of
@@ -403,4 +471,25 @@ es_panel(panel, "unit", "year", "y", "first_treated")$att
 #>   estimate std_error statistic  p_value conf_low conf_high
 #>      <dbl>     <dbl>     <dbl>    <dbl>    <dbl>     <dbl>
 #> 1     1.60     0.187      8.57 5.99e-12     1.23      1.98
+# sampling weights and a covariate, doubly robust
+panel$size <- rnorm(60)[panel$unit]
+panel$pop <- runif(60, 1, 3)[panel$unit]
+es_panel(panel, "unit", "year", "y", "first_treated",
+  method = "callaway_santanna", leads = 3, lags = 3,
+  weights = "pop", covariates = ~size
+)
+#> <es_panel> Callaway and Sant'Anna (2021); controls: never treated
+#>   60 units (15 never treated), 3 cohorts, 600 observations, balanced panel
+#>   weights: pop; covariates: ~size; est_method: dr
+#>   ATT = 2.286 (SE 0.2406, p = <1e-04; 95% CI 1.815 to 2.758)
+#>   Pre-trends: Wald chi2(3) = 0.96, p = 0.812
+#>  rel_time estimate std_error  p_value n_obs
+#>        -3    0.181     0.405 6.55e-01    30
+#>        -2   -0.157     0.328 6.32e-01    45
+#>        -1    0.274     0.335 4.14e-01    45
+#>         0    0.765     0.274 5.18e-03    45
+#>         1    1.821     0.294 5.93e-10    45
+#>         2    2.222     0.283 3.79e-15    45
+#>         3    3.022     0.283 1.36e-26    30
+#>   Next: tidy(x), glance(x), autoplot(x)
 ```
