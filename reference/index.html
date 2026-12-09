@@ -23,6 +23,7 @@
     <li><a class="dropdown-item" href="../articles/complete-guide.html">Complete guide</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/exchanges.html">Stock exchanges: world map, hours, price limits</a></li>
+    <li><a class="dropdown-item" href="../articles/data-sources.html">Free stock market data for every country</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-case-studies" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Case studies</button>
@@ -909,7 +910,7 @@
       </dl></div><div class="section level2">
       <h2 id="data-sources-and-factors">Data sources and factors<a class="anchor" aria-label="anchor" href="#data-sources-and-factors"></a></h2>
 
-      <div class="section-desc"><p>Adapters named after the data provider: CRSP, IBES and Compustat earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor’s price and event tables in local files or object storage; factors for any country from their authors’ libraries (French, Jensen-Kelly-Pedersen, AQR and others), the factor zoo, and factors built from your own stock data; multi-country, currency and credit-spread helpers.</p></div>
+      <div class="section-desc"><p>Adapters named after the data provider: CRSP, IBES and Compustat earnings dates, SEC EDGAR filings, Yahoo Finance (worldwide), DataCore, prices from any package or API with the index from anywhere, and any vendor’s price and event tables in local files or object storage; factors for any country from their authors’ libraries (French, Jensen-Kelly-Pedersen, AQR and others), the factor zoo, and factors built from your own stock data; multi-country, currency and credit-spread helpers.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -932,10 +933,24 @@
 
         <dt>
 
+          <code><a href="es_edgar_filings.html">es_edgar_filings()</a></code>
+
+        </dt>
+        <dd>Filings of U.S. firms from SEC EDGAR, as event dates</dd>
+
+        <dt>
+
           <code><a href="es_source_yahoo.html">es_source_yahoo()</a></code>
 
         </dt>
         <dd>Yahoo Finance data source (free)</dd>
+
+        <dt>
+
+          <code><a href="es_source_prices.html">es_source_prices()</a></code>
+
+        </dt>
+        <dd>Daily price data source from any provider</dd>
 
         <dt>
 
@@ -1076,6 +1091,22 @@
 
         </dt>
         <dd>Write EventStudyTools abnormal return calculator files</dd>
+      </dl></div><div class="section level2">
+      <h2 id="ai-assistants">AI assistants<a class="anchor" aria-label="anchor" href="#ai-assistants"></a></h2>
+
+      <div class="section-desc"><p>Event-study tools for Claude, ChatGPT, Copilot and any other client of the Model Context Protocol (MCP), or for an ellmer chat in R.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="es_tools.html">es_tools()</a></code> <code><a href="es_tools.html">es_mcp_server()</a></code>
+
+        </dt>
+        <dd>Event-study tools for AI assistants (MCP server)</dd>
       </dl></div><div class="section level2">
       <h2 id="exchanges">Exchanges<a class="anchor" aria-label="anchor" href="#exchanges"></a></h2>
 

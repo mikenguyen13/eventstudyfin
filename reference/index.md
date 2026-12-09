@@ -401,19 +401,25 @@ figures.
 ## Data sources and factors
 
 Adapters named after the data provider: CRSP, IBES and Compustat
-earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor’s
-price and event tables in local files or object storage; factors for any
-country from their authors’ libraries (French, Jensen-Kelly-Pedersen,
-AQR and others), the factor zoo, and factors built from your own stock
-data; multi-country, currency and credit-spread helpers.
+earnings dates, SEC EDGAR filings, Yahoo Finance (worldwide), DataCore,
+prices from any package or API with the index from anywhere, and any
+vendor’s price and event tables in local files or object storage;
+factors for any country from their authors’ libraries (French,
+Jensen-Kelly-Pedersen, AQR and others), the factor zoo, and factors
+built from your own stock data; multi-country, currency and
+credit-spread helpers.
 
 - [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md)
   : CRSP data source via a DBI connection (e.g. WRDS)
 - [`es_events_ibes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md)
   [`es_events_compustat()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md)
   : Earnings announcement dates from IBES and Compustat
+- [`es_edgar_filings()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_edgar_filings.md)
+  : Filings of U.S. firms from SEC EDGAR, as event dates
 - [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md)
   : Yahoo Finance data source (free)
+- [`es_source_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_prices.md)
+  : Daily price data source from any provider
 - [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md)
   : Daily prices and corporate events from tables, as a data source
 - [`es_source_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md)
@@ -457,6 +463,15 @@ data; multi-country, currency and credit-spread helpers.
   : Read EventStudyTools abnormal return calculator files
 - [`es_write_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_write_arc.md)
   : Write EventStudyTools abnormal return calculator files
+
+## AI assistants
+
+Event-study tools for Claude, ChatGPT, Copilot and any other client of
+the Model Context Protocol (MCP), or for an ellmer chat in R.
+
+- [`es_tools()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tools.md)
+  [`es_mcp_server()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tools.md)
+  : Event-study tools for AI assistants (MCP server)
 
 ## Exchanges
 

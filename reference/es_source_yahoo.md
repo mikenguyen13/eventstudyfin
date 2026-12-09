@@ -8,10 +8,13 @@ Yahoo covers most of the world's exchanges: with `exchange` (see
 [`es_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange.md))
 the market defaults to the exchange's Yahoo index and the exchange's
 Yahoo suffix is added to tickers that lack it, so `firm = "7203"` with
-`exchange = "XTKS"` downloads `"7203.T"`. Free and convenient for
-teaching and quick checks; for research, Yahoo data have survivorship
-bias (delisted firms are missing) and occasional errors, so prefer a
-research database.
+`exchange = "XTKS"` downloads `"7203.T"`. Where Yahoo has no index for
+the exchange, give the index from another source as `market` (see
+[`es_source_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_prices.md)).
+Free and convenient for teaching and quick checks. For research, Yahoo
+data have survivorship bias (delisted firms are missing) and occasional
+errors, and Yahoo's terms limit automated use, so prefer a research
+database.
 
 ## Usage
 
@@ -30,8 +33,9 @@ es_source_yahoo(
 
 - market:
 
-  Ticker of the market index. Default: the Yahoo index of `exchange`, or
-  the S&P 500 (`"^GSPC"`).
+  The market index: a Yahoo ticker, a data frame of index levels (`date`
+  and `adjusted` or `close`) or a function `(from, to)` returning one.
+  Default: the Yahoo index of `exchange`, or the S&P 500 (`"^GSPC"`).
 
 - buffer_days:
 
@@ -47,7 +51,8 @@ es_source_yahoo(
   `NULL` (default, nothing is stored) or a folder for cached downloads,
   such as
   [`es_cache_dir()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cache_dir.md).
-  Each symbol and date range is stored once.
+  Each symbol and date range is stored once. An index given as a data
+  frame or function is not cached.
 
 - refresh:
 
@@ -61,8 +66,8 @@ es_source_yahoo(
 
 ## Value
 
-An `es_source`; `fetch(events)` needs `events` with `firm` (ticker) and
-`event_date`.
+An `es_source`. Its `fetch(events)` needs `events` with `firm` (ticker)
+and `event_date`.
 
 ## See also
 
@@ -73,6 +78,7 @@ Other data sources:
 [`es_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_columns.md),
 [`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md),
 [`es_cz_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cz_factors.md),
+[`es_edgar_filings()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_edgar_filings.md),
 [`es_event_types()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_types.md),
 [`es_events_earnings`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md),
 [`es_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_example_files.md),
@@ -85,6 +91,7 @@ Other data sources:
 [`es_rf_from_yield()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_rf_from_yield.md),
 [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md),
 [`es_source_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md),
+[`es_source_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_prices.md),
 [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md),
 [`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md)
 

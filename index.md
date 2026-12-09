@@ -67,6 +67,10 @@ On the website only:
   exchanges](https://mikenguyen13.github.io/eventstudyfin/articles/exchanges.html)**:
   a live world map of 48 exchanges, with trading hours, daily price
   limits, settlement and Yahoo tickers for each.
+- **[Free stock market data, country by
+  country](https://mikenguyen13.github.io/eventstudyfin/articles/data-sources.html)**:
+  where to get free prices, indices and event dates for each market,
+  from Yahoo, CRAN packages, free APIs, SEC EDGAR and MCP servers.
 - **Case studies** on real data that anyone can download, one market and
   one well-known event each: [United
   States](https://mikenguyen13.github.io/eventstudyfin/articles/fomc-industries.html)
@@ -165,6 +169,14 @@ See
 Appendix C.
 
 ## For AI assistants
+
+[`es_mcp_server()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tools.md)
+serves the package to Claude, ChatGPT, Copilot, Cursor and any other
+client of the Model Context Protocol (MCP), so an assistant can run
+event studies, read exchange profiles and pull SEC EDGAR filings for
+you. With Claude Code:
+
+    claude mcp add eventstudyfin -- Rscript -e "eventstudyfin::es_mcp_server()"
 
 A compact, machine-readable API summary ships with the package:
 `system.file("llms.txt", package = "eventstudyfin")`, and [on the

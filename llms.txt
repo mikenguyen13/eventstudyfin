@@ -67,6 +67,10 @@ On the website only:
   exchanges](https://mikenguyen13.github.io/eventstudyfin/articles/exchanges.html)**:
   a live world map of 48 exchanges, with trading hours, daily price
   limits, settlement and Yahoo tickers for each.
+- **[Free stock market data, country by
+  country](https://mikenguyen13.github.io/eventstudyfin/articles/data-sources.html)**:
+  where to get free prices, indices and event dates for each market,
+  from Yahoo, CRAN packages, free APIs, SEC EDGAR and MCP servers.
 - **Case studies** on real data that anyone can download, one market and
   one well-known event each: [United
   States](https://mikenguyen13.github.io/eventstudyfin/articles/fomc-industries.html)
@@ -165,6 +169,14 @@ See
 Appendix C.
 
 ## For AI assistants
+
+[`es_mcp_server()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tools.md)
+serves the package to Claude, ChatGPT, Copilot, Cursor and any other
+client of the Model Context Protocol (MCP), so an assistant can run
+event studies, read exchange profiles and pull SEC EDGAR filings for
+you. With Claude Code:
+
+    claude mcp add eventstudyfin -- Rscript -e "eventstudyfin::es_mcp_server()"
 
 A compact, machine-readable API summary ships with the package:
 `system.file("llms.txt", package = "eventstudyfin")`, and [on the
@@ -597,19 +609,25 @@ figures.
 ## Data sources and factors
 
 Adapters named after the data provider: CRSP, IBES and Compustat
-earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor’s
-price and event tables in local files or object storage; factors for any
-country from their authors’ libraries (French, Jensen-Kelly-Pedersen,
-AQR and others), the factor zoo, and factors built from your own stock
-data; multi-country, currency and credit-spread helpers.
+earnings dates, SEC EDGAR filings, Yahoo Finance (worldwide), DataCore,
+prices from any package or API with the index from anywhere, and any
+vendor’s price and event tables in local files or object storage;
+factors for any country from their authors’ libraries (French,
+Jensen-Kelly-Pedersen, AQR and others), the factor zoo, and factors
+built from your own stock data; multi-country, currency and
+credit-spread helpers.
 
 - [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md)
   : CRSP data source via a DBI connection (e.g. WRDS)
 - [`es_events_ibes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md)
   [`es_events_compustat()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md)
   : Earnings announcement dates from IBES and Compustat
+- [`es_edgar_filings()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_edgar_filings.md)
+  : Filings of U.S. firms from SEC EDGAR, as event dates
 - [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md)
   : Yahoo Finance data source (free)
+- [`es_source_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_prices.md)
+  : Daily price data source from any provider
 - [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md)
   : Daily prices and corporate events from tables, as a data source
 - [`es_source_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md)
@@ -653,6 +671,15 @@ data; multi-country, currency and credit-spread helpers.
   : Read EventStudyTools abnormal return calculator files
 - [`es_write_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_write_arc.md)
   : Write EventStudyTools abnormal return calculator files
+
+## AI assistants
+
+Event-study tools for Claude, ChatGPT, Copilot and any other client of
+the Model Context Protocol (MCP), or for an ellmer chat in R.
+
+- [`es_tools()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tools.md)
+  [`es_mcp_server()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tools.md)
+  : Event-study tools for AI assistants (MCP server)
 
 ## Exchanges
 
@@ -783,6 +810,13 @@ results.
   Live world map of 48 stock exchanges with trading hours, daily price
   limits, settlement cycles, main indices and Yahoo tickers, for event
   studies in R with eventstudyfin.
+
+- [Free stock market data for event studies, country by
+  country](https://mikenguyen13.github.io/eventstudyfin/articles/data-sources.md):
+
+  Where to get free daily stock prices, market indices and event dates
+  for event studies in R in any country: Yahoo Finance, CRAN packages,
+  free APIs, SEC EDGAR filings and MCP servers for AI assistants.
 
 ### Case studies
 

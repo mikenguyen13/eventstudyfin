@@ -9,6 +9,7 @@
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/brazil-election-2022.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/china-trade-war.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/complete-guide.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/data-sources.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/eventstudyfin.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/exchanges.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/articles/fomc-industries.html</loc></url>
@@ -65,6 +66,7 @@
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_data.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_default_tests.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_edgar_filings.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_event_time.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_event_types.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.html</loc></url>
@@ -125,6 +127,7 @@
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_source.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_source_prices.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_spillover.html</loc></url>
@@ -165,6 +168,7 @@
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_test_wilcoxon.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_tests.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.html</loc></url>
+<url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_tools.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_validate.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_value.html</loc></url>
 <url><loc>https://mikenguyen13.github.io/eventstudyfin/reference/es_volatility.html</loc></url>

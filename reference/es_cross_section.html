@@ -25,6 +25,7 @@ the second stage of most event studies: which firms reacted more?"><meta propert
     <li><a class="dropdown-item" href="../articles/complete-guide.html">Complete guide</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/exchanges.html">Stock exchanges: world map, hours, price limits</a></li>
+    <li><a class="dropdown-item" href="../articles/data-sources.html">Free stock market data for every country</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-case-studies" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Case studies</button>
@@ -257,7 +258,7 @@ estimator and a direct test for heteroskedasticity. <em>Econometrica</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept) 0.03356  0.04535   0.74  0.464      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  size        0.00104  0.00566   0.18  0.855      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  true_beta   -0.02357 0.02158   -1.09 0.282      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   R-squared 0.037, adjusted -0.015; largest VIF 1.0 (size)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   R-squared 0.037, adjusted -0.015; largest VIF 1.0 (true_beta)</span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">cs</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="es_cross_section-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu">es_cross_section</span><span class="op">(</span><span class="va">fit</span>, <span class="va">car</span> <span class="op">~</span> <span class="va">size</span>, weights <span class="op">=</span> <span class="st">"wls"</span>, se <span class="op">=</span> <span class="st">"HC3"</span><span class="op">)</span></span></span>

@@ -66,6 +66,7 @@ Other data sources:
 [`es_columns()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_columns.md),
 [`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md),
 [`es_cz_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cz_factors.md),
+[`es_edgar_filings()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_edgar_filings.md),
 [`es_event_types()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_types.md),
 [`es_events_earnings`](https://mikenguyen13.github.io/eventstudyfin/reference/es_events_earnings.md),
 [`es_example_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_example_files.md),
@@ -77,6 +78,7 @@ Other data sources:
 [`es_read()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read.md),
 [`es_source_crsp()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_crsp.md),
 [`es_source_files()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md),
+[`es_source_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_prices.md),
 [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md),
 [`es_source_yahoo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_yahoo.md),
 [`es_spread_changes()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_spread_changes.md)

@@ -16,6 +16,13 @@
   limits, settlement cycles, main indices and Yahoo tickers, for event
   studies in R with eventstudyfin.
 
+- [Free stock market data for event studies, country by
+  country](https://mikenguyen13.github.io/eventstudyfin/articles/data-sources.md):
+
+  Where to get free daily stock prices, market indices and event dates
+  for event studies in R in any country: Yahoo Finance, CRAN packages,
+  free APIs, SEC EDGAR filings and MCP servers for AI assistants.
+
 ### Case studies
 
 Event studies on real data that anyone can download, one market and one
