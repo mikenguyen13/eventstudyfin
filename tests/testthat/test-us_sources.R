@@ -159,6 +159,42 @@ test_that("Yahoo source computes adjusted-close returns with a market index", {
   expect_equal(r$ret, c(0.1, -0.1))
 })
 
+test_that("the market index can come from another source than the stocks", {
+  days <- as.Date("2024-01-01") + 0:5
+  calls <- character()
+  get <- function(symbol, from, to) {
+    calls <<- c(calls, symbol)
+    data.frame(date = days, adjusted = 100 + 0:5)
+  }
+  ev <- data.frame(firm = c("AAA", "BBB"), event_date = days[3])
+  levels <- data.frame(date = as.character(rev(days)), close = rev(c(50, 51, NA, 52, 53, 54)))
+  res <- es_source_prices(get, market = levels)$fetch(events = ev)
+  expect_setequal(calls, c("AAA", "BBB"))
+  expect_equal(res$market_data$date, days[c(2, 4:6)])
+  expect_equal(res$market_data$market, c(51, 52, 53, 54) / c(50, 51, 52, 53) - 1)
+  expect_equal(res$returns$ret[res$returns$firm == "AAA"], (101:105) / (100:104) - 1)
+  # a function gets the date range the events need
+  asked <- NULL
+  from_fun <- es_source_prices(get, market = function(from, to) {
+    asked <<- c(from, to)
+    levels
+  }, buffer_days = 2, symbol = function(s) paste0(s, ".X"))
+  calls <- character()
+  expect_equal(from_fun$fetch(events = ev)$market_data, res$market_data[1:3, ])
+  expect_equal(asked, days[3] + c(-2, 2))
+  expect_setequal(calls, c("AAA.X", "BBB.X"))
+  # Yahoo stocks with an index from elsewhere, and exchanges Yahoo has no index for
+  calls <- character()
+  pl <- es_source_yahoo(get = get, exchange = "XWAR", market = levels)$fetch(events = ev)
+  expect_setequal(calls, c("AAA.WA", "BBB.WA"))
+  expect_equal(pl$market_data, res$market_data)
+  expect_error(es_source_yahoo(get = get, exchange = "XWAR"), "Yahoo has no index for XWAR")
+  expect_error(es_source_prices(get, market = 1), "index symbol")
+  expect_error(es_source_prices("x", market = "^X"), "function")
+  bad <- es_source_prices(get, market = data.frame(day = days, level = 1))
+  expect_error(bad$fetch(events = ev), "need a `date` column")
+})
+
 test_that("downloads are cached on request only", {
   calls <- 0
   fake <- function(name) {

@@ -41,6 +41,28 @@
   history (15% from 28 March 2005, 30% from 15 June 2015). KOSDAQ stocks no
   longer need a hand-built profile in `es_source_yahoo(exchange = "XKOS")`
   or `es_limit_hits()`.
+* Market data from anywhere. `es_source_prices()` builds a data source
+  from any function that downloads one symbol's daily prices, such as a
+  wrapper around eodhdR2, riingo, rb3 or a web API, and takes the market
+  index from a different place than the stocks: a ticker, a data frame of
+  index levels, or a function that downloads them. `es_source_yahoo()`
+  accepts the same `market`, so the exchanges for which Yahoo has no index,
+  such as Warsaw, Santiago and Ho Chi Minh City, work with the index from
+  the exchange or its index provider.
+* `es_edgar_filings()`: Form 8-K and other filings of U.S. firms from the
+  SEC's free EDGAR API, one row per item (2.02 earnings releases, 5.02
+  officer changes and so on), with `event_date` set to the first trading
+  day after acceptance, so after-close releases fall on the next day.
+* `es_tools()` and `es_mcp_server()`: the event-study steps as tools for
+  AI assistants. Claude, ChatGPT, Copilot, Cursor and other MCP clients can
+  run an event study from tickers and dates, or on prices fetched by
+  another MCP server, read exchange profiles and pull EDGAR filings. The
+  tools also work in an ellmer chat in R.
+* New article on the website, "Free stock market data for event studies,
+  country by country": which free source covers each market, CRAN
+  packages and APIs, MCP servers, and two worked examples (Poland's 2023
+  election against WIG20 levels from the exchange, and U.S. earnings
+  releases dated from EDGAR).
 
 ## Fixed
 

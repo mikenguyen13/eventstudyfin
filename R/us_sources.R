@@ -405,6 +405,139 @@ crsp_universe <- function(q, names_table, ciz, ids, permno, ev_date, common_stoc
   }, logical(1))
 }
 
+#' Daily price data source from any provider
+#'
+#' An [es_source()] adapter built from two parts you choose: a function that
+#' downloads one symbol's daily prices, and the market index. Use it to take
+#' prices from any R package or web API, such as a country's exchange
+#' package or a keyed data vendor, and to take the index from a different
+#' place than the stocks when the stock provider has no index for that
+#' market. [es_source_yahoo()] is this adapter with Yahoo Finance as `get`.
+#' The article "Free stock market data for event studies" on the package
+#' website lists sources market by market.
+#'
+#' Prices become simple close-to-close returns. Rows with a missing price
+#' are dropped, so the next return spans the gap. A day the provider pads
+#' with a stale close and zero volume, on the index or on every stock (two
+#' or more), is dropped for the whole sample, since it is a holiday.
+#'
+#' @param get Function `(symbol, from, to)` returning a data frame with
+#'   `date` and `adjusted` (or `close`), and optionally `volume`, for one
+#'   symbol. `from` and `to` are dates.
+#' @param market The market index: a symbol that `get` downloads, a data
+#'   frame of index levels with `date` and `adjusted` (or `close`) from any
+#'   source, or a function `(from, to)` returning such a data frame.
+#' @param buffer_days Calendar days fetched before the first and after the
+#'   last event.
+#' @param cache `NULL` (default, nothing is stored) or a folder for cached
+#'   downloads, such as [es_cache_dir()]. Each symbol and date range is
+#'   stored once. An index given as a data frame or function is not cached.
+#' @param refresh Download again even when a cached copy exists?
+#' @param symbol Function turning a firm id of `events` into the symbol
+#'   `get` expects, for example by adding an exchange suffix. Default: the id
+#'   as it is.
+#' @param name,label Name and label of the source, as in [es_source()].
+#'   `name` also starts the names of cached files.
+#' @return An `es_source`. Its `fetch(events)` needs `events` with `firm`
+#'   and `event_date`.
+#' @family data sources
+#' @export
+#' @examples
+#' # Stock prices from a function, the index from a data frame
+#' set.seed(1)
+#' days <- seq(as.Date("2022-06-01"), by = "day", length.out = 900)
+#' days <- days[format(days, "%u") < 6]
+#' walk <- function(sd) 100 * cumprod(1 + stats::rnorm(length(days), 0, sd))
+#' prices <- function(symbol, from, to) data.frame(date = days, adjusted = walk(0.02))
+#' index <- data.frame(date = days, close = walk(0.01))
+#' ev <- data.frame(firm = c("AAA", "BBB"), event_date = as.Date(c("2024-01-10", "2024-02-12")))
+#' d <- es_data(events = ev, source = es_source_prices(prices, market = index), quiet = TRUE)
+#' es_test(es_fit(d))
+#'
+#' \dontrun{
+#' # Polish stocks from Yahoo, which has no Warsaw index, against WIG20
+#' # levels saved from the exchange's index provider
+#' wig20 <- read.csv("wig20.csv") # columns date, close
+#' pl <- data.frame(firm = c("PKN", "PKO"), event_date = as.Date(c("2024-03-20", "2024-03-14")))
+#' d_pl <- es_data(events = pl, source = es_source_yahoo(exchange = "XWAR", market = wig20))
+#' }
+es_source_prices <- function(get, market, buffer_days = 420L, cache = NULL, refresh = FALSE,
+                             symbol = NULL, name = "prices", label = "Daily prices") {
+  es_check(is.function(get), "`get` must be a function(symbol, from, to).",
+    type = "source", fix = "It returns a data frame with `date` and `adjusted` (see ?es_source_prices)."
+  )
+  es_check(is_market_spec(market),
+    "`market` must be an index symbol, a data frame of index levels or a function(from, to).",
+    type = "source", fix = "See ?es_source_prices."
+  )
+  symbol <- symbol %||% identity
+  es_source(name,
+    label = label, version = "1.0.0",
+    description = "Daily prices from a function you supply, with the market index from any source.",
+    fetch = function(events = NULL, ...) {
+      es_check(!is.null(events), sprintf("The %s source needs `events` (firm, event_date).", label),
+        type = "source", fix = "Pass `events =` to es_data()."
+      )
+      es_validate(events, "events")
+      rng <- range(as_date_strict(events$event_date, "event_date", "event_date")) + c(-1, 1) * buffer_days
+      load <- function(s) {
+        tidy_prices(cached(
+          cache, paste(name, s, rng[1], rng[2], sep = "_"), refresh,
+          function() get(s, rng[1], rng[2])
+        ), s)
+      }
+      firms <- unique(as.character(events$firm))
+      px <- lapply(firms, function(f) load(symbol(f)))
+      idx <- if (is.character(market)) {
+        load(market)
+      } else {
+        tidy_prices(if (is.function(market)) market(rng[1], rng[2]) else market, "the market index")
+      }
+      idx <- idx[idx$date >= rng[1] & idx$date <= rng[2], , drop = FALSE]
+      # Some providers pad holidays with a stale close and no volume (Yahoo
+      # does for the JSE and HOSE), and may give the index an old value that
+      # day. A day on which the index, or every stock (two or more), shows no
+      # volume and no price change is a holiday for the whole sample.
+      stale <- function(p) as.character(p$date[p[["volume"]] %in% 0 & c(FALSE, diff(p$adjusted) == 0)])
+      pad <- stale(idx)
+      if (length(px) > 1 && all(vapply(px, function(p) "volume" %in% names(p), NA))) {
+        seen <- table(unlist(lapply(px, function(p) as.character(p$date))))
+        quiet <- table(unlist(lapply(px, stale)))
+        pad <- c(pad, names(quiet)[quiet == seen[names(quiet)] & seen[names(quiet)] > 1])
+      }
+      rets <- function(p) {
+        p <- p[!as.character(p$date) %in% pad, , drop = FALSE]
+        data.frame(date = p$date[-1], ret = p$adjusted[-1] / p$adjusted[-nrow(p)] - 1)
+      }
+      r <- do.call(rbind, Map(function(f, p) {
+        x <- rets(p)
+        data.frame(firm = rep(f, nrow(x)), x)
+      }, firms, px))
+      rownames(r) <- NULL
+      m <- rets(idx)
+      list(returns = r, events = events, market_data = data.frame(date = m$date, market = m$ret))
+    }
+  )
+}
+
+is_market_spec <- function(x) {
+  is.function(x) || is.data.frame(x) || (is.character(x) && length(x) == 1 && !is.na(x))
+}
+
+# One symbol's prices as the returns need them: a Date `date` and a numeric
+# `adjusted`, sorted, without missing prices
+tidy_prices <- function(p, what) {
+  p <- as.data.frame(p)
+  if (is.null(p[["adjusted"]])) p$adjusted <- p[["close"]]
+  es_check(!is.null(p[["date"]]) && is.numeric(p$adjusted),
+    sprintf("Prices for %s need a `date` column and a numeric `adjusted` or `close` column.", what),
+    type = "source", fix = "Rename the columns of the download."
+  )
+  p$date <- as.Date(p$date)
+  p <- p[!is.na(p$adjusted) & !is.na(p$date), , drop = FALSE]
+  p[order(p$date), , drop = FALSE]
+}
+
 #' Yahoo Finance data source (free)
 #'
 #' An [es_source()] adapter that downloads adjusted daily closes from Yahoo
@@ -413,23 +546,23 @@ crsp_universe <- function(q, names_table, ciz, ids, permno, ev_date, common_stoc
 #' `exchange` (see [es_exchange()]) the market defaults to the exchange's
 #' Yahoo index and the exchange's Yahoo suffix is added to tickers that lack
 #' it, so `firm = "7203"` with `exchange = "XTKS"` downloads `"7203.T"`.
-#' Free and convenient for teaching and quick checks; for research, Yahoo
+#' Where Yahoo has no index for the exchange, give the index from another
+#' source as `market` (see [es_source_prices()]).
+#' Free and convenient for teaching and quick checks. For research, Yahoo
 #' data have survivorship bias (delisted firms are missing) and occasional
-#' errors, so prefer a research database.
+#' errors, and Yahoo's terms limit automated use, so prefer a research
+#' database.
 #'
-#' @param market Ticker of the market index. Default: the Yahoo index of
-#'   `exchange`, or the S&P 500 (`"^GSPC"`).
-#' @param buffer_days Calendar days fetched before the first and after the
-#'   last event.
+#' @param market The market index: a Yahoo ticker, a data frame of index
+#'   levels (`date` and `adjusted` or `close`) or a function `(from, to)`
+#'   returning one. Default: the Yahoo index of `exchange`, or the S&P 500
+#'   (`"^GSPC"`).
+#' @inheritParams es_source_prices
 #' @param get Function `(symbol, from, to)` returning a data frame with
 #'   `date` and `adjusted`. Default: \pkg{quantmod}. Replace it in tests.
-#' @param cache `NULL` (default, nothing is stored) or a folder for cached
-#'   downloads, such as [es_cache_dir()]. Each symbol and date range is
-#'   stored once.
-#' @param refresh Download again even when a cached copy exists?
 #' @param exchange Optional exchange (MIC, acronym or [es_exchange()]) of
 #'   all firms.
-#' @return An `es_source`; `fetch(events)` needs `events` with `firm`
+#' @return An `es_source`. Its `fetch(events)` needs `events` with `firm`
 #'   (ticker) and `event_date`.
 #' @family data sources
 #' @export
@@ -449,9 +582,10 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
                             refresh = FALSE, exchange = NULL) {
   ex <- if (!is.null(exchange)) es_exchange(exchange)
   market <- market %||% if (is.null(ex)) "^GSPC" else ex$yahoo_index
-  es_check(is.character(market) && length(market) == 1 && !is.na(market),
-    sprintf("No Yahoo index is known for %s.", ex$mic),
-    type = "source", fix = "Pass the index ticker as `market`."
+  es_check(!(is.atomic(market) && length(market) == 1 && is.na(market)),
+    sprintf("Yahoo has no index for %s.", ex$mic),
+    type = "source",
+    fix = "Pass the index as `market`: a data frame of index levels from another source, or a function(from, to)."
   )
   suffix <- if (is.null(ex) || is.na(ex$yahoo_suffix)) "" else ex$yahoo_suffix
   # A ticker that already names its Yahoo market keeps it: a KOSDAQ stock
@@ -475,48 +609,10 @@ es_source_yahoo <- function(market = NULL, buffer_days = 420L, get = NULL, cache
       )
     }
   }
-  es_source("yahoo",
-    label = "Yahoo Finance", version = "1.0.0",
-    description = "Adjusted daily closes from Yahoo Finance (free; survivorship-biased).",
-    fetch = function(events = NULL, ...) {
-      es_check(!is.null(events), "The Yahoo source needs `events` (firm = ticker, event_date).",
-        type = "source", fix = "Pass `events =` to es_data()."
-      )
-      es_validate(events, "events")
-      rng <- range(as_date_strict(events$event_date, "event_date", "event_date")) + c(-1, 1) * buffer_days
-      ids <- unique(c(as.character(events$firm), market))
-      px <- lapply(ids, function(s) {
-        y <- if (s == market) s else ticker(s)
-        p <- cached(
-          cache, paste("yahoo", y, rng[1], rng[2], sep = "_"), refresh,
-          function() get(y, rng[1], rng[2])
-        )
-        # Yahoo pads some holidays with empty rows: skip them, so the next
-        # return spans the gap instead of two returns going missing
-        p <- p[!is.na(p$adjusted), , drop = FALSE]
-        p[order(p$date), , drop = FALSE]
-      })
-      # It pads others (JSE, HOSE) with a stale close and no volume, and may
-      # give the index an old value that day. A day on which the index, or
-      # every stock (two or more), shows no volume and no price change is a
-      # holiday for the whole sample.
-      stale <- function(p) as.character(p$date[p$volume %in% 0 & c(FALSE, diff(p$adjusted) == 0)])
-      im <- match(market, ids)
-      pad <- stale(px[[im]])
-      firms <- px[-im]
-      if (length(firms) > 1 && all(vapply(firms, function(p) "volume" %in% names(p), NA))) {
-        seen <- table(unlist(lapply(firms, function(p) as.character(p$date))))
-        quiet <- table(unlist(lapply(firms, stale)))
-        pad <- c(pad, names(quiet)[quiet == seen[names(quiet)] & seen[names(quiet)] > 1])
-      }
-      r <- do.call(rbind, Map(function(s, p) {
-        p <- p[!as.character(p$date) %in% pad, , drop = FALSE]
-        data.frame(firm = s, date = as.Date(p$date)[-1], ret = p$adjusted[-1] / p$adjusted[-nrow(p)] - 1)
-      }, ids, px))
-      list(
-        returns = r[r$firm != market, , drop = FALSE], events = events,
-        market_data = data.frame(date = r$date[r$firm == market], market = r$ret[r$firm == market])
-      )
-    }
+  src <- es_source_prices(get, market,
+    buffer_days = buffer_days, cache = cache, refresh = refresh,
+    symbol = ticker, name = "yahoo", label = "Yahoo Finance"
   )
+  src$description <- "Adjusted daily closes from Yahoo Finance (free, survivorship-biased)."
+  src
 }

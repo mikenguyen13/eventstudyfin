@@ -14,8 +14,10 @@ es_source_yahoo(
 )
 }
 \arguments{
-\item{market}{Ticker of the market index. Default: the Yahoo index of
-\code{exchange}, or the S&P 500 (\code{"^GSPC"}).}
+\item{market}{The market index: a Yahoo ticker, a data frame of index
+levels (\code{date} and \code{adjusted} or \code{close}) or a function \verb{(from, to)}
+returning one. Default: the Yahoo index of \code{exchange}, or the S&P 500
+(\code{"^GSPC"}).}
 
 \item{buffer_days}{Calendar days fetched before the first and after the
 last event.}
@@ -25,7 +27,7 @@ last event.}
 
 \item{cache}{\code{NULL} (default, nothing is stored) or a folder for cached
 downloads, such as \code{\link[=es_cache_dir]{es_cache_dir()}}. Each symbol and date range is
-stored once.}
+stored once. An index given as a data frame or function is not cached.}
 
 \item{refresh}{Download again even when a cached copy exists?}
 
@@ -33,7 +35,7 @@ stored once.}
 all firms.}
 }
 \value{
-An \code{es_source}; \code{fetch(events)} needs \code{events} with \code{firm}
+An \code{es_source}. Its \code{fetch(events)} needs \code{events} with \code{firm}
 (ticker) and \code{event_date}.
 }
 \description{
@@ -43,9 +45,12 @@ as the market. Yahoo covers most of the world's exchanges: with
 \code{exchange} (see \code{\link[=es_exchange]{es_exchange()}}) the market defaults to the exchange's
 Yahoo index and the exchange's Yahoo suffix is added to tickers that lack
 it, so \code{firm = "7203"} with \code{exchange = "XTKS"} downloads \code{"7203.T"}.
-Free and convenient for teaching and quick checks; for research, Yahoo
+Where Yahoo has no index for the exchange, give the index from another
+source as \code{market} (see \code{\link[=es_source_prices]{es_source_prices()}}).
+Free and convenient for teaching and quick checks. For research, Yahoo
 data have survivorship bias (delisted firms are missing) and occasional
-errors, so prefer a research database.
+errors, and Yahoo's terms limit automated use, so prefer a research
+database.
 }
 \examples{
 \dontrun{
@@ -68,6 +73,7 @@ Other data sources:
 \code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},
 \code{\link{es_cz_factors}()},
+\code{\link{es_edgar_filings}()},
 \code{\link{es_event_types}()},
 \code{\link{es_events_earnings}},
 \code{\link{es_example_files}()},
@@ -80,6 +86,7 @@ Other data sources:
 \code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},
 \code{\link{es_source_files}()},
+\code{\link{es_source_prices}()},
 \code{\link{es_source_tables}()},
 \code{\link{es_spread_changes}()}
 }

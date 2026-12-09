@@ -31,6 +31,8 @@ navbar:
       - text: -------
       - text: "Stock exchanges: world map, hours, price limits"
         href: articles/exchanges.html
+      - text: "Free stock market data for every country"
+        href: articles/data-sources.html
     cases:
       text: Case studies
       menu:
@@ -74,7 +76,7 @@ navbar:
       - text: "Automakers and the 2025 US auto tariff"
         href: articles/global-autos.html
 
-# Two documents only, plus the exchange reference. Replications and worked
+# Two documents only, plus the exchange and data references. Replications and worked
 # cases go under vignettes/articles/ in "Case studies", never in
 # "Documentation".
 articles:
@@ -84,6 +86,7 @@ articles:
       - eventstudyfin
       - complete-guide
       - articles/exchanges
+      - articles/data-sources
   - title: Case studies
     desc: >
       Event studies on real data that anyone can download, one market and
@@ -278,15 +281,18 @@ reference:
   - title: Data sources and factors
     desc: >
       Adapters named after the data provider: CRSP, IBES and Compustat
-      earnings dates, Yahoo Finance (worldwide), DataCore, and any vendor's
-      price and event tables in local files or object storage; factors for
+      earnings dates, SEC EDGAR filings, Yahoo Finance (worldwide), DataCore,
+      prices from any package or API with the index from anywhere, and any
+      vendor's price and event tables in local files or object storage; factors for
       any country from their authors' libraries (French, Jensen-Kelly-Pedersen,
       AQR and others), the factor zoo, and factors built from your own stock
       data; multi-country, currency and credit-spread helpers.
     contents:
       - es_source_crsp
       - es_events_earnings
+      - es_edgar_filings
       - es_source_yahoo
+      - es_source_prices
       - es_source_tables
       - es_source_files
       - es_columns
@@ -307,6 +313,12 @@ reference:
       - es_spread_changes
       - es_read_arc
       - es_write_arc
+  - title: AI assistants
+    desc: >
+      Event-study tools for Claude, ChatGPT, Copilot and any other client of
+      the Model Context Protocol (MCP), or for an ellmer chat in R.
+    contents:
+      - es_tools
   - title: Exchanges
     desc: >
       Market rules keyed by ISO 10383 MIC: currency, time zone, trading
