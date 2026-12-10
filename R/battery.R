@@ -354,7 +354,8 @@ tidy.es_robustness <- function(x, ...) as_broom(x$summary)
 #' @rdname es_autoplot
 #' @exportS3Method ggplot2::autoplot
 autoplot.es_robustness <- function(object, ...) {
-  s <- object$summary
+  # as in the tally, a test the sample cannot evaluate is not a specification
+  s <- object$summary[!is.na(object$summary$p_value), , drop = FALSE]
   s <- s[order(s$estimate), , drop = FALSE]
   s$rank <- seq_len(nrow(s))
   s$sig <- ifelse(s$p_value < object$alpha, sprintf("p < %s", object$alpha), "not significant")
