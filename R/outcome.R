@@ -225,7 +225,7 @@ outcome_market <- function(x, p, data, firm, date, outcome, tf, market, by_event
     )
     m <- tf$f(market)
     if (tf$diff) m <- c(NA, diff(m))
-    return(m[match(p$date, x$market$date)])
+    return(m[match_date(p$date, x$market$date)])
   }
   dd <- as_date_strict(data[[date]], date, "date")
   if (is.character(market)) {
@@ -235,7 +235,7 @@ outcome_market <- function(x, p, data, firm, date, outcome, tf, market, by_event
     s <- data.frame(date = dd[keep], m = tf$f(data[[market]][keep]))
     s <- s[order(s$date), , drop = FALSE]
     if (tf$diff) s$m <- c(NA, diff(s$m))
-    return(s$m[match(p$date, s$date)])
+    return(s$m[match_date(p$date, s$date)])
   }
   # Demeaned by firm so the index does not jump as firms with different
   # normal levels enter or leave the data, which would correlate abnormal

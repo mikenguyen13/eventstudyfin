@@ -104,7 +104,7 @@ wide_by_name <- function(date, name, value) {
   out <- data.frame(date = sort(unique(date)))
   for (n in unique(name)) {
     i <- name == n
-    out[[n]] <- suppressWarnings(as.numeric(value[i]))[match(out$date, date[i])]
+    out[[n]] <- suppressWarnings(as.numeric(value[i]))[match_date(out$date, date[i])]
   }
   out
 }

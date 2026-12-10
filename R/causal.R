@@ -720,14 +720,14 @@ es_control_model <- function(name, fit, predict, forecast_cov, controls, min_con
     }
     m$predict <- function(fitted, newdata) {
       predict(fitted, pool$Y[match(as.numeric(newdata$date), pool$dates), , drop = FALSE],
-        idx = match(newdata$date, fitted$post_dates)
+        idx = match_date(newdata$date, fitted$post_dates)
       )
     }
     m$forecast_cov <- function(fitted, newdata) {
       if (is.null(forecast_cov)) {
         return(diag(nrow(newdata)))
       }
-      forecast_cov(fitted, nrow(newdata), idx = match(newdata$date, fitted$post_dates))
+      forecast_cov(fitted, nrow(newdata), idx = match_date(newdata$date, fitted$post_dates))
     }
     m$prepare <- NULL
     m

@@ -353,8 +353,8 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
   cal <- x$calendar
   ev <- x$events[x$events$status == "ok", , drop = FALSE]
   r <- x$returns[!is.na(x$returns$ret), , drop = FALSE]
-  span <- tapply(match(r$date, cal), r$firm, range, simplify = FALSE)
-  taken <- split(match(x$events$trading_date, cal), x$events$firm)
+  span <- tapply(match_date(r$date, cal), r$firm, range, simplify = FALSE)
+  taken <- split(match_date(x$events$trading_date, cal), x$events$firm)
   lo <- min(sp$estimation_window[1], sp$event_window[1])
   hi <- max(sp$estimation_window[2], sp$event_window[2])
   # A pre-event estimation window may start before the firm's history, as

@@ -715,10 +715,10 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   # A calendar you pass is taken as given; one inferred from data is checked.
   if (!is.null(cals) && !is.list(calendar)) {
     for (k in names(cals)) {
-      warn_calendar(cals[[k]], dtab[[k]][match(cals[[k]], dtab$date)], sprintf("The calendar of `%s`", k))
+      warn_calendar(cals[[k]], dtab[[k]][match_date(cals[[k]], dtab$date)], sprintf("The calendar of `%s`", k))
     }
   } else if (is.null(calendar)) {
-    warn_calendar(cal, if ("market" %in% names(roles)) dtab$market[match(cal, dtab$date)], "The trading calendar")
+    warn_calendar(cal, if ("market" %in% names(roles)) dtab$market[match_date(cal, dtab$date)], "The trading calendar")
   }
   if (!is.null(price_cols)) {
     r$ret <- es_returns_from_prices(returns,
@@ -729,7 +729,7 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
       trade_to_trade = spec$trade_to_trade
     )$ret
   }
-  r$ret <- rescale_firm_returns(r$ret, dtab$rf[match(r$date, dtab$date)], spec)
+  r$ret <- rescale_firm_returns(r$ret, dtab$rf[match_date(r$date, dtab$date)], spec)
   if (spec$excess) dtab <- excess_market(dtab)
 
   # Events
@@ -815,7 +815,7 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
   for (k in unique(keys[ev$status == "ok"])) {
     cl <- cal_of(k)
     f <- ev$firm[keys %in% k & ev$status == "ok"]
-    off <- off | obs & r$firm %in% f & r$date >= cl[1] & r$date <= cl[length(cl)] & is.na(match(r$date, cl))
+    off <- off | obs & r$firm %in% f & r$date >= cl[1] & r$date <= cl[length(cl)] & is.na(match_date(r$date, cl))
   }
   if (any(off)) {
     es_warn(paste0(
@@ -859,7 +859,7 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
     d[d < 1L | d > length(cl)] <- NA
     p_date[i] <- cl[d]
   }
-  r <- r[!is.na(match(r$date, cal)), , drop = FALSE]
+  r <- r[!is.na(match_date(r$date, cal)), , drop = FALSE]
   firms <- unique(r$firm)
   key <- function(f, d) match(f, firms) * 1e6 + as.numeric(d)
   p_firm <- ev$firm[at]
@@ -870,7 +870,7 @@ build_calendar_layout <- function(returns, events, firm, date, ret, roles,
     stringsAsFactors = FALSE
   )
   if (!is.null(r$volume)) panel$volume <- r$volume[pm]
-  dpos <- match(panel$date, dtab$date)
+  dpos <- match_date(panel$date, dtab$date)
   for (rl in setdiff(names(dtab), "date")) panel[[rl]] <- dtab[[rl]][dpos]
 
   list(
@@ -986,7 +986,7 @@ build_date_table <- function(src, src_name, date, roles, return_type = "simple")
     # representative row per date: its first complete row, else its first row
     o <- order(tab$date, !complete)
     first <- o[!duplicated(tab$date[o])]
-    rep_row <- first[match(tab$date, tab$date[first])]
+    rep_row <- first[match_date(tab$date, tab$date[first])]
     conflict <- complete &
       rowSums(abs(vals - vals[rep_row, , drop = FALSE]) > 1e-12 * pmax(1, abs(vals)), na.rm = TRUE) > 0
     es_check(!any(conflict),

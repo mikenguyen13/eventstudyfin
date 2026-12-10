@@ -264,9 +264,9 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
     type = "column_type", fix = "Use market capitalisation in levels, not logs."
   )
   r <- x$returns[!is.na(x$returns$ret), , drop = FALSE]
-  r_day <- match(r$date, cal)
+  r_day <- match_date(r$date, cal)
   by_firm <- split(seq_len(nrow(r)), r$firm)
-  e_day <- match(ev$trading_date, cal)
+  e_day <- match_date(ev$trading_date, cal)
   sel <- lapply(seq_len(nrow(ev)), function(i) {
     ix <- by_firm[[ev$firm[i]]]
     rel <- r_day[ix] - e_day[i]
@@ -298,7 +298,7 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
   if (loadings == "firm") {
     prm <- es_fit(x, model = model, quiet = TRUE)$params
     b <- as.matrix(prm[match(ev$event_id[p$ev], prm$event_id), paste0("beta_", lin$regressors)])
-    mk <- x$market[match(p$date, x$market$date), , drop = FALSE]
+    mk <- x$market[match_date(p$date, x$market$date), , drop = FALSE]
     p$ar <- p$ret - (if (lin$excess) mk$rf else 0) - (if (!is.null(lin$offset)) mk[[lin$offset]] else 0) -
       rowSums(b * as.matrix(mk[lin$regressors]))
     n_no_loadings <- sum(!ev$event_id %in% prm$event_id)
@@ -317,7 +317,7 @@ es_calendar_time <- function(x, window = c(1L, 250L), model = "ff3", min_firms =
     stringsAsFactors = FALSE
   )
   if (loadings == "firm") port$ar <- wmean(p$ar)
-  m <- match(dates, x$market$date)
+  m <- match_date(dates, x$market$date)
   for (rl in roles) port[[rl]] <- x$market[[rl]][m]
   port <- port[order(port$date), , drop = FALSE]
   use <- port$n_firms >= min_firms & stats::complete.cases(port[c("ret", roles)])

@@ -146,8 +146,8 @@ es_simulate <- function(n_events = 50L, abnormal = 0, abnormal_window = c(0L, 0L
         stringsAsFactors = FALSE
       )
     })
-    ret <- do.call(rbind, rows)
-    m <- match(ret$date, cal)
+    ret <- rbind_frames(rows)
+    m <- match_date(ret$date, cal)
     ret$mkt <- mkt[m]
     ret$rf <- rf[m]
     for (f in colnames(fac)) ret[[f]] <- fac[m, f]
@@ -361,12 +361,12 @@ autoplot.es_brown_warner <- function(object, ...) {
 # raised by `abnormal` log points in the event window.
 sim_turnover <- function(ret, firms, ev_firm, ev_date, window, abnormal) {
   dates <- sort(unique(ret$date))
-  pos <- match(ret$date, dates)
+  pos <- match_date(ret$date, dates)
   m <- stats::rnorm(length(dates), 0, 0.25)[pos]
   mu <- stats::rnorm(length(firms), log(0.004), 0.5)[match(ret$firm, firms)]
   bump <- 0
   for (j in seq_along(ev_date)) {
-    rel <- pos - match(ev_date[j], dates)
+    rel <- pos - match_date(ev_date[j], dates)
     bump <- bump + abnormal * (ret$firm == ev_firm[j] & rel >= window[1] & rel <= window[2])
   }
   exp(mu + 0.6 * m + stats::rnorm(nrow(ret), 0, 0.4) + bump)

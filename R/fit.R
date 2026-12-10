@@ -91,7 +91,7 @@ es_fit <- function(x, model = "market", quiet = FALSE) {
   }
 
   fits <- fits[!dropped]
-  ar <- do.call(rbind, lapply(fits, `[[`, "ar"))
+  ar <- rbind_frames(lapply(fits, `[[`, "ar"))
   ar$sar <- ar$ar / sqrt(ar$var_ar)
   rownames(ar) <- NULL
   # Control-firm models with unequal weights report them per event.
