@@ -9,3 +9,5 @@ eventstudyfin_*.tar.gz
 data-raw/causal_sim_parts/
 Rplots.pdf
 figure/
+rethink/
+.claude/

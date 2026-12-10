@@ -35,11 +35,13 @@ head(es_prices(src))
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},
 \code{\link{es_cz_factors}()},
+\code{\link{es_edgar_filings}()},
 \code{\link{es_event_types}()},
 \code{\link{es_events_earnings}},
 \code{\link{es_example_files}()},
@@ -51,6 +53,7 @@ Other data sources:
 \code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},
 \code{\link{es_source_files}()},
+\code{\link{es_source_prices}()},
 \code{\link{es_source_tables}()},
 \code{\link{es_source_yahoo}()},
 \code{\link{es_spread_changes}()}

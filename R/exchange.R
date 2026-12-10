@@ -170,9 +170,11 @@ print.es_exchange <- function(x, ...) {
     syms <- if (length(x$index_symbols)) sprintf(" (symbols %s)", paste(x$index_symbols, collapse = ", ")) else ""
     cat(sprintf("  Index: %s%s\n", x$index, syms))
   }
-  if (!is.na(x$yahoo_index) || !is.na(x$yahoo_suffix)) {
-    cat(sprintf("  Yahoo: index %s, suffix \"%s\"\n", x$yahoo_index, x$yahoo_suffix))
-  }
+  yahoo <- c(
+    if (!is.na(x$yahoo_index)) paste("index", x$yahoo_index),
+    if (!is.na(x$yahoo_suffix)) sprintf("suffix \"%s\"", x$yahoo_suffix)
+  )
+  if (length(yahoo)) cat(sprintf("  Yahoo: %s\n", paste(yahoo, collapse = ", ")))
   invisible(x)
 }
 

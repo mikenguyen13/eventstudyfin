@@ -25,12 +25,14 @@ es_data(
   nontrading_event = c("next", "previous", "drop"),
   overlap = c("mask", "flag", "drop", "error"),
   after_close = NULL,
+  exchange = NULL,
   return_type = c("simple", "log"),
   excess = FALSE,
   price = NULL,
   dividend = NULL,
   adjust = NULL,
   volume = NULL,
+  zero_volume = c("keep", "missing"),
   trade_to_trade = FALSE,
   market_by = NULL,
   winsorize = NULL,
@@ -119,11 +121,18 @@ firm; \code{"error"} stops. Masked days count as missing for
 \code{min_estimation}. Overlapping event windows are kept under \code{"mask"} and
 \code{"flag"}: their abnormal returns mix both events.}
 
-\item{after_close}{Optional exchange closing time \code{"HH:MM"}. When
-\code{event_date} holds date-times (POSIXct), events at or after this local
-time are moved to the next calendar day before rolling to a trading day.
-Date-times are converted to dates in their own time zone (\code{tzone}
-attribute), never in UTC.}
+\item{after_close}{Optional exchange closing time \code{"HH:MM"}, or a column
+of \code{events} holding each event's close (\code{NA} falls back to the
+exchange's close). When \code{event_date} holds date-times (POSIXct), events
+at or after this local time are moved to the next trading day, whatever
+\code{nontrading_event} says. Date-times are converted to dates in the
+exchange's time zone if \code{exchange} is given, else in their own (\code{tzone}
+attribute), never in UTC. See the section "Announcement times".}
+
+\item{exchange}{Optional exchange of the events: a MIC or acronym from
+\code{\link[=es_exchanges]{es_exchanges()}}, an \code{\link[=es_exchange_profile]{es_exchange_profile()}}, or a column of \code{events}
+naming each event's exchange. Announcement date-times are read in its
+time zone, and its closing time is the default \code{after_close}.}
 
 \item{return_type}{\code{"simple"} (default) or \code{"log"} returns for the
 analysis. See the section "Return definitions".}
@@ -141,6 +150,11 @@ convention), used with \code{price}.}
 \item{volume}{Optional column of trading volume, preferably share
 turnover (shares traded / shares outstanding), carried into the panel
 for \code{\link[=es_volume]{es_volume()}}.}
+
+\item{zero_volume}{What a day with zero \code{volume} means: \code{"keep"} its
+return (default), or treat it as a day without a trade and set its
+return (or its price, with \code{price}) to missing, so the thin-trading
+rules and \code{trade_to_trade} see it.}
 
 \item{trade_to_trade}{If \code{TRUE}, a missing firm return marks a day without a
 trade: the next return spans the gap, the market and factor returns on
@@ -266,7 +280,10 @@ compounds on the simple scale.
 non-missing estimation returns; \code{max_zero_returns} also drops events
 whose share of zero returns in the estimation window is too high, the
 usual sign of a stock that rarely trades (Lesmond, Ogden and Trzcinka
-1999). The share is reported in \verb{$events$zero_share}.
+1999). The share is reported in \verb{$events$zero_share}. Where vendors carry
+the last close forward on days without a trade, as in many emerging
+markets, \code{zero_volume = "missing"} with \code{volume} turns those days into
+missing returns, and \code{trade_to_trade = TRUE} then spans them.
 }
 
 \section{Trading calendar}{
@@ -279,6 +296,49 @@ exchange calendar. Firm returns missing on a calendar date are treated as
 missing (thin trading), not skipped, so a stock that did not trade does not
 shift its own event clock. In multi-country samples with \code{market_by}, each
 event uses the calendar of its own index.
+
+Taking the calendar from the market index works in every country: it holds
+the days that market actually traded, whatever its weekend (Sunday to
+Thursday in Egypt and Bangladesh), its holidays (Lunar New Year, Eid,
+Diwali) or its unscheduled closures. Event and estimation windows of the
+same firm are compared in calendar dates, so overlap rules hold when a
+firm's events are counted on different calendars.
+
+Data problems shift this clock without any error, so \code{es_data()} warns
+when
+\itemize{
+\item a firm return falls on a date its calendar lacks, inside the
+calendar's span. That return is dropped, and if the market data simply
+miss a day the market was open, every later day moves one step in
+event time.
+\item a calendar it infers fails \code{\link[=es_check_calendar]{es_check_calendar()}}: trading on all seven
+days of the week (weekends filled in), many exactly zero market returns
+(holidays filled with the last close), or a gap of more than 20
+calendar days. A calendar you pass as \code{calendar} is taken as given.
+}
+
+Drop reasons in \verb{$events$reason} count the days a window reaches outside
+the trading calendar, where more data, not a looser rule, is the fix.
+}
+
+\section{Announcement times}{
+
+Give \code{event_date} as date-times (POSIXct) to place announcements made
+after the close on the next trading day. Day 0 then depends on the local
+clock of the exchange, which \code{exchange} supplies: each announcement is
+read in the exchange's time zone (so times stored in UTC, as most news
+feeds store them, land on the right local day, daylight saving
+included), and its closing time from \code{\link[=es_exchange]{es_exchange()}} is the default for
+\code{after_close}. A date-time without a time zone is read as the exchange's
+local clock. In multi-country samples, name a column of \code{events} that
+holds each event's exchange.
+
+The profiles hold today's hours. Where your sample had others, give
+\code{after_close} as a column of \code{events} with each event's close: half-day
+sessions before holidays (the NYSE closes at 13:00 the day after
+Thanksgiving), shorter sessions during Ramadan in Pakistan and
+Bangladesh, a late close on Korea's college entrance exam day, or a
+changed close (Tokyo moved from 15:00 to 15:30 on 5 November 2024).
 }
 
 \section{Defaults and their sources}{
@@ -302,7 +362,8 @@ approximation are unstable). Lower it for thinly traded samples and say so in yo
 missing, so every CAR covers the same number of days.
 \item \code{nontrading_event = "next"}: an event dated on a non-trading day is
 first priced on the next trading day. Announcements after the close are
-moved to the next day only if you supply date-times and \code{after_close}.
+moved to the next day only if you supply date-times and \code{after_close}
+or \code{exchange}.
 \item \code{overlap = "mask"}: a firm's other events stay out of its benchmark
 without losing any event. The estimation-window days that fall in
 another event window of the same firm are set to missing, the effect of
@@ -358,6 +419,7 @@ MacKinlay, A. C. (1997). Event studies in economics and finance.
 \code{\link[=es_returns_from_prices]{es_returns_from_prices()}}.
 
 Other pipeline: 
+\code{\link{es_check_calendar}()},
 \code{\link{es_event_time}()},
 \code{\link{es_fit}()},
 \code{\link{es_read_arc}()},

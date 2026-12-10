@@ -16,8 +16,10 @@ ggplot2::autoplot
 #'
 #' `tidy()` returns the main table of an object as a tibble; `glance()`
 #' returns a one-row summary. Both follow the broom conventions, so
-#' `modelsummary::modelsummary()`, `texreg`, `parameters` and `gtsummary`
-#' read them directly.
+#' `modelsummary::modelsummary()`, `texreg` and `gtsummary` read them
+#' directly, and `causalverse::journal_table()` sets them in a journal's
+#' style. texreg skips the text columns of `glance()` (such as `model`) and
+#' warns that it did.
 #'
 #' Coefficient-like tables use broom's column names (`term`, `estimate`,
 #' `std.error`, `statistic`, `p.value`, and `conf.low`/`conf.high` with
@@ -32,6 +34,8 @@ ggplot2::autoplot
 #'   `AAR[k]`, with the CAAR alongside; `what = "car"` per-event CARs over
 #'   `window`; `"ar"` abnormal returns; `"params"` per-event model
 #'   parameters; `"events"` the event table with status and drop reasons.
+#'   `"weights"` gives the control-firm weights of [es_model_control()] and
+#'   [es_model_did()] fitted with `weights = "kernel"` or `"ebal"`.
 #' * `tidy(<event_study>)` the test results.
 #' * `tidy(<es_data>)` the event table with status and drop reasons.
 #' * `glance()` one row with `nobs` and, for regressions, `r.squared`,
@@ -54,9 +58,12 @@ NULL
 
 #' @rdname es_tidiers
 #' @exportS3Method generics::tidy
-tidy.es_fit <- function(x, what = c("aar", "car", "ar", "params", "events"),
+tidy.es_fit <- function(x, what = c("aar", "car", "ar", "params", "events", "weights"),
                         window = c(-1L, 1L), conf.int = FALSE, conf.level = 0.95, ...) {
-  what <- match_choice(what, c("aar", "car", "ar", "params", "events"), "what")
+  what <- match_choice(what, c("aar", "car", "ar", "params", "events", "weights"), "what")
+  es_check(what != "weights" || !is.null(x$weights), "This fit stores no control-firm weights.",
+    fix = "Fit es_model_control() or es_model_did() with `weights = \"kernel\"` or `\"ebal\"`."
+  )
   switch(what,
     aar = {
       a <- es_aar(x)
@@ -73,7 +80,8 @@ tidy.es_fit <- function(x, what = c("aar", "car", "ar", "params", "events"),
     car = es_car(x, window = window),
     ar = es_ar(x),
     params = x$params,
-    events = x$events
+    events = x$events,
+    weights = x$weights
   )
 }
 
@@ -81,7 +89,7 @@ tidy.es_fit <- function(x, what = c("aar", "car", "ar", "params", "events"),
 #' @exportS3Method generics::glance
 glance.es_fit <- function(x, ...) {
   a <- es_aar(x)
-  tibble::tibble(
+  g <- tibble::tibble(
     nobs = nrow(x$params),
     model = x$model$name,
     n_events = nrow(x$params),
@@ -93,6 +101,9 @@ glance.es_fit <- function(x, ...) {
     median_sigma = stats::median(x$params$sigma),
     caar = utils::tail(a$caar, 1)
   )
+  # Entropy-balanced fits count the events that fell back to equal weights.
+  if ("balanced" %in% names(x$params)) g$n_unbalanced <- sum(!x$params$balanced)
+  g
 }
 
 #' @rdname es_tidiers

@@ -1,0 +1,506 @@
+---
+title: "South Africa event study: Nenegate, a finance minister fired and replaced in four days"
+description: "Event study in R of JSE stocks and the rand when South Africa fired finance minister Nene in December 2015 (Nenegate) and reversed it four days later."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{South Africa event study: Nenegate, a finance minister fired and replaced in four days}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
+```
+
+**Abstract.** On the evening of 9 December 2015 President Jacob Zuma
+removed Nhlanhla Nene as South Africa's finance minister. Four days later,
+after the rand and bank shares had collapsed, he appointed Pravin Gordhan
+in his place. The two announcements give the same firms opposite news two
+trading days apart. With daily Yahoo Finance prices for 49 large stocks on
+the Johannesburg Stock Exchange (JSE) and the rand from FRED, this case
+study finds that banks lost 14.5% and other financial firms 14.3% against
+the market over the first two days, while other firms lost nothing. Over
+the first two days after Gordhan's appointment, financial firms regained
+about two thirds of that loss, and a firm's abnormal return then mirrors
+its abnormal return after the dismissal (correlation -0.91). A dollar
+investor lost more, because the rand fell 7.5% in two days. The case
+also shows how Yahoo fills JSE public holidays, one of which falls inside
+the second event window, and how to find them.
+
+```{r}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+pct <- function(v, digits = 1) sprintf(paste0("%.", digits, "f%%"), 100 * v)
+```
+
+# 1. The event
+
+Shortly after 20:00 on Wednesday 9 December 2015 the Presidency issued a
+statement that Nene would be replaced by David van Rooyen, a little-known
+member of parliament, and moved to another post (Munusamy 2015). The JSE
+had closed at 17:00, so the first session that could price the news was
+Thursday 10 December, day 0 of the first event. The rand fell sharply
+that night and the next two days. On the evening of Sunday 13 December
+the Presidency announced that Gordhan, finance minister from 2009 to
+2014, would return to the post and that Van Rooyen would move to
+Cooperative Governance and Traditional Affairs (Donnelly 2015). Day 0 of
+the second event is Monday 14 December. Five days before the dismissal,
+on Friday 4 December, Fitch had cut South Africa's foreign currency
+rating to BBB-, one notch above junk (National Treasury 2015).
+
+We found no peer-reviewed event study of these two days in Crossref or
+OpenAlex. The design is close to Acemoglu et al. (2016), who measure how
+US financial stocks reacted to the news, in November 2008, that Timothy
+Geithner would be nominated as Treasury Secretary. In the model of Pastor
+and Veronesi (2013), uncertainty about government policy lowers stock
+prices, and more so when the economy is weak, as Fitch had just said South
+Africa's was. Banks, which hold government bonds and lend to the domestic
+economy, are where the news should show first.
+
+# 2. Data
+
+| Data | Source | How |
+|---|---|---|
+| Daily adjusted closes and volume, 49 JSE stocks | Yahoo Finance (`.JO` tickers) | `quantmod::getSymbols()` |
+| FTSE/JSE All Share index (J203) | Yahoo Finance (`^J203.JO`) | `quantmod::getSymbols()` |
+| Rand per US dollar, noon in New York | FRED (`DEXSFUS`) | `quantmod::getSymbols(src = "FRED")` |
+
+The sample is 49 large JSE firms of 2015 that Yahoo still carries: six
+banks, 13 other financial firms (insurers, asset managers, property funds
+and the JSE itself, all in the Financials industry of the ICB
+classification the JSE used in 2015) and 30 others. Yahoo drops delisted
+firms, so SABMiller, Steinhoff, Old Mutual, Mediclinic and Liberty, all
+large in 2015, are missing, and it has no 2015 prices for BHP Billiton and
+Richemont. The script `data-raw/case_south-africa-nenegate.R` downloads
+everything and saves the file this article reads:
+
+```{r, eval = FALSE, code = readLines("../../data-raw/case_south-africa-nenegate.R")}
+```
+
+```{r}
+x <- readRDS("data/south-africa-nenegate.rds")
+table(x$firms$sector)
+x$firms[x$firms$sector != "Non-financial", c("firm", "name", "sector")]
+```
+
+# 3. What makes the JSE different
+
+```{r}
+jse <- es_exchange("XJSE")
+jse
+jse$settlement
+```
+
+The profile gives today's rules with the date each took effect. Trading
+ends with a closing auction from 16:50 to 17:00, so an evening statement
+moves day 0 to the next session. Settlement was T+5 in 2015 and became
+T+3 on 11 July 2016, which matters for studies of ex-dividend days but not
+here. The profile leaves the daily price limit blank: its sources mention
+volatility auctions, but none states whether a daily limit exists. Prices
+are quoted in cents, which does not affect returns. Several of the
+largest stocks (Glencore, British American Tobacco, Anglo American, Mondi)
+have their main listing in London, and their rand price follows the
+London price times the pound-rand rate. They are the "rand hedges" that
+rise in rand when the rand falls.
+
+## 3.1 Holidays filled in by Yahoo
+
+The Day of Reconciliation, Wednesday 16 December, is a public holiday and
+falls between days +1 and +2 of the second event. Yahoo keeps a row for
+JSE holidays: for stocks it repeats the last close on zero volume, and for
+the J203 index it either leaves the row empty or reports a level that is
+not the last close. The data script records, for each date Yahoo returns,
+the share of the 49 stocks that traded, their average return and the
+index return:
+
+```{r}
+y <- x$yahoo_days
+y[y$traded == 0, ]
+```
+
+Every one of these 15 dates is a South African public holiday. The index
+return on them is not zero, so the zero-return check of
+`es_check_calendar()` passes on the index. The average stock return is
+exactly zero, and the check catches it:
+
+```{r}
+es_check_calendar(y$date, market = y$j203)
+es_check_calendar(y$date, market = y$stocks)
+```
+
+Kept as trading days, these rows would add a day of zero return to every
+stock, shift event time by one day after each holiday, and give the index
+a false return on the holiday and the day after: Yahoo's J203 level for 16
+December 2015 is the close of 14 December, so the raw series shows
+`r pct(y$j203[y$date == as.Date("2015-12-16")], 2)` that day. The data
+script keeps the days on which most stocks traded and rebuilds every return
+on that calendar with `es_returns_from_prices()`, so the return of 17
+December runs from the close of 15 December. The cleaned calendar passes:
+
+```{r}
+es_check_calendar(x$market$date, market = x$market$market)
+```
+
+# 4. The event study
+
+Each firm has two events. The announcement times go in as date-times in
+Johannesburg time, and `exchange = "XJSE"` moves any announcement at or
+after the 17:00 close to the next trading day:
+
+```{r}
+announced <- as.POSIXct(c("2015-12-09 20:00", "2015-12-13 21:00"), tz = "Africa/Johannesburg")
+news <- c("Nene dismissed", "Gordhan appointed")
+ev <- do.call(rbind, lapply(1:2, function(i) cbind(x$firms, news = news[i], announced = announced[i])))
+ev$bank <- ev$sector == "Bank"
+ev$other_fin <- ev$sector == "Other financial"
+d <- es_data(x$returns, ev,
+  market_data = x$market, market = "market", event_date = "announced",
+  exchange = "XJSE", event_window = c(-5, 9), quiet = TRUE
+)
+table(d$events$news, d$events$trading_date)
+```
+
+The event windows overlap, which `es_data()` flags in `d$events$overlap`.
+Both estimation windows, 240 trading days ending 11 days before day 0, end
+in November, so neither is contaminated, but the first event's days +2
+and later contain the second event. The tests therefore use the windows
+(0, 0) and (0, +1), which do not overlap. The market is the J203 index:
+
+```{r}
+fit <- es_fit(d, "market")
+by_news <- es_split(fit, by = "news", test = c("t", "crude", "bmp", "kp"), window = list(c(0, 0), c(0, 1)))
+es_table(by_news)
+fired <- by_news$fits[["Nene dismissed"]]
+back <- by_news$fits[["Gordhan appointed"]]
+```
+
+Every firm's news fell on the same day, so their abnormal returns share
+that day's shocks. The crude dependence adjustment (Brown and Warner 1985)
+uses the time series of average abnormal returns, and the Kolari and
+Pynnonen (2010) test corrects the standardized test of Boehmer, Musumeci
+and Poulsen (1991) for the average correlation of the firms'
+estimation-window residuals, `r sprintf("%.2f", residual_correlation(fired))`
+here. Both events are significant under every test. The average conceals
+the split by sector, which the next sections examine.
+
+The second event's clock skips the holiday, so day +2 is 17 December:
+
+```{r}
+ar2 <- es_ar(back)
+unique(ar2[ar2$event_time %in% 0:3, c("event_time", "date")])
+```
+
+```{r, echo = FALSE}
+sector_car <- function(f) with(es_car(f, c(0, 1)), tapply(car, sector, mean))
+c_fired <- sector_car(fired)
+c_back <- sector_car(back)
+```
+
+Over (0, +1) of the dismissal, banks lost `r pct(-c_fired[["Bank"]])` and
+other financial firms `r pct(-c_fired[["Other financial"]])` against the
+market, while non-financial firms on average did not move
+(`r pct(c_fired[["Non-financial"]], 2)`). Over (0, +1) of Gordhan's
+appointment, banks gained
+`r pct(c_back[["Bank"]])`, other financial firms
+`r pct(c_back[["Other financial"]])` and non-financial firms
+`r pct(c_back[["Non-financial"]])`. The path from the first event's
+estimates shows both shocks:
+
+```{r, fig.alt = "Lines of cumulative average abnormal returns by sector from 3 to 24 December 2015. Banks and other financial firms fall about 15 percent on 10 and 11 December, recover about 9 to 10 percent on 14 and 15 December, and end 3 to 5 percent below zero. Non-financial firms stay near zero and drift up to about 3 percent."}
+ar <- es_ar(fired) # keeps each event's sector
+ar <- ar[ar$window == "event", ]
+path <- aggregate(ar ~ sector + event_time + date, ar, mean)
+path <- path[order(path$sector, path$event_time), ]
+path$caar <- ave(path$ar, path$sector, FUN = cumsum)
+days <- unique(path[c("event_time", "date")])
+ggplot(path, aes(event_time, 100 * caar, colour = sector)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = c(-0.5, 1.5), linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  geom_point() +
+  annotate("text",
+    x = c(-0.6, 1.6), y = -16, label = c("Nene dismissed", "Gordhan appointed"),
+    hjust = c(1, 0), size = 3
+  ) +
+  scale_x_continuous(breaks = days$event_time, labels = sub("^0", "", format(days$date, "%d %b"))) +
+  scale_colour_manual(values = c(Bank = "#9e2a2b", "Other financial" = "#d08c60", "Non-financial" = "#1d5f99")) +
+  labs(
+    x = NULL, y = "CAAR from 3 December (%)", colour = NULL,
+    title = "JSE stocks around Nenegate, December 2015"
+  ) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1), legend.position = "bottom")
+```
+
+# 5. Same firms, opposite news
+
+If the market read the second announcement as undoing the first, a firm's
+abnormal return after Gordhan's appointment should mirror its abnormal
+return after Nene's dismissal. `es_cross_section()` takes further event
+characteristics through `data`, joined by `event_id`, so the dismissal CAR
+can explain the appointment CAR:
+
+```{r}
+car1 <- es_car(fired, c(0, 1))
+car2 <- es_car(back, c(0, 1))
+car2$car_fired <- car1$car[match(car2$firm, car1$firm)]
+mirror <- es_cross_section(back, car ~ car_fired, window = c(0, 1), data = car2[c("event_id", "car_fired")])
+mirror$coef[c("term", "estimate", "std_error", "statistic", "p_value")]
+slope <- mirror$coef$estimate[2]
+```
+
+The slope is `r sprintf("%.2f", slope)`: across firms, the two days after
+Gordhan's appointment undid about `r sprintf("%.0f", -100 * slope)`% of
+each firm's abnormal return over the two days after the dismissal, and the
+correlation of the two is `r sprintf("%.2f", cor(car2$car, car2$car_fired))`.
+A full reversal would put the points on the dashed line:
+
+```{r, fig.alt = "Scatter of each firm's CAR over the two days after Gordhan's appointment against its CAR over the two days after Nene's dismissal. Financial firms sit at the upper left, with losses of 7 to 21 percent followed by gains of 4 to 17 percent. Non-financial firms spread along the same line, from retailers at the upper left to gold miners and Glencore at the lower right. The fitted line is flatter than the dashed line of a full reversal."}
+car2$sector <- x$firms$sector[match(car2$firm, x$firms$firm)]
+ggplot(car2, aes(100 * car_fired, 100 * car, colour = sector)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_abline(slope = -1, linetype = "dashed", colour = "grey60") +
+  geom_smooth(aes(group = 1), method = "lm", formula = y ~ x, se = FALSE, colour = "grey30", linewidth = 0.5) +
+  geom_point(size = 2) +
+  geom_text(aes(label = firm), size = 2.5, vjust = -0.8, show.legend = FALSE) +
+  scale_colour_manual(values = c(Bank = "#9e2a2b", "Other financial" = "#d08c60", "Non-financial" = "#1d5f99")) +
+  labs(
+    x = "CAR(0, +1) after Nene's dismissal (%)", y = "CAR(0, +1) after Gordhan's appointment (%)",
+    colour = NULL, title = "The same firms, opposite news"
+  )
+```
+
+Non-financial firms split in two. Domestic retailers such as Truworths,
+Woolworths and Foschini fell about as much as the banks and recovered with
+them. Gold Fields, AngloGold Ashanti, Glencore, Sasol and Sappi, which
+sell in dollars, rose against the market after the dismissal and fell back
+after the appointment. The sector average of zero hides both groups.
+
+The reversal was partial. From the first event's estimates, the abnormal
+return over the five days before the dismissal (which include the Fitch
+downgrade), over the four trading days from 10 to 15 December, and over
+the ten days to 24 December:
+
+```{r}
+net <- es_split(fired, by = "sector", test = c("t", "kp"), window = list(c(-5, -1), c(0, 3), c(0, 9)))
+net$results[c("group", "window", "n", "estimate", "test", "statistic", "p_value")]
+```
+
+```{r, echo = FALSE}
+nb <- net$results[net$results$group == "Bank" & net$results$test == "kp", ]
+```
+
+No sector moved before the dismissal. Banks ended
+`r pct(-nb$estimate[2])` below the market over the four days and
+`r pct(-nb$estimate[3])` over the ten, significant with the
+Kolari-Pynnonen test. With six banks the test has few degrees of freedom,
+so read the size of the loss more than its p-value.
+
+# 6. The rand: returns in rand and in dollars
+
+A foreign investor in JSE shares earns the rand return plus the change in
+the dollar value of the rand. FRED's `DEXSFUS` is the noon buying rate in
+New York, 19:00 in Johannesburg in December, an hour before the first
+announcement. So FRED's rate of 10 December is the first to price the
+dismissal, and its rate of 14 December the first to price the reversal.
+The data script inverts it to dollars per rand, the quote
+`es_convert_currency()` takes. Converting a zero rand return gives the
+rand's own return to a dollar holder, on the JSE calendar:
+
+```{r}
+rand <- es_convert_currency(data.frame(date = x$market$date, rand = 0), x$fx, ret = "rand", currency = "ZAR")
+fx <- merge(x$fx[c("date", "rate")], rand, by = "date")
+fx$zar_per_usd <- 1 / fx$rate
+fx[fx$date >= as.Date("2015-12-08") & fx$date <= as.Date("2015-12-18"), c("date", "zar_per_usd", "rand")]
+```
+
+```{r, echo = FALSE}
+rand_move <- function(days) prod(1 + fx$rand[fx$date %in% as.Date(days)]) - 1
+```
+
+The rand lost `r pct(-rand_move(c("2015-12-10", "2015-12-11")))` against
+the dollar over 10 and 11 December and regained
+`r pct(rand_move(c("2015-12-14", "2015-12-15")))` over the next two
+trading days. `es_convert_currency()` turns every stock and
+the index into dollar returns. The raw two-day returns, averaged by
+sector:
+
+```{r}
+usd <- es_convert_currency(x$returns, x$fx, currency = "ZAR", firm = "firm")
+market_usd <- es_convert_currency(x$market, x$fx, ret = "market", currency = "ZAR")
+two_days <- function(r, from, to) {
+  r <- r[r$date >= as.Date(from) & r$date <= as.Date(to), ]
+  g <- tapply(r$ret, r$firm, function(v) prod(1 + v) - 1)
+  100 * tapply(g, x$firms$sector[match(names(g), x$firms$firm)], mean)
+}
+round(rbind(
+  "Dismissal, rand" = two_days(x$returns, "2015-12-10", "2015-12-11"),
+  "Dismissal, dollars" = two_days(usd, "2015-12-10", "2015-12-11"),
+  "Appointment, rand" = two_days(x$returns, "2015-12-14", "2015-12-15"),
+  "Appointment, dollars" = two_days(usd, "2015-12-14", "2015-12-15")
+), 1)
+```
+
+In dollars, the average bank lost close to a quarter of its value in two
+days. The abnormal returns hardly change, because the market model in
+dollars measures each stock against the index in dollars. With a beta of
+one the currency return cancels, and otherwise the dollar CAR differs from
+the rand CAR by about (1 - beta) times the currency return:
+
+```{r}
+d_usd <- es_data(usd, ev,
+  market_data = market_usd, market = "market", event_date = "announced",
+  exchange = "XJSE", event_window = c(-5, 9), quiet = TRUE
+)
+fit_usd <- es_fit(d_usd, "market")
+car_usd <- es_car(fit_usd, c(0, 1))
+car_zar <- es_car(fit, c(0, 1))
+round(100 * rbind(
+  rand = tapply(car_zar$car, list(car_zar$news, car_zar$sector), mean)["Nene dismissed", ],
+  dollars = tapply(car_usd$car, list(car_usd$news, car_usd$sector), mean)["Nene dismissed", ]
+), 1)
+```
+
+The noon rate is fixed two hours after the JSE close, so the dollar return
+of a day mixes two clocks. For a question about firms, local returns
+against a local index avoid that noise (Campbell, Cowan and Salotti 2010).
+For a question about what foreign investors lost, the raw dollar returns
+are the answer.
+
+# 7. Banks against other firms
+
+The split by sector is a cross-sectional regression of CARs on a bank
+dummy and a dummy for other financial firms, with non-financial firms as
+the base. HC3 standard errors (MacKinnon and White 1985) use the
+dispersion of the event-window CARs. Because every firm shares the event
+date, the portfolio method of Sefcik and Thompson (1986) is the natural
+alternative: each coefficient is the CAR of a long-short portfolio, and
+its standard error comes from that portfolio's estimation-window returns,
+which absorbs the correlation across firms.
+
+```{r}
+sectors <- list(
+  "Dismissal, HC3" = es_cross_section(fired, car ~ bank + other_fin, window = c(0, 1)),
+  "Dismissal, portfolio" = es_cross_section(fired, car ~ bank + other_fin, window = c(0, 1), portfolio = TRUE),
+  "Appointment, HC3" = es_cross_section(back, car ~ bank + other_fin, window = c(0, 1)),
+  "Appointment, portfolio" = es_cross_section(back, car ~ bank + other_fin, window = c(0, 1), portfolio = TRUE)
+)
+es_table(sectors)
+b1 <- sectors[[1]]$coef
+b3 <- sectors[[3]]$coef
+```
+
+Banks and other financial firms moved together. After the dismissal they
+fell `r pct(-b1$estimate[2])` and `r pct(-b1$estimate[3])` more than
+non-financial firms, and after the appointment they rose
+`r pct(b3$estimate[2])` and `r pct(b3$estimate[3])` more. The portfolio
+t statistics are larger than the HC3 ones. The portfolio variance comes
+from the quiet estimation window and misses the extra variance of these
+two days, so it overstates precision when an event raises volatility, as
+this one did. The HC3 statistics are the conservative reading, and they
+also reject at any usual level. Banks did not lose more than insurers, property funds and
+asset managers, so the market priced news for the whole domestic financial
+sector rather than for banks alone. The base group is a mix of domestic
+firms and rand hedges, which is why the regressions explain only about
+half of the variation in CARs.
+
+# 8. Robustness
+
+The bank loss hardly depends on the benchmark. CAARs over (0, +1) in
+percent, from the market model, the market-adjusted model (beta of one),
+the constant-mean model, and a model that adds the rand's return to the
+market:
+
+```{r}
+d_rand <- es_data(x$returns, ev,
+  market_data = merge(x$market, rand, by = "date"), market = "market",
+  factors = c(rand = "rand"), event_date = "announced", exchange = "XJSE",
+  event_window = c(-5, 9), quiet = TRUE
+)
+models <- list(
+  "Market model" = es_fit(d, "market"), "Market-adjusted" = es_fit(d, "market_adjusted"),
+  "Constant mean" = es_fit(d, "mean"),
+  "Market and rand" = es_fit(d_rand, es_linear_model("market_rand", regressors = c("market", "rand")))
+)
+round(sapply(models, function(f) {
+  a <- es_car(f, c(0, 1))
+  100 * tapply(a$car, paste(a$news, a$sector, sep = ": "), mean)
+}), 1)
+```
+
+The constant-mean model attributes the market's own fall to the event, so
+it shows larger losses for every sector. The rand model takes out the part
+of each firm's move that its usual sensitivity to the rand explains. That
+part is caused by the event too, so the model answers a narrower question.
+Two limits remain. Financial firms are part of the J203 index, so their
+fall lowered every firm's benchmark and biased the non-financial abnormal
+returns upward. And Old Mutual and Liberty, missing, were large financials.
+
+# 9. Notes for your own study
+
+* Announcement times. Both announcements here came after the close,
+  one on a Sunday. Give `es_data()` the date-time and `exchange = "XJSE"`,
+  and check the close in force in your sample.
+* Holidays. Yahoo fills JSE public holidays with stale rows.
+  `es_source_yahoo()` drops a day on which the index, or every stock in the
+  sample, shows no volume and no price change, but data from elsewhere may
+  keep them. Check the calendar with `es_check_calendar()` on a market series built from the
+  stocks, not only on the index, and rebuild returns on a clean calendar.
+* Rand hedges. Firms that sell in dollars or list mainly abroad rise
+  when the rand falls. Split them from domestic firms, or averages mislead.
+* Currency. Use rand returns against a rand index for questions about
+  firms, and dollar returns for questions about foreign investors.
+* Survivorship. Yahoo keeps no delisted firms. For published work use
+  a database with dead firms, read with `es_source_tables()`.
+
+# References
+
+Acemoglu, D., Johnson, S., Kermani, A., Kwak, J., & Mitton, T. (2016). The
+value of connections in turbulent times: Evidence from the United States.
+*Journal of Financial Economics*, 121(2), 368-391.
+<https://doi.org/10.1016/j.jfineco.2015.10.001>
+
+Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
+methodology under conditions of event-induced variance. *Journal of
+Financial Economics*, 30(2), 253-272.
+<https://doi.org/10.1016/0304-405X(91)90032-F>
+
+Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The case
+of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+<https://doi.org/10.1016/0304-405X(85)90042-X>
+
+Campbell, C. J., Cowan, A. R., & Salotti, V. (2010). Multi-country
+event-study methods. *Journal of Banking and Finance*, 34(12), 3078-3090.
+<https://doi.org/10.1016/j.jbankfin.2010.07.016>
+
+Donnelly, L. (2015, December 13). Zuma appoints Pravin Gordhan as finance
+minister. *Mail & Guardian*.
+
+Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025. <https://doi.org/10.1093/rfs/hhq072>
+
+MacKinnon, J. G., & White, H. (1985). Some heteroskedasticity-consistent
+covariance matrix estimators with improved finite sample properties.
+*Journal of Econometrics*, 29(3), 305-325.
+<https://doi.org/10.1016/0304-4076(85)90158-7>
+
+Munusamy, R. (2015, December 10). The unthinkable: Nene has fallen. *Daily
+Maverick*.
+
+National Treasury of South Africa (2015, December 4). Press statement on
+the Fitch and S&P ratings.
+
+Pastor, L., & Veronesi, P. (2013). Political uncertainty and risk premia.
+*Journal of Financial Economics*, 110(3), 520-545.
+<https://doi.org/10.1016/j.jfineco.2013.08.007>
+
+Sefcik, S. E., & Thompson, R. (1986). An approach to statistical inference
+in cross-sectional models with security abnormal returns as dependent
+variable. *Journal of Accounting Research*, 24(2), 316-334.
+<https://doi.org/10.2307/2491136>

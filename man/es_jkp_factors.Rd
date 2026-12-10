@@ -2,7 +2,7 @@
 % Please edit documentation in R/factor_data.R
 \name{es_jkp_factors}
 \alias{es_jkp_factors}
-\title{The factor zoo of Jensen, Kelly and Pedersen}
+\title{Factors of Jensen, Kelly and Pedersen for any country}
 \usage{
 es_jkp_factors(
   location = "usa",
@@ -11,16 +11,15 @@ es_jkp_factors(
   weighting = c("vw_cap", "vw", "ew"),
   market = TRUE,
   cache = NULL,
-  refresh = FALSE
+  refresh = FALSE,
+  download = NULL
 )
 }
 \arguments{
-\item{location}{A country's lower-case ISO 3166 alpha-3 code (\code{"usa"},
-\code{"jpn"}, \code{"vnm"}, ...) or a region: \code{"world"}, \code{"world_ex_us"},
-\code{"developed"}, \code{"emerging"} or \code{"frontier"}.}
+\item{location}{One or more country or region codes.}
 
 \item{factors}{\code{"all_factors"} (default, all 153), \code{"all_themes"} (the 13
-theme portfolios), or factor or theme names such as \code{"be_me"},
+theme portfolios), \code{"mkt"}, or factor or theme names such as \code{"be_me"},
 \code{"ret_12_1"} or \code{"value"}.}
 
 \item{frequency}{\code{"daily"} or \code{"monthly"} (dates are month ends).}
@@ -29,24 +28,49 @@ theme portfolios), or factor or theme names such as \code{"be_me"},
 NYSE size percentile), \code{"vw"} (value weights) or \code{"ew"} (equal weights).}
 
 \item{market}{Add JKP's market return in excess of the Treasury bill
-rate, with the same \code{weighting}, as the column \code{mktrf}?}
+rate, with the same \code{weighting}, as the column \code{mktrf}? Asking for
+\code{"mkt"} in \code{factors} adds it as well.}
 
 \item{cache}{\code{NULL} (default, nothing is stored) or a folder for cached
 downloads, such as \code{\link[=es_cache_dir]{es_cache_dir()}}.}
 
 \item{refresh}{Download again even when a cached copy exists?}
+
+\item{download}{\code{NULL} (default) or a function taking a file URL and
+returning the file as a data frame with columns \code{name}, \code{date} and
+\code{ret}. Replace it in tests.}
 }
 \value{
 A tibble with \code{date} and one column per factor, in decimals.
 }
 \description{
 Downloads the global factor returns of Jensen, Kelly and Pedersen (2023)
-from \url{https://jkpfactors.com}: 153 long-short factors, each signed so its
-expected return is positive, built the same way in every country and
-region, daily or monthly. The result is a wide table with one column per
-factor, ready for \code{\link[=es_model_zoo]{es_model_zoo()}}.
+from \url{https://jkpfactors.com}: the market, 153 long-short factors and the
+13 themes that group them, built the same way in more than 90 countries
+and five regions, daily or monthly. The result is a wide table with one
+column per factor, for \code{\link[=es_data]{es_data()}}'s \code{market_data} and \code{\link[=es_model_zoo]{es_model_zoo()}}.
 }
 \details{
+\strong{Names.} \code{location} takes lower-case ISO 3166-1 alpha-3 codes (\code{"usa"},
+\code{"jpn"}, \code{"vnm"}) or the regions \code{"world"}, \code{"world_ex_us"},
+\code{"developed"}, \code{"emerging"} and \code{"frontier"}. \code{factors} takes
+\code{"all_factors"}, \code{"all_themes"}, \code{"mkt"} (the market), factor names such
+as \code{"be_me"} (book-to-market) or \code{"ret_12_1"} (momentum), or theme names
+such as \code{"value"}. Each location and name is one file, listed at
+\url{https://jkpfactors.com/data}. A combination that does not exist fails
+with an error. With several locations, columns are named
+\verb{<location>_<factor>}, such as \code{jpn_mktrf}, for \code{\link[=es_data]{es_data()}}'s \code{market_by}.
+
+\strong{Units.} Returns are decimal US-dollar returns. \code{mktrf} is the market's
+return in excess of the US one-month Treasury bill. Factors are signed so
+their expected return is positive. Pair them with stock returns in US
+dollars (\code{\link[=es_convert_currency]{es_convert_currency()}}), and take a risk-free rate from
+\code{\link[=es_french_factors]{es_french_factors()}} or \code{\link[=es_rf_from_yield]{es_rf_from_yield()}} for models that need \code{rf}.
+
+\strong{Weights.} The default capped value weights suit factors but tilt the
+market toward smaller stocks. For the market of a market model, ask for
+\code{weighting = "vw"}.
+
 The data are licensed CC BY-NC 4.0: cite the paper and do not use them
 commercially. Daily files are large (about 50 MB zipped for the US), so
 pass a \code{cache}.
@@ -61,19 +85,25 @@ d <- es_data(my_returns, my_events,
   factors = setdiff(names(md), c("date", "market", "rf"))
 )
 es_fit(d, es_model_zoo(setdiff(names(zoo), c("date", "mktrf")), k = "er"))
+
+# each firm's home market, for es_data(market_by = )
+home <- es_jkp_factors(c("jpn", "deu", "usa"), "mkt", weighting = "vw", cache = es_cache_dir())
 }
 }
 \references{
 Jensen, T. I., Kelly, B., & Pedersen, L. H. (2023). Is there a
 replication crisis in finance? \emph{Journal of Finance}, 78(5), 2465-2518.
+\doi{10.1111/jofi.13249}
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},
 \code{\link{es_cz_factors}()},
+\code{\link{es_edgar_filings}()},
 \code{\link{es_event_types}()},
 \code{\link{es_events_earnings}},
 \code{\link{es_example_files}()},
@@ -85,8 +115,14 @@ Other data sources:
 \code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},
 \code{\link{es_source_files}()},
+\code{\link{es_source_prices}()},
 \code{\link{es_source_tables}()},
 \code{\link{es_source_yahoo}()},
 \code{\link{es_spread_changes}()}
+
+Other factor libraries: 
+\code{\link{es_aqr_factors}()},
+\code{\link{es_french_factors}()}
 }
 \concept{data sources}
+\concept{factor libraries}

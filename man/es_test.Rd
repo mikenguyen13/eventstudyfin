@@ -13,7 +13,8 @@ es_test(
   benchmark = c("model", "market"),
   winsorize = NULL,
   trim = NULL,
-  p_adjust = "none"
+  p_adjust = "none",
+  weights = NULL
 )
 }
 \arguments{
@@ -48,15 +49,29 @@ returns (\code{"corrado"}) are unaffected. Daily returns are winsorized in
 windows of each test, any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (e.g. \code{"holm"},
 \code{"BH"}). Default \code{"none"}. Adjusted values go to \code{p_adjusted}; \code{stars}
 then follow them.}
+
+\item{weights}{\code{NULL} (default) for equal weights. Otherwise the name of
+a numeric column of the events (carried over from \code{events} in
+\code{\link[=es_data]{es_data()}}) holding non-negative weights, such as market
+capitalisation before the event or deal value, or \code{"per_firm"}, which
+gives each event the weight 1/(number of its firm's events in the test)
+so that every firm counts once. Weights are normalised to sum to one
+over the events that enter each test, after \code{winsorize}, \code{trim} and
+missing measures. Events with a missing or zero weight are left out.
+Only \code{"t"}, \code{"crude"} and \code{"cluster"} accept weights (see Details and
+\code{es_list_tests()$weighted}), and \code{test} then defaults to \code{"t"}. An
+event column called \code{per_firm} is an error, so the keyword cannot be
+mistaken for it.}
 }
 \value{
 A tibble with one row per test and window: \code{test}, \code{window}, \code{n},
-\code{estimate} (mean CAR or BHAR), \code{statistic}, \code{p_value}, \code{stars} (\code{*}
-p < 0.10, \verb{**} p < 0.05, \verb{***} p < 0.01), then \code{label}, \code{measure},
-\code{window_start}, \code{window_end}, \code{df}, \code{distribution}, \code{alternative},
-\code{median} (median CAR or BHAR) and \code{pct_positive} (share of events with
-a positive measure). See \code{\link[=es_compare]{es_compare()}} and \code{\link[=es_table]{es_table()}} for
-comparison and publication tables.
+\code{estimate} (mean CAR or BHAR, weighted with \code{weights}), \code{statistic},
+\code{p_value}, \code{stars} (\code{*} p < 0.10, \verb{**} p < 0.05, \verb{***} p < 0.01), then
+\code{label}, \code{measure}, \code{window_start}, \code{window_end}, \code{df}, \code{distribution},
+\code{alternative}, \code{median} (median CAR or BHAR) and \code{pct_positive} (share
+of events with a positive measure), and with \code{weights} a \code{weights}
+column naming them. See \code{\link[=es_compare]{es_compare()}} and \code{\link[=es_table]{es_table()}} for comparison
+and publication tables.
 }
 \description{
 Step three of the pipeline \code{\link[=es_data]{es_data()}} -> \code{\link[=es_fit]{es_fit()}} -> \code{es_test()}.
@@ -70,15 +85,45 @@ short windows; prefer \code{"kp"} when events cluster in calendar time;
 add \code{"corrado"}, \code{"gen_sign"} or \code{"grank"} when returns are fat-tailed or
 samples small; use \code{"skew_adj_t"} for BHARs. See
 \code{vignette("complete-guide", package = "eventstudyfin")}, section 6.
+
+\strong{Weights.} By default every event counts equally. With \code{weights}, the
+estimate is the weighted mean \eqn{\sum_i w_i CAR_i} with
+\eqn{\sum_i w_i = 1}, and the tests that accept weights test it:
+\code{"t"} divides it by its heteroskedasticity-robust standard error
+\eqn{\sqrt{N/(N-1)\sum_i w_i^2 (CAR_i - \sum_j w_j CAR_j)^2}} (the
+intercept of a weighted least-squares regression with HC1 errors,
+MacKinnon and White 1985) on \eqn{N-1} degrees of freedom, \code{"crude"}
+takes the time-series standard deviation of the weighted portfolio's
+estimation-window abnormal return, and \code{"cluster"} uses the CR1 standard
+error of the weighted mean clustered by event date. Market-capitalisation
+weights measure the effect on the average dollar invested rather than the
+average firm (Fama 1998), and \code{"per_firm"} keeps serial announcers from
+dominating the sample. Rank, sign and standardised tests have no agreed
+weighted form, so they refuse weights. To run them on a value-weighted
+portfolio, build it with \code{\link[=es_portfolio]{es_portfolio()}} (\verb{weights =}) before
+\code{\link[=es_fit]{es_fit()}}. \code{median} and \code{pct_positive} stay unweighted.
 }
 \examples{
 fit <- es_fit(es_data(sim_returns, sim_events, market = "mkt"))
 es_test(fit, window = c(-1, 1))
 es_test(fit, test = c("bmp", "kp"), window = list(c(0, 0), c(-1, 1), c(-5, 5)))
 es_test(fit, measure = "bhar", window = c(0, 10))
+# value-weighted CAAR (`size` is log market cap), and each firm counted once
+fit$events$mcap <- exp(fit$events$size)
+es_test(fit, test = c("t", "crude", "cluster"), weights = "mcap")
+es_test(fit, weights = "per_firm")
+}
+\references{
+Fama, E. F. (1998). Market efficiency, long-term returns, and behavioral
+finance. \emph{Journal of Financial Economics}, 49(3), 283-306.
+
+MacKinnon, J. G., & White, H. (1985). Some heteroskedasticity-consistent
+covariance matrix estimators with improved finite sample properties.
+\emph{Journal of Econometrics}, 29(3), 305-325.
 }
 \seealso{
 Other pipeline: 
+\code{\link{es_check_calendar}()},
 \code{\link{es_data}()},
 \code{\link{es_event_time}()},
 \code{\link{es_fit}()},

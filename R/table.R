@@ -105,6 +105,12 @@ es_table <- function(x, test = NULL, stat = c("statistic", "p_value", "both", "s
     if (stat == "both") ", p-values in parentheses." else if (stat == "statistic") "." else "",
     gsub(".", "-", r$alternative[1] %||% "two.sided", fixed = TRUE)
   )
+  if ("weights" %in% names(r)) {
+    notes <- paste(notes, sprintf(
+      "%s and tests weighted %s. Median and %% positive unweighted.", what,
+      if (r$weights[1] == "per_firm") "so that each firm counts once" else sprintf("by %s", r$weights[1])
+    ))
+  }
   render_table(
     structure(out, class = c("es_table", "data.frame"), notes = notes),
     format, caption
@@ -175,6 +181,10 @@ print.es_table <- function(x, ...) {
 regression_table <- function(models, stat, digits) {
   nm <- names(models) %||% rep("", length(models))
   nm[!nzchar(nm)] <- sprintf("(%d)", which(!nzchar(nm)))
+  es_check(!anyDuplicated(nm),
+    sprintf("Model names must be unique, and %s repeats.", fmt_vec(unique(nm[duplicated(nm)]))),
+    fix = "Name each model in the list once, e.g. `list(fall = m1, pause = m2)`."
+  )
   terms <- unique(unlist(lapply(models, function(m) m$coef$term)))
   num <- function(v) formatC(v, format = "f", digits = digits)
   below <- c(
@@ -208,5 +218,9 @@ regression_table <- function(models, stat, digits) {
     paste(unique(vapply(models, function(m) toupper(m$measure), "")), collapse = ", "),
     what, paste(se, collapse = ", ")
   )
+  wts <- unique(vapply(models, function(m) m$weights, ""))
+  if (!all(wts %in% c("ols", "wls"))) {
+    notes <- paste(notes, sprintf("Estimation: %s.", paste(vapply(wts, weights_label, ""), collapse = ", ")))
+  }
   structure(out, class = c("es_table", "data.frame"), notes = notes)
 }

@@ -1,0 +1,801 @@
+---
+title: "Vietnam event study: cash dividend announcements on HOSE"
+description: "Event study in R of cash dividend announcements on HOSE in Vietnam, 2019 to 2025, with price limits, thin trading, interim dividends and a selection model."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Vietnam event study: cash dividend announcements on HOSE}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Bản tiếng Việt: [Nghiên cứu sự kiện tại Việt Nam: thông báo cổ tức tiền mặt trên HOSE](vietnam-dividends-vi.html).
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+source("interactive-charts.R")
+```
+
+**Abstract.** Do Vietnamese share prices react to news about cash
+dividends? Following Aharony and Swary (1980), we compare each cash
+dividend announced on the Ho Chi Minh City Stock Exchange (HOSE) from
+January 2019 to April 2025 with the firm's previous dividend of the same
+kind, classify it as an increase, no change or a decrease, and measure
+abnormal returns around the announcement for a random sample of 100
+firms. The notices and annual accounts come from
+[DataCore](https://datacore.vn), the prices from Yahoo Finance, and one
+script rebuilds them. Over the notice day and the next, the 152 increases
+earn 0.72% (p = 0.006) and the 148 decreases 0.31% (not significant), and
+the gap between them is not significant. Most of the gap opens before the
+notice: over the five preceding days increases earn 1.41% and decreases
+0.12%, a gap of 1.29% (p = 0.014). The notice reaction comes from interim
+dividends, which the board decides, not from final dividends, which the
+annual meeting approved earlier. Along the way we deal with what makes
+Vietnam different: no free daily VN-Index, daily price limits, thin
+trading, stock dividends announced with cash ones, and the gap between
+the notice and the ex-date.
+
+```{r}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+pct <- function(x, digits = 2) paste0(formatC(100 * x, format = "f", digits = digits), "%")
+fmt_p <- function(p) if (p < 0.001) "p < 0.001" else sprintf("p = %.3f", p)
+```
+
+# 1. The question {#question}
+
+Managers know more about future earnings than investors do, and a
+dividend is costly to cut, so a dividend change can tell the market what
+managers expect. Aharony and Swary (1980) tested this on US quarterly
+dividends. They kept only announcements at least 11 trading days away from
+the firm's earnings announcement, so the two kinds of news did not mix,
+and found that dividend changes carry information beyond earnings: prices
+rose on increases and fell on decreases.
+
+Vietnam is a useful second test. Dividends are paid in cash, in shares or
+both, and are quoted in dong per share (often as a percentage of the
+VND 10,000 par value). Many firms pay one or more interim dividends,
+decided by the board, and a final dividend approved by the annual general
+meeting (AGM). Daily price limits cut off large reactions, and some stocks
+trade thinly.
+
+# 2. Data {#data}
+
+## 2.1 Rebuilding the data
+
+The script `data-raw/case_vn_dividends.R` takes the dividend and share
+issue notices and the annual accounts from the DataCore gateway, the
+endpoint DataCore's own MCP server calls. You need a gateway credential
+(`dck_...`, created as the
+[datacore-a2a-mcp README](https://github.com/DataCore-VietNam/datacore-a2a-mcp)
+explains), kept in `~/.Renviron` so it never appears in code:
+
+```{r, eval = FALSE}
+# Add DATACORE_API_KEY=dck_... to ~/.Renviron, then restart R
+usethis::edit_r_environ()
+```
+
+DataCore allows 1,000 requests per account in any 30 days. The notices
+take two requests, but the price and accounts tables serve at most 10 rows
+a request, so daily prices are out of reach and the accounts of every
+listed firm would take more than the whole quota. The script therefore
+takes daily prices from Yahoo Finance, draws a random sample of firms and
+asks DataCore for the accounts of those firms only, one request a firm.
+Every answer is cached, so a rerun costs no requests. The first run took
+about 110.
+
+Yahoo's `Close` is adjusted for splits and stock dividends, and its
+adjusted close for cash dividends as well. The script computes returns
+from the adjusted close and recovers the price that traded, for dividend
+yields and market values, by undoing the splits Yahoo reports. Yahoo has
+no VN-Index, so the market return is built from the sample stocks with
+`es_market_return()`. The core of the price step:
+
+```{r, eval = FALSE}
+# get() reads each ticker's cached Yahoo prices on HOSE trading days
+src <- es_source_yahoo(exchange = "XSTC", market = "E1VFVN30.VN", get = get)
+rets <- src$fetch(events = div[c("firm", "event_date")])$returns
+market <- es_market_return(rets, weights = "equal")
+```
+
+The source asks for an index ticker. Yahoo's `^VNINDEX.VN` returns no
+history, so the HOSE profile names no Yahoo index, and the series of the VN30 ETF
+(`E1VFVN30.VN`) misses most of 2023 and 2024, so the script passes the
+ETF and does not use it. Run the script from the package root with
+`Rscript data-raw/case_vn_dividends.R`. It writes the file this article
+reads:
+
+```{r}
+vn <- readRDS("data/vn_dividends.rds")
+vn$meta[c("source", "from", "to", "firms", "eligible", "not_listed")]
+vn$events[1:3, c("firm", "event_date", "ex_date", "kind", "amount", "prev_amount", "news")]
+```
+
+## 2.2 Sample
+
+The events are DataCore's cash dividend notices (event code `DIV`) for
+HOSE stocks from 2019, dated by the day the notice was made public. Each
+payment is compared with the firm's previous payment of the same kind,
+interim or final, announced within the previous 18 months: higher is an
+increase, equal is no change, lower is a decrease. Comparing like with
+like matters because interim dividends are often smaller than final ones.
+Payments without such a predecessor, mostly first payments and
+resumptions, are left out.
+
+DataCore's notices cover `r vn$meta$eligible` HOSE firms that announced a
+cash dividend in some year from 2018 to 2023 and so could raise it the
+next year. The sample is a random draw of `r vn$meta$firms` of them (seed
+`r vn$meta$seed`): the script puts the firms in random order and takes the
+first `r vn$meta$firms` that Yahoo has, skipping the
+`r length(vn$meta$not_listed)` it does not have. A random draw keeps the
+sample representative of the firms Yahoo still lists and only costs
+precision. Firms that have left the exchange are mostly missing from
+Yahoo, so the sample leans toward survivors. Drawing from every payer, not
+only from firms with a classified announcement, also keeps the firms that
+stopped paying, which Section 10 needs.
+
+```{r}
+ev <- vn$events[!is.na(vn$events$news) & !is.na(vn$events$close), ]
+table(year = format(ev$event_date, "%Y"), ev$news)
+cal <- sort(vn$market$date)
+to_ex <- findInterval(ev$ex_date, cal) - findInterval(ev$event_date, cal)
+```
+
+The sample has `r nrow(ev)` classified announcements by
+`r length(unique(ev$firm))` firms, out of `r nrow(vn$events)` cash dividend
+notices. The ex-date comes a median of `r median(to_ex, na.rm = TRUE)`
+trading days after the notice, and `r pct(mean(to_ex > 5, na.rm = TRUE), 0)`
+of ex-dates fall more than five trading days after it. So close to the
+ex-date, the notice is most likely the announcement of the record date,
+which follows the board resolution or the AGM that set the dividend. The
+median dividend yield on the last close before the notice is
+`r pct(median(ev$yield, na.rm = TRUE))`.
+
+## 2.3 The exchange, the calendar and the market
+
+```{r}
+es_exchange("HOSE")
+```
+
+HOSE opens with a call auction from 9:00, trades continuously from 9:15
+to 11:30 and from 13:00 to 14:30, and closes with a call auction at 14:45,
+Ho Chi Minh City time. Trades settle in two days, and the daily price limit
+has been 7% since 2013. Event time counts trading days, so the calendar
+matters. Yahoo fills holidays with rows of zero volume at the last close
+and misses some sessions, most of them in 2021. The script keeps the days
+on which at least half of the sample traded, so holidays drop out and a
+return after a missing session spans both days. `es_check_calendar()`
+finds no weekend trading, no run of zero market returns and no gap longer
+than 20 days:
+
+```{r}
+es_check_calendar(vn$market$date, vn$market$market)
+table(format(vn$market$date, "%Y"))
+```
+
+The market return is the equal-weighted mean return of the
+`r vn$meta$firms` sample stocks on each day. It includes the event firm
+with a weight of 1%, which shrinks its abnormal return by about 1%, too
+little to matter. Section 4.1 repeats the main test with a value-weighted market
+capped at 10% per firm, closer to how the VN-Index and the VN30 are built.
+
+# 3. Design {#design}
+
+Normal returns come from the market model (MacKinlay 1997), estimated over
+days -130 to -11, so each estimation window holds about half a year of
+trading. The event window ends at day 5, before the ex-date of
+`r pct(mean(to_ex > 5, na.rm = TRUE), 0)` of the events (Section 9). Two
+screens deal with thin trading: at most two missing returns in the event
+window, and at most half of the estimation returns equal to zero (a stock
+that did not trade has a zero or missing return, Lesmond, Ogden and
+Trzcinka 1999).
+
+```{r}
+d <- es_data(vn$returns, ev,
+  market_data = vn$market, market = "market",
+  estimation_window = c(-130, -11), event_window = c(-10, 5),
+  min_estimation = 80, max_missing_event = 2, max_zero_returns = 0.5
+)
+fit <- es_fit(d, model = "market")
+fit
+```
+
+Notices are often published after the close, so the reaction can fall on
+day 1, and the main window is (0, 1). Price limits can spread a large
+reaction over several days, so we also test (0, 3). The board may disclose
+its decision before the notice, so (-5, -1) checks for earlier news, and
+(2, 5) for drift. Dividend notices cluster in calendar time, and abnormal
+returns on the same days are correlated, so besides the cross-sectional
+t test and the Boehmer, Musumeci and Poulsen (1991) test we report the
+Kolari and Pynnonen (2010) adjustment for cross-sectional correlation and
+the generalized rank test (Kolari and Pynnonen 2011).
+
+To refit on other event sets or with the other market:
+
+```{r}
+# `index`, not `market`: es_data() reads a bare name that matches a column
+# as that column, so `market = market` would always pick the column "market"
+est <- function(events, index = "market") {
+  d <- es_data(vn$returns, events,
+    market_data = vn$market, market = index,
+    estimation_window = c(-130, -11), event_window = c(-10, 5),
+    min_estimation = 80, max_missing_event = 2, max_zero_returns = 0.5,
+    quiet = TRUE
+  )
+  es_fit(d, model = "market")
+}
+```
+
+# 4. Main results {#results}
+
+```{r}
+tests <- c("t", "bmp", "kp", "grank")
+by_news <- es_split(fit,
+  by = "news", test = tests,
+  window = list(c(-5, -1), c(0, 0), c(0, 1), c(0, 3), c(2, 5)),
+  compare = c("Increase", "Decrease")
+)
+es_table(by_news, test = tests)
+by_news$difference[c("window", "comparison", "difference", "t_p_value", "w_p_value")]
+```
+
+```{r, include = FALSE}
+caar <- function(sp, g, w) with(sp$results, estimate[group == g & window == w & test == "t"])
+pval <- function(sp, g, w, tst = "kp") with(sp$results, p_value[group == g & window == w & test == tst])
+gap <- function(sp, w) with(sp$difference, difference[window == w])
+gap_p <- function(sp, w) with(sp$difference, t_p_value[window == w])
+```
+
+Over (0, 1), increases earn an average CAR of
+`r pct(caar(by_news, "Increase", "(0,1)"))`
+(`r fmt_p(pval(by_news, "Increase", "(0,1)"))` by the Kolari-Pynnonen
+test), no change `r pct(caar(by_news, "No change", "(0,1)"))` and decreases
+`r pct(caar(by_news, "Decrease", "(0,1)"))`
+(`r fmt_p(pval(by_news, "Decrease", "(0,1)"))`). Decreases do not fall.
+The gap between increases and decreases is
+`r pct(gap(by_news, "(0,1)"))` over (0, 1)
+(Welch t test, `r fmt_p(gap_p(by_news, "(0,1)"))`) and
+`r pct(gap(by_news, "(0,3)"))` over (0, 3), so the notice itself does not
+separate good news from bad.
+
+The days before the notice do. Over (-5, -1), increases earn
+`r pct(caar(by_news, "Increase", "(-5,-1)"))`, unchanged dividends
+`r pct(caar(by_news, "No change", "(-5,-1)"))` and decreases
+`r pct(caar(by_news, "Decrease", "(-5,-1)"))`, a gap of
+`r pct(gap(by_news, "(-5,-1)"))` (`r fmt_p(gap_p(by_news, "(-5,-1)"))`).
+The figure below shows all three groups drifting up over the ten days before
+the notice, decreases the least. This is what one expects if the notice
+DataCore dates is not the first news of the dividend. A study that needs the first disclosure should date
+each event by the board resolution or the AGM, which the event table used
+here does not give.
+
+```{r, fig.alt = "Cumulative average abnormal returns from day -10 to day 5 for dividend increases, no change and decreases."}
+autoplot(by_news)
+```
+
+## 4.1 A value-weighted market
+
+```{r}
+by_news_vw <- es_split(est(ev, index = "market_vw"),
+  by = "news", test = c("t", "kp"),
+  window = list(c(-5, -1), c(0, 1), c(0, 3)), compare = c("Increase", "Decrease")
+)
+es_table(by_news_vw, test = c("t", "kp"))
+```
+
+With the capped value-weighted market, increases earn
+`r pct(caar(by_news_vw, "Increase", "(0,1)"))` over (0, 1) and decreases
+`r pct(caar(by_news_vw, "Decrease", "(0,1)"))`, a gap of
+`r pct(gap(by_news_vw, "(0,1)"))` (`r fmt_p(gap_p(by_news_vw, "(0,1)"))`),
+and the gap over (-5, -1) is `r pct(gap(by_news_vw, "(-5,-1)"))`
+(`r fmt_p(gap_p(by_news_vw, "(-5,-1)"))`). The choice of index changes
+little over windows this short.
+
+# 5. Price limits {#limits}
+
+A stock that closes at its limit has not finished reacting.
+`es_limit_hits()` flags those days, using the limit HOSE had in force on
+each date. We mark the events that hit the limit, up or down, on day 0 or
+day 1, and follow the increases and decreases that did:
+
+```{r}
+hits <- es_limit_hits(vn$returns, "HOSE")
+hit_key <- with(hits[which(hits$limit_up | hits$limit_down), ], paste(firm, date))
+day1 <- cal[match(fit$events$trading_date, cal) + 1]
+hit <- paste(fit$events$firm, fit$events$trading_date) %in% hit_key |
+  paste(fit$events$firm, day1) %in% hit_key
+fit$events$limit <- ifelse(hit, "limit hit", "no limit hit")
+ok <- fit$events$status == "ok"
+table(fit$events$news[ok], fit$events$limit[ok])
+# no-change events are left out (NA) to keep the groups to the signed news
+fit$events$news_limit <- ifelse(fit$events$news == "No change", NA,
+  paste(fit$events$news, fit$events$limit, sep = ", ")
+)
+by_limit <- es_split(fit,
+  by = "news_limit", test = c("t", "kp"),
+  window = list(c(0, 0), c(0, 1), c(0, 3))
+)
+es_table(by_limit, test = c("t", "kp"))
+```
+
+Only `r sum(ok & hit)` of the `r sum(ok)` events hit a limit. Increases
+that did earn `r pct(caar(by_limit, "Increase, limit hit", "(0,0)"))` on
+day 0 and `r pct(caar(by_limit, "Increase, limit hit", "(0,1)"))` over
+(0, 1): the limit holds part of the reaction back for a day, so the day-0
+return understates it. Decreases that hit a limit rose as well, by
+`r pct(caar(by_limit, "Decrease, limit hit", "(0,0)"))` on day 0 and
+`r pct(caar(by_limit, "Decrease, limit hit", "(0,3)"))` over (0, 3), so
+their hits were mostly at the upper limit and on news other than the
+dividend. Groups this small give imprecise averages. Without the limit
+hits, increases earn
+`r pct(caar(by_limit, "Increase, no limit hit", "(0,1)"))` over (0, 1)
+and decreases `r pct(caar(by_limit, "Decrease, no limit hit", "(0,1)"))`.
+
+# 6. Interim and final dividends {#interim}
+
+A final dividend has been approved by the AGM before the notice, so its
+size may already be known, while an interim dividend is a board decision
+that can reach the market close to the notice. We cross kind and news:
+
+```{r}
+fit$events$kind_news <- paste(fit$events$kind, fit$events$news, sep = ": ")
+by_kind <- es_split(fit,
+  by = "kind_news", test = c("t", "kp"),
+  window = list(c(0, 1), c(0, 3))
+)
+es_table(by_kind, test = c("t", "kp"))
+```
+
+The reaction to increases comes from interim dividends:
+`r pct(caar(by_kind, "Interim: Increase", "(0,1)"))` over (0, 1)
+(`r fmt_p(pval(by_kind, "Interim: Increase", "(0,1)"))`), against
+`r pct(caar(by_kind, "Final: Increase", "(0,1)"))`
+(`r fmt_p(pval(by_kind, "Final: Increase", "(0,1)"))`) for final
+dividends. The increase-minus-decrease gap over (0, 1) is
+`r pct(caar(by_kind, "Interim: Increase", "(0,1)") - caar(by_kind, "Interim: Decrease", "(0,1)"))`
+for interim dividends and
+`r pct(caar(by_kind, "Final: Increase", "(0,1)") - caar(by_kind, "Final: Decrease", "(0,1)"))`
+for final ones. This is the pattern the timing predicts: by the time a
+final dividend's record date is announced, the AGM has made its size
+public.
+
+# 7. The size of the change {#size}
+
+If dividends signal, larger changes should move prices more. We regress
+the (0, 1) CAR on the dividend change scaled by the share price, in
+percent, and control for the dividend yield. The change is winsorized at
+the 1st and 99th percentiles because a few firms change their dividend by
+a large multiple:
+
+```{r}
+w <- function(x) pmin(pmax(x, stats::quantile(x, 0.01, na.rm = TRUE)), stats::quantile(x, 0.99, na.rm = TRUE))
+fit$events$dchange_pct <- 100 * w(fit$events$dchange)
+fit$events$yield_pct <- 100 * w(fit$events$yield)
+m1 <- es_cross_section(fit, car ~ dchange_pct, window = c(0, 1))
+m2 <- es_cross_section(fit, car ~ dchange_pct + yield_pct, window = c(0, 1))
+m3 <- es_cross_section(fit, car ~ dchange_pct + yield_pct,
+  window = c(0, 1), se = "cluster", cluster = "date"
+)
+es_table(list("(1) OLS" = m1, "(2) OLS" = m2, "(3) Date cluster" = m3),
+  stat = "std_error", digits = 4
+)
+```
+
+```{r, include = FALSE}
+b <- tidy(m3)
+b_y <- b[b$term == "yield_pct", ]
+b <- b[b$term == "dchange_pct", ]
+```
+
+Columns (1) and (2) use HC3 standard errors, and column (3) clusters by
+event date (Petersen 2009), since notices bunch on the same days. In
+column (3), raising the dividend by 1% of the share price comes with a
+`r pct(b$estimate)` higher two-day CAR (`r fmt_p(b$p.value)`), so the size
+of the change adds nothing. The yield does: each percentage point of
+yield comes with a `r pct(b_y$estimate)` higher CAR
+(`r fmt_p(b_y$p.value)`). With the ex-date a week away, this fits
+investors buying ahead of a large dividend at least as well as it fits a
+signal.
+
+# 8. Stock dividends announced together {#stock}
+
+Vietnamese firms can announce a cash dividend and a stock dividend on the
+same day. The stock dividend is news in its own right, and it also
+changes the number of shares, so a constant cash dividend per share after
+it is a larger total payout. In the sample,
+`r sum(ev$stock_same)` notices came within three days of a stock dividend
+and `r sum(ev$stock_between & !ev$stock_same)` more followed one since the
+previous payment. Dropping both:
+
+```{r}
+clean <- ev[!(ev$stock_same | ev$stock_between), ]
+by_news_clean <- es_split(est(clean),
+  by = "news", test = c("t", "kp"),
+  window = list(c(0, 1), c(0, 3)), compare = c("Increase", "Decrease")
+)
+es_table(by_news_clean, test = c("t", "kp"))
+```
+
+Without them the increase-minus-decrease gap over (0, 1) is
+`r pct(gap(by_news_clean, "(0,1)"))`
+(`r fmt_p(gap_p(by_news_clean, "(0,1)"))`), against
+`r pct(gap(by_news, "(0,1)"))` in the full sample.
+
+# 9. Announcement date and ex-date {#ex-date}
+
+The notice is the news. The ex-date is when the share stops carrying the
+dividend, and the price should fall by about the dividend on that day.
+Whether that drop shows up as a negative return depends on the price
+adjustment: returns from prices adjusted for cash dividends are total
+returns and show no drop. Regressing each event's ex-date abnormal return
+on its dividend yield, without an intercept, tells the two apart: a slope
+near -1 means the full drop is in the returns, a slope near 0 means none
+of it is.
+
+```{r}
+ex <- ev[!is.na(ev$ex_date), ]
+ex$event_date <- ex$ex_date
+fit_ex <- est(ex)
+ex_tests <- es_test(fit_ex, test = c("t", "kp"), window = list(c(-1, -1), c(0, 0), c(1, 1)))
+ex_tests[c("test", "window", "n", "estimate", "statistic", "p_value")]
+m_ex <- es_cross_section(fit_ex, car ~ 0 + yield, window = c(0, 0))
+tidy(m_ex, conf.int = TRUE)
+```
+
+```{r, include = FALSE}
+b_ex <- tidy(m_ex, conf.int = TRUE)
+b_ex <- b_ex[b_ex$term == "yield", ]
+ex_ar <- function(w) ex_tests[ex_tests$test == "kp" & ex_tests$window == w, ]
+total_returns <- b_ex$conf.low > -0.5
+```
+
+The slope is `r formatC(b_ex$estimate, format = "f", digits = 2)` (95%
+interval `r formatC(b_ex$conf.low, format = "f", digits = 2)` to
+`r formatC(b_ex$conf.high, format = "f", digits = 2)`).
+`r if (total_returns) "Yahoo's adjusted close removes the cash dividend: these are total returns, as they should be for an announcement study." else "The adjustment does not remove cash dividends: these are price returns, and an ex-dividend study must add the dividend back."`
+On the ex-date itself the abnormal total return is
+`r pct(ex_ar("(0,0)")$estimate)` (`r fmt_p(ex_ar("(0,0)")$p_value)`), and
+`r pct(ex_ar("(1,1)")$estimate)` the next day
+(`r fmt_p(ex_ar("(1,1)")$p_value)`): on average the price falls by a
+little less than the dividend, and part of the difference reverses a day
+later. The announcement windows above end at day 5 and so exclude the
+ex-date for `r pct(mean(to_ex > 5, na.rm = TRUE), 0)` of the events, and
+longer windows include it.
+
+# 10. Firms that choose to raise {#selection}
+
+A firm raises its dividend because its managers choose to, often on news
+the market does not have, and the price reacts to what the choice reveals.
+Prabhala (1997) shows that the average CARs of Section 4 stay valid: they
+measure what the firms that chose to raise gained. Regressions of CARs on
+firm characteristics, like those of Section 7, do not. When a
+characteristic also drives the decision, the regression leaves out the
+inverse Mills ratio of the decision, which moves with the characteristic
+(Heckman 1979). [Section 11.6 of the complete guide](complete-guide.html#selection)
+shows the bias on simulated data. Here we fit the same model to the HOSE
+data.
+
+## 10.1 Firm-years that could raise
+
+The selection model needs the firm-years in which a firm could have raised
+its dividend and did not. A HOSE firm could raise in year t if it announced
+a cash dividend in year t - 1, and it raised if a notice in year t is
+classified as an increase (Section 2.2). The data script builds this panel
+from the notices of the sampled firms for the years 2019 to 2024 (the
+notices stop in April 2025, so 2025 is incomplete), and adds DataCore's
+annual accounts at the end of fiscal year t - 1, the year whose profit the
+final dividend announced in t pays out. Because the sample is a random
+draw of firms, it keeps firm-years with and without a raise in proportion.
+We drop financial firms (ICB industry 30), whose payouts regulators
+oversee.
+
+The characteristics are free cash flow (operating cash flow less capital
+expenditure) and net profit, both as a percentage of assets and winsorized
+as in Section 7, and the log of assets in trillion dong. All three are
+public before the notice and plausibly move both the decision to raise and
+how the market reads a raise. Both equations also get year effects,
+because payouts moved with the economy over the sample. Each firm-year
+takes the CAR over (0, 1) of its first measured increase. `es_car()` keeps
+every column of the event table, including the firm-year `id`, so the CARs
+merge onto the panel with `match()`:
+
+```{r}
+p <- vn$panel[vn$panel$financial %in% FALSE, ]
+p$fcf <- 100 * w(p$fcf)
+p$roa <- 100 * w(p$roa)
+p$size <- log(p$assets / 1e12)
+# Legal room for a dividend, as a fraction of par (Section 10.2)
+p$room <- pmin(pmax(p$headroom, 0), 0.5)
+p <- p[stats::complete.cases(p[c("fcf", "roa", "size", "room")]), ]
+cars <- es_car(fit, window = c(0, 1))
+inc <- cars[cars$news %in% "Increase", ]
+inc <- inc[order(inc$event_id), ] # event ids are firm_date, so each firm's raises in date order
+p$event_id <- inc$event_id[match(p$id, inc$id)]
+p$car <- inc$car[match(p$id, inc$id)]
+dropped <- sum(p$announce & is.na(p$car))
+p <- p[!p$announce | !is.na(p$car), ] # raises that failed the screens of Section 3
+table(year = p$year, raise = p$announce)
+```
+
+The panel has `r nrow(p)` firm-years of `r length(unique(p$firm))` firms,
+and `r pct(mean(p$announce), 0)` of them raise the dividend. Raises whose
+CAR could not be measured, `r dropped` of them, left the sample.
+
+## 10.2 The exclusion restriction
+
+The two-step estimator needs a variable that moves the decision to raise
+but not the reaction to a raise. Without one, the inverse Mills ratio is
+identified only by the curvature of the probit, it is nearly collinear with
+the characteristics, and the estimates say little (Lennox, Francis and Wang
+2012). Vietnamese law offers a candidate. A joint stock company may pay
+dividends on ordinary shares only out of realized after-tax profit, and
+only after it has met its tax obligations and made up its past losses (Law
+on Enterprises 2014, Article 132, and Law on Enterprises 2020, Article
+135, which kept the rule). Undistributed profit at the end of year t - 1 is
+therefore a legal ceiling on the final dividend announced in year t.
+Interim dividends paid during year t can also draw on that year's profit,
+so the ceiling binds them more loosely. Divided by charter capital,
+undistributed profit is the largest cash dividend the books allow as a
+fraction of par value, the unit in which Vietnamese firms set their
+dividends. We call it `room`, set it to zero when past losses exceed past
+profits, and cap it at half of par, above which it rarely binds.
+
+Why it should not move the reaction: `room` is printed in the audited
+accounts before the notice, so the market already knows it. What a raise
+tells investors about future earnings depends on the firm's cash flow and
+profitability, which the regression holds fixed, not on how much
+accounting room is left. A firm near its ceiling cannot raise, whatever
+its news.
+
+The argument has a weak point. Undistributed profit accumulates past
+profits, so it also measures how mature a firm is (DeAngelo, DeAngelo and
+Stulz 2006), and the market reacts less to dividend increases by mature
+firms (Grullon, Michaely and Swaminathan 2002). Profitability and size in
+both equations absorb part of this. The cap at half of par discards the
+high values, where `room` says more about maturity than about the law.
+What remains is the range in which the law can stop a raise.
+
+## 10.3 Estimates
+
+The first stage is a probit of the decision to raise:
+
+```{r}
+probit <- stats::glm(announce ~ fcf + roa + size + room + factor(year), binomial("probit"), data = p)
+round(summary(probit)$coefficients[c("fcf", "roa", "size", "room"), ], 3)
+```
+
+```{r, include = FALSE}
+z <- summary(probit)$coefficients[, "z value"]
+p_room <- summary(probit)$coefficients["room", "Pr(>|z|)"]
+strong <- z[["room"]] > 0 && p_room < 0.01
+```
+
+`r if (strong) sprintf("Legal room predicts raises (z = %.2f): firms with more of it raise more often, as the law implies.", z[["room"]]) else sprintf("Legal room does not predict raises in this sample (z = %.2f, %s). Profitability does (z = %.2f): profitable firms raise, whatever room their books leave.", z[["room"]], fmt_p(p_room), z[["roa"]])`
+
+The second stage compares OLS on the raisers, as in Section 7 but with
+these characteristics, with the two-step estimator of Heckman (1979)
+from sampleSelection (Toomet and Henningsen 2008), with `room` excluded
+from the CAR equation and without any exclusion:
+
+```{r}
+raisers <- p[p$announce, c("event_id", "fcf", "roa", "size", "year")]
+ols_raise <- es_cross_section(fit, car ~ fcf + roa + size + factor(year),
+  window = c(0, 1), data = raisers
+)
+heck_room <- sampleSelection::selection(
+  announce ~ fcf + roa + size + room + factor(year), car ~ fcf + roa + size + factor(year),
+  data = p, method = "2step"
+)
+heck_none <- sampleSelection::selection(
+  announce ~ fcf + roa + size + factor(year), car ~ fcf + roa + size + factor(year),
+  data = p, method = "2step"
+)
+outcome <- function(h) cbind(coef(h, part = "outcome"), sqrt(diag(vcov(h, part = "outcome"))))
+terms <- c("(Intercept)", "fcf", "roa", "size", "invMillsRatio")
+b_ols <- as.matrix(ols_raise$coef[c("estimate", "std_error")])
+tab <- cbind(
+  b_ols[match(terms, ols_raise$coef$term), ],
+  outcome(heck_room)[terms, ], outcome(heck_none)[terms, ]
+)
+dimnames(tab) <- list(terms, c("OLS", "se", "Heckman, room excluded", "se", "Heckman, no exclusion", "se"))
+round(tab, 4)
+```
+
+Lennox, Francis and Wang (2012) ask for the correlation between the
+inverse Mills ratio and the characteristics among the raisers, and its
+variance inflation factor:
+
+```{r}
+imr <- heck_room$invMillsRatio[p$announce]
+x_raise <- p[p$announce, c("fcf", "roa", "size")]
+round(stats::cor(imr, x_raise), 2)
+vif_imr <- 1 / (1 - summary(stats::lm(imr ~ fcf + roa + size + factor(year), p[p$announce, ]))$r.squared)
+round(vif_imr, 1)
+```
+
+```{r, include = FALSE}
+cor_roa <- stats::cor(imr, x_raise$roa)
+lam_p <- 2 * stats::pnorm(-abs(tab["invMillsRatio", 3] / tab["invMillsRatio", 4]))
+b_raise <- tidy(ols_raise)
+p_slopes <- min(b_raise$p.value[b_raise$term %in% c("fcf", "roa", "size")])
+```
+
+The inverse Mills ratio is almost a function of profitability: their
+correlation among the raisers is `r sprintf("%.2f", cor_roa)`, and the
+variance inflation factor is `r sprintf("%.1f", vif_imr)`, above the usual
+threshold of 10. With an exclusion restriction this weak, the two-step
+estimates cannot separate selection from the effect of the
+characteristics, and they are not credible. The coefficient on the
+inverse Mills ratio is `r sprintf("%.4f", tab["invMillsRatio", 3])` with a
+standard error of `r sprintf("%.4f", tab["invMillsRatio", 4])`
+(`r fmt_p(lam_p)`). What the data do say is narrower. None of the OLS
+slopes on the raisers is significant at 5% (smallest
+`r fmt_p(p_slopes)`), and the two-step slopes are as small, so in this
+sample the reaction to a raise shows no relation to cash flow,
+profitability or size, with or without the correction. The two-step standard errors treat
+firm-years as independent, while a firm's decisions in successive years
+are not. `method = "ml"` in `sampleSelection::selection()` gives the
+maximum likelihood estimates. A stronger test of the legal ceiling needs
+more firm-years near it than a sample of `r vn$meta$firms` firms holds.
+
+# 11. Value in dong and in dollars {#value}
+
+A two-day CAR of 1% is worth little for a small firm and a lot for a large
+one. `es_value()` turns each event's abnormal return into a change in
+shareholder wealth: the buy-and-hold abnormal return over (0, 1) times the
+firm's market value on the last trading day before the notice. Market
+value is that day's traded price times the shares in issue at the end of
+the previous fiscal year, which for a Vietnamese firm is its charter
+capital divided by the VND 10,000 par value. The price comes from Yahoo,
+the charter capital from DataCore.
+
+A Vietnamese reader can stop at dong. A reader comparing with US studies
+needs dollars, and DataCore has no daily exchange rates. Its GDP table
+does give each country's GDP in local currency and in US dollars, and
+their ratio is the annual average rate the IMF used to convert one into
+the other. Its CPI table gives the US price level, so dollar values can
+be stated at the prices of one year. Each event is converted at the rate
+and price level of its own year:
+
+```{r}
+vn$fx
+v_vnd <- es_value(fit,
+  window = c(0, 1), mcap = "mcap_vnd", currency = "VND",
+  by = "news", cluster = "date", quiet = TRUE
+)
+v_usd <- es_value(fit,
+  window = c(0, 1), mcap = "mcap_vnd", currency = "VND",
+  to = "USD", fx = vn$fx, deflator = vn$cpi,
+  by = "news", cluster = "date", quiet = TRUE
+)
+v_vnd
+v_usd
+```
+
+```{r, include = FALSE}
+money <- function(x, unit = 1e6) formatC(x / unit, format = "f", digits = 0, big.mark = ",")
+vs <- function(v, g, col = "total") v$summary[[col]][v$summary$group == g]
+n_val <- vs(v_usd, "All", "n")
+base_year <- format(v_usd$settings$base_date, "%Y")
+fx_range <- formatC(range(vn$fx$rate[vn$fx$date >= as.Date("2019-01-01")]),
+  format = "f", digits = 0, big.mark = ","
+)
+```
+
+`r n_val` of the `r sum(fit$events$status == "ok")` events have a market
+value. Over (0, 1), increases added US$`r money(vs(v_usd, "Increase"))`
+million of shareholder wealth in `r base_year` dollars (95% interval
+`r money(vs(v_usd, "Increase", "total_low"))` to
+`r money(vs(v_usd, "Increase", "total_high"))` million), and decreases
+US$`r money(vs(v_usd, "Decrease"))` million
+(`r money(vs(v_usd, "Decrease", "total_low"))` to
+`r money(vs(v_usd, "Decrease", "total_high"))` million). Both intervals
+include zero. The five largest events make up
+`r pct(vs(v_usd, "All", "top5_share"), 0)` of the gross value, so a few
+large firms drive the totals, and the median event is worth about
+US$`r money(vs(v_usd, "All", "median"), 1e3)` thousand. Converting changes the unit,
+not the result. The value-weighted abnormal return is
+`r pct(vs(v_vnd, "All", "vw_return"))` in dong and
+`r pct(vs(v_usd, "All", "vw_return"))` in constant dollars, and the two can
+differ only because events from different years are converted at
+different rates and price levels.
+
+Two approximations come with these numbers. An annual average rate misses
+moves within the year, and a rate 2% off puts a dollar value 2% off. The
+dong is managed against the dollar, and its yearly average moved only from
+`r fx_range[1]` to `r fx_range[2]` per dollar between 2019 and
+`r format(max(vn$fx$date), "%Y")`, so errors of a few percent are what to
+expect. They are small next to the confidence intervals above, so the
+annual rate serves for money values. It does not serve for returns:
+`es_convert_currency()` needs daily rates, and annual ones would put a
+whole year's currency move on 1 January. And the share count comes
+from the previous year end, so a stock dividend paid since then is missing
+from it and market value is understated by up to the stock dividend ratio.
+
+# 12. Summary and notes for your own study {#summary}
+
+* Over (0, 1), increases earn `r pct(caar(by_news, "Increase", "(0,1)"))`
+  and decreases `r pct(caar(by_news, "Decrease", "(0,1)"))`, and the gap
+  of `r pct(gap(by_news, "(0,1)"))` is not significant
+  (`r fmt_p(gap_p(by_news, "(0,1)"))`). Over the five days before the
+  notice the gap is `r pct(gap(by_news, "(-5,-1)"))`
+  (`r fmt_p(gap_p(by_news, "(-5,-1)"))`). Date events by the first
+  disclosure (the board resolution or the AGM) if you can, or test the
+  days before the notice.
+* The notice moves prices for interim increases, which the board decides,
+  and not for final dividends, which the AGM approved earlier.
+* Price limits can delay part of the reaction, so test (0, 1) and (0, 3)
+  as well as day 0, and report how many events hit a limit.
+* Comparing a dividend with the previous one of the same kind, and
+  separating cash dividends from stock dividends announced with them,
+  changes the sample and should be reported.
+* Check how the price adjustment treats cash dividends before studying
+  ex-dates. Yahoo's adjusted close gives total returns.
+* The average CAR of the raisers needs no correction for the choice to
+  raise, but regressions of CARs on firm characteristics do. The legal
+  rule that dividends come only from retained profit is a candidate
+  exclusion restriction, but in this sample it is too weak to use.
+* Without a free VN-Index, a market built from the sample with
+  `es_market_return()` serves for short windows. Check its calendar, since
+  Yahoo pads holidays and misses sessions.
+* Money values need market values and, for readers outside Vietnam, a
+  reporting currency. DataCore's GDP and CPI tables give annual VND per USD
+  and US prices, enough for `es_value()` but not for currency returns.
+
+To update the results, rerun `data-raw/case_vn_dividends.R` and rebuild
+this article.
+
+# References {#references}
+
+Aharony, J., and Swary, I. (1980). Quarterly dividend and earnings
+announcements and stockholders' returns: An empirical analysis. *Journal
+of Finance*, 35(1), 1-12. https://doi.org/10.1111/j.1540-6261.1980.tb03466.x
+
+Boehmer, E., Musumeci, J., and Poulsen, A. B. (1991). Event-study
+methodology under conditions of event-induced variance. *Journal of
+Financial Economics*, 30(2), 253-272. https://doi.org/10.1016/0304-405X(91)90032-F
+
+DeAngelo, H., DeAngelo, L., and Stulz, R. M. (2006). Dividend policy and
+the earned/contributed capital mix: A test of the life-cycle theory.
+*Journal of Financial Economics*, 81(2), 227-254. https://doi.org/10.1016/j.jfineco.2005.07.005
+
+Grullon, G., Michaely, R., and Swaminathan, B. (2002). Are dividend changes
+a sign of firm maturity? *Journal of Business*, 75(3), 387-424. https://doi.org/10.1086/339889
+
+Heckman, J. J. (1979). Sample selection bias as a specification error.
+*Econometrica*, 47(1), 153-161. https://doi.org/10.2307/1912352
+
+Kolari, J. W., and Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025. https://doi.org/10.1093/rfs/hhq072
+
+Kolari, J. W., and Pynnonen, S. (2011). Nonparametric rank tests for event
+studies. *Journal of Empirical Finance*, 18(5), 953-971. https://doi.org/10.1016/j.jempfin.2011.08.003
+
+Law on Enterprises No. 68/2014/QH13 (2014). National Assembly of Vietnam.
+In force from 1 July 2015 to 31 December 2020. Article 132.
+
+Law on Enterprises No. 59/2020/QH14 (2020). National Assembly of Vietnam.
+In force from 1 January 2021. Article 135.
+
+Lennox, C. S., Francis, J. R., and Wang, Z. (2012). Selection models in
+accounting research. *The Accounting Review*, 87(2), 589-616. https://doi.org/10.2308/accr-10195
+
+Lesmond, D. A., Ogden, J. P., and Trzcinka, C. A. (1999). A new estimate of
+transaction costs. *Review of Financial Studies*, 12(5), 1113-1141. https://doi.org/10.1093/rfs/12.5.1113
+
+MacKinlay, A. C. (1997). Event studies in economics and finance. *Journal
+of Economic Literature*, 35(1), 13-39.
+
+Petersen, M. A. (2009). Estimating standard errors in finance panel data
+sets. *Review of Financial Studies*, 22(1), 435-480. https://doi.org/10.1093/rfs/hhn053
+
+Prabhala, N. R. (1997). Conditional methods in event studies and an
+equilibrium justification for standard event-study procedures. *Review of
+Financial Studies*, 10(1), 1-38. https://doi.org/10.1093/rfs/10.1.1
+
+Toomet, O., and Henningsen, A. (2008). Sample selection models in R:
+Package sampleSelection. *Journal of Statistical Software*, 27(7), 1-23. https://doi.org/10.18637/jss.v027.i07

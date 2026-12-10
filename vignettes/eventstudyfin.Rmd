@@ -9,6 +9,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) source("articles/interactive-charts.R")
 ```
 
 An event study asks one question: **did an event move a stock's price by

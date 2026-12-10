@@ -29,6 +29,22 @@ test_that("es_ar filters windows and optionally returns residuals", {
   expect_error(es_ar(f, window = c(0, 50)), class = "eventstudyfin_error_window")
 })
 
+test_that("es_ar keeps the event table's columns after its own", {
+  d <- small_data()
+  d$events$group <- rep(c("a", "b"), length.out = nrow(d$events))
+  d$events$surprise <- seq_len(nrow(d$events)) / 10
+  d$events$expected <- "an event column named like an AR column"
+  f <- es_fit(d)
+  own <- c(names(f$ar), "p_value")
+  for (ar in list(es_ar(f), es_ar(f, window = c(0, 1), estimation = TRUE))) {
+    expect_identical(names(ar), c(own, setdiff(names(d$events), c(own, reserved_event_cols))))
+    i <- match(ar$event_id, d$events$event_id)
+    expect_identical(ar$group, d$events$group[i])
+    expect_identical(ar$surprise, d$events$surprise[i])
+    expect_type(ar$expected, "double")
+  }
+})
+
 test_that("BHAR compounds returns and benchmarks", {
   d <- small_data()
   f <- es_fit(d)

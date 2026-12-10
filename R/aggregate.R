@@ -4,7 +4,9 @@
 #'
 #' * `es_ar()`: abnormal returns, one row per event and relative day, with
 #'   the single-event test \eqn{p}-value of each event-window AR
-#'   (`p_value`, two-sided, \eqn{SAR_{it} \sim t_{df_i}}).
+#'   (`p_value`, two-sided, \eqn{SAR_{it} \sim t_{df_i}}), then the other
+#'   columns of the event table, such as a group or surprise, matched on
+#'   `event_id`. An event column named like an AR column is left out.
 #' * `es_aar()`: average abnormal return (AAR) per relative day and the
 #'   cumulative average abnormal return (CAAR) from the start of `window`,
 #'   with cross-sectional standard errors and confidence bands.
@@ -63,8 +65,9 @@
 #' @param level Confidence level for the AAR/CAAR bands. Default 0.95.
 #' @param band For `es_aar()`: `"pointwise"` (default) intervals hold day by day;
 #'   `"uniform"` (sup-t) bands cover the whole AAR and CAAR paths jointly at
-#'   `level`, from a Rademacher multiplier bootstrap over events (Montiel
-#'   Olea and Plagborg-Moller 2019). Use uniform bands to read a path, e.g.
+#'   `level`, from a Rademacher multiplier bootstrap over events with each
+#'   draw studentized by its own standard error (Montiel Olea and
+#'   Plagborg-Moller 2019). Use uniform bands to read a path, e.g.
 #'   "no pre-event drift on any day".
 #' @param n_boot,seed For `band = "uniform"`: bootstrap draws and seed.
 #' @param estimation For `es_ar()`: also return estimation-window residuals?
@@ -121,7 +124,8 @@ es_ar <- function(fit, window = NULL, estimation = FALSE) {
   out <- fit$ar[in_evt | (estimation & fit$ar$window == "estimation"), , drop = FALSE]
   df <- fit$params$df[match(out$event_id, fit$params$event_id)]
   out$p_value <- ifelse(out$window == "event", 2 * stats::pt(-abs(out$sar), df), NA_real_)
-  out
+  # event columns go last and never replace an AR column of the same name
+  add_event_covariates(out, fit$events[c("event_id", setdiff(names(fit$events), names(out)))])
 }
 
 # Event-window rows of fit$ar inside `window`.
@@ -180,6 +184,9 @@ es_aar <- function(fit, window = NULL, level = 0.95, band = c("pointwise", "unif
 # daily mean is multiplied by one Rademacher weight shared across days, which
 # keeps the serial dependence within events; the level-quantile of the largest
 # |t| over days is the critical value (Montiel Olea and Plagborg-Moller 2019).
+# Each draw is studentized by its own standard error (a wild bootstrap-t):
+# reusing the sample one misses the heavy tails of the max of many t
+# statistics, and the band rejected 8-11% at the 5% level with 60 events.
 sup_t_crit <- function(mats, means, ses, level, n_boot) {
   N <- nrow(mats[[1]])
   xi <- matrix(sample(c(-1, 1), N * n_boot, TRUE), n_boot)
@@ -187,12 +194,15 @@ sup_t_crit <- function(mats, means, ses, level, n_boot) {
     dev <- sweep(mats[[k]], 2, means[[k]])
     n <- colSums(!is.na(dev))
     dev[is.na(dev)] <- 0
-    # sqrt(n / (n - 1)) undoes the shrinkage of the multiplier variance
-    r <- abs(sweep(xi %*% dev, 2, sqrt(n * (n - 1)) * ses[[k]], "/"))
-    r[, !is.finite(ses[[k]]) | ses[[k]] <= 0] <- NA # days with one event or no spread
+    # with xi^2 = 1 the draw's sum of squares is fixed, so its variance about
+    # its own mean S / n is (Q - S^2 / n) / (n - 1)
+    S <- xi %*% dev
+    Q <- rep(colSums(dev^2), each = n_boot)
+    nn <- rep(n, each = n_boot)
+    r <- abs(S) / sqrt(pmax(Q - S^2 / nn, 0) * nn / (nn - 1))
+    r[, !is.finite(ses[[k]]) | ses[[k]] <= 0 | n < 2] <- NA # days with one event or no spread
     tmax <- apply(r, 1, max, na.rm = TRUE)
-    # read the normal-scale quantile on the t(N - 1) scale, as the pointwise band
-    stats::qt(stats::pnorm(unname(stats::quantile(tmax, level, na.rm = TRUE))), max(N - 1, 1))
+    unname(stats::quantile(tmax, level, na.rm = TRUE))
   }, 0)
 }
 
