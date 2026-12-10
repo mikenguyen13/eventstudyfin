@@ -1,36 +1,31 @@
 # Data for vignettes/articles/vietnam-dividends.Rmd: cash dividend
-# announcements on HOSE. Dividend and share issue notices, annual accounts,
-# exchange rates and US prices come from DataCore (https://datacore.vn).
-# Daily prices come from Yahoo Finance through es_source_yahoo().
+# announcements on HOSE. Everything comes from DataCore (https://datacore.vn):
+# dividend and share issue notices, daily prices and the VN-Index, annual
+# accounts, exchange rates and US prices.
 #
-# The DataCore tables come from its gateway, the endpoint DataCore's own MCP
-# server calls (https://github.com/DataCore-VietNam/datacore-a2a-mcp). Create
-# a gateway credential (dck_...) as that README explains, put
-# DATACORE_API_KEY=dck_... in ~/.Renviron (usethis::edit_r_environ()) and
+# The tables come from DataCore's data API. Create a key under API keys on
+# datacore.vn with this machine's IP on its whitelist, put
+# DATACORE_DATA_KEY=<key> in ~/.Renviron (usethis::edit_r_environ()) and
 # restart R, then run from the package root:
 #   Rscript data-raw/case_vn_dividends.R
 # The key is read from the environment only, never written in code or printed.
 #
-# DataCore allows 1,000 requests per account in any 30 days, shared by all of
-# its keys and Claude Connect. The notices take two requests, but the
-# accounts and price tables serve at most 10 rows a request, so the accounts
-# of every listed firm (11,000 rows since 2018) would take more than the
-# quota, and daily prices are out of reach. The script therefore takes prices
-# from Yahoo, draws a random sample of firms and asks DataCore for the
-# accounts of those firms only, one request a firm. It counts its requests,
-# stops at a budget and caches every answered request, so a rerun spends
-# nothing on what it already has and needs no key once everything is
-# cached. A first run takes about 115 requests.
+# The data API serves at most 100 rows a request, so daily prices since 2018
+# take about 19 requests a stock. The script draws a random sample of firms,
+# counts its requests, stops at a budget and caches every answered request,
+# so a rerun spends nothing on what it already has and needs no key once
+# everything is cached. A first run takes about 2,100 requests.
 #
 # Optional environment variables:
-#   DATACORE_A2A_URL       gateway URL (default https://gateway.datacore.vn)
+#   DATACORE_DATA_URL      data API endpoint (default https://gateway.datacore.vn/data/ds/search)
 #   DATACORE_MAX_FIRMS     firms in the sample (default 100)
-#   DATACORE_MAX_REQUESTS  most requests this run may spend (default 150)
+#   DATACORE_MAX_REQUESTS  most requests this run may spend (default 2500)
 #
 # Only what the article needs is saved: the dividend events with each firm's
 # market value, each stock's returns over its events' estimation and event
-# windows (not full histories), two market returns, the panel of firm-years
-# that could raise the dividend, annual VND per USD and the US CPI.
+# windows (not full histories), the VN-Index and an equal-weighted market of
+# the sample, the panel of firm-years that could raise the dividend, annual
+# VND per USD and the US CPI.
 library(eventstudyfin)
 
 first_year <- 2018 # a year of returns and previous dividends before the first events
@@ -40,81 +35,45 @@ seed <- 1
 cols <- es_columns()
 out <- file.path("vignettes", "articles", "data", "vn_dividends.rds")
 
-# 1. DataCore gateway ---------------------------------------------------------------
-gateway <- Sys.getenv("DATACORE_A2A_URL", "https://gateway.datacore.vn")
-budget <- as.integer(Sys.getenv("DATACORE_MAX_REQUESTS", "150"))
+# 1. DataCore data API ------------------------------------------------------------
+endpoint <- Sys.getenv("DATACORE_DATA_URL", "https://gateway.datacore.vn/data/ds/search")
+budget <- as.integer(Sys.getenv("DATACORE_MAX_REQUESTS", "2500"))
 cache <- file.path(tools::R_user_dir("eventstudyfin", "cache"), "datacore")
-dc <- new.env() # gateway state, kept out of the global scope
-dc$used <- 0L # every call to the gateway, mandates included
-# tables known to serve at most 10 rows a request (asking for more wastes one)
-row_cap <- list(
-  fundamental_annual = 10, bank_fundamentals_annual = 10,
-  gross_domestic_product_dataset_ds = 10, inflation_dataset_ds = 10
-)
-dc$mandate <- list(token = NULL, expires = Sys.time())
+dc <- new.env() # request count, kept in an environment so query_page() can add to it
+dc$used <- 0L
+page_rows <- 100 # the most the data API serves a request
 
-post <- function(path, header, body = NULL) {
+query_page <- function(args) {
   if (dc$used >= budget) {
     stop(sprintf(
       "Spent the budget of %d requests. Answers so far are cached in %s: rerun later, or raise DATACORE_MAX_REQUESTS.",
       budget, cache
     ), call. = FALSE)
   }
-  req <- httr2::request(gateway) |>
-    httr2::req_url_path_append(path) |>
+  if (!nzchar(Sys.getenv("DATACORE_DATA_KEY"))) {
+    stop("DATACORE_DATA_KEY is not set. Add it to ~/.Renviron and restart R.", call. = FALSE)
+  }
+  resp <- httr2::request(endpoint) |>
     httr2::req_method("POST") |>
-    httr2::req_headers(!!!header, Accept = "application/json", .redact = names(header)) |>
+    httr2::req_headers(
+      `x-api-key` = Sys.getenv("DATACORE_DATA_KEY"), Accept = "application/json", .redact = "x-api-key"
+    ) |>
+    httr2::req_body_json(args) |>
     httr2::req_timeout(60) |>
-    httr2::req_error(is_error = function(r) FALSE)
-  if (!is.null(body)) req <- httr2::req_body_json(req, body)
+    httr2::req_retry(max_tries = 3, is_transient = function(r) httr2::resp_status(r) %in% 502:504) |>
+    httr2::req_error(is_error = function(r) FALSE) |>
+    httr2::req_perform()
   dc$used <- dc$used + 1L
-  httr2::req_perform(req)
-}
-
-fail <- function(resp, what) {
-  status <- httr2::resp_status(resp)
-  detail <- tryCatch(httr2::resp_body_json(resp)$error, error = function(e) NULL) %||% httr2::resp_status_desc(resp)
-  fix <- switch(as.character(status),
-    "401" = "DATACORE_API_KEY must be an active gateway credential (dck_...).",
-    "403" = "The credential may not call dataset.query.",
-    "429" = "The 30-day quota is used up, or mandates were requested too fast. Rerun later: cached answers are kept.",
-    ""
-  )
-  stop(sprintf("DataCore %s failed (HTTP %d): %s %s", what, status, detail, fix), call. = FALSE)
-}
-
-# The key travels in X-Datacore-Credential: the gateway sets Authorization
-# itself and rejects requests that already carry one
-get_mandate <- function(force = FALSE) {
-  if (force || is.null(dc$mandate$token) || dc$mandate$expires < Sys.time() + 60) {
-    if (!nzchar(Sys.getenv("DATACORE_API_KEY"))) {
-      stop("DATACORE_API_KEY is not set. Add it to ~/.Renviron and restart R.", call. = FALSE)
-    }
-    resp <- post("mandate/issue", c(`X-Datacore-Credential` = Sys.getenv("DATACORE_API_KEY")))
-    if (httr2::resp_status(resp) >= 300) fail(resp, "mandate")
-    m <- httr2::resp_body_json(resp)
-    dc$mandate <- list(token = m$mandate, expires = Sys.time() + (m$expires_in %||% 900))
+  r <- tryCatch(httr2::resp_body_json(resp), error = function(e) list())
+  # a refused key comes back as HTTP 200 with status false, a bad query as HTTP 400
+  if (httr2::resp_status(resp) >= 300 || !isTRUE(r$status)) {
+    stop(sprintf(
+      "DataCore query failed (HTTP %d): %s%s", httr2::resp_status(resp),
+      r$message %||% r$detail %||% httr2::resp_status_desc(resp),
+      if (httr2::resp_status(resp) == 400) "" else " Check DATACORE_DATA_KEY and the key's IP whitelist on datacore.vn."
+    ), call. = FALSE)
   }
-  dc$mandate$token
-}
-
-query_page <- function(args, retried = FALSE) {
-  body <- list(skill = "dataset.query", text = as.character(jsonlite::toJSON(args, auto_unbox = TRUE)))
-  resp <- post("orchestrate", c(`X-AP2-Mandate` = get_mandate()), body)
-  # a mandate can expire between the check and the call
-  if (httr2::resp_status(resp) == 401 && !retried) {
-    get_mandate(force = TRUE)
-    return(query_page(args, retried = TRUE))
-  }
-  if (httr2::resp_status(resp) >= 300) fail(resp, "query")
-  p <- httr2::resp_body_json(resp)$payload
-  if (is.character(p)) p <- jsonlite::fromJSON(p, simplifyVector = FALSE)
-  if (!is.null(p$error)) {
-    cap <- regmatches(p$error, regexpr("(?<=limit must be <= )[0-9]+", p$error, perl = TRUE))
-    if (length(cap)) rlang::abort(p$error, class = "datacore_limit", cap = as.integer(cap))
-    stop("DataCore query failed: ", p$error, call. = FALSE)
-  }
-  p$data
+  r$data
 }
 
 eq <- function(field, value) list(field = field, operator = "EQUAL", conditionValue = value)
@@ -130,22 +89,17 @@ query <- function(dataset, fields, ...) {
   }
   dir.create(cache, showWarnings = FALSE, recursive = TRUE)
   page <- function(i) {
-    limit <- row_cap[[dataset]] %||% 1000
-    path <- sprintf("%s_%d_%d.rds", key, limit, i)
+    path <- sprintf("%s_%d_%d.rds", key, page_rows, i)
     if (file.exists(path)) {
       return(readRDS(path))
     }
     x <- query_page(list(
-      dataSetCode = dataset, selectFields = fields, conditions = conditions, limit = limit, page = i
+      dataSetCode = dataset, selectFields = fields, conditions = conditions, limit = page_rows, page = i
     ))
     saveRDS(x, path)
     x
   }
-  # a table that serves fewer rows a request says how many, so remember it
-  first <- tryCatch(page(1), datacore_limit = function(e) {
-    row_cap[[dataset]] <<- e$cap
-    page(1)
-  })
+  first <- page(1)
   rows <- unlist(lapply(c(list(first), lapply(seq_len(first$totalPage %||% 1)[-1], page)), `[[`, "dataDetail"),
     recursive = FALSE
   )
@@ -223,84 +177,40 @@ panel$id <- paste(panel$firm, panel$year)
 panel$announce <- panel$id %in% div$id[div$news %in% "Increase"]
 eligible <- sort(unique(panel$firm))
 
-# Yahoo keeps prices of listed stocks only. Close is adjusted for splits and
-# stock dividends, Adjusted for cash dividends as well. The split history
-# turns Close back into the price that traded. A 404 means Yahoo does not
-# have the stock and is remembered, any other failure stops the run.
+# Daily prices. close_price is in thousands of VND (unit) and adj_ratio
+# adjusts it for splits, stock dividends and cash dividends, so returns on
+# the adjusted close are total returns. DataCore keeps the prices of firms
+# that have since delisted.
 px_from <- as.Date(sprintf("%d-01-01", first_year))
-px_to <- as.Date(sprintf("%d-12-31", last_year + 1L))
-yahoo_cache <- file.path(es_cache_dir(), "yahoo-vn")
-yahoo <- function(ticker) {
-  path <- file.path(yahoo_cache, paste0(ticker, ".rds"))
-  if (file.exists(path)) {
-    return(readRDS(path))
-  }
-  Sys.sleep(1) # gently: Yahoo throttles bursts
-  missing <- FALSE
-  x <- withCallingHandlers(
-    tryCatch(quantmod::getSymbols(ticker, src = "yahoo", from = px_from, to = px_to, auto.assign = FALSE),
-      error = function(e) NULL
-    ),
-    warning = function(w) {
-      if (grepl("404", conditionMessage(w))) missing <<- TRUE
-      invokeRestart("muffleWarning")
-    }
-  )
-  if (is.null(x) && !missing) stop("Yahoo did not answer for ", ticker, ". Rerun later.", call. = FALSE)
-  y <- if (!is.null(x)) {
-    Sys.sleep(1)
-    sp <- quantmod::getSplits(ticker, from = px_from)
-    sp <- if (xts::is.xts(sp)) sp[!is.na(sp)] else xts::xts(numeric(), as.Date(character()))
-    list(
-      px = data.frame(
-        date = as.Date(zoo::index(x)), close = as.numeric(quantmod::Cl(x)),
-        adjusted = as.numeric(quantmod::Ad(x)), volume = as.numeric(quantmod::Vo(x))
-      ),
-      splits = data.frame(date = as.Date(zoo::index(sp)), ratio = as.numeric(sp))
-    )
-  }
-  dir.create(yahoo_cache, showWarnings = FALSE, recursive = TRUE)
-  saveRDS(y, path)
-  y
-}
+px_fields <- c("symbol", "date", "close_price", "adj_ratio", "unit")
+prices_of <- function(symbol) query("dataset_historical_price", px_fields, eq("symbol", symbol), since)
 
 # A random order of the eligible firms. The sample is the first n_firms of
-# them that Yahoo still lists
+# them with prices
 set.seed(seed)
 drawn <- sample(eligible)
-syms <- not_listed <- character()
-message(sprintf("Drawing %d of %d eligible firms with Yahoo prices ...", n_firms, length(eligible)))
+syms <- no_prices <- character()
+message(sprintf("Pulling daily prices for %d of %d eligible firms and the VN-Index ...", n_firms, length(eligible)))
 for (s in drawn) {
   if (length(syms) == n_firms) break
-  if (is.null(yahoo(paste0(s, ".VN")))) not_listed <- c(not_listed, s) else syms <- c(syms, s)
+  if (nrow(prices_of(s))) syms <- c(syms, s) else no_prices <- c(no_prices, s)
 }
 syms <- sort(syms)
 div <- div[div$firm %in% syms & div$event_date >= first_event, ]
 panel <- panel[panel$firm %in% syms, ]
 
 # 5. Returns and the market ----------------------------------------------------
-# Yahoo pads holidays with rows of zero volume at the last close. A trading
-# day is one on which at least half of the sample traded.
-px <- do.call(rbind, lapply(syms, function(s) yahoo(paste0(s, ".VN"))$px))
-calendar <- as.Date(names(which(tapply(px$volume > 0, px$date, sum, na.rm = TRUE) >= length(syms) / 2)))
-get <- function(symbol, from, to) {
-  p <- yahoo(symbol)$px
-  p[p$date %in% calendar, c("date", "adjusted")]
-}
-# The source wants an index, but Yahoo has no VN-Index and its series of the
-# VN30 ETF misses most of 2023 and 2024, so the market is built from the
-# sample below and the ETF is not used
-src <- es_source_yahoo(exchange = "XSTC", market = "E1VFVN30.VN", get = get)
-rets <- src$fetch(events = div[c("firm", "event_date")])$returns
-rets <- rets[rets$date >= px_from, ]
+px <- do.call(rbind, lapply(c(syms, "VNINDEX"), prices_of))
+px[c("close_price", "adj_ratio", "unit")] <- lapply(px[c("close_price", "adj_ratio", "unit")], as.numeric)
+prices <- es_prices(es_source_tables(function(table) px, exchange = "HOSE"), indices = TRUE)
+prices <- prices[prices$date >= px_from, ]
+rets <- as.data.frame(prices[prices$firm %in% syms, c("firm", "date", "ret")])
+vnindex <- stats::setNames(as.data.frame(prices[prices$firm == "VNINDEX", c("date", "ret")]), c("date", "market"))
 
-# The price that traded: Close divided by the splits after each date
-traded <- do.call(rbind, lapply(syms, function(s) {
-  y <- yahoo(paste0(s, ".VN"))
-  p <- y$px[y$px$date %in% calendar & !is.na(y$px$close), ]
-  later <- vapply(p$date, function(d) prod(y$splits$ratio[y$splits$date > d]), 1)
-  data.frame(firm = s, date = p$date, close = p$close / later)
-}))
+# The price that traded, in VND
+traded <- data.frame(firm = toupper(trimws(px$symbol)), date = as.Date(px$date), close = px$close_price * px$unit)
+traded <- traded[traded$firm %in% syms & is.finite(traded$close) & traded$close > 0, ]
+traded <- traded[order(traded$firm, traded$date), ]
 # Dividend yield on the last traded price before the notice
 k <- vapply(seq_len(nrow(div)), function(i) {
   j <- which(traded$firm == div$firm[i] & traded$date < div$event_date[i])
@@ -347,15 +257,12 @@ shares <- function(firm, year) {
 }
 div$mcap_vnd <- div$close * shares(div$firm, div$year - 1L)
 
-# Two markets from the sample: equal weights, and value weights capped at
-# 10% so that a few large firms do not make the index, as in the VN30. The
-# accounts start in 2018, so 2018 uses that year's share count.
-traded$mktcap <- traded$close * shares(traded$firm, pmax(as.integer(format(traded$date, "%Y")) - 1L, first_year))
-rets <- merge(rets, traded[c("firm", "date", "mktcap")], by = c("firm", "date"), all.x = TRUE)
+# The VN-Index is the market. An equal-weighted market of the sample stocks,
+# in which large firms weigh no more than small ones, is the check
 market <- merge(
-  es_market_return(rets, weights = "equal")[c("date", "market")],
-  stats::setNames(es_market_return(rets, weights = "capped", cap = 0.1)[c("date", "market")], c("date", "market_vw")),
-  by = "date"
+  vnindex,
+  stats::setNames(es_market_return(rets, weights = "equal")[c("date", "market")], c("date", "market_ew")),
+  by = "date", all.x = TRUE
 )
 
 # DataCore has no daily exchange rates. GDP in dong over GDP in dollars (IMF
@@ -385,7 +292,7 @@ for (i in split(seq_len(nrow(rets)), rets$firm)) {
 }
 rets <- rets[keep, c("firm", "date", "ret")]
 rets$ret <- round(rets$ret, 6)
-market[c("market", "market_vw")] <- lapply(market[c("market", "market_vw")], round, 6)
+market[c("market", "market_ew")] <- lapply(market[c("market", "market_ew")], round, 6)
 
 div <- div[order(div$event_date, div$firm), c(
   "firm", "id", "event_date", "ex_date", "kind", "amount", "prev_amount", "news",
@@ -400,14 +307,14 @@ vn <- list(
   panel = tibble::as_tibble(panel), market = tibble::as_tibble(market),
   fx = tibble::as_tibble(fx), cpi = tibble::as_tibble(cpi),
   meta = list(
-    source = c(events = "DataCore", accounts = "DataCore", prices = "Yahoo Finance", fx = "DataCore"),
+    source = "DataCore",
     datasets = c(
-      events = "dataset_stock_events", accounts = "fundamental_annual",
+      events = "dataset_stock_events", prices = "dataset_historical_price", accounts = "fundamental_annual",
       bank_capital = "bank_fundamentals_annual", fx = "gross_domestic_product_dataset_ds",
       cpi = "inflation_dataset_ds"
     ),
-    exchange = "HOSE", from = first_event, to = last_event, pulled = Sys.Date(),
-    firms = length(syms), eligible = length(eligible), not_listed = sort(not_listed),
+    market = "VNINDEX", exchange = "HOSE", from = first_event, to = last_event, pulled = Sys.Date(),
+    firms = length(syms), eligible = length(eligible), no_prices = sort(no_prices),
     banks = banks, seed = seed
   )
 )
@@ -416,11 +323,11 @@ saveRDS(vn, out, compress = "xz")
 
 message(sprintf(
   paste(
-    "Saved %s (%.0f KB): %d dividend events (%s, %d with a market value), %d firms (%d not on Yahoo skipped),",
+    "Saved %s (%.0f KB): %d dividend events (%s, %d with a market value), %d firms (%d without prices skipped),",
     "%d return rows, %d market days, %d firm-years (%d raises). %d DataCore requests this run."
   ),
   out, file.size(out) / 1024, nrow(div),
   paste(names(table(div$news)), table(div$news), sep = " ", collapse = ", "),
-  sum(!is.na(div$mcap_vnd)), length(syms), length(not_listed), nrow(rets), nrow(market), nrow(panel),
+  sum(!is.na(div$mcap_vnd)), length(syms), length(no_prices), nrow(rets), nrow(market), nrow(panel),
   sum(panel$announce), dc$used
 ))
