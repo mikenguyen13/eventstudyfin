@@ -461,8 +461,14 @@ công khai mức chi trả.
 
 ```{r, fig.alt = "Hai khung lợi suất bất thường tích lũy trung bình từ ngày -10 đến ngày 5 kèm dải tin cậy 95%, cổ tức tạm ứng bên trái và cổ tức đợt cuối bên phải, mỗi khung một đường cho nhóm tăng, giữ nguyên và giảm. Ở khung tạm ứng, cả ba nhóm tăng dần lên khoảng 1% đến 1.5% vào ngày -1, sau đó nhóm tăng tiếp tục lên khoảng 2.4% vào ngày 1 trong khi hai nhóm còn lại ở quanh 1.2%. Ở khung đợt cuối, nhóm tăng lên khoảng 2.7% vào ngày -1 và 3.8% vào ngày 5, nhóm giữ nguyên lên khoảng 2.1% và 3.2%, còn nhóm giảm ở quanh mức không, và mọi dải tin cậy đều rộng.", fig.height = 4.5}
 paths <- do.call(rbind, Map(function(f, g) cbind(group = g, es_aar(f)), by_kind$fits, names(by_kind$fits)))
-paths$kind <- factor(sub(":.*", "", paths$group), levels = c("Interim", "Final"), labels = c("Cổ tức tạm ứng", "Cổ tức đợt cuối"))
-paths$news <- factor(sub(".*: ", "", paths$group), levels = names(by_news$fits), labels = c("Tăng", "Giữ nguyên", "Giảm"))
+paths$kind <- factor(
+  sub(":.*", "", paths$group),
+  levels = c("Interim", "Final"), labels = c("Cổ tức tạm ứng", "Cổ tức đợt cuối")
+)
+paths$news <- factor(
+  sub(".*: ", "", paths$group),
+  levels = names(by_news$fits), labels = c("Tăng", "Giữ nguyên", "Giảm")
+)
 ggplot(paths, aes(event_time, 100 * caar, colour = news, fill = news)) +
   geom_hline(yintercept = 0, colour = "grey50") +
   geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +

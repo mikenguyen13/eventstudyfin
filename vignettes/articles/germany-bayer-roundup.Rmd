@@ -169,11 +169,17 @@ lev <- rbind(
   cbind(series = "Bayer", since(x$prices[x$prices$firm == "BAYN", ], "adjusted")),
   cbind(series = "DAX", since(x$index, "dax"))
 )
-day0 <- data.frame(date = as.Date(c("2018-08-13", "2019-03-20", "2019-05-14")), verdict = c("Johnson", "Hardeman", "Pilliod"))
+day0 <- data.frame(
+  date = as.Date(c("2018-08-13", "2019-03-20", "2019-05-14")),
+  verdict = c("Johnson", "Hardeman", "Pilliod")
+)
 ggplot(lev, aes(date, value, colour = series)) +
   geom_hline(yintercept = 100, colour = "grey80") +
   geom_vline(xintercept = day0$date, linetype = "dashed", colour = "grey60") +
-  geom_text(data = day0, aes(date, max(lev$value), label = verdict), inherit.aes = FALSE, hjust = -0.1, size = 3, colour = "grey30") +
+  geom_text(
+    data = day0, aes(date, max(lev$value), label = verdict), inherit.aes = FALSE,
+    hjust = -0.1, size = 3, colour = "grey30"
+  ) +
   geom_line(linewidth = 0.7) +
   scale_colour_manual(values = c(Bayer = "#B2182B", DAX = "grey55")) +
   labs(x = NULL, y = "Close of 10 August 2018 = 100", colour = NULL) +

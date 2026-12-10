@@ -371,8 +371,9 @@ day0 <- rbind(es_car(first, c(0, 0)), es_car(runoff, c(0, 0)))[c("name", "round"
 day0$row <- match(day0$control, c("Private", "State", "Federal"))
 set.seed(1)
 day0$y <- day0$row + runif(nrow(day0), -0.2, 0.2)
-named <- day0[day0$round == "Runoff" & day0$name %in% c("Petrobras", "Banco do Brasil") |
-  day0$round == "First round" & grepl("^(Sabesp|Copasa)", day0$name), ]
+keep <- day0$round == "Runoff" & day0$name %in% c("Petrobras", "Banco do Brasil") |
+  day0$round == "First round" & grepl("^(Sabesp|Copasa)", day0$name)
+named <- day0[keep, ]
 named$label <- sub(" [(].*", "", named$name)
 named$y <- named$row + ifelse(named$label %in% c("Petrobras", "Copasa"), 0.38, -0.38)
 named$hjust <- ifelse(named$label == "Petrobras", 0, ifelse(named$label == "Copasa", 1, 0.5))
@@ -471,8 +472,10 @@ The gaps to the private firms side by side:
 ```{r, fig.alt = "Dots of the mean day 0 CAR of federal and of state firms minus that of private firms under four benchmarks, the Ibovespa and an index of the private firms, each in the market model and the market-adjusted model, in panels for the first round and the runoff. In the first round federal firms are 0.6 to 2.2 points above private firms and state firms 5 to 7 points above. In the runoff federal firms are 5 to 6 points below and state firms 1 to 2 points below under every benchmark.", fig.height = 3.5}
 gaps <- do.call(rbind, lapply(names(rounds), function(r) {
   g <- bench[paste0(r, ": ", c("Federal", "State")), ] - rep(bench[paste0(r, ": Private"), ], each = 2)
-  data.frame(round = r, control = rep(c("Federal", "State"), ncol(g)),
-    benchmark = factor(rep(colnames(g), each = 2), rev(colnames(g))), gap = c(g))
+  data.frame(
+    round = r, control = rep(c("Federal", "State"), ncol(g)),
+    benchmark = factor(rep(colnames(g), each = 2), rev(colnames(g))), gap = c(g)
+  )
 }))
 ggplot(gaps, aes(gap, benchmark, colour = control)) +
   geom_vline(xintercept = 0, colour = "grey80") +

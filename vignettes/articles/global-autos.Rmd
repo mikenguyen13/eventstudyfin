@@ -262,7 +262,10 @@ ggplot(lev, aes(date, value, colour = name)) +
   geom_vline(xintercept = as.Date("2025-03-26") + 0.5, linetype = "dashed", colour = "grey60") +
   geom_line(linewidth = 0.8) +
   scale_colour_manual(values = c("#1d5f99", "#5b8fc7", "#9e2a2b", "#d08c60", "#6b8e23")) +
-  labs(x = NULL, y = "Close of 26 March 2025 = 100", colour = NULL, title = "Five carmakers around the tariff announcement") +
+  labs(
+    x = NULL, y = "Close of 26 March 2025 = 100", colour = NULL,
+    title = "Five carmakers around the tariff announcement"
+  ) +
   theme(legend.position = "bottom")
 ```
 
@@ -424,7 +427,8 @@ cmp_kp$results <- cmp$results[cmp$results$test == "kp", ]
 autoplot(cmp_kp) +
   scale_y_continuous(labels = scales::label_percent()) +
   scale_colour_manual(
-    values = setNames(c("#1d5f99", "#5b8fc7", "#9e2a2b", "#d08c60", "#6b8e23", "grey45"), names(fits)), breaks = names(fits)
+    values = setNames(c("#1d5f99", "#5b8fc7", "#9e2a2b", "#d08c60", "#6b8e23", "grey45"), names(fits)),
+    breaks = names(fits)
   ) +
   labs(
     x = "Window (trading days relative to 27 March 2025)", colour = NULL, shape = "Kolari-Pynnonen",
@@ -474,7 +478,9 @@ ex <- data.frame(
 ggplot(ex, aes(value, benchmark, fill = what)) +
   geom_vline(xintercept = 0, colour = "grey40") +
   geom_col(position = position_dodge(width = 0.7), width = 0.65) +
-  scale_fill_manual(values = c(Return = "#1d5f99", "Expected return" = "grey65"), breaks = c("Return", "Expected return")) +
+  scale_fill_manual(
+    values = c(Return = "#1d5f99", "Expected return" = "grey65"), breaks = c("Return", "Expected return")
+  ) +
   labs(x = "Average over days -1 to +1 (%)", y = NULL, fill = NULL, title = "Return and expected return by benchmark") +
   theme(legend.position = "bottom")
 ```
