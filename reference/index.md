@@ -464,6 +464,21 @@ credit-spread helpers.
 - [`es_write_arc()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_write_arc.md)
   : Write EventStudyTools abnormal return calculator files
 
+## Form 8-K events
+
+U.S. current reports coded by what triggered them (Bochkay, Chychyla,
+Joffre and Krupa 2026): trailing counts of event-driven and
+disclosure-driven items, and a screen for confounding events dated by
+the event or by the filing.
+
+- [`es_event_count()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_count.md)
+  : Count event-driven and disclosure-driven Form 8-K items
+- [`es_confound_screen()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_confound_screen.md)
+  : Screen events for other Form 8-K events of the same firm
+- [`es_8k_items`](https://mikenguyen13.github.io/eventstudyfin/reference/es_8k_items.md)
+  : Form 8-K items: event-driven or disclosure-driven, and who sets them
+  off
+
 ## AI assistants
 
 Event-study tools for Claude, ChatGPT, Copilot and any other client of

@@ -197,6 +197,21 @@ arguments change only through the deprecation steps in
   simulates what masking, dropping or keeping a firm’s repeated events,
   and excluding events with confounding news, does to bias, RMSE, size
   and power.
+- Form 8-K event coding (Bochkay, Chychyla, Joffre and Krupa 2026): the
+  dataset `es_8k_items` classifies the 33 items as event-driven,
+  disclosure-driven or exhibits and codes who usually sets off each
+  event.
+  [`es_event_count()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_count.md)
+  turns a filing index into their trailing four-quarter counts of
+  event-driven (Event8K) and disclosure-driven items, and
+  [`es_confound_screen()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_confound_screen.md)
+  counts the other event-driven items of the same firm around each
+  event, dated by the event on the cover page or by the filing.
+- The complete guide has a section 3.5 on who set off an event and who
+  disclosed it: coding 8-K items, screening confounds, and a simulation
+  in which the events that firms disclose understate the cost of all
+  events (Amir, Levi and Livne 2018) and weighting by the inverse
+  probability of disclosure recovers it under stated assumptions.
 - Exchange profiles keyed by ISO 10383 MIC:
   [`es_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange.md),
   [`es_exchanges()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange.md),

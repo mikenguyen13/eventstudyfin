@@ -335,6 +335,297 @@ many zero returns, the usual sign of a stock that rarely trades
 (Lesmond, Ogden and Trzcinka 1999). Thin trading biases betas towards
 zero (Scholes and Williams 1977).
 
+### 3.5 Who set off the event, and who disclosed it
+
+Every listed firm must announce its earnings. Most other events are not
+required, and two questions decide what the abnormal return around them
+measures. First, who set off the event: the firm (a merger, a buyback, a
+new chief executive) or an outside party (a lawsuit, a cyberattack, a
+downgrade)? Second, who controlled the disclosure: a rule that forces
+the news out by a deadline, or the firm, which can delay it or stay
+silent? When the firm sets off the event, the price reacts to the
+decision as well as to the news, and the firms that chose to act are not
+a random sample. An event imposed from outside comes closer to an
+experiment, but only when a rule, not the firm, decides whether and when
+the market hears of it.
+
+**Coding the two layers.** In the United States most corporate events
+trigger a Form 8-K. Since 23 August 2004 most items must be filed within
+four business days of the event, and the cover page reports the date of
+the earliest event reported. Bochkay, Chychyla, Joffre and Krupa (2026)
+call these items event-driven. They treat Items 2.02 (results of
+operations), 7.01 (Regulation FD disclosure) and 8.01 (other events) as
+disclosure-driven, because firms file them largely at their own
+discretion, and leave out Item 9.01, which carries exhibits.
+`es_8k_items` holds their split and a rough coding of who usually sets
+off each event:
+
+``` r
+
+table(es_8k_items$driver, es_8k_items$initiator)
+#>                    
+#>                     Either Firm Not applicable Outside party Varies
+#>   Disclosure-driven      0    0              0             0      3
+#>   Event-driven          12   14              0             3      0
+#>   Exhibit                0    0              1             0      0
+```
+
+The item number fixes the disclosure rule, not the initiator. Item 5.02
+covers a planned retirement, a dismissal and a death alike, so the
+`initiator` column is where the coding of an event starts, and reading
+the filing is where it ends.
+
+**Dating and confounds.** An item can be filed up to four business days
+after its event, so the filing date can fall outside the window in which
+the price moved.
+[`es_confound_screen()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_confound_screen.md)
+counts, for each event, the event-driven items of the same firm whose
+event falls within a window around it, dated by the cover page
+(`dating = "event"`, the default) or by the filing
+(`dating = "filing"`). Here is a simulated 8-K index for the 200 firms,
+one row per item. In it, 20 announcements share their week with the
+departure of an executive (Item 5.02), filed three or four trading days
+after it happened.
+
+``` r
+
+set.seed(85)
+day0 <- sim$events$event_date
+common <- c(
+  "1.01", "1.02", "2.01", "2.03", "2.05", "2.06", "4.02", "5.02", "5.07",
+  "2.02", "7.01", "8.01", "9.01"
+)
+n_items <- 23000
+idx8k <- data.frame(
+  firm = sample(events$firm, n_items, replace = TRUE),
+  report_date = sample(cal, n_items, replace = TRUE),
+  item = sample(common, n_items, replace = TRUE, prob = c(6, 1, 1, 3, 1, 1, 0.5, 6, 3, 10, 9, 10, 14))
+)
+hit <- sample(n, 20)
+idx8k <- rbind(idx8k, data.frame(
+  firm = events$firm[hit], item = "5.02",
+  report_date = cal[match(day0[hit], cal) + sample(0:1, 20, replace = TRUE)]
+))
+filing_lag <- c(sample(0:4, n_items, replace = TRUE), sample(3:4, 20, replace = TRUE))
+idx8k$file_date <- cal[pmin(match(idx8k$report_date, cal) + filing_lag, length(cal))]
+head(idx8k, 3)
+#>   firm report_date item  file_date
+#> 1 F137  2018-04-24 2.02 2018-04-24
+#> 2 F019  2019-10-03 2.06 2019-10-09
+#> 3 F087  2015-10-06 5.02 2015-10-09
+
+ann <- data.frame(firm = events$firm, event_date = day0)
+by_event <- es_confound_screen(ann, idx8k, window = c(-1, 1), calendar = cal)
+by_filing <- es_confound_screen(ann, idx8k, window = c(-1, 1), dating = "filing", calendar = cal)
+table(by_event = by_event$confound_n > 0, by_filing = by_filing$confound_n > 0)
+#>         by_filing
+#> by_event FALSE TRUE
+#>    FALSE   165    2
+#>    TRUE     29    4
+```
+
+Dated by the event, the screen flags 33 announcements: the 20 planted
+departures and 13 others that fall within one trading day of another
+event-driven item. Dated by filing, it flags 6 and finds none of the
+planted departures, because their filings arrived after the window had
+closed. With real data, the items and both dates come from the header of
+each filing on EDGAR. Drop the flagged events or show that the results
+hold without them, and
+[`es_exclusion_sim()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exclusion_sim.md)
+shows what excluding confounded events does to bias and power.
+
+**Controlling for what changed in the firm.**
+[`es_event_count()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_event_count.md)
+counts a firm’s event-driven and disclosure-driven items over the four
+quarters to the end of each period. Bochkay et al. (2026) call the first
+count Event8K and find that it moves with future changes in performance,
+with investors’ uncertainty about that performance and with changes in
+what the firm discloses. With the day before each announcement as the
+period end, it counts the twelve months before the announcement:
+
+``` r
+
+ev8k <- es_event_count(idx8k,
+  panel = data.frame(firm = events$firm, period_end = day0 - 1),
+  start = as.Date("2015-01-01")
+)
+summary(ev8k[c("event_items", "disclosure_items")])
+#>   event_items    disclosure_items
+#>  Min.   : 0.00   Min.   : 3.000  
+#>  1st Qu.: 5.00   1st Qu.: 7.000  
+#>  Median : 7.00   Median : 9.000  
+#>  Mean   : 7.17   Mean   : 9.045  
+#>  3rd Qu.: 9.00   3rd Qu.:11.000  
+#>  Max.   :16.00   Max.   :17.000
+```
+
+When a cross-sectional regression asks whether a feature of the
+announcement, such as its tone or its timing, changes the reaction, the
+count stands in for the changes in the firm’s economics that drive both.
+Add it to `events` before
+[`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md),
+and it reaches
+[`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)
+(section 9).
+
+**The disclosure layer.** An event imposed on the firm is a clean
+experiment only if the firm cannot choose whether the market hears of
+it. Managers delay bad news until it crosses a threshold (Kothari, Shu
+and Wysocki 2009) and release negative 8-K news after trading hours
+(Segal and Segal 2016). Amir, Levi and Livne (2018) compare cyberattacks
+that firms disclosed with attacks they withheld and outsiders later
+revealed. In the month the attack was discovered, equity values fell by
+about 3.6% after withheld attacks and 0.7% after disclosed ones,
+consistent with managers withholding the more severe attacks. A study of
+the attacks that firms disclosed measures the cost of the milder ones.
+
+Here 500 firms suffer an attack. Its severity `x`, such as the number of
+records stolen, is known for every attack once outsiders have revealed
+the withheld ones, for example from a database of breaches. An attack
+costs the firm 1.5% plus 1.5 percentage points per standard deviation of
+severity, and firms disclose mild attacks more often than severe ones.
+The event study sees only the attacks the firms disclosed.
+
+``` r
+
+set.seed(86)
+attacks <- data.frame(id = 1:500, x = round(rnorm(500), 2))
+attacks$cost <- -0.015 - 0.015 * attacks$x # two-day price reaction to the news
+attacks$disclosed <- runif(500) < plogis(0.3 - 1.5 * attacks$x)
+round(tapply(attacks$cost, attacks$disclosed, mean), 4)
+#>   FALSE    TRUE 
+#> -0.0231 -0.0090
+csim <- es_simulate(
+  n_events = sum(attacks$disclosed), abnormal = attacks$cost[attacks$disclosed],
+  abnormal_window = c(0, 1), seed = 87
+)
+cyber <- cbind(csim$events[c("firm", "event_date")], attacks[attacks$disclosed, c("id", "x")])
+fit_cyber <- es_fit(es_data(csim$returns, cyber, market = "mkt", quiet = TRUE), quiet = TRUE)
+es_table(es_test(fit_cyber, test = c("t", "bmp"), window = c(0, 1)))
+#>  Window N   CAAR (%) Median (%) % positive t        BMP t   
+#>  (0,1)  281 -1.122   -1.151     37.0       -6.27*** -6.08***
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+Firms disclosed 281 of the 500 attacks. The disclosed attacks cost 0.9%
+on average, the withheld ones 2.3%, and all attacks 1.5%, the same
+pattern as in Amir, Levi and Livne (2018). The event study estimates a
+two-day CAAR of -1.1%, within sampling error of what the disclosed
+attacks cost. It answers the question it asks, the cost of an attack
+that the firm disclosed. As an estimate of what an attack costs, it
+falls short by about a quarter here, and by almost half on average over
+the 200 samples below.
+
+**Weighting by the chance of disclosure.** If the chance $`q`$ that a
+firm discloses an attack depends only on what the researcher observes,
+each disclosed attack stands in for $`1/q`$ attacks like it (Wooldridge
+2007). A logit of disclosure on severity across all attacks estimates
+$`q`$, and the mean of the disclosed CARs weighted by $`1/\hat q`$
+estimates the average cost of all attacks:
+
+``` r
+
+car_cyber <- es_car(fit_cyber, window = c(0, 1))
+q_hat <- fitted(glm(disclosed ~ x, binomial, attacks))
+w_cyber <- 1 / q_hat[match(car_cyber$id, attacks$id)]
+wmean <- function(car, w) {
+  m <- sum(w * car) / sum(w)
+  c(estimate = m, std_error = sqrt(sum(w^2 * (car - m)^2)) / sum(w))
+}
+round(rbind(
+  "All attacks, true mean" = c(mean(attacks$cost), NA),
+  "Disclosed, equal weights" = wmean(car_cyber$car, rep(1, nrow(car_cyber))),
+  "Disclosed, weights 1/q" = wmean(car_cyber$car, w_cyber)
+), 4)
+#>                          estimate std_error
+#> All attacks, true mean    -0.0152        NA
+#> Disclosed, equal weights  -0.0112    0.0018
+#> Disclosed, weights 1/q    -0.0161    0.0020
+c(largest_weight = max(w_cyber), effective_n = sum(w_cyber)^2 / sum(w_cyber^2))
+#> largest_weight    effective_n 
+#>       9.150854     201.559070
+```
+
+Weighting moves the estimate from -1.1% to -1.6%, close to the true
+-1.5%, for a slightly larger standard error. The largest weight is about
+9, and the 281 disclosed attacks count as about 200 equally weighted
+ones, so no small group of events dominates. The estimate rests on four
+assumptions, and the paper should argue each of them:
+
+1.  Every event is in the data, disclosed or not, with the variables
+    that drive disclosure. In practice this needs a source that also
+    records the events that outsiders revealed. Events that nobody
+    revealed are missing from both groups, so the estimate describes
+    revealed events.
+2.  Given those variables, whether the firm discloses is unrelated to
+    the cost of the event. Managers decide on what they know, so the
+    variables must capture what they know about the severity.
+3.  Every kind of event is sometimes disclosed ($`q > 0`$). Report the
+    largest weight and the effective sample size,
+    $`(\sum w)^2 / \sum w^2`$. A few very large weights mean that the
+    disclosed events barely cover part of the population.
+4.  Disclosure does not change the cost. If investors punish a firm less
+    for an attack it reports itself, the weighted mean is the cost of
+    attacks had they all been disclosed, not their cost when withheld.
+
+The second assumption is the one most likely to fail. Here are 200
+samples in which disclosure depends on severity alone, and 200 in which
+managers also act on private information that raises both the cost and
+the chance of withholding (the second stage only, with the noise of a
+two-day CAR at 2% daily volatility):
+
+``` r
+
+set.seed(88)
+mc_cyber <- function(private) {
+  a <- data.frame(x = rnorm(500), u = rnorm(500))
+  a$cost <- -0.015 - 0.015 * a$x - 0.015 * private * a$u
+  a$disclosed <- runif(500) < plogis(0.3 - 1.5 * a$x - 1.5 * private * a$u)
+  car <- a$cost[a$disclosed] + rnorm(sum(a$disclosed), 0, 0.028)
+  w <- 1 / fitted(glm(disclosed ~ x, binomial, a))[a$disclosed]
+  c(truth = mean(a$cost), wmean(car, rep(1, length(car))), wmean(car, w))
+}
+mc_table <- function(private, label) {
+  r <- t(replicate(200, mc_cyber(private)))
+  data.frame(
+    disclosure = label, estimator = c("Equal weights", "Weights 1/q"),
+    bias = round(c(mean(r[, 2] - r[, 1]), mean(r[, 4] - r[, 1])), 4),
+    sd = round(c(sd(r[, 2]), sd(r[, 4])), 4),
+    coverage = c(mean(abs(r[, 2] - r[, 1]) <= 1.96 * r[, 3]), mean(abs(r[, 4] - r[, 1]) <= 1.96 * r[, 5]))
+  )
+}
+rbind(mc_table(0, "Severity only"), mc_table(1, "Private information"))
+#>            disclosure     estimator    bias     sd coverage
+#> 1       Severity only Equal weights  0.0070 0.0018    0.015
+#> 2       Severity only   Weights 1/q -0.0003 0.0026    0.995
+#> 3 Private information Equal weights  0.0121 0.0021    0.000
+#> 4 Private information   Weights 1/q  0.0075 0.0025    0.130
+```
+
+When disclosure depends on severity alone, weighting removes the bias.
+Its intervals cover the truth in more than 95% of samples because
+estimating $`q`$ makes the weighted mean more precise than knowing $`q`$
+would (Wooldridge 2007), so standard errors that treat $`\hat q`$ as
+known, as here, are conservative. The equal-weighted mean falls short by
+0.7 percentage points, almost half the cost, and its intervals almost
+never cover the truth. When managers also act on private information,
+weighting removes only about two fifths of the bias. If managers
+withhold the worse news, both estimates understate the cost, and the
+weighted one is then a lower bound on its size. Without a source that
+records every event, describe the reaction to disclosed events as just
+that, and compare it with the reaction when outsiders reveal an event,
+as Amir, Levi and Livne (2018) do.
+
+The two layers, the literature on each and checklists for coding events
+are developed in three books that use this package: the event-study
+chapter of [A Guide on Data
+Analysis](https://mikenguyen13.github.io/data_analysis/sec-event-studies.html#sec-voluntary-involuntary-events),
+the marketing-finance chapter of [Marketing
+Research](https://mikenguyen13.github.io/marketing_research/21-marketing-finance.html#sec-mf-voluntary-involuntary),
+and, for events in Vietnam, the event-study chapter of [Applying Tidy
+Finance with Python to
+Vietnam](https://mikenguyen13.github.io/tidy_finance_vn/60_event_studies.html#sec-event-voluntary).
+
 ## 4. Research design: windows
 
 All windows count **trading days** relative to day 0.
@@ -2188,7 +2479,7 @@ latex <- es_table(main,
 cat(latex, sep = "\n")
 #> \begin{table}
 #> 
-#> \caption{\label{tab:unnamed-chunk-68}Cumulative abnormal returns}
+#> \caption{\label{tab:unnamed-chunk-76}Cumulative abnormal returns}
 #> \centering
 #> \begin{tabular}[t]{lrrrrrrr}
 #> \toprule
@@ -3179,6 +3470,10 @@ Ajinkya, B. B., and Jain, P. C. (1989). The behavior of daily stock
 market trading volume. *Journal of Accounting and Economics*, 11(4),
 331-359.
 
+Amir, E., Levi, S., and Livne, T. (2018). Do firms underreport
+information on cyber-attacks? Evidence from capital markets. *Review of
+Accounting Studies*, 23(3), 1177-1206.
+
 Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W., and Wager,
 S. (2021). Synthetic difference-in-differences. *American Economic
 Review*, 111(12), 4088-4118.
@@ -3207,6 +3502,9 @@ Measuring abnormal bond performance. *Review of Financial Studies*,
 Boehmer, E., Musumeci, J., and Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. *Journal of
 Financial Economics*, 30(2), 253-272.
+
+Bochkay, K., Chychyla, R., Joffre, A., and Krupa, J. (2026). Capturing
+firm economic events. *Management Science*, advance online publication.
 
 Bradley, M., Desai, A., and Kim, E. H. (1988). Synergistic gains from
 corporate acquisitions and their division between the stockholders of
@@ -3307,6 +3605,9 @@ Krishnamurthy, A., and Vissing-Jorgensen, A. (2011). The effects of
 quantitative easing on interest rates: Channels and implications for
 policy. *Brookings Papers on Economic Activity*, Fall, 215-287.
 
+Kothari, S. P., Shu, S., and Wysocki, P. D. (2009). Do managers withhold
+bad news? *Journal of Accounting Research*, 47(1), 241-276.
+
 Kothari, S. P., and Warner, J. B. (2007). Econometrics of event studies.
 In B. E. Eckbo (Ed.), *Handbook of Corporate Finance*, Vol. 1, 3-36.
 
@@ -3384,12 +3685,20 @@ Sefcik, S. E., and Thompson, R. (1986). An approach to statistical
 inference in cross-sectional models with security abnormal returns as
 dependent variable. *Journal of Accounting Research*, 24(2), 316-334.
 
+Segal, B., and Segal, D. (2016). Are managers strategic in reporting
+non-earnings news? Evidence on timing and news bundling. *Review of
+Accounting Studies*, 21(4), 1203-1244.
+
 Shumway, T. (1997). The delisting bias in CRSP data. *Journal of
 Finance*, 52(1), 327-340.
 
 White, H. (1980). A heteroskedasticity-consistent covariance matrix
 estimator and a direct test for heteroskedasticity. *Econometrica*,
 48(4), 817-838.
+
+Wooldridge, J. M. (2007). Inverse probability weighted estimation for
+general missing data problems. *Journal of Econometrics*, 141(2),
+1281-1301.
 
 Xu, Y. (2017). Generalized synthetic control method: Causal inference
 with interactive fixed effects models. *Political Analysis*, 25(1),
