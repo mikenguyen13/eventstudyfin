@@ -281,7 +281,34 @@ with r the average residual correlation and N the number of firms:
 
 ```{r}
 tests <- c("t", "patell", "bmp", "crude", "kp", "adj_patell", "grank")
-es_table(es_test(fit_adani, test = tests, window = list(c(0, 0), c(0, 1), c(0, 3), c(-5, -1))))
+all_tests <- es_test(fit_adani, test = tests, window = list(c(0, 0), c(0, 1), c(0, 3), c(-5, -1)))
+es_table(all_tests)
+```
+
+The same statistics as a chart, with the tests that ignore the correlation
+in red:
+
+```{r, fig.alt = "Dots of seven test statistics for the ten Adani group firms in four panels, one per window, with the three tests that ignore the cross-correlation (t, Patell, BMP) in red and the four that allow for it in blue, filled when significant at 5%. Over days -5 to -1 the red tests are between about -2.4 and -3.7 and significant, the blue ones between -1.3 and -1.9 and not. On day 0 the red tests are between -4.4 and -6.2 and the Kolari-Pynnonen statistic is about -2.1, not significant. Over days 0 to +1 and 0 to +3 the Patell statistic is about -16 and -14, the Kolari-Pynnonen and generalized rank statistics between about -2.4 and -2.9, and all are significant.", fig.height = 5}
+tl <- all_tests
+tl$test <- factor(tl$test, rev(tests), rev(c(
+  "t", "Patell", "BMP", "Crude dependence", "Kolari-Pynnonen", "Adjusted Patell", "Generalized rank"
+)))
+tl$window <- factor(tl$window, c("(-5,-1)", "(0,0)", "(0,1)", "(0,3)"),
+  c("Days -5 to -1", "Day 0", "Days 0 to +1", "Days 0 to +3")
+)
+tl$family <- ifelse(tl$test %in% c("t", "Patell", "BMP"), "Ignores the correlation", "Allows for the correlation")
+tl$sig <- ifelse(tl$p_value < 0.05, "Significant at 5%", "Not significant")
+ggplot(tl, aes(statistic, test, colour = family, shape = sig)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(size = 2.4) +
+  facet_wrap(~window, scales = "free_x") +
+  scale_colour_manual(values = c("Ignores the correlation" = "#9e2a2b", "Allows for the correlation" = "#1d5f99")) +
+  scale_shape_manual(values = c("Significant at 5%" = 16, "Not significant" = 1)) +
+  labs(
+    x = "Test statistic", y = NULL, colour = NULL, shape = NULL,
+    title = "Test statistics for the ten group firms, by window"
+  ) +
+  theme(legend.position = "bottom")
 ```
 
 ```{r, echo = FALSE}
@@ -375,6 +402,29 @@ band_car <- round(100 * sapply(split(car[c("car_01", "car_010")], car$status), c
 band_car
 ```
 
+Firm by firm, the gap between the two windows is widest for the stocks
+that locked:
+
+```{r, fig.alt = "Dumbbell chart of each Adani group firm's CAR over days 0 to +1 (open dot) and days 0 to +10 (filled dot), red for the six stocks locked at a band and blue for the four without a fixed band. The locked stocks move furthest between the two windows: Adani Total Gas from about -23% to -103%, Adani Green Energy from about -20% to -85%, Adani Transmission from about -26% to -74% and Adani Power from about -7% to -48%. Of the others, Adani Enterprises goes from about -17% to -45%, while Adani Ports and ACC stay near -19% in both windows."}
+car$name <- x$firms$name[match(car$firm, x$firms$firm)]
+car$name <- factor(car$name, car$name[order(-car$car_010)])
+cl <- rbind(
+  data.frame(name = car$name, status = car$status, window = "Days 0 to +1", car = car$car_01),
+  data.frame(name = car$name, status = car$status, window = "Days 0 to +10", car = car$car_010)
+)
+ggplot(cl, aes(100 * car, name)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_line(aes(group = name, colour = status), linewidth = 0.8, alpha = 0.5) +
+  geom_point(aes(colour = status, shape = window), size = 2.4) +
+  scale_colour_manual(values = c("Locked at a band" = "#9e2a2b", "No fixed band" = "#1d5f99")) +
+  scale_shape_manual(values = c("Days 0 to +1" = 1, "Days 0 to +10" = 16)) +
+  labs(
+    x = "CAR (%)", y = NULL, colour = NULL, shape = NULL,
+    title = "CAR over two windows, by firm"
+  ) +
+  theme(legend.position = "bottom")
+```
+
 By day +1 the average CAR of the stocks that locked was
 `r sprintf("%.1f", band_car["car_01", 1])`%, smaller than the
 `r sprintf("%.1f", band_car["car_01", 2])`% of the others. By day +10 it was
@@ -421,6 +471,41 @@ between `r sprintf("%.1f", -max(cmp[, "Lender (0,3)"]))`% and
 the control index, which rose relative to the NIFTY 50 in those days. The
 choice of benchmark matters little next to a loss of a quarter of the
 group's value in four sessions.
+
+The two benchmarks themselves, each set to 100 at the close of 24 January:
+
+```{r, fig.alt = "Lines of the NIFTY 50 and an equal-weighted index of the twenty control firms from 10 January to 9 February 2023, each set to 100 at the close of 24 January. The two move together before the report. After it the NIFTY 50 falls to about 97.2 by 27 January and stays below 98.8, while the control index falls only to about 98.3 and is back above 100 by 3 February. By 9 February the gap is about 1.6 points.", fig.height = 3.8}
+bm <- m[m$date >= as.Date("2023-01-10") & m$date <= as.Date("2023-02-09"), ]
+lv <- function(r) {
+  v <- cumprod(1 + r)
+  100 * v / v[bm$date == as.Date("2023-01-24")]
+}
+bm <- rbind(
+  data.frame(date = bm$date, series = "NIFTY 50", value = lv(bm$nifty)),
+  data.frame(date = bm$date, series = "Control index", value = lv(bm$controls))
+)
+ggplot(bm, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date("2023-01-24") + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.2) +
+  scale_colour_manual(values = c("NIFTY 50" = "grey30", "Control index" = "#1d5f99")) +
+  labs(
+    x = NULL, y = "Close of 24 January 2023 = 100", colour = NULL,
+    title = "The NIFTY 50 and the equal-weighted control index"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+bmv <- function(s, d) bm$value[bm$series == s & bm$date == as.Date(d)] / 100 - 1
+```
+
+By 31 January, day +3, the NIFTY 50 had lost
+`r pct(-bmv("NIFTY 50", "2023-01-31"))` and the control index
+`r pct(-bmv("Control index", "2023-01-31"))`. The index that holds Adani
+stocks and SBI fell more, so it absorbed more of the group's loss as
+market movement.
 
 `es_robustness()` reruns the headline, the ten group firms' CAAR over
 (0, +3) from the market model with the NIFTY 50 and the Kolari-Pynnonen

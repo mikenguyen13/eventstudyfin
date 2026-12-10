@@ -287,6 +287,16 @@ whole market, so a benchmark that contains the market's own return on
 the day removes the effect being measured. What is left is each
 industry's departure from its beta, the subject of the next section.
 
+In the specification curve the `r nrow(mk)` models that subtract the
+market are the only estimates near zero, and every other specification
+lies at or above the baseline:
+
+```{r, fig.alt = "Specification curve of the average day-0 abnormal return of ten industry portfolios on FOMC days from 1989 to 2002, across 28 specifications. The baseline is about 0.22%. The tests, the constant-mean model, the bootstraps and one window sit at the baseline, the nine estimation windows slightly above it at up to about 0.24%, and two windows near 0.41%. All of these are significant except one test. The four models that subtract the market lie between about -0.05% and -0.01% and none is significant."}
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "Average day-0 abnormal return", title = "FOMC-day abnormal return of ten industries, 1989-2002")
+```
+
 # 5. Which industries react more?
 
 The same clustering matters for the cross-sectional regression. Each
@@ -441,6 +451,22 @@ full_cs <- list(
 es_table(full_cs)
 ```
 
+```{r, fig.alt = "Point estimates and 95% intervals of the market's response, in percent per point of surprise, in six samples. All announcements from 1988 to 2023: about -3.3 with an interval that includes zero. Without March 2020, scheduled only, orthogonalized and up to December 2008: between about -5.1 and -6.1, each interval excluding zero. From December 2008: about -6.4 with an interval from about -18 to +5. A dashed line marks the 1989-2002 estimate of about -6.3.", fig.height = 3.5}
+sl <- do.call(rbind, lapply(names(full_cs), function(n) {
+  data.frame(sample = n, estimate = full_cs[[n]]$coef$estimate[2], se = full_cs[[n]]$coef$std_error[2])
+}))
+sl$sample <- factor(sl$sample, rev(names(full_cs)))
+ggplot(sl, aes(estimate, sample)) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_vline(xintercept = b$estimate[2], linetype = "dashed", colour = "#9e2a2b") +
+  geom_pointrange(aes(xmin = estimate - 1.96 * se, xmax = estimate + 1.96 * se), colour = "#1d5f99", size = 0.3) +
+  labs(
+    x = "Response of the market (% per point of surprise)", y = NULL,
+    title = "The market's response to a surprise tightening, 1988-2023",
+    subtitle = "95% intervals from HC3 standard errors. Dashed: the estimate for 1989-2002"
+  )
+```
+
 ```{r, echo = FALSE}
 sd_bp <- 100 * tapply(all0$mps, all0$date >= zlb, sd)
 ```
@@ -454,6 +480,25 @@ then worked through forward guidance and asset purchases, the standard
 deviation of the surprise fell from `r sprintf("%.1f", sd_bp[["FALSE"]])`
 to `r sprintf("%.1f", sd_bp[["TRUE"]])` basis points, and a daily return
 cannot separate such small surprises from the rest of the day's news.
+The scatter of all `r nrow(all0)` announcements shows both the two March
+2020 days and how narrow the surprises became:
+
+```{r, fig.alt = "Scatter of the market's event-day abnormal return against the monetary policy surprise for 353 FOMC announcements from 1988 to 2023, coloured by whether they came before or from December 2008. Before December 2008 the surprises range from about -28 to +16 basis points. From December 2008 almost all lie within about 10 basis points of zero, apart from about -25 on 16 December 2008. The labelled emergency cut of 15 March 2020, a surprise of about -21 basis points, sits far below every other day at about -12%, and 3 March 2020 at about -14 basis points and -3%."}
+all0$era <- ifelse(all0$date < zlb, "Before December 2008", "From December 2008")
+m20 <- all0[all0$date %in% march_2020, ]
+m20$text <- sub("^0", "", format(m20$date, "%d %B %Y"))
+ggplot(all0, aes(100 * mps, 100 * car)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = era), size = 1.4) +
+  geom_text(data = m20, aes(label = text), size = 3, hjust = -0.1, colour = "grey30") +
+  scale_colour_manual(values = c("#1d5f99", "#9e2a2b")) +
+  labs(
+    x = "Monetary policy surprise (basis points)", y = "Market abnormal return on the day (%)",
+    colour = NULL, title = "FOMC days, 1988 to 2023"
+  ) +
+  theme(legend.position = "bottom")
+```
 
 # 7. What replicates
 

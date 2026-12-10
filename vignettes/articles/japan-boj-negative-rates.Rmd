@@ -172,6 +172,54 @@ calendar, which `es_data()` takes as given.
 
 # 4. The event study
 
+Before any model, the raw prices. Each series below is the TOPIX ETF or
+an equal-weighted average of the group's prices, set to 100 at the close
+of the session before the decision:
+
+```{r, fig.alt = "Lines of the TOPIX ETF and the equal-weighted average prices of the banks and the real estate firms from day -10 to day +10 around each decision, each set to 100 at the close before day 0. In 2016 the three move together until the decision, then real estate jumps to about 116 by day +1 and the TOPIX ETF to about 105, while the banks fall to about 91 and keep falling to about 74 by day +9. In 2024 the three stay within a few points of each other, and real estate rises to about 111 by day +7.", fig.height = 4}
+day0 <- setNames(as.Date(c("2016-01-29", "2024-03-19")), c("Negative rate adopted", "Negative rate ended"))
+raw <- do.call(rbind, lapply(1:2, function(k) {
+  t <- -10:10
+  dates <- m$date[match(day0[k], m$date) + t]
+  r <- merge(x$returns[x$returns$date %in% dates, ], x$firms, by = "firm")
+  r <- r[r$group %in% c("Banks", "Real estate"), ]
+  r <- r[order(r$firm, r$date), ]
+  r$t <- t[match(r$date, dates)]
+  r$value <- ave(1 + r$ret, r$firm, FUN = cumprod)
+  r$value <- 100 * r$value / setNames(r$value[r$t == -1], r$firm[r$t == -1])[r$firm]
+  mk <- cumprod(1 + m$topix[match(dates, m$date)])
+  rbind(
+    data.frame(decision = names(day0)[k], series = "TOPIX ETF", t = t, value = 100 * mk / mk[t == -1]),
+    cbind(decision = names(day0)[k], setNames(aggregate(value ~ group + t, r, mean), c("series", "t", "value")))
+  )
+}))
+raw$decision <- factor(raw$decision, names(day0))
+ggplot(raw, aes(t, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~decision) +
+  scale_colour_manual(values = c(Banks = "#F8766D", "Real estate" = "#00B0F6", "TOPIX ETF" = "grey30")) +
+  labs(
+    x = "Trading days relative to the decision", y = "Close before day 0 = 100", colour = NULL,
+    title = "Bank and real estate prices around the two decisions"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+rawv <- function(k, s, day) raw$value[raw$decision == names(day0)[k] & raw$series == s & raw$t == day] / 100 - 1
+```
+
+Over days 0 and +1 in 2016 the TOPIX ETF rose
+`r pct(rawv(1, "TOPIX ETF", 1))` percent, the real estate firms
+`r pct(rawv(1, "Real estate", 1))` percent and the banks fell
+`r pct(-rawv(1, "Banks", 1))` percent. In 2024 all three rose over the
+same two days, the TOPIX ETF by `r pct(rawv(2, "TOPIX ETF", 1))` percent,
+the banks by `r pct(rawv(2, "Banks", 1))` percent and real estate by
+`r pct(rawv(2, "Real estate", 1))` percent. The models below ask how much
+of each move the market explains.
+
 Each firm enters twice, once per decision. The estimation window is the
 package default, trading days -250 to -11, and the event window runs
 from day -5 to day +10.
@@ -258,6 +306,34 @@ reading is that the rate rise itself was expected, while the promise
 that conditions would stay accommodative was news, and good news for
 property.
 
+Every firm's CAR over days 0 and 1, with the mean of each group as a
+black bar, shows how uniform the 2016 moves were within the two groups:
+
+```{r, fig.alt = "Dots of each firm's CAR over days 0 and 1 in five rows by group, one panel per decision, with a black bar at each group mean. In 2016 the banks lie between about -17% and -2% around a mean of -11%, real estate between about 6% and 16% around 13% with Hulic highest, and other financials near 9%, while the insurers spread from about -17% for Dai-ichi Life Holdings to about 8%. In 2024 every firm lies between about -2% for Sony and 6% for Sumitomo Realty and Development, and every group mean is within 3% of zero.", fig.height = 5}
+fc <- es_car(fit, c(0, 1))
+set.seed(1)
+fc$group <- factor(fc$group, levels(ev$group))
+fc$row <- 6 - as.integer(fc$group)
+fc$y <- fc$row + runif(nrow(fc), -0.2, 0.2)
+means <- aggregate(car ~ row + decision, fc, mean)
+ends <- do.call(rbind, lapply(split(fc, fc$decision), function(f) {
+  f <- f[order(f$car), ][c(1, nrow(f)), ]
+  data.frame(decision = f$decision, car = f$car, y = f$row - 0.38, label = f$name, hjust = c(0, 1))
+}))
+ggplot(fc, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = group), alpha = 0.6, size = 1.8) +
+  geom_segment(data = means, aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2) +
+  geom_text(data = ends, aes(label = label, hjust = hjust), size = 3, colour = "grey30") +
+  facet_wrap(~decision) +
+  scale_y_continuous(breaks = 5:1, labels = levels(fc$group), expand = expansion(add = 0.5)) +
+  scale_colour_discrete(guide = "none") +
+  labs(
+    x = "CAR over days 0 and 1 (%)", y = NULL,
+    title = "Two-day abnormal returns of each firm, by group"
+  )
+```
+
 The difference tests of `es_split()` (Welch, Wilcoxon, Kruskal-Wallis
 and Welch's ANOVA) still treat firms as independent draws, which they
 are not on a single date.
@@ -293,6 +369,32 @@ together. As a portfolio the gain is within normal day-to-day noise
 agree that the gain is significant. In 2016 the bank and real estate
 moves are far outside normal noise either way.
 
+The two sets of t statistics side by side, with dashed lines at 1.96:
+
+```{r, fig.alt = "Dots of the t statistic of each group's two-day CAR under HC3 standard errors (open) and portfolio standard errors (filled), one panel per decision, with dashed lines at plus and minus 1.96. In 2016 the bank statistic is about -11 with HC3 and -7 as a portfolio, and real estate about 9 and 8, all far beyond the lines. In 2024 HC3 puts the banks at about 3.1 and the insurers at about 2.0, while their portfolio statistics are 0.7 and 0.6. Only real estate, at about 2.3, is beyond the line under both.", fig.height = 4}
+tst <- data.frame(
+  group = factor(sub(".*:group", "", pf$coef$term), rev(levels(ev$group))),
+  decision = factor(ifelse(grepl("adopted", pf$coef$term), "Adopted, Jan 2016", "Ended, Mar 2024")),
+  HC3 = hc3$coef$statistic, Portfolio = pf$coef$statistic
+)
+tst <- rbind(
+  cbind(tst[1:2], se = "HC3, firms independent", t = tst$HC3),
+  cbind(tst[1:2], se = "Portfolio", t = tst$Portfolio)
+)
+ggplot(tst, aes(t, group)) +
+  geom_vline(xintercept = c(-1.96, 1.96), linetype = "dashed", colour = "grey60") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_line(aes(group = group), colour = "grey60") +
+  geom_point(aes(shape = se), size = 2.4) +
+  facet_wrap(~decision, scales = "free_x") +
+  scale_shape_manual(values = c("HC3, firms independent" = 1, Portfolio = 16)) +
+  labs(
+    x = "t statistic of the two-day CAR", y = NULL, shape = NULL,
+    title = "HC3 and portfolio t statistics, by group"
+  ) +
+  theme(legend.position = "bottom")
+```
+
 Adding the decision dummies with an interaction measures each group
 against banks, which is the long-short portfolio a trader would hold:
 
@@ -309,7 +411,7 @@ Real estate beat banks by `r pct(re$estimate[1])` percentage points over
 two days in 2016 (t = `r round(re$statistic[1], 1)`) and by
 `r pct(re$estimate[2])` points in 2024 (t = `r round(re$statistic[2], 1)`).
 
-```{r, fig.height = 4}
+```{r, fig.height = 4, fig.alt = "Points with 95% intervals from portfolio standard errors for each group's CAR over days 0 and 1, red for 2016 and teal for 2024. In 2016 banks are at about -11%, insurers -3%, other financials 9%, real estate 13% and others 3%, and only the insurer interval crosses zero. In 2024 every estimate is within 3% of zero and only the real estate interval, around 2.6%, excludes it."}
 est <- data.frame(
   group = factor(sub(".*:group", "", pf$coef$term), levels(ev$group)),
   decision = ifelse(grepl("adopted", pf$coef$term), "Adopted, Jan 2016", "Ended, Mar 2024"),
@@ -327,7 +429,7 @@ ggplot(est, aes(100 * car, group, colour = decision)) +
 
 The paths show when the moves happened:
 
-```{r}
+```{r, fig.alt = "Lines of the cumulative average abnormal return of the five groups from day -5 to day +10, one panel per decision. In 2016 the groups move together until day -1, then real estate rises to about 17% and other financials to about 13% by day +1 while banks fall to about -10%. Banks keep falling to about -19% by day +8, insurers reach about -13%, and real estate gives back about half its gain. In 2024 real estate climbs to about 12% by day +7 while the other groups stay within about 4% of zero."}
 ar <- es_ar(fit) # carries the decision and group of each event
 path <- aggregate(ar ~ decision + group + event_time, ar, mean)
 path <- path[order(path$decision, path$group, path$event_time), ]

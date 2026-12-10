@@ -245,6 +245,48 @@ ggplot(aug, aes(day, 100 * lira, fill = source)) +
 
 # 5. The event study
 
+Before any model, the raw prices. Each series below is set to 100 at the
+close of Thursday 9 August, and the lira is the CBRT's rate:
+
+```{r, fig.alt = "Lines of the BIST 100 in lira, the BIST 100 in dollars and the dollar price of the lira at the CBRT's rate from 16 July to 14 September 2018, each set to 100 at the close of 9 August. Before the event the lira slides from about 112 to 100 and the BIST 100 in lira rises from about 92 to 100. By 13 August the lira is at about 78.5, the BIST 100 in dollars at about 75 and the BIST 100 in lira at about 95. The lira rebounds to about 93 on 16 August, falls to about 81 in early September and ends near 89. The index in lira bottoms near 90 on 16 August and ends near 97.5, and in dollars it ends near 87."}
+lv <- mkt[mkt$date >= as.Date("2018-07-16") & mkt$date <= as.Date("2018-09-14"), ]
+lvl <- function(ret, series) {
+  p <- cumprod(1 + ret)
+  data.frame(date = lv$date, series, value = 100 * p / p[lv$date == as.Date("2018-08-09")])
+}
+lev <- rbind(
+  lvl(lv$bist100, "BIST 100 in lira"),
+  lvl((1 + lv$bist100) * (1 + lv$cbrt) - 1, "BIST 100 in dollars"),
+  lvl(lv$cbrt, "Lira in dollars")
+)
+ggplot(lev, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date("2018-08-09") + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("#9e2a2b", "#1d5f99", "#d08c60")) +
+  labs(
+    x = NULL, y = "Close of 9 August 2018 = 100", colour = NULL,
+    title = "The BIST 100 and the lira around 10 August 2018"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+chg <- function(s, d) lev$value[lev$series == s & lev$date == as.Date(d)] / 100 - 1
+```
+
+By the close of Monday 13 August the BIST 100 had lost
+`r pct(-chg("BIST 100 in lira", "2018-08-13"))` in lira and
+`r pct(-chg("BIST 100 in dollars", "2018-08-13"))` in dollars. The lira
+had lost `r pct(-chg("Lira in dollars", "2018-08-13"))` against the
+dollar since Thursday, after a loss of
+`r pct(1 - 100 / lev$value[lev$series == "Lira in dollars"][1])` from 16
+July to 9 August. It regained part of the loss that week, while the index fell
+further, to `r sprintf("%.0f", min(lev$value[lev$series == "BIST 100 in lira"]))`
+on 16 August. In dollars the index was still
+`r pct(-chg("BIST 100 in dollars", "2018-09-14"))` below its level of 9
+August in mid September.
+
 ## 5.1 Day 0 and the groups
 
 `es_data()` reads the time of the post on the exchange's clock and keeps
@@ -302,7 +344,30 @@ a common event date induces. Domestic firms lost
 Friday only. Exporters gained `r pct(caar(fit)[["Exporter"]] / 100)`, not
 significantly, and differed widely, from Tupras, up
 `r pct(k$car[k$firm == "TUPRS"])`, to Pegasus, down
-`r pct(-k$car[k$firm == "PGSUS"])`.
+`r pct(-k$car[k$firm == "PGSUS"])`. Every stock's two-day CAR, with
+each group's mean as a black bar:
+
+```{r, fig.alt = "Dots of the two-day CAR in lira of each of the 25 stocks in three rows, banks, domestic firms and exporters, with a black bar at each group mean of about -10%, -4% and +3.4%. Banks range from Is Bankasi at about -14.5% to Halkbank at about -7%. Domestic firms range from Migros at about -17% to Turkcell at about +4%. Exporters range from Pegasus at about -5.6% to Tupras at about +19%.", fig.height = 3.5}
+set.seed(1)
+k$name <- x$firms$name[match(k$firm, x$firms$firm)]
+k$row <- as.integer(factor(k$group))
+k$y <- k$row + runif(nrow(k), -0.2, 0.2)
+means <- aggregate(car ~ row, k, mean)
+ends <- do.call(rbind, lapply(split(k, k$row), function(g) g[c(which.min(g$car), which.max(g$car)), ]))
+ends$hjust <- rep(c(1.15, -0.15), length.out = nrow(ends))
+ggplot(k, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = group), alpha = 0.7, size = 2) +
+  geom_segment(data = means, aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2) +
+  geom_text(data = ends, aes(label = name, hjust = hjust), size = 3, colour = "grey30") +
+  scale_y_continuous(breaks = 1:3, labels = levels(factor(k$group)), expand = expansion(add = 0.5)) +
+  scale_x_continuous(expand = expansion(mult = 0.25)) +
+  scale_colour_discrete(guide = "none") +
+  labs(
+    x = "CAR over Friday 10 and Monday 13 August 2018, BIST 100 market model (%)", y = NULL,
+    title = "Two-day abnormal returns in lira of each stock, by group"
+  )
+```
 
 ## 5.3 In dollars
 
@@ -354,6 +419,26 @@ es_table(cs)
 
 ```{r, include = FALSE}
 b <- lapply(cs, function(m) setNames(m$coef$estimate, m$coef$term))
+```
+
+```{r, fig.alt = "Coefficients with 95% intervals of the regression of two-day CARs on group, in lira against the BIST 100 market model and in dollars against each stock's constant mean. The banks' mean is about -10% in lira and about -37% in dollars. The gap of domestic firms over banks is about +6% in lira and +8% in dollars, and that of exporters about +14% and +13%, with intervals that overlap across currencies.", fig.height = 3.5}
+cf <- do.call(rbind, lapply(names(cs), function(m) cbind(currency = m, cs[[m]]$coef)))
+cf$term <- factor(cf$term, c("(Intercept)", "groupDomestic", "groupExporter"),
+  c("Banks' mean", "Domestic minus banks", "Exporters minus banks")
+)
+cf$half <- qt(0.975, cf$df) * cf$std_error
+ggplot(cf, aes(term, 100 * estimate, colour = currency)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_pointrange(aes(ymin = 100 * (estimate - half), ymax = 100 * (estimate + half)),
+    position = position_dodge(width = 0.4)
+  ) +
+  scale_colour_manual(values = c(lira = "#9e2a2b", dollars = "#1d5f99"), breaks = c("lira", "dollars"),
+    labels = c("Lira, market model", "Dollars, constant mean")
+  ) +
+  labs(
+    x = NULL, y = "Coefficient, CAR(0, +1) (%)", colour = NULL,
+    title = "The currency moves the level, not the gaps"
+  )
 ```
 
 The intercept, the banks' mean, moves from
@@ -439,6 +524,12 @@ rob
 rs <- rob$summary
 w55 <- rs[rs$check == "windows" & rs$window == "(-5,5)", ]
 pl <- rs[rs$check == "placebo", ]
+```
+
+```{r, fig.alt = "Specification curve of 34 estimates of the seven banks' CAAR over days 0 and +1 in lira, sorted by estimate. Most sit near the baseline of about -10.3%. The constant mean model is lowest at about -16.4%, and the windows of days -5 to +5 and day 0 alone are highest at about -6.1% and -3.1%. All points are significant at 5% except the window of days -5 to +5 and the placebo version of the generalized sign test."}
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "CAAR(0, +1) of the seven banks", title = "The banks' loss in lira across specifications")
 ```
 
 The bank loss survives every test, model and estimation window, and the

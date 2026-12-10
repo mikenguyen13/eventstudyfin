@@ -263,9 +263,49 @@ c(same_day = cor(same_day$saudi, same_day$spx), on_tadawul = cor(mkt$saudi, mkt$
 ```
 
 The Saudi index correlates more with world stocks on the Saudi clock
-than on the calendar. Two benchmarks follow: the constant mean of the
-estimation window, and a regression on the aligned S&P 500 and Brent
-returns.
+than on the calendar, and on that clock the three series can be drawn on
+the same sessions. Each is set to 100 at the close of Wednesday 20 June,
+the last session before day 0:
+
+```{r, fig.alt = "Lines of the index of MSCI's Saudi constituents, the S&P 500 and Brent crude on Tadawul's sessions from 15 May to 31 July 2018, each set to 100 at the close of 20 June. The Saudi index climbs from about 97 in May to about 103.5 in early June and is back at 100 on 20 June. It rises to about 102 by Sunday 24 June while the S&P 500 and Brent dip below 100, then moves between about 99.5 and 104 and ends July near 102. The S&P 500 stays between about 97.5 and 103. Brent swings most, from about 107 in late May to about 94 in mid July."}
+lv <- mkt[mkt$date >= as.Date("2018-05-15") & mkt$date <= as.Date("2018-07-31"), ]
+lvl <- function(v, series) {
+  p <- cumprod(1 + lv[[v]])
+  data.frame(date = lv$date, series, value = 100 * p / p[lv$date == as.Date("2018-06-20")])
+}
+lev <- rbind(
+  lvl("saudi", "Index of MSCI's Saudi constituents"),
+  lvl("spx", "S&P 500"),
+  lvl("brent", "Brent crude")
+)
+ggplot(lev, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date("2018-06-20") + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("#d08c60", "#1d5f99", "grey50")) +
+  labs(
+    x = NULL, y = "Close of 20 June 2018 = 100", colour = NULL,
+    title = "The Saudi index, world stocks and oil on Tadawul's sessions"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+chg <- function(s, d) lev$value[lev$series == s & lev$date == as.Date(d)] / 100 - 1
+ret_on <- function(s, d) mkt[[s]][mkt$date == as.Date(d)]
+```
+
+The index rose `r pct(ret_on("saudi", "2018-06-21"))` on Thursday 21 June
+and `r pct(ret_on("saudi", "2018-06-24"))` on Sunday 24 June. On the Sunday
+the S&P 500 and Brent, compounded over New York's Thursday and Friday,
+fell `r pct(-ret_on("spx", "2018-06-24"))` and
+`r pct(-ret_on("brent", "2018-06-24"))`, so world stocks and oil do not
+explain the rise. By the end of July the index stood
+`r pct(chg("Index of MSCI's Saudi constituents", "2018-07-31"))` above its
+close of 20 June.
+
+Two benchmarks follow: the constant mean of the estimation window, and a
+regression on the aligned S&P 500 and Brent returns.
 
 ```{r}
 dm <- es_data(market, mev,
@@ -336,6 +376,26 @@ d <- es_data(r, ev,
 fit <- es_fit(d, "market")
 by_event <- es_split(fit, by = "event", test = c("t", "bmp", "kp"), window = list(c(0, 0), c(0, 1)))
 es_table(by_event)
+```
+
+```{r, include = FALSE}
+caar_max <- max(abs(unlist(lapply(by_event$fits, function(f) es_aar(f)$caar))))
+```
+
+Over the whole event window the CAAR after either decision stays within
+`r pct(caar_max)` of zero:
+
+```{r, fig.alt = "Two lines with shaded 95% intervals of the CAAR of Tadawul stocks against the index of constituents from day -10 to day +10, one for FTSE's decision and one for MSCI's. The FTSE line peaks at about 1.3% on day -6 and drifts to about -0.8% by day +9. The MSCI line rises from about -0.5% to about 1.2% by day +8. After day 0 both intervals span roughly 2 to 4 percentage points and include zero."}
+autoplot(by_event) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_colour_manual(values = c("#d08c60", "#1d5f99")) +
+  scale_fill_manual(values = c("#d08c60", "#1d5f99")) +
+  labs(
+    x = "Tadawul trading day relative to the Thursday after the announcement",
+    colour = NULL, fill = NULL,
+    title = "CAAR of the Tadawul stocks against the index, by decision",
+    subtitle = "95% intervals from the cross-section of stocks, which ignore the shared date"
+  )
 ```
 
 Bank AlJazira and Al Othaim drop out of the FTSE event, because the
@@ -445,6 +505,12 @@ rob
 ```{r, include = FALSE}
 rs <- rob$summary
 est_w <- rs[rs$check == "estimation", ]
+```
+
+```{r, fig.alt = "Specification curve of 23 estimates of the index's CAR over days 0 and +1 after MSCI's decision, sorted from about -2.2% to 2.1%. All but four sit between about 1.9% and 2.1%, next to the baseline of 2.1%. The four lowest are the windows from day -5 to +5, day -10 to +10, day 0 alone and day -1 to +1. The only filled points, significant at 5%, are the three estimation windows of 120 days."}
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "CAR(0, +1) of the index", title = "The index's reaction to MSCI's decision across specifications")
 ```
 
 The size of the rise hardly depends on the benchmark or the estimation

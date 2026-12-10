@@ -215,6 +215,27 @@ ggplot(path, aes(date, 100 * cum, colour = index)) +
   labs(x = NULL, y = "Cumulative return since 29 November (%)", colour = NULL)
 ```
 
+Each index's abnormal returns from day -1 to day +2 of each event, with
+95% prediction intervals from its estimation-window variance, show which
+days were unusual for that index:
+
+```{r, fig.alt = "Six panels of daily abnormal returns with 95% prediction intervals from day -1 to day +2, KOSDAQ above and KOSPI below, one column per event. On day 0 of martial law the KOSDAQ is at about -1.9% and the KOSPI about -1.4%, and both intervals include zero. On day 0 of the failed vote the KOSDAQ is at about -5.1% and the KOSPI about -2.8%, both intervals below zero, and the next day the KOSDAQ rebounds about 5.7% and the KOSPI about 2.4%. Around the impeachment every abnormal return is within about 2% of zero."}
+ids <- fit_idx$params$event_id
+ev_lab <- c("2024-12-04" = "martial law", "2024-12-09" = "failed vote", "2024-12-16" = "impeachment")
+id_lab <- setNames(paste0(sub("_.*", "", ids), ", ", ev_lab[sub(".*_", "", ids)]), ids)
+autoplot(fit_idx, type = "ar", events = ids) +
+  facet_wrap(~event_id, nrow = 2, labeller = as_labeller(id_lab)) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(
+    x = "Trading day relative to day 0", title = "Abnormal returns of the two indices",
+    subtitle = "Constant mean model, 95% prediction intervals"
+  )
+```
+
+The intervals exclude zero on day 0 of the failed vote for both indices,
+and on the KOSDAQ's rebound the next day. On the morning after martial
+law both intervals include zero.
+
 # 5. Several events on one calendar
 
 The firm-level study puts all 120 events, three per firm, through one
@@ -300,6 +321,36 @@ to `r rng("Failed vote")[3]`%. Their abnormal returns are the clearest
 firm-level trace of the episode, consistent with investors marking down
 the Value-up program.
 
+Every firm's CAR over (0, +2) against its own index, with the mean of
+each board as a black bar and the four financials in orange, shows that
+they stand out only after martial law:
+
+```{r, fig.alt = "Dots of each firm's CAR over days 0 to +2 against its own index, KOSPI firms above and KOSDAQ firms below, one panel per event, with a black bar at each board mean and the four KOSPI financials in orange. After martial law the financials lie between about -14% for KB Financial and -3%, at the bottom of the KOSPI row with Hanwha Aerospace at about -13%, while EO Technics on the KOSDAQ gains about 19%. After the failed vote and the impeachment the financials sit among the other KOSPI firms near zero, and the KOSDAQ row spreads from about -14% for Enchem after the failed vote to about 15% for Sam Chun Dang Pharm after the impeachment.", fig.height = 3.8}
+set.seed(1)
+car$row <- ifelse(car$board == "KOSPI", 2, 1)
+car$y <- car$row + runif(nrow(car), -0.2, 0.2)
+car$kind <- ifelse(car$name %in% fin_names, "KOSPI financials", car$board)
+car$event <- factor(car$event, c("Martial law", "Failed vote", "Impeachment"))
+means <- aggregate(car ~ row + event, car, mean)
+ends <- do.call(rbind, lapply(split(car, car$event), function(f) {
+  f <- f[order(f$car), ][c(1, nrow(f)), ]
+  data.frame(event = f$event, car = f$car, y = f$row + c(-0.38, 0.38), label = f$name, hjust = c(0, 1))
+}))
+ggplot(car, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = kind), alpha = 0.7, size = 1.8) +
+  geom_segment(data = means, aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2) +
+  geom_text(data = ends, aes(label = label, hjust = hjust), size = 3, colour = "grey30") +
+  facet_wrap(~event) +
+  scale_y_continuous(breaks = 1:2, labels = c("KOSDAQ", "KOSPI"), expand = expansion(add = 0.5)) +
+  scale_colour_manual(values = c(KOSPI = "#1d5f99", KOSDAQ = "#9e2a2b", "KOSPI financials" = "#d08c2d")) +
+  labs(
+    x = "CAR over (0, +2) against own index (%)", y = NULL, colour = NULL,
+    title = "Three-day abnormal returns of each firm, by event"
+  ) +
+  theme(legend.position = "bottom")
+```
+
 ```{r, fig.alt = "Three panels, one per event, with the cumulative average abnormal return of KOSPI and KOSDAQ firms from day -1 to day +2 against their own index. All lines stay within about three percent of zero. KOSDAQ firms drift down after the failed vote and on the day after the impeachment."}
 ar <- es_ar(fit)
 caar_path <- aggregate(ar ~ event + board + event_time, ar, mean)
@@ -321,16 +372,34 @@ ggplot(caar_path, aes(event_time, 100 * caar, colour = board)) +
 The firm-level comparison of Section 5 asks whether a KOSDAQ firm fell
 more than the KOSDAQ. To compare the two boards directly, measure both
 against the same index. With the KOSPI as everyone's market, the KOSDAQ
-firms' abnormal return includes the KOSDAQ's own extra fall:
+firms' abnormal return includes the KOSDAQ's own extra fall. For KOSPI
+firms the two benchmarks are the same index, so their points coincide:
 
-```{r}
+```{r, fig.alt = "Dumbbell chart of the day-0 CAAR of each event and board, with each firm's own index as benchmark (open dot) and with the KOSPI for all firms (filled dot). For KOSPI firms the two coincide, at about -0.3% after martial law, -0.1% after the failed vote and -0.4% after the impeachment. For KOSDAQ firms the KOSPI benchmark moves the CAAR from about +0.5% to -0.2% after martial law, from about +0.5% to -2.5% after the failed vote and from about -1.6% to -0.5% after the impeachment.", fig.height = 3.8}
 d_kospi <- es_data(x$returns, ev, market_data = x$indices, market = "kospi", event_window = c(-1, 2), quiet = TRUE)
 both <- list("Own index" = fit, "KOSPI for all" = es_fit(d_kospi, "market"))
 day_0 <- sapply(both, function(f) {
   s <- es_split(f, by = "group", test = "kp", window = c(0, 0))$results
   stats::setNames(round(100 * s$estimate, 2), s$group)
 })
-day_0[order(match(sub(" KOS.*", "", rownames(day_0)), c("Martial law", "Failed vote", "Impeachment"))), ]
+grp <- rownames(day_0)[order(match(sub(" KOS.*", "", rownames(day_0)), c("Martial law", "Failed vote", "Impeachment")))]
+b0 <- data.frame(
+  group = factor(rep(rownames(day_0), 2), rev(grp)),
+  board = sub(".* ", "", rownames(day_0)),
+  benchmark = rep(colnames(day_0), each = nrow(day_0)),
+  caar = c(day_0)
+)
+ggplot(b0, aes(caar, group)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_line(aes(group = group), colour = "grey60") +
+  geom_point(aes(colour = board, shape = benchmark), size = 2.4) +
+  scale_colour_manual(values = c(KOSPI = "#1d5f99", KOSDAQ = "#9e2a2b"), guide = "none") +
+  scale_shape_manual(values = c("Own index" = 1, "KOSPI for all" = 16)) +
+  labs(
+    x = "Day-0 CAAR (%)", y = NULL, shape = "Benchmark",
+    title = "Day-0 CAAR under two benchmarks"
+  ) +
+  theme(legend.position = "bottom")
 ```
 
 ```{r, echo = FALSE}

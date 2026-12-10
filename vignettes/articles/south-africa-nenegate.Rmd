@@ -148,6 +148,49 @@ es_check_calendar(x$market$date, market = x$market$market)
 
 # 4. The event study
 
+Before any model, the raw prices. Each series below is set to 100 at the
+last close before the dismissal, that of the JSE on 9 December for the
+stocks and the noon rate in New York for the rand:
+
+```{r, fig.alt = "Lines of the FTSE/JSE All Share index, an equal-weighted index of the six banks and the dollar price of the rand from 23 November to 31 December 2015, each set to 100 at the close of 9 December. Before the dismissal all three drift down to 100, the banks from about 108. By 11 December the banks are at about 83, the rand at about 92.5 and the index at about 97. After Gordhan's appointment the banks climb back to about 92 by 15 December and about 97.5 on 23 December and end near 94. The index ends near 102, and the rand rebounds to about 97 and ends near 94."}
+banks_ret <- aggregate(ret ~ date, x$returns[x$returns$firm %in% x$firms$firm[x$firms$sector == "Bank"], ], mean)
+fx_ok <- x$fx[!is.na(x$fx$rate), ]
+lvl <- function(date, value, series) {
+  k <- date >= as.Date("2015-11-23") & date <= as.Date("2015-12-31")
+  data.frame(date = date[k], series, value = 100 * value[k] / value[date == as.Date("2015-12-09")])
+}
+lev <- rbind(
+  lvl(x$market$date, cumprod(1 + x$market$market), "FTSE/JSE All Share"),
+  lvl(banks_ret$date, cumprod(1 + banks_ret$ret), "Six banks, equal-weighted"),
+  lvl(fx_ok$date, fx_ok$rate, "Rand in dollars")
+)
+ggplot(lev, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date(c("2015-12-09", "2015-12-13")) + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("#1d5f99", "#d08c60", "#9e2a2b")) +
+  labs(
+    x = NULL, y = "Close of 9 December 2015 = 100", colour = NULL,
+    title = "JSE stocks and the rand around Nenegate"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+chg <- function(s, d) lev$value[lev$series == s & lev$date == as.Date(d)] / 100 - 1
+```
+
+By 11 December the J203 had fallen
+`r pct(-chg("FTSE/JSE All Share", "2015-12-11"))`, the banks
+`r pct(-chg("Six banks, equal-weighted", "2015-12-11"))` and the rand
+`r pct(-chg("Rand in dollars", "2015-12-11"))`. The banks recovered part
+of the loss on 14 and 15 December and ended the year
+`r pct(-chg("Six banks, equal-weighted", "2015-12-31"))` below their close
+of 9 December, while the index ended
+`r pct(chg("FTSE/JSE All Share", "2015-12-31"))` above it. The rand fell
+again after its rebound and ended the year
+`r pct(-chg("Rand in dollars", "2015-12-31"))` lower.
+
 Each firm has two events. The announcement times go in as date-times in
 Johannesburg time, and `exchange = "XJSE"` moves any announcement at or
 after the 17:00 close to the next trading day:
@@ -395,6 +438,27 @@ b1 <- sectors[[1]]$coef
 b3 <- sectors[[3]]$coef
 ```
 
+The two sector coefficients of the four regressions, with 95% intervals:
+
+```{r, fig.alt = "Two panels, the dismissal and the appointment, with the coefficients on banks and on other financial firms and their 95% intervals from HC3 and from portfolio standard errors. After the dismissal both coefficients are about -14.5%, with HC3 intervals from about -19% to -10% and narrower portfolio intervals from about -17% to -12%. After the appointment both are about +8% to +9%, with HC3 intervals from about 4% to 13% and portfolio intervals from about 5% to 11%. No interval comes near zero.", fig.height = 4}
+cf <- do.call(rbind, lapply(names(sectors), function(m) cbind(model = m, sectors[[m]]$coef[-1, ])))
+cf$event <- factor(sub(",.*", "", cf$model), c("Dismissal", "Appointment"))
+cf$se <- sub(".*, ", "", cf$model)
+cf$term <- ifelse(cf$term == "bankTRUE", "Banks", "Other financial")
+cf$half <- qt(0.975, cf$df) * cf$std_error
+ggplot(cf, aes(term, 100 * estimate, colour = se)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_pointrange(aes(ymin = 100 * (estimate - half), ymax = 100 * (estimate + half)),
+    position = position_dodge(width = 0.4)
+  ) +
+  facet_wrap(~event) +
+  scale_colour_manual(values = c(HC3 = "#1d5f99", portfolio = "#d08c60"), labels = c("HC3", "Portfolio")) +
+  labs(
+    x = NULL, y = "CAR(0, +1) against non-financial firms (%)", colour = "Standard errors",
+    title = "Financial firms against the rest, after each announcement"
+  )
+```
+
 Banks and other financial firms moved together. After the dismissal they
 fell `r pct(-b1$estimate[2])` and `r pct(-b1$estimate[3])` more than
 non-financial firms, and after the appointment they rose
@@ -460,6 +524,12 @@ rob
 rs <- rob$summary
 w55 <- rs[rs$check == "windows" & rs$window == "(-5,5)", ]
 pl <- rs[rs$check == "placebo", ]
+```
+
+```{r, fig.alt = "Specification curve of 33 estimates of the six banks' CAAR over days 0 and +1 after the dismissal, sorted by estimate. Nearly all sit at the baseline of about -14.5%. The constant mean model is lowest at about -17.6%, and the windows of day 0 alone and of days -5 to +5 are highest at about -10.2% and -5%. All points are significant at 5% except the window of days -5 to +5 and the placebo versions of the generalized sign and rank tests."}
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "CAAR(0, +1) of the six banks", title = "The banks' loss after the dismissal across specifications")
 ```
 
 The bank loss survives every test, model and estimation window, and the
