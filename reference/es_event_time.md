@@ -95,7 +95,7 @@ es_test(es_fit(d), window = c(0, 5))
 #> 4 kp    (0,5)      1 -0.00427    NA     NA      ""    Kola… car                0
 #> 5 corr… (0,5)      1 -0.00427    -1.65   0.0995 "*"   Corr… car                0
 #> 6 gen_… (0,5)      1 -0.00427    -0.952  0.341  ""    Gene… car                0
-#> 7 grank (0,5)      1 -0.00427     1.73   0.0841 "*"   Kola… car                0
+#> 7 grank (0,5)      1 -0.00427    NA     NA      ""    Kola… car                0
 #> # ℹ 6 more variables: window_end <int>, df <dbl>, distribution <chr>,
 #> #   alternative <chr>, median <dbl>, pct_positive <dbl>
 ```

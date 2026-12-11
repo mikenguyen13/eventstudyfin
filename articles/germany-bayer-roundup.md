@@ -238,6 +238,42 @@ return. Control firms that exclude Bayer avoid this.
 
 ## 4. The market-model event study
 
+Before any model, the raw prices. Figure 1 sets Bayer’s adjusted close
+and the DAX to 100 at the close of Friday 10 August 2018, the last close
+before the first verdict:
+
+``` r
+
+since <- function(d, v) {
+  d <- d[d$date >= as.Date("2018-06-01"), ]
+  data.frame(date = d$date, value = 100 * d[[v]] / d[[v]][d$date == as.Date("2018-08-10")])
+}
+lev <- rbind(
+  cbind(series = "Bayer", since(x$prices[x$prices$firm == "BAYN", ], "adjusted")),
+  cbind(series = "DAX", since(x$index, "dax"))
+)
+day0 <- data.frame(
+  date = as.Date(c("2018-08-13", "2019-03-20", "2019-05-14")),
+  verdict = c("Johnson", "Hardeman", "Pilliod")
+)
+ggplot(lev, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = day0$date, linetype = "dashed", colour = "grey60") +
+  geom_text(
+    data = day0, aes(date, max(lev$value), label = verdict), inherit.aes = FALSE,
+    hjust = -0.1, size = 3, colour = "grey30"
+  ) +
+  geom_line(linewidth = 0.7) +
+  scale_colour_manual(values = c(Bayer = "#B2182B", DAX = "grey55")) +
+  labs(x = NULL, y = "Close of 10 August 2018 = 100", colour = NULL) +
+  theme(legend.position = "bottom")
+```
+
+On Monday 13 August Bayer closed at 90 while the DAX stood at 99. By the
+end of July 2019 Bayer was at 66 and the DAX at 98. The first two
+verdicts show as steps down, the third is hard to tell from an ordinary
+bad day, and the gap between the two lines never closes.
+
 The design uses the DAX as the market, an estimation window of 240
 trading days, (-250, -11), and an event window from day -5 to day +10:
 
@@ -359,6 +395,22 @@ head(e3[order(-abs(e3$ar)), c("date", "ret", "ar")], n_big + 1)
 #> 9 2018-12-19 -0.0281 -0.0304
 ```
 
+Figure 2 places each day-0 abnormal return among the estimation days
+that the rank test compares it with:
+
+``` r
+
+est <- ar_all[ar_all$window == "estimation" & !is.na(ar_all$ar), ]
+est$verdict <- factor(est$verdict, ev$verdict)
+ar0 <- ar_all[ar_all$event_time == 0, ]
+ar0$verdict <- factor(ar0$verdict, ev$verdict)
+ggplot(est, aes(100 * ar)) +
+  geom_histogram(binwidth = 0.5, fill = "grey65", colour = "white") +
+  geom_vline(data = ar0, aes(xintercept = 100 * ar), colour = "#B2182B", linewidth = 0.8) +
+  facet_wrap(~verdict) +
+  labs(x = "Abnormal return (%)", y = "Estimation days")
+```
+
 ### 5.2 Control firms as the counterfactual
 
 The rank test still relies on the market model for the counterfactual,
@@ -380,7 +432,7 @@ fit_sc$params[c("event_id", "sigma", "n_donors")]
 #> 3 BAYN_2019-05-14 0.0149        16
 ```
 
-Figure 1 shows Bayer, its synthetic control and the DAX, each cumulated
+Figure 3 shows Bayer, its synthetic control and the DAX, each cumulated
 from day -5. Before Johnson and Hardeman the synthetic Bayer tracks
 Bayer, and on day 0 Bayer drops while the synthetic control does not.
 Before Pilliod, Bayer slipped below its synthetic control in the week
@@ -553,7 +605,19 @@ The ranking is the same. The warning concerns the interval for a
 constant daily effect over the three days. No constant fits a fall of
 10% followed by two quieter days, so for Johnson every value on the grid
 is rejected and the set is empty. The pointwise intervals in `$path`
-answer the better question, one day at a time.
+answer the better question, one day at a time, and Figure 5 draws them.
+
+``` r
+
+autoplot(cf3, type = "path") +
+  facet_wrap(~unit, labeller = as_labeller(setNames(ev$verdict, cf3$tests$unit))) +
+  scale_x_continuous(breaks = 0:2) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = "Trading days relative to the verdict", y = "Bayer minus synthetic Bayer", title = NULL, subtitle = NULL)
+```
+
+Most of each loss comes on day 0, and after Pilliod every pointwise
+interval includes zero.
 
 ## 7. Notes for your own study
 

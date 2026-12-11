@@ -262,6 +262,47 @@ es_check_calendar(x$market$date, market = x$market$ibovespa)
 
 ## 4. The event study
 
+Before any model, the raw prices. Each series below is set to 100 at the
+close of Friday 30 September, the last close before the first round:
+
+``` r
+
+lvl <- function(r, series) {
+  r <- r[r$date >= as.Date("2022-09-15") & r$date <= as.Date("2022-11-11"), ]
+  r <- r[order(r$date), ]
+  v <- cumprod(1 + r$ret)
+  data.frame(date = r$date, series, value = 100 * v / v[r$date == as.Date("2022-09-30")])
+}
+firm_ret <- function(f) x$returns[x$returns$firm == f, ]
+lev <- rbind(
+  lvl(data.frame(date = x$market$date, ret = x$market$ibovespa), "Ibovespa"),
+  lvl(firm_ret("PETR4"), "Petrobras (federal)"),
+  lvl(firm_ret("BBAS3"), "Banco do Brasil (federal)"),
+  lvl(firm_ret("SBSP3"), "Sabesp (São Paulo state)")
+)
+lev$series <- factor(lev$series, unique(lev$series))
+ggplot(lev, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date(c("2022-10-02", "2022-10-30")), linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("grey30", "#1b7837", "#7fbf7b", "#e08214")) +
+  labs(
+    x = NULL, y = "Close of 30 September 2022 = 100", colour = NULL,
+    title = "The Ibovespa and three government-controlled firms around the two rounds"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**The Ibovespa and three government-controlled firms around the two
+rounds**  
+
+Sabesp gained 16.9% on the Monday after the first round and was still
+21.2% above its level of 30 September on the Monday after the runoff.
+Petrobras rose as much as 26.6% above that level, on 21 October, and on
+31 October closed just 0.03% above it. Both federal firms lost more from
+their peak in the week before the runoff than on 31 October, a point
+Section 6.3 returns to.
+
 Each firm has two events, one per round. The event date is the Sunday of
 the vote, and
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
@@ -474,6 +515,45 @@ the water companies of São Paulo and Minas Gerais, rose by double digits
 against the market. These data cannot tell whether that was the national
 or the state result.
 
+Next to the 50 private firms, with the mean of each group as a black
+bar:
+
+``` r
+
+day0 <- rbind(es_car(first, c(0, 0)), es_car(runoff, c(0, 0)))[c("name", "round", "control", "car")]
+day0$row <- match(day0$control, c("Private", "State", "Federal"))
+set.seed(1)
+day0$y <- day0$row + runif(nrow(day0), -0.2, 0.2)
+keep <- day0$round == "Runoff" & day0$name %in% c("Petrobras", "Banco do Brasil") |
+  day0$round == "First round" & grepl("^(Sabesp|Copasa)", day0$name)
+named <- day0[keep, ]
+named$label <- sub(" [(].*", "", named$name)
+named$y <- named$row + ifelse(named$label %in% c("Petrobras", "Copasa"), 0.38, -0.38)
+named$hjust <- ifelse(named$label == "Petrobras", 0, ifelse(named$label == "Copasa", 1, 0.5))
+ggplot(day0, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = control), alpha = 0.6, size = 1.8) +
+  geom_segment(
+    data = aggregate(car ~ round + row, day0, mean),
+    aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2
+  ) +
+  geom_text(data = named, aes(label = label, hjust = hjust), size = 3, colour = "grey30") +
+  facet_wrap(~round) +
+  scale_y_continuous(breaks = 1:3, labels = c("Private", "State", "Federal"), expand = expansion(add = 0.5)) +
+  scale_colour_manual(values = c(Federal = "#1b7837", State = "#e08214", Private = "#5e5e9e"), guide = "none") +
+  labs(
+    x = "Abnormal return on day 0 (%)", y = NULL,
+    title = "Day 0 abnormal return of each firm, by controlling shareholder"
+  )
+```
+
+**Day 0 abnormal return of each firm, by controlling shareholder**  
+
+On 31 October Petrobras fell further below the market than any other
+firm in either round, and Banco do Brasil fell further than every
+private firm that day. The two federal insurers sat among the private
+firms.
+
 ### 5.1 Four federal firms
 
 The regression t statistics rest on HC3 errors with four firms in the
@@ -538,10 +618,11 @@ models <- list(
   "Private index, market model" = es_fit(d_priv, "market"),
   "Private index, adjusted" = es_fit(d_priv, "market_adjusted")
 )
-round(sapply(models, function(f) {
+bench <- sapply(models, function(f) {
   a <- es_car(f, c(0, 0))
   100 * tapply(a$car, paste(a$round, a$control, sep = ": "), mean)
-}), 2)
+})
+round(bench, 2)
 #>                      Ibovespa, market model Ibovespa, adjusted
 #> First round: Federal                   0.76               0.08
 #> First round: Private                  -0.77              -0.57
@@ -564,6 +645,31 @@ directly. Under every benchmark, federal firms fell about 5% to 6% more
 than private firms on the day Lula won, and gained at most about 2% more
 after the first round. State firms gained 5% to 7% more than private
 firms after the first round.
+
+The gaps to the private firms side by side:
+
+``` r
+
+gaps <- do.call(rbind, lapply(names(rounds), function(r) {
+  g <- bench[paste0(r, ": ", c("Federal", "State")), ] - rep(bench[paste0(r, ": Private"), ], each = 2)
+  data.frame(
+    round = r, control = rep(c("Federal", "State"), ncol(g)),
+    benchmark = factor(rep(colnames(g), each = 2), rev(colnames(g))), gap = c(g)
+  )
+}))
+ggplot(gaps, aes(gap, benchmark, colour = control)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(size = 2.5) +
+  facet_wrap(~round) +
+  scale_colour_manual(values = c(Federal = "#1b7837", State = "#e08214")) +
+  labs(
+    x = "Mean day 0 CAR minus that of private firms (percentage points)", y = NULL, colour = NULL,
+    title = "Gaps to private firms under four benchmarks"
+  ) +
+  theme(legend.position = "bottom", panel.spacing = unit(2, "lines"))
+```
+
+**Gaps to private firms under four benchmarks**  
 
 ### 6.2 Which Petrobras share
 
@@ -598,6 +704,70 @@ Ibovespa, most of it on Monday 24 October, when Petrobras fell 9.2% and
 Banco do Brasil 10.0%. From 24 to 31 October, federal firms fell 8.4%
 against the market. A day 0 study measures only the part of the news the
 market had not yet priced.
+
+### 6.4 Every check at once
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the loss of the four federal firms on 31 October, their day 0 CAR
+in the market model against the Ibovespa with the cross-sectional t
+test, under every standard alternative. The four events get data of
+their own, with the first-round window masked by hand as
+`overlap = "mask"` did in Section 4:
+
+``` r
+
+ar1 <- es_ar(first)
+r_fed <- x$returns[x$returns$firm %in% ev$firm[ev$federal], ]
+r_fed$ret[r_fed$date %in% ar1$date[ar1$window == "event"]] <- NA
+d_fed <- es_data(r_fed, ev[ev$federal & ev$round == "Runoff", ],
+  market_data = x$market, market = "ibovespa", exchange = "BVMF", event_window = c(-5, 5), quiet = TRUE
+)
+rob <- es_robustness(d_fed, model = "market", test = "t", window = c(0, 0), n_sims = 100, seed = 1, quiet = TRUE)
+rob
+#> <es_robustness> baseline CAAR(0,0) = -0.0404 (market, t test, p = 0.206), 4 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       1/7        
+#>  models     4     4/4       0/4        
+#>  windows    4     4/4       0/4        
+#>  estimation 9     9/9       0/9        
+#>  bootstrap  1     1/1       0/1        
+#>  placebo    7     7/7       1/7        
+#>   Diagnostics flag `event_variance`, `sample_size`, `event_dates`. Tests robust to them: `t`, `bmp`, `kp`, `grank`, `permutation`, `dutta`, `kp_overlap`, `pw`, `egls`, `pooled` (+1 more)
+#>   Minimum detectable CAR(0,0): 0.1070 (power 80%, alpha 0.05)
+#>   Skipped bootstrap: the wild bootstrap by date needs at least 5 event dates, and the sample has 1.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "Day 0 CAAR of the four federal firms", title = "The federal loss of 31 October across specifications")
+```
+
+**The federal loss of 31 October across specifications**  
+Dashed line: baseline estimate
+
+All 32 specifications keep the negative sign. The loss ranges from 3.0%
+in the mean model to 9.9% over the whole window (-5, 5). Only 2 reject
+at 5%, both of them the Patell test, in its normal form and against the
+placebo. Patell scales each firm’s return by its estimation-window
+volatility, so it reads the fall of Petrobras as the rare day it was.
+The diagnostics flag it all the same: the four CARs vary 8.2 times as
+much as the estimation window predicts, and Patell assumes they do not.
+No specification whose test survives every flag rejects, in any model,
+window or estimation window.
+
+This is Section 5.1 again without the private firms to compare with.
+Four firms give the t test three degrees of freedom, and the minimum
+detectable CAR is 10.7%, more than twice the loss measured. The wild
+bootstrap by date was skipped because all four events fall on 31
+October. The placebo moves the four firms together to each pseudo-date,
+so it keeps their common shocks. On its own, the federal loss cannot be
+told from noise. The case for an election effect rests on the gap to the
+private firms on the same day (Section 5) and on how far Petrobras and
+Banco do Brasil fell.
 
 ## 7. Notes for your own study
 

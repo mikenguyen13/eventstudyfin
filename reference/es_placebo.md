@@ -24,6 +24,7 @@ es_placebo(
   measure = "car",
   alpha = 0.05,
   exclude = NULL,
+  cluster = c("event", "date"),
   seed = NULL
 )
 ```
@@ -62,6 +63,11 @@ es_placebo(
   Minimum distance in trading days between a pseudo-event and any actual
   event of the same firm. Default: the event-window length.
 
+- cluster:
+
+  `"event"` (default): one pseudo-date per event. `"date"`: one
+  pseudo-date per actual event date, shared by its events.
+
 - seed:
 
   Optional seed; the global RNG state is restored afterwards.
@@ -82,9 +88,20 @@ distribution) and `settings`.
 The placebo distribution also gives an empirical p-value for the actual
 result: the share of placebo samples (with `abnormal = 0`) whose
 statistic is at least as extreme as the actual one. Pseudo-event dates
-are drawn so that the estimation and event windows fit in the firm's
-return history and are at least `exclude` trading days from any actual
-event of the firm.
+are drawn so that the event window and at least `min_estimation` days of
+a pre-event estimation window fit in the firm's return history, and are
+at least `exclude` trading days from any actual event of the firm.
+Events of other samples, such as other announcements in the same study,
+are not known here: drop their dates by giving `x` all events, or check
+the pseudo-dates the history allows.
+
+**Clustered events.** When events share a date (a market-wide shock, an
+index change, a regulation), their abnormal returns are correlated, and
+pseudo-events drawn independently per firm lose that correlation, so the
+placebo distribution is too narrow and the empirical p-values too small.
+With `cluster = "date"`, all events of one actual date move together to
+one pseudo-date, drawn from the days that suit every firm of the group,
+so each placebo sample keeps the clustering of the real one.
 
 ## References
 
@@ -101,6 +118,7 @@ Other robustness:
 [`es_mde()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_mde.md),
 [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md),
 [`es_pseudo_portfolio()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_pseudo_portfolio.md),
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md),
 [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md)
 
 ## Examples
@@ -119,8 +137,8 @@ pl
 #> <es_placebo> 10 placebo samples (same firms, random dates) x 40 events, model `market`, window (-1,1), alpha = 0.05
 #> Rejection rates (size at AR=0, power otherwise):
 #>  test  AR=0 AR=0.01
-#>     t 0.000   0.000
-#>   bmp 0.000   0.400
+#>     t 0.000   0.700
+#>   bmp 0.100   0.700
 #> Actual events, with empirical p-values from the placebo distribution:
 #>  test window statistic p_value empirical_p
 #>  t    (-1,1) 2.89      0.006   0.091      

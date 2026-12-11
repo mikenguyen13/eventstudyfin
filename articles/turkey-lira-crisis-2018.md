@@ -367,6 +367,42 @@ ggplot(aug, aes(day, 100 * lira, fill = source)) +
 
 ## 5. The event study
 
+Before any model, the raw prices. Each series below is set to 100 at the
+close of Thursday 9 August, and the lira is the CBRT’s rate:
+
+``` r
+
+lv <- mkt[mkt$date >= as.Date("2018-07-16") & mkt$date <= as.Date("2018-09-14"), ]
+lvl <- function(ret, series) {
+  p <- cumprod(1 + ret)
+  data.frame(date = lv$date, series, value = 100 * p / p[lv$date == as.Date("2018-08-09")])
+}
+lev <- rbind(
+  lvl(lv$bist100, "BIST 100 in lira"),
+  lvl((1 + lv$bist100) * (1 + lv$cbrt) - 1, "BIST 100 in dollars"),
+  lvl(lv$cbrt, "Lira in dollars")
+)
+ggplot(lev, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date("2018-08-09") + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("#9e2a2b", "#1d5f99", "#d08c60")) +
+  labs(
+    x = NULL, y = "Close of 9 August 2018 = 100", colour = NULL,
+    title = "The BIST 100 and the lira around 10 August 2018"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**The BIST 100 and the lira around 10 August 2018**  
+
+By the close of Monday 13 August the BIST 100 had lost 4.6% in lira and
+25.2% in dollars. The lira had lost 21.5% against the dollar since
+Thursday, after a loss of 10.4% from 16 July to 9 August. It regained
+part of the loss that week, while the index fell further, to 90 on 16
+August. In dollars the index was still 13.2% below its level of 9 August
+in mid September.
+
 ### 5.1 Day 0 and the groups
 
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
@@ -442,7 +478,33 @@ day, and Kolari and Pynnonen (2010) correct it for the correlation that
 a common event date induces. Domestic firms lost 4.1% over the two days,
 significant at 10% on Friday only. Exporters gained 3.4%, not
 significantly, and differed widely, from Tupras, up 19.4%, to Pegasus,
-down 5.6%.
+down 5.6%. Every stock’s two-day CAR, with each group’s mean as a black
+bar:
+
+``` r
+
+set.seed(1)
+k$name <- x$firms$name[match(k$firm, x$firms$firm)]
+k$row <- as.integer(factor(k$group))
+k$y <- k$row + runif(nrow(k), -0.2, 0.2)
+means <- aggregate(car ~ row, k, mean)
+ends <- do.call(rbind, lapply(split(k, k$row), function(g) g[c(which.min(g$car), which.max(g$car)), ]))
+ends$hjust <- rep(c(1.15, -0.15), length.out = nrow(ends))
+ggplot(k, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = group), alpha = 0.7, size = 2) +
+  geom_segment(data = means, aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2) +
+  geom_text(data = ends, aes(label = name, hjust = hjust), size = 3, colour = "grey30") +
+  scale_y_continuous(breaks = 1:3, labels = levels(factor(k$group)), expand = expansion(add = 0.5)) +
+  scale_x_continuous(expand = expansion(mult = 0.25)) +
+  scale_colour_discrete(guide = "none") +
+  labs(
+    x = "CAR over Friday 10 and Monday 13 August 2018, BIST 100 market model (%)", y = NULL,
+    title = "Two-day abnormal returns in lira of each stock, by group"
+  )
+```
+
+**Two-day abnormal returns in lira of each stock, by group**  
 
 ### 5.3 In dollars
 
@@ -499,6 +561,29 @@ es_table(cs)
 #>  R-squared     0.480     0.454    
 #> Dependent variable: CAR. Values in parentheses: t statistics. Standard errors: HC3. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01.
 ```
+
+``` r
+
+cf <- do.call(rbind, lapply(names(cs), function(m) cbind(currency = m, cs[[m]]$coef)))
+cf$term <- factor(cf$term, c("(Intercept)", "groupDomestic", "groupExporter"),
+  c("Banks' mean", "Domestic minus banks", "Exporters minus banks")
+)
+cf$half <- qt(0.975, cf$df) * cf$std_error
+ggplot(cf, aes(term, 100 * estimate, colour = currency)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_pointrange(aes(ymin = 100 * (estimate - half), ymax = 100 * (estimate + half)),
+    position = position_dodge(width = 0.4)
+  ) +
+  scale_colour_manual(values = c(lira = "#9e2a2b", dollars = "#1d5f99"), breaks = c("lira", "dollars"),
+    labels = c("Lira, market model", "Dollars, constant mean")
+  ) +
+  labs(
+    x = NULL, y = "Coefficient, CAR(0, +1) (%)", colour = NULL,
+    title = "The currency moves the level, not the gaps"
+  )
+```
+
+**The currency moves the level, not the gaps**  
 
 The intercept, the banks’ mean, moves from -10.3% in lira to -36.9% in
 dollars. The gaps between groups barely move. Exporters beat banks by
@@ -564,6 +649,60 @@ Through day +10, banks lost 8.1%, domestic firms 7.1%, and exporters
 gained 5.0%, with the banks’ loss significant with the Kolari and
 Pynnonen test. Over days -5 to -1 no group’s CAR exceeds 2.0% in
 absolute value, so the news was not priced in advance.
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the headline, the seven banks’ CAAR over Friday and Monday in
+lira against the BIST 100 market model, with the Kolari-Pynnonen test,
+under every standard alternative. It takes the banks alone, because the
+exporters moved the other way:
+
+``` r
+
+banks <- es_data(r, ev[ev$group == "Bank", ],
+  market_data = mkt, market = "bist100", factors = c(lira = "cbrt"),
+  event_date = "announced", exchange = "XIST", quiet = TRUE
+)
+rob <- es_robustness(banks, test = "kp", window = c(0, 1), n_sims = 100, seed = 1, quiet = TRUE)
+rob
+#> <es_robustness> baseline CAAR(0,1) = -0.1032 (market, kp test, p = 0.004), 7 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       7/7        
+#>  models     4     4/4       4/4        
+#>  windows    5     5/5       4/5        
+#>  estimation 9     9/9       9/9        
+#>  bootstrap  1     1/1       1/1        
+#>  placebo    7     7/7       6/7        
+#>   Diagnostics flag `correlation`, `event_variance`, `sample_size`, `event_dates`. Tests robust to them: `kp`, `grank`, `dutta`, `kp_overlap`, `pooled`, `fama_macbeth`
+#>   Minimum detectable CAR(0,1): 0.0366 (power 80%, alpha 0.05)
+#>   Skipped bootstrap: the wild bootstrap by date needs at least 5 event dates, and the sample has 1.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "CAAR(0, +1) of the seven banks", title = "The banks' loss in lira across specifications")
+```
+
+**The banks' loss in lira across specifications**  
+Dashed line: baseline estimate
+
+The bank loss survives every test, model and estimation window, and the
+bootstrap. The constant mean, which counts the market’s own fall as
+abnormal, makes it larger, a loss of 16.4%. The one window that loses
+significance is (-5, +5). The banks regained 4.4% on days +2 to +5, and
+the CAAR shrinks to -6.1% (p = 0.10). Every bank has the same event
+date, so the wild bootstrap by date has a single cluster and is skipped,
+and the placebo moves the seven banks together to each random date,
+which keeps the correlation between them. Against those dates the KP
+statistic has an empirical p-value of 0.01, the smallest that 100
+samples allow. Of the placebo p-values only the generalized sign test’s
+misses 5% (0.06), because banks that move together often all fall on the
+same day. The diagnostics flag the shared date, the higher variance of
+the event days and the small sample, and the KP test is robust to all
+three.
 
 ## 7. Notes for your own study
 

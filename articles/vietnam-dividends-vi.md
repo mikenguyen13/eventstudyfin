@@ -403,6 +403,80 @@ tăng đạt 0.71% trong (0, 1) và nhóm giảm 0.39%, chênh lệch 0.32% (p =
 0.377), còn chênh lệch trong (-5, -1) là 1.21% (p = 0.023). Với cửa sổ
 ngắn như vậy, lựa chọn chỉ số thị trường ít ảnh hưởng đến kết quả.
 
+### 4.2 Mọi kiểm tra cùng lúc
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+chạy lại kết quả chính, tức CAAR trong (0, 1) của nhóm tăng cổ tức theo
+mô hình thị trường, kiểm định bằng thống kê Kolari-Pynnonen, dưới mọi
+lựa chọn thay thế thông dụng cùng một lúc: các kiểm định, mô hình, cửa
+sổ sự kiện và cửa sổ ước lượng khác, bootstrap, ngày giả (placebo), các
+chẩn đoán và mức hiệu ứng nhỏ nhất có thể phát hiện. Thông báo tăng và
+giảm cổ tức không phản ứng giống nhau, nên bộ kiểm tra chỉ chạy trên
+nhóm tăng:
+
+``` r
+
+d_inc <- es_data(vn$returns, ev[ev$news %in% "Increase", ],
+  market_data = vn$market, market = "market",
+  estimation_window = c(-130, -11), event_window = c(-10, 5),
+  min_estimation = 80, max_missing_event = 2, max_zero_returns = 0.5,
+  quiet = TRUE
+)
+rob <- es_robustness(d_inc,
+  model = "market", test = "kp", window = c(0, 1),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+#> <es_robustness> baseline CAAR(0,1) = 0.0071 (market, kp test, p = 0.006), 153 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       7/7        
+#>  models     4     4/4       3/4        
+#>  windows    4     4/4       3/4        
+#>  estimation 9     9/9       9/9        
+#>  bootstrap  2     2/2       2/2        
+#>  placebo    7     7/7       7/7        
+#>   Diagnostics flag `tails`, `thin_trading`. Tests robust to them: `t`, `crude`, `patell`, `cluster`, `bmp`, `kp`, `adj_patell`, `corrado`, `cz_sign`, `sign` (+17 more)
+#>   Minimum detectable CAR(0,1): 0.0068 (power 80%, alpha 0.05)
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob)
+```
+
+**Specification curve**  
+Dashed line: baseline estimate
+
+Kết quả cơ sở có 153 sự kiện và CAAR 0.71%, so với 152 sự kiện và 0.72%
+ở Mục 4. Khi dữ liệu chỉ dựng từ nhóm tăng, các thông báo khác không còn
+bị loại khỏi cửa sổ ước lượng của từng sự kiện, nên ước lượng của mô
+hình thị trường thay đổi đôi chút và tập sự kiện đạt mức tối thiểu 80
+ngày ước lượng cũng thay đổi theo.
+
+Cả 33 đặc tả đều giữ dấu dương, và 31 đặc tả có ý nghĩa thống kê ở mức
+5%. Các đặc tả còn lại, gồm 2 đặc tả, cho biết thêm về dữ liệu. Riêng
+ngày 0 chỉ đạt 0.20% (p = 0.247): thông báo thường ra sau giờ đóng cửa,
+nên phản ứng rơi vào ngày 1. Mô hình trung bình không đổi cho 0.91% (p =
+0.101): không có biến thị trường, biến động chung của thị trường nằm lại
+trong mọi lợi suất bất thường và lấn át hiệu ứng. Cửa sổ (-5, 5) cho mức
+cao nhất, 2.13%, vì nó cộng thêm đà tăng trước thông báo.
+
+Nhóm tăng có 153 thông báo, rơi vào 144 ngày, nên vài thông báo trùng
+ngày, và phép thử placebo dời các sự kiện của cùng một ngày sang cùng
+một ngày giả. Không mẫu nào trong 100 mẫu placebo cho thống kê
+Kolari-Pynnonen lớn bằng mẫu thật (theo phân phối placebo, p = 0.010,
+mức nhỏ nhất mà 100 mẫu cho phép). Với chừng ấy ngày, bootstrap hoang dã
+(wild bootstrap) phân cụm theo ngày chạy được, và kết quả khớp với
+bootstrap-t. Các chẩn đoán phát hiện đuôi dày và giao dịch mỏng, điều dễ
+gặp trên HOSE, và mọi kiểm định trong bộ đều nằm trong danh sách các
+kiểm định vững trước hai vấn đề này. Mức CAR hai phiên nhỏ nhất có thể
+phát hiện là 0.68%, chỉ thấp hơn ước lượng một chút. Một mẫu cỡ này dễ
+bỏ sót hiệu ứng nhỏ hơn nhiều so với hiệu ứng tìm thấy ở đây, nên việc
+nhóm giảm không có ý nghĩa thống kê chưa cho thấy thông báo giảm cổ tức
+không có tác động.
+
 ## 5. Biên độ dao động giá
 
 Cổ phiếu đóng cửa ở giá trần hoặc giá sàn là cổ phiếu chưa phản ứng hết
@@ -499,6 +573,41 @@ lệch giữa nhóm tăng và nhóm giảm trong (0, 1) là 0.67% với cổ t�
 gian dự đoán: đến khi ngày đăng ký cuối cùng của cổ tức đợt cuối được
 thông báo, ĐHĐCĐ đã công khai mức chi trả.
 
+Đường CAAR của từng nhóm cho biết thêm về thời điểm:
+
+``` r
+
+paths <- do.call(rbind, Map(function(f, g) cbind(group = g, es_aar(f)), by_kind$fits, names(by_kind$fits)))
+paths$kind <- factor(
+  sub(":.*", "", paths$group),
+  levels = c("Interim", "Final"), labels = c("Cổ tức tạm ứng", "Cổ tức đợt cuối")
+)
+paths$news <- factor(
+  sub(".*: ", "", paths$group),
+  levels = names(by_news$fits), labels = c("Tăng", "Giữ nguyên", "Giảm")
+)
+ggplot(paths, aes(event_time, 100 * caar, colour = news, fill = news)) +
+  geom_hline(yintercept = 0, colour = "grey50") +
+  geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
+  geom_ribbon(aes(ymin = 100 * caar_low, ymax = 100 * caar_high), alpha = 0.12, colour = NA) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~kind) +
+  labs(
+    x = "Phiên giao dịch so với ngày thông báo", y = "CAAR (%)", colour = NULL, fill = NULL,
+    title = "CAAR của cổ tức tạm ứng và cổ tức đợt cuối, theo loại tin"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**CAAR của cổ tức tạm ứng và cổ tức đợt cuối, theo loại tin**  
+
+Thông báo tăng cổ tức của cả hai loại đều có đà tăng giá trước ngày
+thông báo, còn thông báo giảm cổ tức tăng ít hơn. Vào ngày thông báo,
+chỉ nhóm tăng cổ tức tạm ứng tiếp tục đi lên, với CAAR từ 1.47% ở ngày
+-1 lên 2.38% ở ngày 1, trong khi nhóm tăng cổ tức đợt cuối chuyển từ
+2.68% sang 2.96%. Mỗi nhóm cổ tức đợt cuối có nhiều nhất 55 sự kiện, nên
+dải tin cậy của chúng rộng.
+
 ## 7. Độ lớn của thay đổi
 
 Nếu cổ tức là tín hiệu, thay đổi lớn hơn phải làm giá biến động mạnh
@@ -541,6 +650,26 @@ CAR cao hơn 0.21% (p = 0.004). Khi ngày giao dịch không hưởng quyền ch
 còn khoảng một tuần, kết quả này phù hợp với việc nhà đầu tư mua vào
 trước một khoản cổ tức lớn, ít nhất là ngang với mức phù hợp với giả
 thuyết tín hiệu.
+
+CAR của từng sự kiện theo tỷ suất cổ tức, cùng đường hồi quy OLS của CAR
+theo riêng tỷ suất cổ tức, cho thấy hệ số góc đó thoải đến mức nào so
+với độ phân tán của CAR, vốn trải từ -11% đến 14%:
+
+``` r
+
+ggplot(cs, aes(yield_pct, 100 * car)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = news), alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, colour = "black", linewidth = 0.8) +
+  labs(
+    x = "Tỷ suất cổ tức theo giá đóng cửa gần nhất trước thông báo (%, đã winsorize)",
+    y = "CAR (0, 1) (%)", colour = NULL,
+    title = "CAR hai phiên theo tỷ suất cổ tức"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**CAR hai phiên theo tỷ suất cổ tức**  
 
 ## 8. Cổ tức bằng cổ phiếu công bố cùng lúc
 
@@ -608,6 +737,30 @@ tidy(m_ex, conf.int = TRUE)
 #>   <chr>    <dbl>     <dbl>     <dbl> <int>   <dbl>    <dbl>     <dbl>
 #> 1 yield   0.0133    0.0327     0.405   411   0.685  -0.0510    0.0775
 ```
+
+Nếu lợi suất còn chứa mức giảm giá, mỗi sự kiện sẽ nằm gần đường nét đứt
+có hệ số góc -1 dưới đây:
+
+``` r
+
+ex_car <- es_car(fit_ex, window = c(0, 0))
+ex_car <- ex_car[!is.na(ex_car$yield), ]
+ggplot(ex_car, aes(100 * yield, 100 * car)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_abline(slope = -1, intercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(colour = "#4C72B0", alpha = 0.5) +
+  geom_abline(slope = b_ex$estimate, intercept = 0, linewidth = 0.8) +
+  labs(
+    x = "Tỷ suất cổ tức (%)", y = "Lợi suất bất thường vào ngày\ngiao dịch không hưởng quyền (%)",
+    title = "Lợi suất bất thường ngày giao dịch không hưởng quyền",
+    subtitle = "Đường liền: hệ số góc ước lượng qua gốc tọa độ.
+Đường nét đứt: hệ số góc -1, tức giá giảm đủ mức cổ tức"
+  )
+```
+
+**Lợi suất bất thường ngày giao dịch không hưởng quyền**  
+Đường liền: hệ số góc ước lượng qua gốc tọa độ. Đường nét đứt: hệ số góc
+-1, tức giá giảm đủ mức cổ tức
 
 Hệ số góc là 0.01 (khoảng tin cậy 95% từ -0.05 đến 0.08). Giá đóng cửa
 điều chỉnh của Yahoo đã loại bỏ cổ tức tiền mặt: đây là lợi suất tổng,
@@ -821,7 +974,7 @@ quan hệ với dòng tiền, khả năng sinh lời hay quy mô, dù có hiệu
 hay không. Sai số chuẩn của ước lượng hai bước coi các năm-doanh nghiệp
 là độc lập, trong khi quyết định của một doanh nghiệp qua các năm liên
 tiếp thì không. Tham số `method = "ml"` trong
-[`sampleSelection::selection()`](https://rdrr.io/pkg/sampleSelection/man/selection.html)
+[`sampleSelection::selection()`](https://r-forge.r-project.org/projects/sampleselection/reference/selection.html)
 cho ước lượng hợp lý cực đại. Một kiểm định mạnh hơn về mức trần pháp lý
 cần nhiều năm-doanh nghiệp ở gần mức trần hơn so với số mà một mẫu 100
 doanh nghiệp có được.
@@ -899,6 +1052,24 @@ chỉ thay đổi đơn vị, không thay đổi kết quả. Lợi suất bất
 trọng số vốn hóa là 0.09% tính bằng đồng và 0.09% tính bằng đô la theo
 giá cố định, và hai con số chỉ có thể khác nhau vì các sự kiện ở những
 năm khác nhau được quy đổi theo tỷ giá và mức giá khác nhau.
+
+Biểu đồ dưới đây xếp các sự kiện trong mỗi nhóm theo giá trị tuyệt đối
+rồi cộng dồn, bắt đầu từ sự kiện lớn nhất. Riêng thông báo tăng cổ tức
+lớn nhất đã có giá trị 241 triệu USD, khoảng một nửa tổng của nhóm, và ở
+hai nhóm còn lại, riêng sự kiện lớn nhất đã gần bằng tổng:
+
+``` r
+
+autoplot(v_usd) +
+  facet_wrap(~ factor(group, levels = names(by_news$fits), labels = c("Tăng", "Giữ nguyên", "Giảm")), scales = "free") +
+  labs(
+    x = "Sự kiện, xếp từ giá trị tuyệt đối lớn nhất",
+    y = sprintf("Giá trị cộng dồn (USD, giá năm %s)", base_year),
+    title = "Tài sản cổ đông trong (0, 1), sự kiện lớn nhất trước"
+  )
+```
+
+**Tài sản cổ đông trong (0, 1), sự kiện lớn nhất trước**  
 
 Hai phép xấp xỉ đi kèm các con số này. Tỷ giá bình quân năm bỏ qua biến
 động trong năm, và tỷ giá lệch 2% làm giá trị đô la lệch 2%. Tỷ giá đồng

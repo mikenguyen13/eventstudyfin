@@ -419,7 +419,8 @@ firms:
 ``` r
 
 tests <- c("t", "patell", "bmp", "crude", "kp", "adj_patell", "grank")
-es_table(es_test(fit_adani, test = tests, window = list(c(0, 0), c(0, 1), c(0, 3), c(-5, -1))))
+all_tests <- es_test(fit_adani, test = tests, window = list(c(0, 0), c(0, 1), c(0, 3), c(-5, -1)))
+es_table(all_tests)
 #>  Window  N  CAAR (%) Median (%) % positive t        Patell z  BMP t    Crude t 
 #>  (0,0)   10 -4.405   -4.613     0.0        -6.20*** -5.78***  -4.37*** -2.86***
 #>  (0,1)   10 -16.864  -18.318    0.0        -7.81*** -16.22*** -5.66*** -7.74***
@@ -432,6 +433,35 @@ es_table(es_test(fit_adani, test = tests, window = list(c(0, 0), c(0, 1), c(0, 3
 #>  -1.79   -1.34        -1.89*  
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
 ```
+
+The same statistics as a chart, with the tests that ignore the
+correlation in red:
+
+``` r
+
+tl <- all_tests
+tl$test <- factor(tl$test, rev(tests), rev(c(
+  "t", "Patell", "BMP", "Crude dependence", "Kolari-Pynnonen", "Adjusted Patell", "Generalized rank"
+)))
+tl$window <- factor(tl$window, c("(-5,-1)", "(0,0)", "(0,1)", "(0,3)"),
+  c("Days -5 to -1", "Day 0", "Days 0 to +1", "Days 0 to +3")
+)
+tl$family <- ifelse(tl$test %in% c("t", "Patell", "BMP"), "Ignores the correlation", "Allows for the correlation")
+tl$sig <- ifelse(tl$p_value < 0.05, "Significant at 5%", "Not significant")
+ggplot(tl, aes(statistic, test, colour = family, shape = sig)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(size = 2.4) +
+  facet_wrap(~window, scales = "free_x") +
+  scale_colour_manual(values = c("Ignores the correlation" = "#9e2a2b", "Allows for the correlation" = "#1d5f99")) +
+  scale_shape_manual(values = c("Significant at 5%" = 16, "Not significant" = 1)) +
+  labs(
+    x = "Test statistic", y = NULL, colour = NULL, shape = NULL,
+    title = "Test statistics for the ten group firms, by window"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**Test statistics for the ten group firms, by window**  
 
 With r = 0.25 and ten firms, the Kolari-Pynnonen factor is 0.48, so the
 BMP statistic of -5.66 over (0, +1) becomes -2.72. On day 0 alone the t
@@ -555,6 +585,32 @@ band_car
 #> car_010            -61.3         -28.1
 ```
 
+Firm by firm, the gap between the two windows is widest for the stocks
+that locked:
+
+``` r
+
+car$name <- x$firms$name[match(car$firm, x$firms$firm)]
+car$name <- factor(car$name, car$name[order(-car$car_010)])
+cl <- rbind(
+  data.frame(name = car$name, status = car$status, window = "Days 0 to +1", car = car$car_01),
+  data.frame(name = car$name, status = car$status, window = "Days 0 to +10", car = car$car_010)
+)
+ggplot(cl, aes(100 * car, name)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_line(aes(group = name, colour = status), linewidth = 0.8, alpha = 0.5) +
+  geom_point(aes(colour = status, shape = window), size = 2.4) +
+  scale_colour_manual(values = c("Locked at a band" = "#9e2a2b", "No fixed band" = "#1d5f99")) +
+  scale_shape_manual(values = c("Days 0 to +1" = 1, "Days 0 to +10" = 16)) +
+  labs(
+    x = "CAR (%)", y = NULL, colour = NULL, shape = NULL,
+    title = "CAR over two windows, by firm"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**CAR over two windows, by firm**  
+
 By day +1 the average CAR of the stocks that locked was -15.4%, smaller
 than the -19.0% of the others. By day +10 it was -61.3%, more than twice
 the -28.1% of the others, because the band spread their fall over two
@@ -601,6 +657,103 @@ Over (0, +3) the three benchmarks put the group’s loss between 23.2% and
 against the control index, which rose relative to the NIFTY 50 in those
 days. The choice of benchmark matters little next to a loss of a quarter
 of the group’s value in four sessions.
+
+The two benchmarks themselves, each set to 100 at the close of 24
+January:
+
+``` r
+
+bm <- m[m$date >= as.Date("2023-01-10") & m$date <= as.Date("2023-02-09"), ]
+lv <- function(r) {
+  v <- cumprod(1 + r)
+  100 * v / v[bm$date == as.Date("2023-01-24")]
+}
+bm <- rbind(
+  data.frame(date = bm$date, series = "NIFTY 50", value = lv(bm$nifty)),
+  data.frame(date = bm$date, series = "Control index", value = lv(bm$controls))
+)
+ggplot(bm, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date("2023-01-24") + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.2) +
+  scale_colour_manual(values = c("NIFTY 50" = "grey30", "Control index" = "#1d5f99")) +
+  labs(
+    x = NULL, y = "Close of 24 January 2023 = 100", colour = NULL,
+    title = "The NIFTY 50 and the equal-weighted control index"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**The NIFTY 50 and the equal-weighted control index**  
+
+By 31 January, day +3, the NIFTY 50 had lost 2.5% and the control index
+1.4%. The index that holds Adani stocks and SBI fell more, so it
+absorbed more of the group’s loss as market movement.
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the headline, the ten group firms’ CAAR over (0, +3) from the
+market model with the NIFTY 50 and the Kolari-Pynnonen test, under every
+standard alternative. Its placebo check moves the event to random
+pseudo-dates of the same firms, and the weeks after the report were not
+quiet ones for the group. We therefore end the return history at day
++10, 9 February, so that every pseudo-date falls before the report. No
+other check uses the later days.
+
+``` r
+
+d_pre <- es_data(x$returns[x$returns$date <= as.Date("2023-02-09"), ], adani,
+  market_data = x$nifty, market = "nifty", event_window = c(-5, 10), quiet = TRUE
+)
+rob <- es_robustness(d_pre, model = "market", window = c(0, 3), test = "kp", n_sims = 100, seed = 1, quiet = TRUE)
+rob
+#> <es_robustness> baseline CAAR(0,3) = -0.2384 (market, kp test, p = 0.016), 10 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       7/7        
+#>  models     4     4/4       4/4        
+#>  windows    4     4/4       3/4        
+#>  estimation 9     9/9       6/9        
+#>  bootstrap  1     1/1       1/1        
+#>  placebo    7     7/7       3/7        
+#>   Diagnostics flag `correlation`, `event_variance`, `sample_size`, `event_dates`. Tests robust to them: `kp`, `grank`, `dutta`, `kp_overlap`, `pooled`, `fama_macbeth`
+#>   Minimum detectable CAR(0,3): 0.1426 (power 80%, alpha 0.05)
+#>   Skipped bootstrap: the wild bootstrap by date needs at least 5 event dates, and the sample has 1.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob)
+```
+
+**Specification curve**  
+Dashed line: baseline estimate
+
+The loss keeps its sign in every specification. It is significant at 5%
+under all 7 tests, all 4 models and the bootstrap. The constant mean
+model, which uses no index, puts the loss at 26.7%, so the group firms
+in the NIFTY 50 do not drive the result. Day 0 alone gives p = 0.065, as
+Section 5 found. And 3 of the 9 estimation windows, all of them 60 or
+120 days long, give p-values between 0.05 and 0.08 while the CAAR stays
+between 21.0% and 24.1%.
+
+The placebo is the hardest check. On ordinary dates in the months before
+the report, the Kolari-Pynnonen test rejected at 5% in 14% of the
+placebo samples, not 5%, so this group’s ordinary days often produce
+large statistics. Against this distribution the actual statistic has an
+empirical p-value of 0.069, and the generalized rank test 0.069. Only 3
+of the 7 tests stay significant against the placebo, and those are tests
+the diagnostics reject. The diagnostics flag the correlation, the
+event-induced variance, the small sample and the single date, and of the
+tests in the battery they leave only the Kolari-Pynnonen and generalized
+rank tests. The wild bootstrap by date is skipped because there is one
+date, and one date is one draw of the common shock however the firms are
+resampled. The bootstrap that remains resamples firms as independent, so
+like the t test it ignores their correlation. The minimum detectable CAR
+of 14.3% is well below the loss. A fall of a quarter in four sessions is
+not in doubt, but with one date and ten correlated firms the formal
+evidence for it is weaker than the parametric tests suggest.
 
 ## 8. Notes for your own study
 

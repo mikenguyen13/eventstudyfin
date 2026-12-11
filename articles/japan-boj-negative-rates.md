@@ -310,6 +310,50 @@ takes as given.
 
 ## 4. The event study
 
+Before any model, the raw prices. Each series below is the TOPIX ETF or
+an equal-weighted average of the group’s prices, set to 100 at the close
+of the session before the decision:
+
+``` r
+
+day0 <- setNames(as.Date(c("2016-01-29", "2024-03-19")), c("Negative rate adopted", "Negative rate ended"))
+raw <- do.call(rbind, lapply(1:2, function(k) {
+  t <- -10:10
+  dates <- m$date[match(day0[k], m$date) + t]
+  r <- merge(x$returns[x$returns$date %in% dates, ], x$firms, by = "firm")
+  r <- r[r$group %in% c("Banks", "Real estate"), ]
+  r <- r[order(r$firm, r$date), ]
+  r$t <- t[match(r$date, dates)]
+  r$value <- ave(1 + r$ret, r$firm, FUN = cumprod)
+  r$value <- 100 * r$value / setNames(r$value[r$t == -1], r$firm[r$t == -1])[r$firm]
+  mk <- cumprod(1 + m$topix[match(dates, m$date)])
+  rbind(
+    data.frame(decision = names(day0)[k], series = "TOPIX ETF", t = t, value = 100 * mk / mk[t == -1]),
+    cbind(decision = names(day0)[k], setNames(aggregate(value ~ group + t, r, mean), c("series", "t", "value")))
+  )
+}))
+raw$decision <- factor(raw$decision, names(day0))
+ggplot(raw, aes(t, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~decision) +
+  scale_colour_manual(values = c(Banks = "#F8766D", "Real estate" = "#00B0F6", "TOPIX ETF" = "grey30")) +
+  labs(
+    x = "Trading days relative to the decision", y = "Close before day 0 = 100", colour = NULL,
+    title = "Bank and real estate prices around the two decisions"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**Bank and real estate prices around the two decisions**  
+
+Over days 0 and +1 in 2016 the TOPIX ETF rose 5.0 percent, the real
+estate firms 16.1 percent and the banks fell 8.4 percent. In 2024 all
+three rose over the same two days, the TOPIX ETF by 2.7 percent, the
+banks by 3.7 percent and real estate by 5.5 percent. The models below
+ask how much of each move the market explains.
+
 Each firm enters twice, once per decision. The estimation window is the
 package default, trading days -250 to -11, and the event window runs
 from day -5 to day +10.
@@ -461,6 +505,37 @@ reading is that the rate rise itself was expected, while the promise
 that conditions would stay accommodative was news, and good news for
 property.
 
+Every firm’s CAR over days 0 and 1, with the mean of each group as a
+black bar, shows how uniform the 2016 moves were within the two groups:
+
+``` r
+
+fc <- es_car(fit, c(0, 1))
+set.seed(1)
+fc$group <- factor(fc$group, levels(ev$group))
+fc$row <- 6 - as.integer(fc$group)
+fc$y <- fc$row + runif(nrow(fc), -0.2, 0.2)
+means <- aggregate(car ~ row + decision, fc, mean)
+ends <- do.call(rbind, lapply(split(fc, fc$decision), function(f) {
+  f <- f[order(f$car), ][c(1, nrow(f)), ]
+  data.frame(decision = f$decision, car = f$car, y = f$row - 0.38, label = f$name, hjust = c(0, 1))
+}))
+ggplot(fc, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = group), alpha = 0.6, size = 1.8) +
+  geom_segment(data = means, aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2) +
+  geom_text(data = ends, aes(label = label, hjust = hjust), size = 3, colour = "grey30") +
+  facet_wrap(~decision) +
+  scale_y_continuous(breaks = 5:1, labels = levels(fc$group), expand = expansion(add = 0.5)) +
+  scale_colour_discrete(guide = "none") +
+  labs(
+    x = "CAR over days 0 and 1 (%)", y = NULL,
+    title = "Two-day abnormal returns of each firm, by group"
+  )
+```
+
+**Two-day abnormal returns of each firm, by group**  
+
 The difference tests of
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)
 (Welch, Wilcoxon, Kruskal-Wallis and Welch’s ANOVA) still treat firms as
@@ -507,6 +582,35 @@ look significant (t = 3.06), because the 16 banks moved together. As a
 portfolio the gain is within normal day-to-day noise (t = 0.73). For
 real estate in 2024 both agree that the gain is significant. In 2016 the
 bank and real estate moves are far outside normal noise either way.
+
+The two sets of t statistics side by side, with dashed lines at 1.96:
+
+``` r
+
+tst <- data.frame(
+  group = factor(sub(".*:group", "", pf$coef$term), rev(levels(ev$group))),
+  decision = factor(ifelse(grepl("adopted", pf$coef$term), "Adopted, Jan 2016", "Ended, Mar 2024")),
+  HC3 = hc3$coef$statistic, Portfolio = pf$coef$statistic
+)
+tst <- rbind(
+  cbind(tst[1:2], se = "HC3, firms independent", t = tst$HC3),
+  cbind(tst[1:2], se = "Portfolio", t = tst$Portfolio)
+)
+ggplot(tst, aes(t, group)) +
+  geom_vline(xintercept = c(-1.96, 1.96), linetype = "dashed", colour = "grey60") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_line(aes(group = group), colour = "grey60") +
+  geom_point(aes(shape = se), size = 2.4) +
+  facet_wrap(~decision, scales = "free_x") +
+  scale_shape_manual(values = c("HC3, firms independent" = 1, Portfolio = 16)) +
+  labs(
+    x = "t statistic of the two-day CAR", y = NULL, shape = NULL,
+    title = "HC3 and portfolio t statistics, by group"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**HC3 and portfolio t statistics, by group**  
 
 Adding the decision dummies with an interaction measures each group
 against banks, which is the long-short portfolio a trader would hold:
@@ -629,6 +733,68 @@ before, which fits a surprise. In 2024 banks, the group an exit should
 help most, show no significant move in any window. The 2024 real estate
 gain is significant under every model and window, and it came on top of
 a gain of about 4 percent in the week before (t = 2.4).
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns one headline number, the 2016 banks’ CAAR over days 0 and 1 from
+the market model with the TOPIX ETF and the Kolari and Pynnonen test,
+under every standard alternative. The battery tests one sample mean, so
+it gets the banks rather than the gap between banks and real estate. Its
+placebo check draws pseudo-dates from the firms’ return history, so we
+give it the 2016 sample alone. On the full calendar the pseudo-events
+would take estimation windows across the seven years between the two
+samples.
+
+``` r
+
+banks16 <- ev[ev$group == "Banks" & ev$decision == "Negative rate adopted", ]
+d_banks <- es_data(x$returns[x$returns$date < as.Date("2020-01-01"), ], banks16,
+  market_data = m[early, ], market = "topix", event_date = "announced",
+  exchange = "XTKS", after_close = "15:00", calendar = m$date[early], event_window = c(-5, 10), quiet = TRUE
+)
+rob <- es_robustness(d_banks, model = "market", window = c(0, 1), test = "kp", n_sims = 100, seed = 1, quiet = TRUE)
+rob
+#> <es_robustness> baseline CAAR(0,1) = -0.1128 (market, kp test, p = 0.017), 15 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       7/7        
+#>  models     4     4/4       3/4        
+#>  windows    4     4/4       2/4        
+#>  estimation 9     9/9       8/9        
+#>  bootstrap  1     1/1       1/1        
+#>  placebo    7     7/7       3/7        
+#>   Diagnostics flag `correlation`, `event_variance`, `sample_size`, `event_dates`. Tests robust to them: `kp`, `grank`, `dutta`, `kp_overlap`, `pooled`, `fama_macbeth`
+#>   Minimum detectable CAR(0,1): 0.0289 (power 80%, alpha 0.05)
+#>   Skipped bootstrap: the wild bootstrap by date needs at least 5 event dates, and the sample has 1.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob)
+```
+
+**Specification curve**  
+Dashed line: baseline estimate
+
+The loss keeps its sign in every specification. It is significant at 5
+percent under all 7 tests, the bootstrap and 8 of the 9 estimation
+windows. The constant mean model, which ignores the market, puts it at
+8.2 percent (p = 0.15), because the market rose over those two days: the
+market-adjusted model gives 13.1 percent. Day 0 alone shows a loss of
+3.0 percent, not significant, since most of the fall came on Monday 1
+February. The window (-5, +5) adds noise and gives p = 0.09.
+
+The wild bootstrap by date is skipped because all the banks share one
+date. The placebo moves them together to one pseudo-date at a time, most
+of them in the months before the decision. On those dates the t test
+rejected at 5 percent in 82 percent of the placebo samples and the
+Kolari and Pynnonen test in 15 percent, so a common date makes large
+statistics common on ordinary days. Against this distribution the Kolari
+and Pynnonen statistic has an empirical p-value of 0.08 and the
+generalized rank test 0.01. Of the battery’s tests, those two are the
+ones the diagnostics leave after flagging the correlation, the
+event-induced variance, the small sample and the single date. The
+minimum detectable CAR of 2.9 percent is far below the loss.
 
 ## 7. Notes for your own study
 

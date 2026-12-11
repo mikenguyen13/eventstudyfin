@@ -26,6 +26,9 @@ tidy(x, what = c("estimate", "path"), ...)
 # S3 method for class 'es_att'
 glance(x, ...)
 
+# S3 method for class 'es_robustness'
+tidy(x, ...)
+
 # S3 method for class 'es_data'
 tidy(x, ...)
 

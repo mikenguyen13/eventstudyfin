@@ -35,10 +35,14 @@ es_report_section(
 
   An
   [`event_study()`](https://mikenguyen13.github.io/eventstudyfin/reference/event_study.md)
-  result, or an
+  result, an
   [`es_fit()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_fit.md)
   (then tested with the default battery of
-  [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)).
+  [`es_test()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_test.md)),
+  or an
+  [`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+  result (then the robustness section adds the battery and its
+  specification curve).
 
 - file:
 
@@ -157,7 +161,7 @@ if (requireNamespace("knitr", quietly = TRUE)) {
 }
 #> # Event study report
 #> 
-#> 2026-12-10
+#> 2026-12-11
 #> 
 #> ## Summary
 #> 

@@ -415,6 +415,38 @@ tail(x$jkp_world[c("date", "mktrf", "value", "momentum", "quality", "low_risk", 
 
 ## 7. The event study
 
+Before any model, the raw prices. One carmaker from each region, in its
+own currency, each set to 100 at its close of 26 March 2025:
+
+``` r
+
+pick <- c(Toyota = "7203", Hyundai = "005380", Volkswagen = "VOW3", "General Motors" = "GM", BYD = "1211")
+lev <- do.call(rbind, lapply(names(pick), function(n) {
+  r <- x$returns[x$returns$firm == pick[[n]] & !is.na(x$returns$ret), ]
+  r <- r[r$date >= as.Date("2025-03-10") & r$date <= as.Date("2025-04-01"), ]
+  v <- cumprod(1 + r$ret[order(r$date)])
+  data.frame(name = n, date = sort(r$date), value = 100 * v / v[sort(r$date) == as.Date("2025-03-26")])
+}))
+lev$name <- factor(lev$name, names(pick))
+ggplot(lev, aes(date, value, colour = name)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date("2025-03-26") + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("#1d5f99", "#5b8fc7", "#9e2a2b", "#d08c60", "#6b8e23")) +
+  labs(
+    x = NULL, y = "Close of 26 March 2025 = 100", colour = NULL,
+    title = "Five carmakers around the tariff announcement"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**Five carmakers around the tariff announcement**  
+
+On 27 March General Motors fell 7.4%, Hyundai 4.3%, Toyota 2.0% and
+Volkswagen 1.5%, while BYD rose 2.3%. General Motors had already fallen
+on 26 March, in the New York session that part of the news reached. By 1
+April all five were below their close of 26 March, BYD by the least.
+
 ### 7.1 Local returns against the home index
 
 The first design keeps each stock in its own currency and measures it
@@ -608,6 +640,28 @@ es_table(cmp)
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
 ```
 
+The chart keeps the Kolari-Pynnonen rows, so filled points are the
+estimates that remain significant at 5% once the shared date is allowed
+for:
+
+``` r
+
+cmp_kp <- cmp
+cmp_kp$results <- cmp$results[cmp$results$test == "kp", ]
+autoplot(cmp_kp) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_colour_manual(
+    values = setNames(c("#1d5f99", "#5b8fc7", "#9e2a2b", "#d08c60", "#6b8e23", "grey45"), names(fits)),
+    breaks = names(fits)
+  ) +
+  labs(
+    x = "Window (trading days relative to 27 March 2025)", colour = NULL, shape = "Kolari-Pynnonen",
+    title = "CAAR of 23 automakers by benchmark and window"
+  )
+```
+
+**CAAR of 23 automakers by benchmark and window**  
+
 [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
 warns that seven Japanese returns of 25 December 2024, a trading day in
 Tokyo, have no factor data once the filled holiday is dropped. They fall
@@ -640,6 +694,25 @@ round(expected, 2)
 #> AQR global (USD)             -5.39    -3.02
 #> JKP world themes (USD)       -5.39    -2.60
 ```
+
+``` r
+
+ex <- data.frame(
+  benchmark = factor(rownames(expected), rev(rownames(expected))),
+  what = rep(c("Return", "Expected return"), each = nrow(expected)),
+  value = c(expected[, "return"], expected[, "expected"])
+)
+ggplot(ex, aes(value, benchmark, fill = what)) +
+  geom_vline(xintercept = 0, colour = "grey40") +
+  geom_col(position = position_dodge(width = 0.7), width = 0.65) +
+  scale_fill_manual(
+    values = c(Return = "#1d5f99", "Expected return" = "grey65"), breaks = c("Return", "Expected return")
+  ) +
+  labs(x = "Average over days -1 to +1 (%)", y = NULL, fill = NULL, title = "Return and expected return by benchmark") +
+  theme(legend.position = "bottom")
+```
+
+**Return and expected return by benchmark**  
 
 The return column is the same up to currency. In the expected column,
 five benchmarks expected a fall, because markets fell those days in
@@ -772,6 +845,61 @@ ggplot(path, aes(event_time, 100 * caar, colour = region)) +
   )) +
   labs(x = "Trading day relative to 27 March 2025", y = "CAAR from day -4 (%)", colour = NULL)
 ```
+
+### 7.5 Every check at once
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the result of Section 7.2, the market-model CAAR over (-1, +1) of
+all 23 carmakers against their home indices with the Kolari-Pynnonen
+test, under every standard alternative:
+
+``` r
+
+rob <- es_robustness(d_local,
+  model = "market", test = "kp", window = c(-1, 1), n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+#> <es_robustness> baseline CAAR(-1,1) = -0.0254 (market, kp test, p = 0.052), 23 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       5/7        
+#>  models     4     4/4       3/4        
+#>  windows    3     3/3       0/3        
+#>  estimation 9     9/9       3/9        
+#>  bootstrap  1     1/1       1/1        
+#>  placebo    7     7/7       0/7        
+#>   Diagnostics flag `correlation`, `sample_size`, `event_dates`. Tests robust to them: `crude`, `kp`, `grank`, `dutta`, `kp_overlap`, `sq`, `pooled`, `fama_macbeth`
+#>   Minimum detectable CAR(-1,1): 0.0180 (power 80%, alpha 0.05)
+#>   Skipped bootstrap: the wild bootstrap by date needs at least 5 event dates, and the sample has 1.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob)
+```
+
+**Specification curve**  
+Dashed line: baseline estimate
+
+All 31 specifications find a loss. Whether it is significant at 5%
+depends on the same thing as in Section 7.2. The t, Patell, BMP and
+generalized sign tests, which treat the 23 firms as independent, reject
+with p-values of at most 0.0026. The Kolari-Pynnonen baseline sits at p
+= 0.052, none of the shorter windows gets below 5%, and 3 of the 9
+estimation windows do. The bootstrap-t resamples firms as if they were
+independent, so like the t test it rejects (p = 0.003). The wild
+bootstrap by date is skipped because the whole sample has one event
+date, and one cluster cannot be resampled.
+
+The placebo speaks to the single date directly. Every pseudo-event moves
+all 23 firms to the same date, so the placebo samples include days on
+which the whole industry fell together. Against them the t statistic of
+-4.14 has an empirical p-value of 0.089, and none of the 7 tests stays
+below 5%. The diagnostics flag the residual correlation, the small
+sample and the single event date. The data in local currency have no
+risk-free rate or factors, so the model check compares only the 4 models
+that need the market alone. The factor models are those of Section 7.3.
 
 ## 8. Notes for your own study
 

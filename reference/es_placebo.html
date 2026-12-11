@@ -112,6 +112,7 @@ the check reflects your market, period and data quality.</p>
 <span>  measure <span class="op">=</span> <span class="st">"car"</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  exclude <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cluster <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"event"</span>, <span class="st">"date"</span><span class="op">)</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -152,6 +153,11 @@ and any actual event of the same firm. Default: the event-window
 length.</p></dd>
 
 
+<dt id="arg-cluster">cluster<a class="anchor" aria-label="anchor" href="#arg-cluster"></a></dt>
+<dd><p><code>"event"</code> (default): one pseudo-date per event.
+<code>"date"</code>: one pseudo-date per actual event date, shared by its events.</p></dd>
+
+
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Optional seed; the global RNG state is restored afterwards.</p></dd>
 
@@ -170,9 +176,19 @@ events, with <code>empirical_p</code> from the placebo distribution) and
     <p>The placebo distribution also gives an empirical p-value for the actual
 result: the share of placebo samples (with <code>abnormal = 0</code>) whose
 statistic is at least as extreme as the actual one. Pseudo-event dates
-are drawn so that the estimation and event windows fit in the firm's
-return history and are at least <code>exclude</code> trading days from any actual
-event of the firm.</p>
+are drawn so that the event window and at least <code>min_estimation</code> days of
+a pre-event estimation window fit in the firm's return history, and are
+at least <code>exclude</code> trading days from any actual event of the firm.
+Events of other samples, such as other announcements in the same study,
+are not known here: drop their dates by giving <code>x</code> all events, or check
+the pseudo-dates the history allows.</p>
+<p><strong>Clustered events.</strong> When events share a date (a market-wide shock, an
+index change, a regulation), their abnormal returns are correlated, and
+pseudo-events drawn independently per firm lose that correlation, so the
+placebo distribution is too narrow and the empirical p-values too small.
+With <code>cluster = "date"</code>, all events of one actual date move together to
+one pseudo-date, drawn from the days that suit every firm of the group,
+so each placebo sample keeps the clustering of the real one.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -188,6 +204,7 @@ of event studies. <em>Journal of Financial Economics</em>, 14(1), 3-31.</p>
 <code><a href="es_mde.html">es_mde()</a></code>,
 <code><a href="es_power.html">es_power()</a></code>,
 <code><a href="es_pseudo_portfolio.html">es_pseudo_portfolio()</a></code>,
+<code><a href="es_robustness.html">es_robustness()</a></code>,
 <code><a href="es_sensitivity.html">es_sensitivity()</a></code></p></div>
     </div>
 
@@ -206,8 +223,8 @@ of event studies. <em>Journal of Financial Economics</em>, 14(1), 3-31.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;es_placebo&gt; 10 placebo samples (same firms, random dates) x 40 events, model `market`, window (-1,1), alpha = 0.05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rejection rates (size at AR=0, power otherwise):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  test  AR=0 AR=0.01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     t 0.000   0.000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   bmp 0.000   0.400</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     t 0.000   0.700</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   bmp 0.100   0.700</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Actual events, with empirical p-values from the placebo distribution:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  test window statistic p_value empirical_p</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  t    (-1,1) 2.89      0.006   0.091      </span>

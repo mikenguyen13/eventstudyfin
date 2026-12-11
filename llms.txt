@@ -481,9 +481,11 @@ performance, related firms and market-wide events.
 
 ## Robustness and inference
 
-Bootstrap and placebo inference, estimation-window sensitivity, power
-and long-run pseudo-portfolios.
+The whole battery in one call, bootstrap and placebo inference,
+estimation-window sensitivity, power and long-run pseudo-portfolios.
 
+- [`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+  : Run the full robustness battery in one call
 - [`es_bootstrap()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_bootstrap.md)
   : Bootstrap inference for CAARs and mean BHARs
 - [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md)
@@ -530,6 +532,7 @@ figures.
   [`glance(`*`<es_adjustment>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
+  [`tidy(`*`<es_robustness>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`glance(`*`<es_data>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
   [`tidy(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_tidiers.md)
@@ -582,6 +585,7 @@ figures.
   : Coerce event-study objects to data frames
 - [`autoplot(`*`<es_adjustment>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_att>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
+  [`autoplot(`*`<es_robustness>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_calendar_time>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_compare>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)
   [`autoplot(`*`<es_cross_section>`*`)`](https://mikenguyen13.github.io/eventstudyfin/reference/es_autoplot.md)

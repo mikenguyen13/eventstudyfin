@@ -378,6 +378,77 @@ and decreases 0.39%, a gap of 0.32% (p = 0.377), and the gap over (-5,
 -1) is 1.21% (p = 0.023). The choice of index changes little over
 windows this short.
 
+### 4.2 Every check at once
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the headline, the (0, 1) CAAR of dividend increases from the
+market model, tested with the Kolari-Pynnonen statistic, under every
+standard alternative at once: other tests, models, event windows and
+estimation windows, bootstraps, placebo dates, the diagnostics and the
+minimum detectable effect. Increases and decreases do not react alike,
+so the battery runs on the increases alone:
+
+``` r
+
+d_inc <- es_data(vn$returns, ev[ev$news %in% "Increase", ],
+  market_data = vn$market, market = "market",
+  estimation_window = c(-130, -11), event_window = c(-10, 5),
+  min_estimation = 80, max_missing_event = 2, max_zero_returns = 0.5,
+  quiet = TRUE
+)
+rob <- es_robustness(d_inc,
+  model = "market", test = "kp", window = c(0, 1),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+#> <es_robustness> baseline CAAR(0,1) = 0.0071 (market, kp test, p = 0.006), 153 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       7/7        
+#>  models     4     4/4       3/4        
+#>  windows    4     4/4       3/4        
+#>  estimation 9     9/9       9/9        
+#>  bootstrap  2     2/2       2/2        
+#>  placebo    7     7/7       7/7        
+#>   Diagnostics flag `tails`, `thin_trading`. Tests robust to them: `t`, `crude`, `patell`, `cluster`, `bmp`, `kp`, `adj_patell`, `corrado`, `cz_sign`, `sign` (+17 more)
+#>   Minimum detectable CAR(0,1): 0.0068 (power 80%, alpha 0.05)
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob)
+```
+
+**Specification curve**  
+Dashed line: baseline estimate
+
+The baseline has 153 events and a CAAR of 0.71%, against 152 and 0.72%
+in Section 4. Built from the increases alone, the data no longer mask
+the other notices out of each estimation window, which moves the market
+model estimates a little and changes which events reach the minimum of
+80 estimation days.
+
+All 33 specifications keep the positive sign, and 31 are significant at
+5%. The other 2 say something about the data. Day 0 alone earns 0.20% (p
+= 0.247): notices often come after the close, and the reaction falls on
+day 1. The constant-mean model earns 0.91% (p = 0.101): without a market
+term, the market’s moves stay in every abnormal return and drown the
+effect. The window (-5, 5) earns the most, 2.13%, because it adds the
+run-up before the notice.
+
+The 153 increases fall on 144 dates, so a few share one, and the placebo
+moves the events of each date together to one pseudo-date. None of the
+100 placebo samples gave a Kolari-Pynnonen statistic as large as the
+real one (empirical p = 0.010, the smallest that 100 samples allow).
+With that many dates the wild bootstrap clustered by date can run, and
+it agrees with the bootstrap-t. The diagnostics flag fat tails and thin
+trading, as one expects on HOSE, and every test in the battery is among
+those robust to them. The minimum detectable two-day CAR is 0.68%, just
+below the estimate. A sample of this size would likely miss an effect
+much smaller than the one found here, so the insignificant decreases do
+not show that decreases have no effect.
+
 ## 5. Price limits
 
 A stock that closes at its limit has not finished reacting.
@@ -471,6 +542,33 @@ and -0.20% for final ones. This is the pattern the timing predicts: by
 the time a final dividend’s record date is announced, the AGM has made
 its size public.
 
+The CAAR paths of each group add the timing:
+
+``` r
+
+paths <- do.call(rbind, Map(function(f, g) cbind(group = g, es_aar(f)), by_kind$fits, names(by_kind$fits)))
+paths$kind <- factor(sub(":.*", "", paths$group), levels = c("Interim", "Final"))
+paths$news <- factor(sub(".*: ", "", paths$group), levels = names(by_news$fits))
+ggplot(paths, aes(event_time, 100 * caar, colour = news, fill = news)) +
+  geom_hline(yintercept = 0, colour = "grey50") +
+  geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
+  geom_ribbon(aes(ymin = 100 * caar_low, ymax = 100 * caar_high), alpha = 0.12, colour = NA) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~kind) +
+  labs(
+    x = "Trading day relative to the notice", y = "CAAR (%)", colour = NULL, fill = NULL,
+    title = "CAAR of interim and final dividends, by news"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**CAAR of interim and final dividends, by news**  
+
+Increases of both kinds run up before the notice, and decreases rise
+less. At the notice only interim increases keep rising, from a CAAR of
+1.47% on day -1 to 2.38% on day 1, while final increases move from 2.68%
+to 2.96%. Each final group has at most 55 events, so its band is wide.
+
 ## 7. The size of the change
 
 If dividends signal, larger changes should move prices more. We regress
@@ -512,6 +610,26 @@ nothing. The yield does: each percentage point of yield comes with a
 0.21% higher CAR (p = 0.004). With the ex-date a week away, this fits
 investors buying ahead of a large dividend at least as well as it fits a
 signal.
+
+Each event’s CAR against its yield, with the least squares line of the
+CAR on the yield alone, shows how gentle that slope is next to the
+spread of the CARs, which run from -11% to 14%:
+
+``` r
+
+ggplot(cs, aes(yield_pct, 100 * car)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = news), alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, colour = "black", linewidth = 0.8) +
+  labs(
+    x = "Dividend yield on the last close before the notice (%, winsorized)",
+    y = "CAR (0, 1) (%)", colour = NULL,
+    title = "Two-day CAR against the dividend yield"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**Two-day CAR against the dividend yield**  
 
 ## 8. Stock dividends announced together
 
@@ -577,6 +695,29 @@ tidy(m_ex, conf.int = TRUE)
 #>   <chr>    <dbl>     <dbl>     <dbl> <int>   <dbl>    <dbl>     <dbl>
 #> 1 yield   0.0133    0.0327     0.405   411   0.685  -0.0510    0.0775
 ```
+
+If the returns kept the price drop, each event would sit near the dashed
+line of slope -1 below:
+
+``` r
+
+ex_car <- es_car(fit_ex, window = c(0, 0))
+ex_car <- ex_car[!is.na(ex_car$yield), ]
+ggplot(ex_car, aes(100 * yield, 100 * car)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_abline(slope = -1, intercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(colour = "#4C72B0", alpha = 0.5) +
+  geom_abline(slope = b_ex$estimate, intercept = 0, linewidth = 0.8) +
+  labs(
+    x = "Dividend yield (%)", y = "Abnormal return on the ex-date (%)",
+    title = "Ex-date abnormal return against the dividend yield",
+    subtitle = "Solid line: fitted slope through the origin. Dashed line: slope of -1, a full price drop"
+  )
+```
+
+**Ex-date abnormal return against the dividend yield**  
+Solid line: fitted slope through the origin. Dashed line: slope of -1, a
+full price drop
 
 The slope is 0.01 (95% interval -0.05 to 0.08). Yahoo’s adjusted close
 removes the cash dividend: these are total returns, as they should be
@@ -784,7 +925,7 @@ shows no relation to cash flow, profitability or size, with or without
 the correction. The two-step standard errors treat firm-years as
 independent, while a firm’s decisions in successive years are not.
 `method = "ml"` in
-[`sampleSelection::selection()`](https://rdrr.io/pkg/sampleSelection/man/selection.html)
+[`sampleSelection::selection()`](https://r-forge.r-project.org/projects/sampleselection/reference/selection.html)
 gives the maximum likelihood estimates. A stronger test of the legal
 ceiling needs more firm-years near it than a sample of 100 firms holds.
 
@@ -859,6 +1000,23 @@ median event is worth about US\$5 thousand. Converting changes the unit,
 not the result. The value-weighted abnormal return is 0.09% in dong and
 0.09% in constant dollars, and the two can differ only because events
 from different years are converted at different rates and price levels.
+
+The chart below ranks each group’s events by absolute value and adds
+them up, largest first. The largest single increase is worth US\$241
+million, about half the group’s total, and in the other two groups the
+largest event alone comes close to the total:
+
+``` r
+
+autoplot(v_usd) +
+  facet_wrap(~ factor(group, levels = names(by_news$fits)), scales = "free") +
+  labs(
+    y = sprintf("Cumulative value (US$, %s prices)", base_year),
+    title = "Shareholder wealth over (0, 1), largest events first"
+  )
+```
+
+**Shareholder wealth over (0, 1), largest events first**  
 
 Two approximations come with these numbers. An annual average rate
 misses moves within the year, and a rate 2% off puts a dollar value 2%

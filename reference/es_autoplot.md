@@ -15,6 +15,9 @@ autoplot(object, type = c("path", "wpc", "unbiased"), ...)
 # S3 method for class 'es_att'
 autoplot(object, cumulative = TRUE, ...)
 
+# S3 method for class 'es_robustness'
+autoplot(object, ...)
+
 # S3 method for class 'es_calendar_time'
 autoplot(object, ...)
 

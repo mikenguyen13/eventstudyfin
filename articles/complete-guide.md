@@ -2033,6 +2033,42 @@ ggplot(
 | Would random dates also “find” an effect? | [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md) |
 | Is it driven by outliers? | `es_test(winsorize = , trim = )` |
 | Do the tests have size and power here? | `es_placebo(abnormal = )`, [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md) |
+| All of the above at once | [`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md) |
+
+### 12.0 The whole battery in one call
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the study under every alternative in the table and counts the
+specifications that keep the baseline’s sign and significance. Each
+check below can also be run on its own with more control. A check that
+fails is skipped with its reason, so the battery always finishes.
+
+``` r
+
+rob <- es_robustness(d_good, n_boot = 499, n_sims = 20, seed = 5, quiet = TRUE)
+rob
+#> <es_robustness> baseline CAAR(-1,1) = 0.0147 (market, t test, p = <0.001), 103 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       7/7        
+#>  models     6     6/6       6/6        
+#>  windows    6     6/6       6/6        
+#>  estimation 9     9/9       9/9        
+#>  bootstrap  2     2/2       2/2        
+#>  placebo    7     7/7       7/7        
+#>   Diagnostics flag `event_variance`. Tests robust to them: `t`, `cluster`, `bmp`, `kp`, `sign`, `gen_sign`, `grank`, `wilcoxon`, `skew_adj_t`, `hall` (+9 more)
+#>   Minimum detectable CAR(-1,1): 0.0114 (power 80%, alpha 0.05)
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+autoplot(rob)
+```
+
+**Specification curve**  
+Dashed line: baseline estimate
+
+`tidy(rob)` returns every specification, and `es_report(rob)` writes the
+full report with the battery in its robustness section. The placebo
+check takes most of the time. While iterating, leave it out with
+`checks = c("tests", "models", "windows", "estimation", "bootstrap", "diagnose", "mde")`.
 
 ### 12.1 Models x tests x windows
 
@@ -2218,9 +2254,9 @@ pl
 #> <es_placebo> 20 placebo samples (same firms, random dates) x 103 events, model `market`, window (0,1), alpha = 0.05
 #> Rejection rates (size at AR=0, power otherwise):
 #>     test  AR=0 AR=0.01
-#>        t 0.100   0.900
-#>      bmp 0.100   0.950
-#>  corrado 0.100   0.950
+#>        t 0.050   0.850
+#>      bmp 0.050   0.950
+#>  corrado 0.000   0.950
 #> Actual events, with empirical p-values from the placebo distribution:
 #>  test    window statistic p_value empirical_p
 #>  t       (0,1)  4.60      <0.001  0.048      
@@ -2479,7 +2515,7 @@ latex <- es_table(main,
 cat(latex, sep = "\n")
 #> \begin{table}
 #> 
-#> \caption{\label{tab:unnamed-chunk-76}Cumulative abnormal returns}
+#> \caption{\label{tab:unnamed-chunk-77}Cumulative abnormal returns}
 #> \centering
 #> \begin{tabular}[t]{lrrrrrrr}
 #> \toprule

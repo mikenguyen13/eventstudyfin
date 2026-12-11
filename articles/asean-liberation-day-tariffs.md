@@ -527,6 +527,47 @@ its own window only. The crude test rejects in Vietnam, Malaysia and
 Thailand at the 1% level and in Indonesia at 5%, and not in the
 Philippines.
 
+Each firm’s CAR over the same window, with the country mean as a black
+bar and the countries in the order of their tariff rate:
+
+``` r
+
+rates <- sort(c(Indonesia = 32, Thailand = 36, Malaysia = 24, Philippines = 17, Vietnam = 46))
+firm_car <- es_car(fit_episode, w)[c("name", "country", "car")]
+firm_car <- firm_car[order(firm_car$car), ]
+firm_car$row <- match(firm_car$country, names(rates))
+set.seed(1)
+firm_car$y <- firm_car$row + runif(nrow(firm_car), -0.2, 0.2)
+ends <- data.frame(
+  car = firm_car$car[c(1, nrow(firm_car))], y = firm_car$row[c(1, nrow(firm_car))] - 0.38,
+  label = firm_car$name[c(1, nrow(firm_car))], hjust = c(0, 1)
+)
+ggplot(firm_car, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = country), alpha = 0.7, size = 1.8) +
+  geom_segment(
+    data = aggregate(car ~ row, firm_car, mean),
+    aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2
+  ) +
+  geom_text(data = ends, aes(label = label, hjust = hjust), size = 3, colour = "grey30") +
+  scale_y_continuous(
+    breaks = seq_along(rates), labels = sprintf("%s (%d%%)", names(rates), rates),
+    expand = expansion(add = 0.5)
+  ) +
+  scale_colour_brewer(palette = "Dark2", guide = "none") +
+  labs(
+    x = "CAR from day 0 to the eve of the pause (%)", y = NULL,
+    title = "Abnormal returns of each firm to the eve of the pause"
+  )
+```
+
+**Abnormal returns of each firm to the eve of the pause**  
+
+Only 4 of the 50 firms gained, none of them in Vietnam or Malaysia. The
+largest loss is 26.8% for PV Gas. The CARs of a single country span
+between 8 and 21 percentage points, so the country means of Section 6
+hide much of the variation.
+
 ### 5.2 The pause
 
 The pause reached every market on 10 April, the same day 0 everywhere:
@@ -570,6 +611,34 @@ ggplot(path, aes(date, 100 * caar, colour = country)) +
   scale_colour_brewer(palette = "Dark2") +
   labs(x = NULL, y = "CAAR from 28 March (%)", colour = NULL)
 ```
+
+The event window of the pause runs ten trading days past it, far enough
+to see whether the rebound held:
+
+``` r
+
+sp_pause <- es_split(fit_pause, by = "country", test = "t", window = c(0, 10))
+autoplot(sp_pause, window = c(0, 10)) +
+  scale_colour_brewer(palette = "Dark2") +
+  scale_fill_brewer(palette = "Dark2") +
+  scale_x_continuous(breaks = seq(0, 10, 2)) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(
+    x = "Trading day relative to 10 April 2025", colour = NULL, fill = NULL,
+    title = "CAAR from the day of the pause, by country",
+    subtitle = "95% intervals from the cross-section of ten firms, which ignore the shared date"
+  )
+```
+
+**CAAR from the day of the pause, by country**  
+95% intervals from the cross-section of ten firms, which ignore the
+shared date
+
+All five CAARs were still positive ten trading days after the pause,
+when the Indonesian large caps were 14.0% above their mean return, more
+than the 6.0% they had lost, and the Vietnamese 11.7%, against a loss of
+16.9%. Ten days of event time end on different calendar dates in each
+market, after Songkran in Bangkok and Holy Week in Manila.
 
 ## 6. Tariff rates and the size of the fall
 
@@ -719,6 +788,80 @@ Every Vietnamese stock hit its floor on 3 April and nine of ten on 8
 April. A return at the limit understates the size of the reaction, so
 the Vietnamese CARs of Sections 5 and 6 understate both the fall and the
 rebound, and only a multi-day window lets the price catch up.
+
+### 7.3 Every check at once
+
+The battery takes one country at a time, since the five share neither
+day 0 nor the window to the eve of the pause. Vietnam has the abstract’s
+largest loss, its ten stocks share day 0 and the window (0, 3), and its
+7% limit makes that loss the hardest to measure.
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the Vietnamese episode CAR, in the constant mean return model
+with the crude dependence test, under every standard alternative. An
+event window ending on day 3 keeps the pause out of every window the
+battery tries:
+
+``` r
+
+d_vn <- study(transform(x$firms[x$firms$exchange == "XSTC", ], event_date = news[["tariffs"]]),
+  event_window = c(-5, 3), quiet = TRUE
+)
+rob <- es_robustness(d_vn,
+  model = "mean", test = "crude", window = c(0, 3), n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+#> <es_robustness> baseline CAAR(0,3) = -0.1688 (mean, crude test, p = <0.001), 10 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      8     8/8       8/8        
+#>  models     3     2/3       1/3        
+#>  windows    3     3/3       3/3        
+#>  estimation 9     9/9       9/9        
+#>  bootstrap  1     1/1       1/1        
+#>  placebo    8     8/8       7/8        
+#>   Diagnostics flag `correlation`, `event_variance`, `sample_size`, `event_dates`. Tests robust to them: `kp`, `grank`, `dutta`, `kp_overlap`, `pooled`, `fama_macbeth`
+#>   Minimum detectable CAR(0,3): 0.0656 (power 80%, alpha 0.05)
+#>   Skipped bootstrap: the wild bootstrap by date needs at least 5 event dates, and the sample has 1.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+The chart leaves out the market-adjusted model, which has no p-value, as
+the tally above does. The two points at zero are the market model and
+the Scholes-Williams model, the second filled because its CAAR, just
+above zero, has p \< 0.05:
+
+``` r
+
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "CAAR(0, 3), Vietnam", title = "The Vietnamese loss across specifications")
+```
+
+**The Vietnamese loss across specifications**  
+Dashed line: baseline estimate
+
+Of the 32 specifications with a p-value, 29 keep the loss significant at
+5%. Two of the others are models with a market term. The Vietnamese
+market is the average of the same ten stocks, so such a model removes
+the effect by construction (Section 7.1). The market model and the
+Scholes-Williams model leave CAARs within 0.01% of zero, and the
+market-adjusted CAAR is exactly zero, so the crude test returns no
+statistic for it and the tally leaves it out. The last is the
+generalized sign test against the placebo (p = 0.06): ten stocks that
+move together often all fall on the same ordinary day. The crude test’s
+own p-value is far too small. The diagnostics find that the ten CARs
+vary 14.7 times as much as the estimation window predicts, which the
+crude test assumes away, and they flag the correlation of the ten
+stocks, the small sample and the single date. The two tests of the
+battery robust to all four, Kolari-Pynnonen and the generalized rank
+test, still reject (p = 0.033 and 0.011). Against the placebo, which
+moves the ten stocks together to each pseudo-date, they give 0.020 and
+0.010, the second the smallest p-value 100 pseudo-dates allow.
+
+The price limit works against the result, not for it. A close at the
+floor understates the fall, and the minimum detectable CAR of 6.6% is
+far below the 16.9% measured. The wild bootstrap by date was skipped
+because all ten events fall on 3 April.
 
 ## 8. Notes for your own study
 

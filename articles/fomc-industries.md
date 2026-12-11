@@ -331,6 +331,65 @@ es_table(es_test(fit_dates, test = c("t", "bmp"), window = c(0, 0)))
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
 ```
 
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the FOMC-day result, the constant-mean model’s average day-0
+abnormal return of the ten industries over the paper’s sample with the
+event-date clustered t test, under every standard alternative. The
+placebo check is left out: each pseudo-sample rebuilds all 1390 events,
+and even 30 of them would take longer than the rest of this article. The
+other checks take a few minutes:
+
+``` r
+
+rob <- es_robustness(d10,
+  model = "mean", test = "cluster", window = c(0, 0), seed = 1, quiet = TRUE,
+  checks = c("tests", "models", "windows", "estimation", "bootstrap", "diagnose", "mde")
+)
+rob
+#> <es_robustness> baseline CAAR(0,0) = 0.0022 (mean, cluster test, p = 0.006), 1390 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      8     8/8       7/8        
+#>  models     5     1/5       1/5        
+#>  windows    3     3/3       3/3        
+#>  estimation 9     9/9       9/9        
+#>  bootstrap  2     2/2       2/2        
+#>   Diagnostics flag `correlation`, `kp_calibration`, `skewness`, `tails`. Tests robust to them: `corrado`, `cz_sign`, `grank`, `sq`, `grank_z`
+#>   Minimum detectable CAR(0,0): 0.0010 (power 80%, alpha 0.05)
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+The FOMC-day gain keeps its sign and significance under every test of
+the battery except the full Kolari-Pynnonen adjustment, which is too
+strong here for the reason given above. The diagnostics flag skewed and
+fat-tailed abnormal returns and recommend rank tests, and the Corrado
+and generalized rank tests reject too (p = 0.0028 and 0.0034). Every
+window, every estimation window and both bootstraps, including the wild
+bootstrap clustered by announcement date, keep the sign and the
+significance.
+
+The model check is the exception, and it is not a failure. Every model
+that subtracts the market’s return, from market-adjusted returns to the
+CAPM, puts the average abnormal return between -0.046% and -0.012%, with
+no p-value below 0.08. The gain on FOMC days is a gain of the whole
+market, so a benchmark that contains the market’s own return on the day
+removes the effect being measured. What is left is each industry’s
+departure from its beta, the subject of the next section.
+
+In the specification curve the 4 models that subtract the market are the
+only estimates near zero, and every other specification lies at or above
+the baseline:
+
+``` r
+
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "Average day-0 abnormal return", title = "FOMC-day abnormal return of ten industries, 1989-2002")
+```
+
+**FOMC-day abnormal return of ten industries, 1989-2002**  
+Dashed line: baseline estimate
+
 ## 5. Which industries react more?
 
 The same clustering matters for the cross-sectional regression. Each
@@ -526,6 +585,27 @@ es_table(full_cs)
 #> Dependent variable: CAR. Values in parentheses: t statistics. Standard errors: HC3. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01.
 ```
 
+``` r
+
+sl <- do.call(rbind, lapply(names(full_cs), function(n) {
+  data.frame(sample = n, estimate = full_cs[[n]]$coef$estimate[2], se = full_cs[[n]]$coef$std_error[2])
+}))
+sl$sample <- factor(sl$sample, rev(names(full_cs)))
+ggplot(sl, aes(estimate, sample)) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_vline(xintercept = b$estimate[2], linetype = "dashed", colour = "#9e2a2b") +
+  geom_pointrange(aes(xmin = estimate - 1.96 * se, xmax = estimate + 1.96 * se), colour = "#1d5f99", size = 0.3) +
+  labs(
+    x = "Response of the market (% per point of surprise)", y = NULL,
+    title = "The market's response to a surprise tightening, 1988-2023",
+    subtitle = "95% intervals from HC3 standard errors. Dashed: the estimate for 1989-2002"
+  )
+```
+
+**The market's response to a surprise tightening, 1988-2023**  
+95% intervals from HC3 standard errors. Dashed: the estimate for
+1989-2002
+
 The next three columns each leave out the two March 2020 days, and each
 gives a negative and significant coefficient of about the size found for
 1989-2002, as does the sample before the lower bound. From December 2008
@@ -533,7 +613,28 @@ on, even without March 2020, the estimate is of similar size but far
 from significant. Policy then worked through forward guidance and asset
 purchases, the standard deviation of the surprise fell from 6.5 to 4.9
 basis points, and a daily return cannot separate such small surprises
-from the rest of the day’s news.
+from the rest of the day’s news. The scatter of all 353 announcements
+shows both the two March 2020 days and how narrow the surprises became:
+
+``` r
+
+all0$era <- ifelse(all0$date < zlb, "Before December 2008", "From December 2008")
+m20 <- all0[all0$date %in% march_2020, ]
+m20$text <- sub("^0", "", format(m20$date, "%d %B %Y"))
+ggplot(all0, aes(100 * mps, 100 * car)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = era), size = 1.4) +
+  geom_text(data = m20, aes(label = text), size = 3, hjust = -0.1, colour = "grey30") +
+  scale_colour_manual(values = c("#1d5f99", "#9e2a2b")) +
+  labs(
+    x = "Monetary policy surprise (basis points)", y = "Market abnormal return on the day (%)",
+    colour = NULL, title = "FOMC days, 1988 to 2023"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**FOMC days, 1988 to 2023**  
 
 ## 7. What replicates
 

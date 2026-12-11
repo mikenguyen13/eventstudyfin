@@ -311,6 +311,31 @@ ggplot(path, aes(date, 100 * cum, colour = index)) +
   labs(x = NULL, y = "Cumulative return since 29 November (%)", colour = NULL)
 ```
 
+Each index’s abnormal returns from day -1 to day +2 of each event, with
+95% prediction intervals from its estimation-window variance, show which
+days were unusual for that index:
+
+``` r
+
+ids <- fit_idx$params$event_id
+ev_lab <- c("2024-12-04" = "martial law", "2024-12-09" = "failed vote", "2024-12-16" = "impeachment")
+id_lab <- setNames(paste0(sub("_.*", "", ids), ", ", ev_lab[sub(".*_", "", ids)]), ids)
+autoplot(fit_idx, type = "ar", events = ids) +
+  facet_wrap(~event_id, nrow = 2, labeller = as_labeller(id_lab)) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(
+    x = "Trading day relative to day 0", title = "Abnormal returns of the two indices",
+    subtitle = "Constant mean model, 95% prediction intervals"
+  )
+```
+
+**Abnormal returns of the two indices**  
+Constant mean model, 95% prediction intervals
+
+The intervals exclude zero on day 0 of the failed vote for both indices,
+and on the KOSDAQ’s rebound the next day. On the morning after martial
+law both intervals include zero.
+
 ## 5. Several events on one calendar
 
 The firm-level study puts all 120 events, three per firm, through one
@@ -410,6 +435,39 @@ another 1.5% to 3.8%. Their abnormal returns are the clearest firm-level
 trace of the episode, consistent with investors marking down the
 Value-up program.
 
+Every firm’s CAR over (0, +2) against its own index, with the mean of
+each board as a black bar and the four financials in orange, shows that
+they stand out only after martial law:
+
+``` r
+
+set.seed(1)
+car$row <- ifelse(car$board == "KOSPI", 2, 1)
+car$y <- car$row + runif(nrow(car), -0.2, 0.2)
+car$kind <- ifelse(car$name %in% fin_names, "KOSPI financials", car$board)
+car$event <- factor(car$event, c("Martial law", "Failed vote", "Impeachment"))
+means <- aggregate(car ~ row + event, car, mean)
+ends <- do.call(rbind, lapply(split(car, car$event), function(f) {
+  f <- f[order(f$car), ][c(1, nrow(f)), ]
+  data.frame(event = f$event, car = f$car, y = f$row + c(-0.38, 0.38), label = f$name, hjust = c(0, 1))
+}))
+ggplot(car, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = kind), alpha = 0.7, size = 1.8) +
+  geom_segment(data = means, aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2) +
+  geom_text(data = ends, aes(label = label, hjust = hjust), size = 3, colour = "grey30") +
+  facet_wrap(~event) +
+  scale_y_continuous(breaks = 1:2, labels = c("KOSDAQ", "KOSPI"), expand = expansion(add = 0.5)) +
+  scale_colour_manual(values = c(KOSPI = "#1d5f99", KOSDAQ = "#9e2a2b", "KOSPI financials" = "#d08c2d")) +
+  labs(
+    x = "CAR over (0, +2) against own index (%)", y = NULL, colour = NULL,
+    title = "Three-day abnormal returns of each firm, by event"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**Three-day abnormal returns of each firm, by event**  
+
 ``` r
 
 ar <- es_ar(fit)
@@ -432,7 +490,8 @@ ggplot(caar_path, aes(event_time, 100 * caar, colour = board)) +
 The firm-level comparison of Section 5 asks whether a KOSDAQ firm fell
 more than the KOSDAQ. To compare the two boards directly, measure both
 against the same index. With the KOSPI as everyone’s market, the KOSDAQ
-firms’ abnormal return includes the KOSDAQ’s own extra fall:
+firms’ abnormal return includes the KOSDAQ’s own extra fall. For KOSPI
+firms the two benchmarks are the same index, so their points coincide:
 
 ``` r
 
@@ -442,15 +501,27 @@ day_0 <- sapply(both, function(f) {
   s <- es_split(f, by = "group", test = "kp", window = c(0, 0))$results
   stats::setNames(round(100 * s$estimate, 2), s$group)
 })
-day_0[order(match(sub(" KOS.*", "", rownames(day_0)), c("Martial law", "Failed vote", "Impeachment"))), ]
-#>                    Own index KOSPI for all
-#> Martial law KOSDAQ      0.47         -0.22
-#> Martial law KOSPI      -0.26         -0.26
-#> Failed vote KOSDAQ      0.47         -2.47
-#> Failed vote KOSPI      -0.06         -0.06
-#> Impeachment KOSDAQ     -1.56         -0.48
-#> Impeachment KOSPI      -0.41         -0.41
+grp <- rownames(day_0)[order(match(sub(" KOS.*", "", rownames(day_0)), c("Martial law", "Failed vote", "Impeachment")))]
+b0 <- data.frame(
+  group = factor(rep(rownames(day_0), 2), rev(grp)),
+  board = sub(".* ", "", rownames(day_0)),
+  benchmark = rep(colnames(day_0), each = nrow(day_0)),
+  caar = c(day_0)
+)
+ggplot(b0, aes(caar, group)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_line(aes(group = group), colour = "grey60") +
+  geom_point(aes(colour = board, shape = benchmark), size = 2.4) +
+  scale_colour_manual(values = c(KOSPI = "#1d5f99", KOSDAQ = "#9e2a2b"), guide = "none") +
+  scale_shape_manual(values = c("Own index" = 1, "KOSPI for all" = 16)) +
+  labs(
+    x = "Day-0 CAAR (%)", y = NULL, shape = "Benchmark",
+    title = "Day-0 CAAR under two benchmarks"
+  ) +
+  theme(legend.position = "bottom")
 ```
+
+**Day-0 CAAR under two benchmarks**  
 
 On the day after the failed vote, large KOSDAQ firms lost 2.5% more than
 the KOSPI implied. The naive t statistic is -3.43, the Kolari-Pynnonen
@@ -541,6 +612,72 @@ moves from -1.56% to -0.10%: the four financials were all of it. The
 KOSDAQ averages move by up to 1.2 percentage points and keep their
 signs, and the same two stand out, the failed vote over (0, +2) and the
 day after the passed vote.
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the firm-level average that the abstract reports, the day-0 loss
+of the twenty large KOSDAQ firms after the failed vote, measured against
+the KOSPI with the market model and the Kolari-Pynnonen test, under
+every standard alternative. It takes only those twenty events. Its
+estimation-window check by default includes a window that ends the day
+before the event window, which here would hold the martial law sessions
+of 4 and 5 December, so we set the gaps to 5, 10 and 30 days.
+
+``` r
+
+fv_kospi <- es_data(x$returns, ev[ev$group == "Failed vote KOSDAQ", ],
+  market_data = x$indices, market = "kospi", event_window = c(-1, 2), quiet = TRUE
+)
+rob <- es_robustness(fv_kospi,
+  model = "market", window = c(0, 0), test = "kp", gaps = c(5L, 10L, 30L),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+#> <es_robustness> baseline CAAR(0,0) = -0.0247 (market, kp test, p = 0.059), 20 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       3/7        
+#>  models     4     4/4       2/4        
+#>  windows    3     2/3       0/3        
+#>  estimation 9     9/9       0/9        
+#>  bootstrap  1     1/1       1/1        
+#>  placebo    7     7/7       5/7        
+#>   Diagnostics flag `correlation`, `sample_size`, `event_dates`. Tests robust to them: `crude`, `kp`, `grank`, `dutta`, `kp_overlap`, `sq`, `pooled`, `fama_macbeth`
+#>   Minimum detectable CAR(0,0): 0.0212 (power 80%, alpha 0.05)
+#>   Skipped bootstrap: the wild bootstrap by date needs at least 5 event dates, and the sample has 1.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob)
+```
+
+**Specification curve**  
+Dashed line: baseline estimate
+
+The loss is fragile. The baseline itself has p = 0.059, and outside the
+placebo most alternatives that reach 5% ignore something. Of the tests,
+only the t, Patell and BMP tests are significant, and all three ignore
+the correlation of firms that share a date. The bootstrap, also
+significant, resamples the firms as independent too. Of the models, the
+constant mean model puts the loss at 5.3% because it counts the KOSPI’s
+own fall as abnormal, and the market-adjusted model at 2.4% (p = 0.047).
+None of the 9 estimation windows makes it significant, and they put it
+between 1.5% and 2.5%. The extra loss reversed on day +1: the CAAR over
+(0, +1) is 0.02%, the only specification with the opposite sign.
+
+The placebo is kinder. Against pseudo-dates of the same twenty firms, 5
+of the 7 tests are significant, the Kolari-Pynnonen test with an
+empirical p-value of 0.020. The generalized rank test, the other test
+the diagnostics leave, gives 0.079. On the pseudo-dates the
+Kolari-Pynnonen test rejected in 1% of the samples and the t test in
+15%, so the correction for the shared date works here and the t test
+overstates. The pseudo-dates can also fall in the martial law and
+impeachment weeks, which would only widen the placebo distribution. The
+wild bootstrap by date is skipped because the twenty events share one
+date. The minimum detectable CAR of 2.1% is just below the loss, so
+twenty firms on one date can barely detect a move this size. The 30%
+limit plays no part, since Section 7 found no event-window day near it.
 
 ## 9. Notes for your own study
 

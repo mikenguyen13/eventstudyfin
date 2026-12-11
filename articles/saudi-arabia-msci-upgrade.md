@@ -464,9 +464,44 @@ c(same_day = cor(same_day$saudi, same_day$spx), on_tadawul = cor(mkt$saudi, mkt$
 ```
 
 The Saudi index correlates more with world stocks on the Saudi clock
-than on the calendar. Two benchmarks follow: the constant mean of the
-estimation window, and a regression on the aligned S&P 500 and Brent
-returns.
+than on the calendar, and on that clock the three series can be drawn on
+the same sessions. Each is set to 100 at the close of Wednesday 20 June,
+the last session before day 0:
+
+``` r
+
+lv <- mkt[mkt$date >= as.Date("2018-05-15") & mkt$date <= as.Date("2018-07-31"), ]
+lvl <- function(v, series) {
+  p <- cumprod(1 + lv[[v]])
+  data.frame(date = lv$date, series, value = 100 * p / p[lv$date == as.Date("2018-06-20")])
+}
+lev <- rbind(
+  lvl("saudi", "Index of MSCI's Saudi constituents"),
+  lvl("spx", "S&P 500"),
+  lvl("brent", "Brent crude")
+)
+ggplot(lev, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date("2018-06-20") + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("#d08c60", "#1d5f99", "grey50")) +
+  labs(
+    x = NULL, y = "Close of 20 June 2018 = 100", colour = NULL,
+    title = "The Saudi index, world stocks and oil on Tadawul's sessions"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**The Saudi index, world stocks and oil on Tadawul's sessions**  
+
+The index rose 0.4% on Thursday 21 June and 1.9% on Sunday 24 June. On
+the Sunday the S&P 500 and Brent, compounded over New York’s Thursday
+and Friday, fell 0.4% and 0.8%, so world stocks and oil do not explain
+the rise. By the end of July the index stood 1.9% above its close of 20
+June.
+
+Two benchmarks follow: the constant mean of the estimation window, and a
+regression on the aligned S&P 500 and Brent returns.
 
 ``` r
 
@@ -550,6 +585,27 @@ es_table(by_event)
 #>  MSCI  (0,1)  49 0.087    0.195      53.1       0.40  0.79  0.56 
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
 ```
+
+Over the whole event window the CAAR after either decision stays within
+1.3% of zero:
+
+``` r
+
+autoplot(by_event) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_colour_manual(values = c("#d08c60", "#1d5f99")) +
+  scale_fill_manual(values = c("#d08c60", "#1d5f99")) +
+  labs(
+    x = "Tadawul trading day relative to the Thursday after the announcement",
+    colour = NULL, fill = NULL,
+    title = "CAAR of the Tadawul stocks against the index, by decision",
+    subtitle = "95% intervals from the cross-section of stocks, which ignore the shared date"
+  )
+```
+
+**CAAR of the Tadawul stocks against the index, by decision**  
+95% intervals from the cross-section of stocks, which ignore the shared
+date
 
 Bank AlJazira and Al Othaim drop out of the FTSE event, because the
 price errors removed above fall in its window. Neither decision moved
@@ -646,6 +702,66 @@ by a few hundredths of a percent. None of it is significant either way.
 The market-level result depends more on the window than on the calendar:
 the reaction of the index is spread over Thursday and Sunday, and a test
 of day 0 alone finds little.
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the headline, the index’s CAR over days 0 and +1 of MSCI’s
+decision against the aligned S&P 500 and Brent, under the standard
+alternatives. The baseline is Patell’s test, which divides the CAR by
+the index’s own estimation-window standard deviation, as the p-value of
+section 4.2 does. With one series and one event there is no
+cross-section of CARs, so the t, BMP, KP and generalized rank tests, the
+bootstrap,
+[`es_diagnose()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_diagnose.md)
+and the minimum detectable effect have nothing to work on and the
+battery leaves them out:
+
+``` r
+
+dm_msci <- es_data(market, mev[mev$event == "MSCI", ],
+  market_data = mkt, factors = c(spx = "spx", brent = "brent"),
+  event_date = "announced", exchange = "XSAU", event_window = c(-10, 10), quiet = TRUE
+)
+rob <- es_robustness(dm_msci,
+  model = global, models = list("mean", global), test = "patell", window = c(0, 1),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+#> <es_robustness> baseline CAAR(0,1) = 0.0208 (global, patell test, p = 0.083), 1 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      3     3/3       0/3        
+#>  models     2     2/2       0/2        
+#>  windows    5     3/5       0/5        
+#>  estimation 9     9/9       3/9        
+#>  placebo    3     3/3       0/3        
+#>   Skipped bootstrap: the bootstrap needs at least 3 events, and the sample has 1.
+#>   Skipped diagnose: es_diagnose() needs at least 3 events with a defined CAR; there are 1.
+#>   Skipped mde: es_mde() needs at least 3 events with a CAR.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "CAR(0, +1) of the index", title = "The index's reaction to MSCI's decision across specifications")
+```
+
+**The index's reaction to MSCI's decision across specifications**  
+Dashed line: baseline estimate
+
+The size of the rise hardly depends on the benchmark or the estimation
+window. The constant mean also gives 2.1%, and the nine estimation
+windows give 1.9% to 2.1%. The p-value moves more. It falls below 5%
+with every 120-day estimation window and stays above it with 60 or 240
+days. The windows repeat what the figure of section 4.2 shows. Day 0
+alone and days -1 to +1 are small, and the longer windows are negative
+because they take in the fall before day 0 and the give-back after. The
+placebo asks how often the index has a standardized two-day CAR at least
+this far from zero on dates with no MSCI news. On 100 random dates of
+the same series the empirical p-value is 0.06, close to the baseline’s
+0.08. The placebo agrees with the normal approximation: the rise is
+unusual for the index but falls short of 5%.
 
 ## 6. Notes for your own study
 

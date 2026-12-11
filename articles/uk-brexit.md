@@ -357,6 +357,41 @@ script uses the Yahoo symbols directly.
 
 ## 4. The event study in sterling
 
+Before any model, the raw prices. Each series below is set to 100 at the
+close of 23 June, the last close before the result:
+
+``` r
+
+lvl <- function(d, v, series) {
+  d <- d[d$date >= as.Date("2016-06-01") & d$date <= as.Date("2016-07-29") & !is.na(d[[v]]), ]
+  data.frame(date = d$date, series, value = 100 * d[[v]] / d[[v]][d$date == as.Date("2016-06-23")])
+}
+lev <- rbind(
+  lvl(x$indices, "ftse100", "FTSE 100"),
+  lvl(x$indices, "ftse250", "FTSE 250"),
+  lvl(x$fx, "rate", "Sterling in dollars")
+)
+ggplot(lev, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date("2016-06-23") + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("#1d5f99", "#9e2a2b", "#d08c2d")) +
+  labs(
+    x = NULL, y = "Close of 23 June 2016 = 100", colour = NULL,
+    title = "The FTSE indices and sterling around the referendum"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**The FTSE indices and sterling around the referendum**  
+
+On 24 June the FTSE 100 fell 3.1%, the FTSE 250 7.2% and sterling 7.8%.
+The FTSE 100 was back above its level of 23 June by the end of the
+month, the FTSE 250 had nearly recovered by the end of July, and
+sterling was still 10.3% lower then. A falling pound raises the sterling
+value of foreign earnings, which the FTSE 100 has more of, so the raw
+prices already hint at the cross-sectional result of Section 6.
+
 The first design follows the paper: sterling returns, the FTSE 350 as
 the market, the estimation window (-160, -11) and an event window from
 day -5 to day +20.
@@ -423,19 +458,18 @@ The days before the vote are not quiet:
 
 ``` r
 
-aar[aar$event_time <= 2, c("event_time", "aar", "t")]
-#> # A tibble: 8 × 3
-#>   event_time       aar       t
-#>        <int>     <dbl>   <dbl>
-#> 1         -5  0.00840   4.52  
-#> 2         -4  0.00944   4.83  
-#> 3         -3 -0.000767 -0.707 
-#> 4         -2  0.000106  0.0766
-#> 5         -1  0.000962  0.905 
-#> 6          0 -0.0385   -5.08  
-#> 7          1 -0.0358   -6.41  
-#> 8          2  0.00915   3.28
+autoplot(fit_gbp, type = "aar") +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(
+    x = "Trading day relative to 24 June 2016",
+    title = "Average abnormal return, sterling, FTSE 350 market model",
+    subtitle = "95% intervals from the cross-section of firms, which ignore the shared date"
+  )
 ```
+
+**Average abnormal return, sterling, FTSE 350 market model**  
+95% intervals from the cross-section of firms, which ignore the shared
+date
 
 Abnormal returns were positive on 17 and 20 June (days -5 and -4), as in
 the paper’s Table 1. A referendum is a probabilistic event: if investors
@@ -657,6 +691,37 @@ rbind(head(car, 6), tail(car, 6))
 #> 12 Fresnillo            FTSE 100  0.218
 ```
 
+Every firm’s two-day CAR, with the mean of each index as a black bar,
+shows both the gap and how small it is next to the dispersion within
+each index:
+
+``` r
+
+set.seed(1)
+car$row <- as.integer(factor(car$index))
+car$y <- car$row + runif(nrow(car), -0.2, 0.2)
+means <- aggregate(car ~ row, car, mean)
+ends <- data.frame(
+  car = c(car$car[1], car$car[nrow(car)]),
+  y = c(car$row[1], car$row[nrow(car)]) - 0.38,
+  label = c(paste(car$name[1:3], collapse = ", "), paste(rev(tail(car$name, 3)), collapse = ", ")),
+  hjust = c(0, 1)
+)
+ggplot(car, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = index), alpha = 0.6, size = 1.8) +
+  geom_segment(data = means, aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2) +
+  geom_text(data = ends, aes(label = label, hjust = hjust), size = 3, colour = "grey30") +
+  scale_y_continuous(breaks = 1:2, labels = levels(factor(car$index)), expand = expansion(add = 0.5)) +
+  scale_colour_manual(values = c("#1d5f99", "#9e2a2b"), guide = "none") +
+  labs(
+    x = "Two-day CAR, 24 and 27 June 2016 (%)", y = NULL,
+    title = "Two-day abnormal returns of each firm, by index"
+  )
+```
+
+**Two-day abnormal returns of each firm, by index**  
+
 ## 7. Robustness
 
 The two-day CAAR in sterling with other choices of benchmark, model and
@@ -698,6 +763,69 @@ changes the benchmark. The market-adjusted model, a beta of one for
 every firm, gives the weakest statistics, since it leaves in each firm’s
 abnormal return the part of the market’s fall that a beta below or above
 one would have explained.
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the headline, the two-day CAAR in sterling of all firms from the
+market model against the FTSE 350, tested with the Kolari-Pynnonen
+statistic, under every standard alternative at once: other tests,
+models, event windows and estimation windows, a bootstrap, placebo
+dates, the diagnostics and the minimum detectable effect.
+
+``` r
+
+rob <- es_robustness(d_gbp,
+  model = "market", test = "kp", window = c(0, 1),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+#> <es_robustness> baseline CAAR(0,1) = -0.0743 (market, kp test, p = 0.004), 115 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       7/7        
+#>  models     4     4/4       3/4        
+#>  windows    4     4/4       4/4        
+#>  estimation 9     9/9       9/9        
+#>  bootstrap  1     1/1       1/1        
+#>  placebo    7     7/7       6/7        
+#>   Diagnostics flag `correlation`, `event_variance`, `event_dates`. Tests robust to them: `kp`, `grank`, `dutta`, `kp_overlap`, `grank_z`, `pooled`, `fama_macbeth`
+#>   Minimum detectable CAR(0,1): 0.0351 (power 80%, alpha 0.05)
+#>   Skipped bootstrap: the wild bootstrap by date needs at least 5 event dates, and the sample has 1.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob)
+```
+
+**Specification curve**  
+Dashed line: baseline estimate
+
+All 32 specifications keep the negative sign, and 30 are significant at
+5%. One of the 2 that are not is the constant-mean model. With no market
+term, each firm’s abnormal return keeps the market’s own fall, so the
+two-day CAAR nearly doubles to -14.4%, but that fall is common to every
+firm and the Kolari-Pynnonen test discounts it (p = 0.15). This is the
+lesson of Section 5 again: a benchmark that leaves the UK market in the
+abnormal return makes the loss larger and the evidence weaker.
+
+Two checks adapt to the single date. The placebo moves all 115 firms
+together to one random pseudo-date, so each placebo sample keeps the
+common shock, and none of the 100 pseudo-dates gave a Kolari-Pynnonen
+statistic as large as 24 June did (empirical p = 0.0099, the smallest
+that 100 samples allow). The generalized sign test is the other
+specification that falls short (empirical p = 0.089). Its statistic
+counts firms as if they moved independently, but abnormal returns on one
+date are correlated, and on 8 of the pseudo-dates the split between
+winners and losers was at least as lopsided as on 24 June. The wild
+bootstrap clustered by date is skipped, since one date is one cluster.
+The bootstrap-t that remains resamples firms as if they were
+independent, like the t, Patell and BMP tests. The diagnostics flag the
+cross-sectional correlation, the event-induced variance and the shared
+date, and of the tests in the battery they leave only the
+Kolari-Pynnonen and generalized rank tests to trust. Both reject. The
+minimum detectable two-day CAR, 3.5%, is less than half the loss we
+measure.
 
 ## 8. Notes for your own study
 

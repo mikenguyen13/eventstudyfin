@@ -66,6 +66,7 @@ Other robustness:
 [`es_mde()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_mde.md),
 [`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md),
 [`es_power()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_power.md),
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md),
 [`es_sensitivity()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_sensitivity.md)
 
 ## Examples

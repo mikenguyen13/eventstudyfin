@@ -442,6 +442,44 @@ nonfin <- !three$sector %in% c("Banks", "Insurers and brokers")
 mar <- three$event == "Section 301 memorandum"
 ```
 
+The same in levels, for the two indices and the equal-weighted average
+of the large A shares on the days they traded, each set to 100 at the
+close before day 0:
+
+``` r
+
+ew <- aggregate(ret ~ date, x$prices[x$prices$volume > 0, ], mean)
+mk <- merge(x$indices, setNames(ew, c("date", "large")), by = "date")
+lev <- do.call(rbind, lapply(seq_len(nrow(events)), function(i) {
+  r <- mk[match(cal[match(events$event_date[i], cal) + -5:10], mk$date), c("XSHG", "XSHE", "large")]
+  r[1, ] <- 0
+  data.frame(
+    event = events$event[i], event_time = -5:10,
+    series = rep(c("SSE Composite", "SZSE Component", "117 large A shares"), each = 16),
+    value = unlist(lapply(r, function(v) 100 * cumprod(1 + v) / prod(1 + v[1:5])))
+  )
+}))
+ggplot(lev, aes(event_time, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~event) +
+  scale_colour_manual(values = c("grey20", "#1d5f99", "#d08c60")) +
+  labs(
+    x = "Trading day relative to day 0 in China", y = "Close of day -1 = 100", colour = NULL,
+    title = "The two indices and the average large A share"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**The two indices and the average large A share**  
+
+The indices and the large shares fell together in March and June and
+rose together in September. By day +10 the SSE Composite was 2.2 percent
+below its close before the memorandum, 7.8 percent below its close
+before the June list, and 2.8 percent above its close before the
+September list.
+
 Around the memorandum the large A shares lost 4.05% on average, and the
 nonfinancial ones 3.75%, close to the paper’s 4.1% for all nonfinancial
 firms. Nearly all of it is the market: the SSE Composite fell 3.4% and
@@ -666,6 +704,20 @@ es_table(after)
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
 ```
 
+``` r
+
+autoplot(after) +
+  scale_colour_manual(values = c("#9e2a2b", "#1d5f99")) +
+  scale_fill_manual(values = c("#9e2a2b", "#1d5f99")) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(
+    x = "Trading day relative to the first limit hit", colour = NULL, fill = NULL,
+    title = "CAAR around the first limit hit of a stock, by direction"
+  )
+```
+
+**CAAR around the first limit hit of a stock, by direction**  
+
 The day-0 abnormal returns are large by construction. Afterwards the
 drift is small: -0.7 percent on the day after a limit-down hit (BMP t =
 -1.70) and 0.2 percent after a limit-up hit, and nothing over days +1 to
@@ -756,22 +808,40 @@ All firms share each event date, so the standard errors understate the
 uncertainty a little: the average correlation of the firms’
 estimation-window residuals is 0.041.
 
-Around the memorandum banks fell most against their index (in percent,
-below). One day of sixteen banks cannot tell trade news from other news:
+Around the memorandum banks fell most against their index. Each firm’s
+CAR, with the mean of its sector as a black bar and the sectors in the
+order of their means. One day of sixteen banks cannot tell trade news
+from other news:
 
 ``` r
 
-m <- car[car$event == "Section 301 memorandum", ]
-round(100 * sort(tapply(m$car, m$sector, mean)), 2)
-#>                      Banks Electronics and appliances 
-#>                      -2.67                      -1.21 
-#>    Transport and utilities        Machinery and autos 
-#>                      -0.79                       0.53 
-#>       Insurers and brokers  Property and construction 
-#>                       0.64                       0.67 
-#>        Consumer and health       Energy and materials 
-#>                       0.99                       1.30
+m <- car[car$event == "Section 301 memorandum", c("name", "sector", "car")]
+m <- m[order(m$car), ]
+sectors <- names(sort(tapply(m$car, m$sector, mean)))
+m$row <- match(m$sector, sectors)
+set.seed(1)
+m$y <- m$row + runif(nrow(m), -0.2, 0.2)
+ends <- data.frame(
+  car = m$car[c(1, nrow(m))], y = m$row[c(1, nrow(m))] - 0.38,
+  label = m$name[c(1, nrow(m))], hjust = c(0, 1)
+)
+ggplot(m, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = sector == "Electronics and appliances"), alpha = 0.7, size = 1.8) +
+  geom_segment(
+    data = aggregate(car ~ row, m, mean),
+    aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2
+  ) +
+  geom_text(data = ends, aes(label = label, hjust = hjust), size = 3, colour = "grey30") +
+  scale_y_continuous(breaks = seq_along(sectors), labels = sectors, expand = expansion(add = 0.5)) +
+  scale_colour_manual(values = c("#1d5f99", "#9e2a2b"), guide = "none") +
+  labs(
+    x = "CAR from day -1 to day +1 around 23 March 2018 (%)", y = NULL,
+    title = "Abnormal returns around the memorandum, by sector"
+  )
 ```
+
+**Abnormal returns around the memorandum, by sector**  
 
 ## 7. Robustness
 
@@ -808,6 +878,61 @@ rob[rob$test == "kp", -3]
 No benchmark finds an abnormal return over the three days around the
 memorandum, and all three find the large firms’ relative strength around
 19 June.
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the headline null, the CAR from day -1 to day +1 of the
+memorandum in the market model with the Kolari-Pynnonen test, under
+every standard alternative. It takes the memorandum alone, the
+abstract’s event, since the firms beat the indices on 19 June and
+pooling the two would mix different news. The placebo refits the study
+for each pseudo-date, so 50 of them keep the run under two minutes:
+
+``` r
+
+rob <- es_robustness(study(ev[ev$event == s301, ]),
+  model = "market", test = "kp", window = c(-1, 1), n_sims = 50, seed = 1, quiet = TRUE
+)
+rob
+#> <es_robustness> baseline CAAR(-1,1) = -0.0007 (market, kp test, p = 0.773), 116 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       0/7        
+#>  models     4     3/4       1/4        
+#>  windows    4     2/4       1/4        
+#>  estimation 9     3/9       0/9        
+#>  bootstrap  1     1/1       0/1        
+#>  placebo    7     7/7       0/7        
+#>   Diagnostics flag `correlation`, `event_dates`. Tests robust to them: `crude`, `kp`, `adj_patell`, `corrado`, `cz_sign`, `grank`, `dutta`, `date_portfolio`, `kp_overlap`, `sq` (+4 more)
+#>   Minimum detectable CAR(-1,1): 0.0091 (power 80%, alpha 0.05)
+#>   Skipped bootstrap: the wild bootstrap by date needs at least 5 event dates, and the sample has 1.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "CAAR(-1, 1) around the memorandum", title = "The memorandum's abnormal return across specifications")
+```
+
+**The memorandum's abnormal return across specifications**  
+Dashed line: baseline estimate
+
+No test rejects over the three days, under any estimation window or
+against the placebo, and the estimate changes sign across estimation
+windows because it is so close to zero. The 3 specifications that reject
+measure something else. The mean model finds -4.5 percent, the fall of
+the market itself, which Section 4 showed in the raw returns. Day 0
+alone finds the gain against the indices, 1.2 percent, and the window
+from day -5 to day +5 a loss of 3.1 percent, of which 1.5 percent came
+in the five days before day 0 and the rest after it.
+
+The null is informative. The minimum detectable CAR is 0.91 percent, so
+a three-day abnormal loss of even a quarter of the paper’s 4.1 percent
+raw fall would have shown. The diagnostics flag the correlation of 116
+firms on a single date, which rules out the cross-sectional t, Patell
+and BMP tests and leaves the Kolari-Pynnonen test of the baseline. One
+date is also why the wild bootstrap by date was skipped.
 
 ## 8. Notes for your own study
 

@@ -285,6 +285,43 @@ es_check_calendar(x$market$date, market = x$market$market)
 
 ## 4. The event study
 
+Before any model, the raw prices. Each series below is set to 100 at the
+last close before the dismissal, that of the JSE on 9 December for the
+stocks and the noon rate in New York for the rand:
+
+``` r
+
+banks_ret <- aggregate(ret ~ date, x$returns[x$returns$firm %in% x$firms$firm[x$firms$sector == "Bank"], ], mean)
+fx_ok <- x$fx[!is.na(x$fx$rate), ]
+lvl <- function(date, value, series) {
+  k <- date >= as.Date("2015-11-23") & date <= as.Date("2015-12-31")
+  data.frame(date = date[k], series, value = 100 * value[k] / value[date == as.Date("2015-12-09")])
+}
+lev <- rbind(
+  lvl(x$market$date, cumprod(1 + x$market$market), "FTSE/JSE All Share"),
+  lvl(banks_ret$date, cumprod(1 + banks_ret$ret), "Six banks, equal-weighted"),
+  lvl(fx_ok$date, fx_ok$rate, "Rand in dollars")
+)
+ggplot(lev, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date(c("2015-12-09", "2015-12-13")) + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("#1d5f99", "#d08c60", "#9e2a2b")) +
+  labs(
+    x = NULL, y = "Close of 9 December 2015 = 100", colour = NULL,
+    title = "JSE stocks and the rand around Nenegate"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+**JSE stocks and the rand around Nenegate**  
+
+By 11 December the J203 had fallen 2.9%, the banks 16.8% and the rand
+7.5%. The banks recovered part of the loss on 14 and 15 December and
+ended the year 5.8% below their close of 9 December, while the index
+ended 2.4% above it. The rand fell again after its rebound and ended the
+year 5.7% lower.
+
 Each firm has two events. The announcement times go in as date-times in
 Johannesburg time, and `exchange = "XJSE"` moves any announcement at or
 after the 17:00 close to the next trading day:
@@ -615,6 +652,30 @@ b1 <- sectors[[1]]$coef
 b3 <- sectors[[3]]$coef
 ```
 
+The two sector coefficients of the four regressions, with 95% intervals:
+
+``` r
+
+cf <- do.call(rbind, lapply(names(sectors), function(m) cbind(model = m, sectors[[m]]$coef[-1, ])))
+cf$event <- factor(sub(",.*", "", cf$model), c("Dismissal", "Appointment"))
+cf$se <- sub(".*, ", "", cf$model)
+cf$term <- ifelse(cf$term == "bankTRUE", "Banks", "Other financial")
+cf$half <- qt(0.975, cf$df) * cf$std_error
+ggplot(cf, aes(term, 100 * estimate, colour = se)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_pointrange(aes(ymin = 100 * (estimate - half), ymax = 100 * (estimate + half)),
+    position = position_dodge(width = 0.4)
+  ) +
+  facet_wrap(~event) +
+  scale_colour_manual(values = c(HC3 = "#1d5f99", portfolio = "#d08c60"), labels = c("HC3", "Portfolio")) +
+  labs(
+    x = NULL, y = "CAR(0, +1) against non-financial firms (%)", colour = "Standard errors",
+    title = "Financial firms against the rest, after each announcement"
+  )
+```
+
+**Financial firms against the rest, after each announcement**  
+
 Banks and other financial firms moved together. After the dismissal they
 fell 14.5% and 14.3% more than non-financial firms, and after the
 appointment they rose 8.3% and 8.8% more. The portfolio t statistics are
@@ -675,6 +736,63 @@ narrower question. Two limits remain. Financial firms are part of the
 J203 index, so their fall lowered every firm’s benchmark and biased the
 non-financial abnormal returns upward. And Old Mutual and Liberty,
 missing, were large financials.
+
+[`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
+reruns the headline, the six banks’ CAAR over days 0 and +1 of Nene’s
+dismissal from the market model, with the Kolari-Pynnonen test, under
+every standard alternative. It takes the dismissal alone, because the
+appointment carried the opposite news and pooling the two would cancel
+them:
+
+``` r
+
+banks <- es_data(x$returns, ev[ev$bank & ev$news == "Nene dismissed", ],
+  market_data = x$market, market = "market", event_date = "announced",
+  exchange = "XJSE", event_window = c(-5, 9), quiet = TRUE
+)
+rob <- es_robustness(banks, test = "kp", window = c(0, 1), n_sims = 100, seed = 1, quiet = TRUE)
+rob
+#> <es_robustness> baseline CAAR(0,1) = -0.1453 (market, kp test, p = 0.004), 6 events
+#>   Specifications with the baseline's sign, and also significant at 0.05:
+#>  check      specs same_sign significant
+#>  tests      7     7/7       7/7        
+#>  models     4     4/4       4/4        
+#>  windows    4     4/4       3/4        
+#>  estimation 9     9/9       9/9        
+#>  bootstrap  1     1/1       1/1        
+#>  placebo    7     7/7       5/7        
+#>   Diagnostics flag `correlation`, `event_variance`, `sample_size`, `event_dates`. Tests robust to them: `kp`, `grank`, `dutta`, `kp_overlap`, `pooled`, `fama_macbeth`
+#>   Minimum detectable CAR(0,1): 0.0407 (power 80%, alpha 0.05)
+#>   Skipped bootstrap: the wild bootstrap by date needs at least 5 event dates, and the sample has 1.
+#>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
+```
+
+``` r
+
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "CAAR(0, +1) of the six banks", title = "The banks' loss after the dismissal across specifications")
+```
+
+**The banks' loss after the dismissal across specifications**  
+Dashed line: baseline estimate
+
+The bank loss survives every test, model and estimation window, and the
+bootstrap. The constant mean, which counts the market’s own fall as
+abnormal, makes it larger. The one window that loses significance is
+(-5, +5). It takes in days +2 and +3, when Gordhan’s appointment
+returned much of the loss, and the CAAR shrinks to -5.0% (p = 0.08). All
+six banks share one event date, so the wild bootstrap by date has a
+single cluster and is skipped, and the placebo moves the six banks
+together to each random date, which keeps the correlation between them.
+Against those dates the KP statistic has an empirical p-value of 0.01,
+the smallest that 100 samples allow. The generalized sign and rank tests
+are the exceptions (empirical p = 0.16 and 0.07). They look only at
+signs and ranks, and banks that move together often all fall on the same
+day, so six losses out of six are not rare. The diagnostics flag the
+shared date, the higher variance of the event days and the small sample,
+and the KP test is robust to all three. With six banks the minimum
+detectable CAR is 4.1%, far below the loss.
 
 ## 9. Notes for your own study
 
