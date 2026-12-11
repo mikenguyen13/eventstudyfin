@@ -67,6 +67,7 @@ Other robustness:
 \code{\link{es_mde}()},
 \code{\link{es_placebo}()},
 \code{\link{es_power}()},
-\code{\link{es_pseudo_portfolio}()}
+\code{\link{es_pseudo_portfolio}()},
+\code{\link{es_robustness}()}
 }
 \concept{robustness}

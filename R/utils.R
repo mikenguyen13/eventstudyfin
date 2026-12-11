@@ -222,6 +222,27 @@ posix_tz <- function(x) {
 }
 posix_to_date <- function(x) as.Date(format(as.POSIXct(x), "%Y-%m-%d", tz = posix_tz(x)))
 
+# match() on two Dates compares them as text, about 75 times slower than
+# comparing day numbers. floor() keeps the text version's day granularity.
+match_date <- function(x, table) {
+  if (inherits(x, "Date") && inherits(table, "Date")) {
+    match(floor(unclass(x)), floor(unclass(table)))
+  } else {
+    match(x, table)
+  }
+}
+
+# do.call(rbind, x) on many data frames is slow. When every piece has the
+# same plain columns in the same order, join column by column instead.
+rbind_frames <- function(x) {
+  x <- x[!vapply(x, is.null, NA)]
+  if (length(x) < 2) return(if (length(x)) x[[1]])
+  cols <- function(d) vapply(d, function(v) if (is.atomic(v) && is.null(dim(v))) class(v)[1] else NA_character_, "")
+  cls <- cols(x[[1]])
+  if (anyNA(cls) || !all(vapply(x, function(d) identical(cols(d), cls), NA))) return(do.call(rbind, x))
+  list2DF(lapply(stats::setNames(nm = names(cls)), function(n) unname(do.call(c, unname(lapply(x, `[[`, n))))))
+}
+
 # ---------------------------------------------------------------------------
 # Inference helpers
 

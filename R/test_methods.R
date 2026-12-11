@@ -226,8 +226,12 @@ es_test_crude <- function() {
     }
     L <- diff(ctx$window) + 1
     m <- wmean(ctx$values, ctx$weights)
+    s <- stats::sd(aar, na.rm = TRUE)
+    # a benchmark averaged from the sample's own firms makes every AAR zero,
+    # and rounding noise over rounding noise is no test
+    flat <- !is.finite(s) || s <= 1e-8 * stats::sd(ctx$ar$ar[ctx$ar$window == "estimation"], na.rm = TRUE)
     list(
-      statistic = m / (sqrt(L) * stats::sd(aar, na.rm = TRUE)),
+      statistic = if (flat) NA_real_ else m / (sqrt(L) * s),
       distribution = "t", df = sum(!is.na(aar)) - 1, estimate = m
     )
   }, label = "Crude dependence adjustment", reference = "Brown and Warner (1980, 1985)", weighted = TRUE)
@@ -876,6 +880,12 @@ es_test_grank <- function(type = c("t", "z")) {
   es_test_method(if (type == "z") "grank_z" else "grank", function(ctx) {
     tb <- ctx$table
     n <- nrow(tb)
+    s <- stats::sd(tb$scar)
+    # fewer than two events: the SCAR cannot be re-standardised across
+    # events, and ranking an NA would return the same statistic every time
+    if (!is.finite(s) || s == 0) {
+      return(list(statistic = NA_real_, distribution = if (type == "z") "normal" else "t", df = NA_real_))
+    }
     est <- est_rows(ctx)
     # The CAR enters as one extra "day" (re-standardised SCAR) ranked with the
     # estimation-window standardised residuals; day0 is a placeholder label.
@@ -883,7 +893,7 @@ es_test_grank <- function(type = c("t", "z")) {
     g <- data.frame(
       id = c(est$event_id, tb$event_id),
       t = c(est$event_time, rep(day0, n)),
-      x = c(est$sar, tb$scar / stats::sd(tb$scar))
+      x = c(est$sar, tb$scar / s)
     )
     U <- stats::ave(g$x, g$id, FUN = urank)
     Ubar <- tapply(U, g$t, mean)

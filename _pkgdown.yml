@@ -251,9 +251,10 @@ reference:
       - es_market_response
   - title: Robustness and inference
     desc: >
-      Bootstrap and placebo inference, estimation-window sensitivity, power
-      and long-run pseudo-portfolios.
+      The whole battery in one call, bootstrap and placebo inference,
+      estimation-window sensitivity, power and long-run pseudo-portfolios.
     contents:
+      - es_robustness
       - es_bootstrap
       - es_placebo
       - es_sensitivity

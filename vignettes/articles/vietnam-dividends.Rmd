@@ -294,6 +294,75 @@ and the gap over (-5, -1) is `r pct(gap(by_news_vw, "(-5,-1)"))`
 (`r fmt_p(gap_p(by_news_vw, "(-5,-1)"))`). The choice of index changes
 little over windows this short.
 
+## 4.2 Every check at once
+
+`es_robustness()` reruns the headline, the (0, 1) CAAR of dividend
+increases from the market model, tested with the Kolari-Pynnonen
+statistic, under every standard alternative at once: other tests, models,
+event windows and estimation windows, bootstraps, placebo dates, the
+diagnostics and the minimum detectable effect. Increases and decreases do
+not react alike, so the battery runs on the increases alone:
+
+```{r}
+d_inc <- es_data(vn$returns, ev[ev$news %in% "Increase", ],
+  market_data = vn$market, market = "market",
+  estimation_window = c(-130, -11), event_window = c(-10, 5),
+  min_estimation = 80, max_missing_event = 2, max_zero_returns = 0.5,
+  quiet = TRUE
+)
+rob <- es_robustness(d_inc,
+  model = "market", test = "kp", window = c(0, 1),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, include = FALSE}
+rs <- rob$summary[rob$summary$check != "baseline", ]
+rs_mean <- rs[rs$check == "models" & rs$spec == "mean", ]
+rs_day0 <- rs[rs$check == "windows" & rs$window == "(0,0)", ]
+rs_wide <- rs[rs$check == "windows" & rs$window == "(-5,5)", ]
+n_inc <- with(by_news$results, n[group == "Increase" & window == "(0,1)" & test == "kp"])
+pl <- rob$results$placebo
+pl_kp <- pl$actual[pl$actual$test == "kp", ]
+n_dates <- with(rob$study$fit$events, length(unique(trading_date[status == "ok"])))
+```
+
+```{r, fig.alt = "Specification curve of the (0, 1) CAAR of dividend increases across the robustness battery, one point per specification sorted by estimate and coloured by check. Every estimate is above zero, from about 0.2% for day 0 alone to about 2.1% for the window (-5, 5), and most lie close to the baseline of 0.7%."}
+autoplot(rob)
+```
+
+The baseline has `r rob$baseline$n` events and a CAAR of
+`r pct(rob$baseline$estimate)`, against `r n_inc` and
+`r pct(caar(by_news, "Increase", "(0,1)"))` in Section 4. Built from the
+increases alone, the data no longer mask the other notices out of each
+estimation window, which moves the market model estimates a little and
+changes which events reach the minimum of 80 estimation days.
+
+All `r nrow(rs)` specifications keep the positive sign, and
+`r sum(rs$significant)` are significant at 5%. The other
+`r nrow(rs) - sum(rs$significant)` say something about the data. Day 0 alone earns `r pct(rs_day0$estimate)`
+(`r fmt_p(rs_day0$p_value)`): notices often come after the close, and the
+reaction falls on day 1. The constant-mean model earns
+`r pct(rs_mean$estimate)` (`r fmt_p(rs_mean$p_value)`): without a market
+term, the market's moves stay in every abnormal return and drown the
+effect. The window (-5, 5) earns the most, `r pct(rs_wide$estimate)`,
+because it adds the run-up before the notice.
+
+The `r rob$baseline$n` increases fall on `r n_dates` dates, so a few
+share one, and the placebo moves the events of each date together to one
+pseudo-date. None of the `r pl$settings$n_sims` placebo samples gave a
+Kolari-Pynnonen statistic as large as the real one (empirical
+`r fmt_p(pl_kp$empirical_p)`, the smallest that `r pl$settings$n_sims`
+samples allow). With that many dates the wild bootstrap clustered by date
+can run, and it agrees with the bootstrap-t. The diagnostics flag fat tails and thin trading, as one
+expects on HOSE, and every test in the battery is among those robust to
+them. The minimum detectable two-day CAR is
+`r pct(rob$results$mde$mde[1])`, just below the estimate. A sample of
+this size would likely miss an effect much smaller than the one found
+here, so the insignificant decreases do not show that decreases have no
+effect.
+
 # 5. Price limits {#limits}
 
 A stock that closes at its limit has not finished reacting.
@@ -362,6 +431,38 @@ for final ones. This is the pattern the timing predicts: by the time a
 final dividend's record date is announced, the AGM has made its size
 public.
 
+The CAAR paths of each group add the timing:
+
+```{r, fig.alt = "Two panels of cumulative average abnormal returns from day -10 to day 5 with 95% bands, interim dividends on the left and final dividends on the right, one line each for increases, no change and decreases. In the interim panel all three groups drift up to between 1% and 1.5% by day -1, and increases climb on to about 2.4% by day 1 while the other two stay near 1.2%. In the final panel increases rise to about 2.7% by day -1 and 3.8% by day 5, no change to about 2.1% and 3.2%, and decreases stay near zero, all with wide bands.", fig.height = 4.5}
+paths <- do.call(rbind, Map(function(f, g) cbind(group = g, es_aar(f)), by_kind$fits, names(by_kind$fits)))
+paths$kind <- factor(sub(":.*", "", paths$group), levels = c("Interim", "Final"))
+paths$news <- factor(sub(".*: ", "", paths$group), levels = names(by_news$fits))
+ggplot(paths, aes(event_time, 100 * caar, colour = news, fill = news)) +
+  geom_hline(yintercept = 0, colour = "grey50") +
+  geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
+  geom_ribbon(aes(ymin = 100 * caar_low, ymax = 100 * caar_high), alpha = 0.12, colour = NA) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~kind) +
+  labs(
+    x = "Trading day relative to the notice", y = "CAAR (%)", colour = NULL, fill = NULL,
+    title = "CAAR of interim and final dividends, by news"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+cq <- function(g, day) with(paths, caar[group == g & event_time == day])
+```
+
+Increases of both kinds run up before the notice, and decreases rise
+less. At the notice only interim increases keep rising, from a CAAR of
+`r pct(cq("Interim: Increase", -1))` on day -1 to
+`r pct(cq("Interim: Increase", 1))` on day 1, while final increases move
+from `r pct(cq("Final: Increase", -1))` to
+`r pct(cq("Final: Increase", 1))`. Each final group has at most
+`r max(by_kind$results$n[startsWith(by_kind$results$group, "Final")])`
+events, so its band is wide.
+
 # 7. The size of the change {#size}
 
 If dividends signal, larger changes should move prices more. We regress
@@ -388,6 +489,9 @@ es_table(list("(1) OLS" = m1, "(2) OLS" = m2, "(3) Date cluster" = m3),
 b <- tidy(m3)
 b_y <- b[b$term == "yield_pct", ]
 b <- b[b$term == "dchange_pct", ]
+cs <- es_car(fit, window = c(0, 1))
+cs <- cs[!is.na(cs$yield_pct), ]
+cs$news <- factor(cs$news, levels = names(by_news$fits))
 ```
 
 Columns (1) and (2) use HC3 standard errors, and column (3) clusters by
@@ -399,6 +503,24 @@ yield comes with a `r pct(b_y$estimate)` higher CAR
 (`r fmt_p(b_y$p.value)`). With the ex-date a week away, this fits
 investors buying ahead of a large dividend at least as well as it fits a
 signal.
+
+Each event's CAR against its yield, with the least squares line of the
+CAR on the yield alone, shows how gentle that slope is next to the
+spread of the CARs, which run from `r pct(min(cs$car), 0)` to
+`r pct(max(cs$car), 0)`:
+
+```{r, fig.alt = "Scatter of the two-day CAR of each event against its dividend yield, which runs from about 0.5% to 13.5%, coloured by increase, no change and decrease, with a least squares line rising from about -0.3% at the lowest yields to about 2.5% at the highest. The CARs spread from about -11% to 14%, and the events with the highest yields are mostly increases."}
+ggplot(cs, aes(yield_pct, 100 * car)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = news), alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, colour = "black", linewidth = 0.8) +
+  labs(
+    x = "Dividend yield on the last close before the notice (%, winsorized)",
+    y = "CAR (0, 1) (%)", colour = NULL,
+    title = "Two-day CAR against the dividend yield"
+  ) +
+  theme(legend.position = "bottom")
+```
 
 # 8. Stock dividends announced together {#stock}
 
@@ -450,6 +572,24 @@ b_ex <- tidy(m_ex, conf.int = TRUE)
 b_ex <- b_ex[b_ex$term == "yield", ]
 ex_ar <- function(w) ex_tests[ex_tests$test == "kp" & ex_tests$window == w, ]
 total_returns <- b_ex$conf.low > -0.5
+```
+
+If the returns kept the price drop, each event would sit near the dashed
+line of slope -1 below:
+
+```{r, fig.alt = "Scatter of the abnormal return on the ex-date of each of 412 events against its dividend yield, which runs from near 0% to about 18%. The returns spread from about -8% to 13% around zero, the fitted line through the origin is nearly flat, and the dashed line of slope -1 lies below almost every point."}
+ex_car <- es_car(fit_ex, window = c(0, 0))
+ex_car <- ex_car[!is.na(ex_car$yield), ]
+ggplot(ex_car, aes(100 * yield, 100 * car)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_abline(slope = -1, intercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(colour = "#4C72B0", alpha = 0.5) +
+  geom_abline(slope = b_ex$estimate, intercept = 0, linewidth = 0.8) +
+  labs(
+    x = "Dividend yield (%)", y = "Abnormal return on the ex-date (%)",
+    title = "Ex-date abnormal return against the dividend yield",
+    subtitle = "Solid line: fitted slope through the origin. Dashed line: slope of -1, a full price drop"
+  )
 ```
 
 The slope is `r formatC(b_ex$estimate, format = "f", digits = 2)` (95%
@@ -702,6 +842,25 @@ not the result. The value-weighted abnormal return is
 `r pct(vs(v_usd, "All", "vw_return"))` in constant dollars, and the two can
 differ only because events from different years are converted at
 different rates and price levels.
+
+```{r, include = FALSE}
+top1 <- function(g) with(v_usd$events, value[news %in% g][which.max(abs(value[news %in% g]))])
+```
+
+The chart below ranks each group's events by absolute value and adds
+them up, largest first. The largest single increase is worth
+US$`r money(top1("Increase"))` million, about half the group's total, and
+in the other two groups the largest event alone comes close to the
+total:
+
+```{r, fig.alt = "Three panels, for increases, no change and decreases, of the cumulative dollar value of the events in 2025 prices, adding events from the largest absolute value down. Increases reach about US$240 million with the first event and settle near US$480 million. No change starts near minus US$580 million and ends near minus US$570 million. Decreases start near US$240 million and end near US$250 million. Every line is nearly flat after the first few dozen events."}
+autoplot(v_usd) +
+  facet_wrap(~ factor(group, levels = names(by_news$fits)), scales = "free") +
+  labs(
+    y = sprintf("Cumulative value (US$, %s prices)", base_year),
+    title = "Shareholder wealth over (0, 1), largest events first"
+  )
+```
 
 Two approximations come with these numbers. An annual average rate misses
 moves within the year, and a rate 2% off puts a dollar value 2% off. The

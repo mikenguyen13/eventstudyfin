@@ -277,9 +277,20 @@ autoplot.es_bootstrap <- function(object, ...) {
 #' The placebo distribution also gives an empirical p-value for the actual
 #' result: the share of placebo samples (with `abnormal = 0`) whose
 #' statistic is at least as extreme as the actual one. Pseudo-event dates
-#' are drawn so that the estimation and event windows fit in the firm's
-#' return history and are at least `exclude` trading days from any actual
-#' event of the firm.
+#' are drawn so that the event window and at least `min_estimation` days of
+#' a pre-event estimation window fit in the firm's return history, and are
+#' at least `exclude` trading days from any actual event of the firm.
+#' Events of other samples, such as other announcements in the same study,
+#' are not known here: drop their dates by giving `x` all events, or check
+#' the pseudo-dates the history allows.
+#'
+#' **Clustered events.** When events share a date (a market-wide shock, an
+#' index change, a regulation), their abnormal returns are correlated, and
+#' pseudo-events drawn independently per firm lose that correlation, so the
+#' placebo distribution is too narrow and the empirical p-values too small.
+#' With `cluster = "date"`, all events of one actual date move together to
+#' one pseudo-date, drawn from the days that suit every firm of the group,
+#' so each placebo sample keeps the clustering of the real one.
 #'
 #' @param x An `es_data` object (calendar layout).
 #' @param n_sims Number of placebo samples per abnormal-return level.
@@ -292,6 +303,8 @@ autoplot.es_bootstrap <- function(object, ...) {
 #' @param exclude Minimum distance in trading days between a pseudo-event
 #'   and any actual event of the same firm. Default: the event-window
 #'   length.
+#' @param cluster `"event"` (default): one pseudo-date per event.
+#'   `"date"`: one pseudo-date per actual event date, shared by its events.
 #' @param seed Optional seed; the global RNG state is restored afterwards.
 #'
 #' @return An object of class `es_placebo` (also `es_brown_warner`, so
@@ -324,8 +337,9 @@ autoplot.es_bootstrap <- function(object, ...) {
 es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0L),
                        model = "market", test = c("t", "bmp", "corrado"), window = NULL,
                        alternative = "two.sided", measure = "car", alpha = 0.05,
-                       exclude = NULL, seed = NULL) {
+                       exclude = NULL, cluster = c("event", "date"), seed = NULL) {
   check_calendar_data(x)
+  cluster <- match_choice(cluster, c("event", "date"), "cluster")
   n_sims <- check_count(n_sims, "n_sims", min = 1)
   es_check(is.numeric(abnormal) && length(abnormal) > 0, "`abnormal` must be a numeric vector.")
   abnormal_window <- check_sub_window(abnormal_window, x$spec, "abnormal_window")
@@ -339,11 +353,17 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
   cal <- x$calendar
   ev <- x$events[x$events$status == "ok", , drop = FALSE]
   r <- x$returns[!is.na(x$returns$ret), , drop = FALSE]
-  span <- tapply(match(r$date, cal), r$firm, range, simplify = FALSE)
-  taken <- split(match(x$events$trading_date, cal), x$events$firm)
+  span <- tapply(match_date(r$date, cal), r$firm, range, simplify = FALSE)
+  taken <- split(match_date(x$events$trading_date, cal), x$events$firm)
   lo <- min(sp$estimation_window[1], sp$event_window[1])
   hi <- max(sp$estimation_window[2], sp$event_window[2])
-  # Candidate days per firm: both windows inside the firm's history, away
+  # A pre-event estimation window may start before the firm's history, as
+  # es_data() allows, if it still holds `min_estimation` days: else one
+  # recently listed firm empties the pool of a whole date cluster.
+  if (!isTRUE(sp$per_event) && sp$estimation_window[2] < sp$event_window[1]) {
+    lo <- min(sp$event_window[1], sp$estimation_window[2] - sp$min_estimation + 1L)
+  }
+  # Candidate days per firm: the windows inside the firm's history, away
   # from every actual event of the firm.
   cand <- lapply(unique(ev$firm), function(f) {
     s <- span[[f]]
@@ -351,15 +371,20 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
     d[vapply(d, function(z) all(abs(z - taken[[f]]) >= exclude, na.rm = TRUE), NA)]
   })
   names(cand) <- unique(ev$firm)
-  es_check(any(lengths(cand) > 0), "No firm has room for a pseudo-event.",
+  # Events that move together: one draw per group, from the days that suit
+  # every firm in it.
+  grp <- if (cluster == "date") format(ev$trading_date) else ev$event_id
+  pool <- lapply(split(ev$firm, factor(grp, unique(grp))), function(f) Reduce(intersect, cand[unique(f)]))
+  es_check(any(lengths(pool) > 0), "No firm has room for a pseudo-event.",
     type = "no_events",
     fix = "Use a longer return history, a shorter estimation window or a smaller `exclude`."
   )
   with_seed(seed, {
     raw <- list()
     for (s in seq_len(n_sims)) {
-      ok <- lengths(cand[ev$firm]) > 0
-      day <- vapply(cand[ev$firm[ok]], function(v) v[sample.int(length(v), 1)], 1L)
+      ok <- lengths(pool[grp]) > 0
+      pick <- vapply(pool[lengths(pool) > 0], function(v) v[sample.int(length(v), 1)], 1L)
+      day <- unname(pick[grp[ok]])
       pe <- data.frame(
         firm = ev$firm[ok], event_date = cal[day],
         event_id = paste0(ev$event_id[ok], "_p", s), stringsAsFactors = FALSE
@@ -388,7 +413,8 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
   null <- raw[raw$abnormal == 0, , drop = FALSE]
   actual$empirical_p <- vapply(seq_len(nrow(actual)), function(i) {
     z <- null$statistic[null$test == actual$test[i] & null$window == actual$window[i]]
-    if (!length(z)) NA_real_ else boot_p(abs(z) >= abs(actual$statistic[i]))
+    z <- z[!is.na(z)]
+    if (!length(z) || is.na(actual$statistic[i])) NA_real_ else boot_p(abs(z) >= abs(actual$statistic[i]))
   }, 0)
   structure(
     list(
@@ -397,7 +423,7 @@ es_placebo <- function(x, n_sims = 100L, abnormal = 0, abnormal_window = c(0L, 0
         n_sims = n_sims, n_events = nrow(ev),
         model = if (is.character(model)) model else model$name,
         window = windows[[1]],
-        alpha = alpha, alternative = alternative, exclude = exclude
+        alpha = alpha, alternative = alternative, exclude = exclude, cluster = cluster
       )
     ),
     class = c("es_placebo", "es_brown_warner")

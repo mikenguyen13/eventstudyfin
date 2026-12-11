@@ -1505,6 +1505,26 @@ ggplot(
 | Would random dates also "find" an effect? | `es_placebo()` |
 | Is it driven by outliers? | `es_test(winsorize = , trim = )` |
 | Do the tests have size and power here? | `es_placebo(abnormal = )`, `es_power()` |
+| All of the above at once | `es_robustness()` |
+
+## 12.0 The whole battery in one call
+
+`es_robustness()` reruns the study under every alternative in the table
+and counts the specifications that keep the baseline's sign and
+significance. Each check below can also be run on its own with more
+control. A check that fails is skipped with its reason, so the battery
+always finishes.
+
+```{r, fig.alt = "Specification curve: every specification's CAAR sorted by size, coloured by check, filled when significant."}
+rob <- es_robustness(d_good, n_boot = 499, n_sims = 20, seed = 5, quiet = TRUE)
+rob
+autoplot(rob)
+```
+
+`tidy(rob)` returns every specification, and `es_report(rob)` writes the
+full report with the battery in its robustness section. The placebo check
+takes most of the time. While iterating, leave it out with
+`checks = c("tests", "models", "windows", "estimation", "bootstrap", "diagnose", "mde")`.
 
 ## 12.1 Models x tests x windows
 

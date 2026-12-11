@@ -215,6 +215,27 @@ ggplot(path, aes(date, 100 * cum, colour = index)) +
   labs(x = NULL, y = "Cumulative return since 29 November (%)", colour = NULL)
 ```
 
+Each index's abnormal returns from day -1 to day +2 of each event, with
+95% prediction intervals from its estimation-window variance, show which
+days were unusual for that index:
+
+```{r, fig.alt = "Six panels of daily abnormal returns with 95% prediction intervals from day -1 to day +2, KOSDAQ above and KOSPI below, one column per event. On day 0 of martial law the KOSDAQ is at about -1.9% and the KOSPI about -1.4%, and both intervals include zero. On day 0 of the failed vote the KOSDAQ is at about -5.1% and the KOSPI about -2.8%, both intervals below zero, and the next day the KOSDAQ rebounds about 5.7% and the KOSPI about 2.4%. Around the impeachment every abnormal return is within about 2% of zero."}
+ids <- fit_idx$params$event_id
+ev_lab <- c("2024-12-04" = "martial law", "2024-12-09" = "failed vote", "2024-12-16" = "impeachment")
+id_lab <- setNames(paste0(sub("_.*", "", ids), ", ", ev_lab[sub(".*_", "", ids)]), ids)
+autoplot(fit_idx, type = "ar", events = ids) +
+  facet_wrap(~event_id, nrow = 2, labeller = as_labeller(id_lab)) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(
+    x = "Trading day relative to day 0", title = "Abnormal returns of the two indices",
+    subtitle = "Constant mean model, 95% prediction intervals"
+  )
+```
+
+The intervals exclude zero on day 0 of the failed vote for both indices,
+and on the KOSDAQ's rebound the next day. On the morning after martial
+law both intervals include zero.
+
 # 5. Several events on one calendar
 
 The firm-level study puts all 120 events, three per firm, through one
@@ -300,6 +321,36 @@ to `r rng("Failed vote")[3]`%. Their abnormal returns are the clearest
 firm-level trace of the episode, consistent with investors marking down
 the Value-up program.
 
+Every firm's CAR over (0, +2) against its own index, with the mean of
+each board as a black bar and the four financials in orange, shows that
+they stand out only after martial law:
+
+```{r, fig.alt = "Dots of each firm's CAR over days 0 to +2 against its own index, KOSPI firms above and KOSDAQ firms below, one panel per event, with a black bar at each board mean and the four KOSPI financials in orange. After martial law the financials lie between about -14% for KB Financial and -3%, at the bottom of the KOSPI row with Hanwha Aerospace at about -13%, while EO Technics on the KOSDAQ gains about 19%. After the failed vote and the impeachment the financials sit among the other KOSPI firms near zero, and the KOSDAQ row spreads from about -14% for Enchem after the failed vote to about 15% for Sam Chun Dang Pharm after the impeachment.", fig.height = 3.8}
+set.seed(1)
+car$row <- ifelse(car$board == "KOSPI", 2, 1)
+car$y <- car$row + runif(nrow(car), -0.2, 0.2)
+car$kind <- ifelse(car$name %in% fin_names, "KOSPI financials", car$board)
+car$event <- factor(car$event, c("Martial law", "Failed vote", "Impeachment"))
+means <- aggregate(car ~ row + event, car, mean)
+ends <- do.call(rbind, lapply(split(car, car$event), function(f) {
+  f <- f[order(f$car), ][c(1, nrow(f)), ]
+  data.frame(event = f$event, car = f$car, y = f$row + c(-0.38, 0.38), label = f$name, hjust = c(0, 1))
+}))
+ggplot(car, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = kind), alpha = 0.7, size = 1.8) +
+  geom_segment(data = means, aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2) +
+  geom_text(data = ends, aes(label = label, hjust = hjust), size = 3, colour = "grey30") +
+  facet_wrap(~event) +
+  scale_y_continuous(breaks = 1:2, labels = c("KOSDAQ", "KOSPI"), expand = expansion(add = 0.5)) +
+  scale_colour_manual(values = c(KOSPI = "#1d5f99", KOSDAQ = "#9e2a2b", "KOSPI financials" = "#d08c2d")) +
+  labs(
+    x = "CAR over (0, +2) against own index (%)", y = NULL, colour = NULL,
+    title = "Three-day abnormal returns of each firm, by event"
+  ) +
+  theme(legend.position = "bottom")
+```
+
 ```{r, fig.alt = "Three panels, one per event, with the cumulative average abnormal return of KOSPI and KOSDAQ firms from day -1 to day +2 against their own index. All lines stay within about three percent of zero. KOSDAQ firms drift down after the failed vote and on the day after the impeachment."}
 ar <- es_ar(fit)
 caar_path <- aggregate(ar ~ event + board + event_time, ar, mean)
@@ -321,16 +372,34 @@ ggplot(caar_path, aes(event_time, 100 * caar, colour = board)) +
 The firm-level comparison of Section 5 asks whether a KOSDAQ firm fell
 more than the KOSDAQ. To compare the two boards directly, measure both
 against the same index. With the KOSPI as everyone's market, the KOSDAQ
-firms' abnormal return includes the KOSDAQ's own extra fall:
+firms' abnormal return includes the KOSDAQ's own extra fall. For KOSPI
+firms the two benchmarks are the same index, so their points coincide:
 
-```{r}
+```{r, fig.alt = "Dumbbell chart of the day-0 CAAR of each event and board, with each firm's own index as benchmark (open dot) and with the KOSPI for all firms (filled dot). For KOSPI firms the two coincide, at about -0.3% after martial law, -0.1% after the failed vote and -0.4% after the impeachment. For KOSDAQ firms the KOSPI benchmark moves the CAAR from about +0.5% to -0.2% after martial law, from about +0.5% to -2.5% after the failed vote and from about -1.6% to -0.5% after the impeachment.", fig.height = 3.8}
 d_kospi <- es_data(x$returns, ev, market_data = x$indices, market = "kospi", event_window = c(-1, 2), quiet = TRUE)
 both <- list("Own index" = fit, "KOSPI for all" = es_fit(d_kospi, "market"))
 day_0 <- sapply(both, function(f) {
   s <- es_split(f, by = "group", test = "kp", window = c(0, 0))$results
   stats::setNames(round(100 * s$estimate, 2), s$group)
 })
-day_0[order(match(sub(" KOS.*", "", rownames(day_0)), c("Martial law", "Failed vote", "Impeachment"))), ]
+grp <- rownames(day_0)[order(match(sub(" KOS.*", "", rownames(day_0)), c("Martial law", "Failed vote", "Impeachment")))]
+b0 <- data.frame(
+  group = factor(rep(rownames(day_0), 2), rev(grp)),
+  board = sub(".* ", "", rownames(day_0)),
+  benchmark = rep(colnames(day_0), each = nrow(day_0)),
+  caar = c(day_0)
+)
+ggplot(b0, aes(caar, group)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_line(aes(group = group), colour = "grey60") +
+  geom_point(aes(colour = board, shape = benchmark), size = 2.4) +
+  scale_colour_manual(values = c(KOSPI = "#1d5f99", KOSDAQ = "#9e2a2b"), guide = "none") +
+  scale_shape_manual(values = c("Own index" = 1, "KOSPI for all" = 16)) +
+  labs(
+    x = "Day-0 CAAR (%)", y = NULL, shape = "Benchmark",
+    title = "Day-0 CAAR under two benchmarks"
+  ) +
+  theme(legend.position = "bottom")
 ```
 
 ```{r, echo = FALSE}
@@ -416,6 +485,76 @@ KOSDAQ averages move by up to
 `r sprintf("%.1f", max(abs(rest$estimate[grepl("KOSDAQ", rest$group)] - full$estimate[grepl("KOSDAQ", full$group)])))`
 percentage points and keep their signs, and the same two stand out, the
 failed vote over (0, +2) and the day after the passed vote.
+
+`es_robustness()` reruns the firm-level average that the abstract
+reports, the day-0 loss of the twenty large KOSDAQ firms after the
+failed vote, measured against the KOSPI with the market model and the
+Kolari-Pynnonen test, under every standard alternative. It takes only
+those twenty events. Its estimation-window check by default includes a
+window that ends the day before the event window, which here would hold
+the martial law sessions of 4 and 5 December, so we set the gaps to 5,
+10 and 30 days.
+
+```{r}
+fv_kospi <- es_data(x$returns, ev[ev$group == "Failed vote KOSDAQ", ],
+  market_data = x$indices, market = "kospi", event_window = c(-1, 2), quiet = TRUE
+)
+rob <- es_robustness(fv_kospi,
+  model = "market", window = c(0, 0), test = "kp", gaps = c(5L, 10L, 30L),
+  n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, echo = FALSE}
+s <- rob$summary
+n_spec <- function(ch) sum(s$check == ch)
+spec_row <- function(ch, sp = "market", w = "(0,0)", tt = "kp") {
+  s[s$check == ch & s$spec == sp & s$window == w & s$test == tt, ]
+}
+null <- rob$results$placebo$summary
+reject <- function(tt) sprintf("%.0f%%", 100 * null$rejection_rate[null$test == tt])
+```
+
+```{r, fig.alt = "Specification curve of 32 estimates of the KOSDAQ firms' day-0 CAAR against the KOSPI after the failed vote, sorted from about minus 5.3 percent to zero. Most sit at the baseline of minus 2.5 percent and most are open points, not significant at 5 percent. The filled points are the constant mean model at the low end, three tests, the bootstrap, five placebo rows and the market-adjusted model. The estimation windows lie between minus 1.5 and minus 2.5 percent, and the two windows that add day +1 are near zero."}
+autoplot(rob)
+```
+
+The loss is fragile. The baseline itself has
+p = `r sprintf("%.3f", rob$baseline$p_value)`, and outside the placebo
+most alternatives that reach 5% ignore something. Of the tests, only the t, Patell and BMP
+tests are significant, and all three ignore the correlation of firms
+that share a date. The bootstrap, also significant, resamples the firms
+as independent too. Of the models, the constant mean model puts the loss at
+`r sprintf("%.1f", -100 * spec_row("models", "mean")$estimate)`% because
+it counts the KOSPI's own fall as abnormal, and the market-adjusted
+model at `r sprintf("%.1f", -100 * spec_row("models", "market_adjusted")$estimate)`%
+(p = `r sprintf("%.3f", spec_row("models", "market_adjusted")$p_value)`).
+None of the `r n_spec("estimation")` estimation windows makes it
+significant, and they put it between
+`r sprintf("%.1f", -100 * max(s$estimate[s$check == "estimation"]))`% and
+`r sprintf("%.1f", -100 * min(s$estimate[s$check == "estimation"]))`%.
+The extra loss reversed on day +1: the CAAR over (0, +1) is
+`r sprintf("%.2f", 100 * spec_row("windows", w = "(0,1)")$estimate)`%,
+the only specification with the opposite sign.
+
+The placebo is kinder. Against pseudo-dates of the same twenty firms,
+`r sum(s$significant[s$check == "placebo"])` of the
+`r sum(s$check == "placebo")` tests are significant, the Kolari-Pynnonen
+test with an empirical p-value of
+`r sprintf("%.3f", spec_row("placebo")$p_value)`. The generalized rank
+test, the other test the diagnostics leave, gives
+`r sprintf("%.3f", spec_row("placebo", tt = "grank")$p_value)`. On the
+pseudo-dates the Kolari-Pynnonen test rejected in `r reject("kp")` of the
+samples and the t test in `r reject("t")`, so the correction for the
+shared date works here and the t test overstates. The pseudo-dates can
+also fall in the martial law and impeachment weeks, which would only
+widen the placebo distribution. The wild bootstrap by date is skipped because the
+twenty events share one date. The minimum detectable CAR of
+`r sprintf("%.1f", 100 * rob$results$mde$mde[1])`% is just below the
+loss, so twenty firms on one date can barely detect a move this size.
+The 30% limit plays no part, since Section 7 found no event-window day
+near it.
 
 # 9. Notes for your own study
 

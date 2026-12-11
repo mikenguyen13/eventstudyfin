@@ -131,7 +131,7 @@ es_build_factors <- function(returns, characteristics, rf = NULL,
   out <- market_index(r)
   if (!is.null(rf)) {
     check_columns(rf, c(date = "date", rf = "rf"), "rf")
-    out$rf <- rf$rf[match(out$date, as_date_strict(rf$date, "date", "rf$date"))]
+    out$rf <- rf$rf[match_date(out$date, as_date_strict(rf$date, "date", "rf$date"))]
     out$mktrf <- out$market - out$rf
   }
 
@@ -169,7 +169,7 @@ lagged_weight <- function(mktcap, firm) {
 market_index <- function(r) {
   ok <- !is.na(r$ret) & !is.na(r$w)
   out <- data.frame(date = sort(unique(r$date[ok])))
-  key <- match(r$date, out$date)
+  key <- match_date(r$date, out$date)
   out$n_firms <- as.vector(tapply(ok, key, sum))
   out$market <- vw(r$ret, r$w, ok, key, nrow(out))
   out
@@ -278,7 +278,7 @@ es_market_return <- function(returns, weights = c("value", "equal", "capped"), f
   for (i in split(which(ok), r$date[ok])) w[i] <- cap_weights(r$w[i], cap)
   r$w <- w
   out <- market_index(r)
-  out$n_capped <- as.vector(tapply(w[ok] >= cap, match(r$date[ok], out$date), sum))
+  out$n_capped <- as.vector(tapply(w[ok] >= cap, match_date(r$date[ok], out$date), sum))
   thin <- out$n_firms * cap < 1
   if (any(thin)) {
     es_warn(sprintf(
@@ -409,7 +409,7 @@ portfolio_returns <- function(r, g, dates) {
   fi <- findInterval(as.numeric(r$date), as.numeric(f))
   fd <- f[ifelse(fi > 0, fi, NA)]
   lab <- g$grp[match(paste(r$firm, as.numeric(fd)), paste(g$firm, as.numeric(g$fdate)))]
-  key <- match(r$date, dates)
+  key <- match_date(r$date, dates)
   ok <- !is.na(lab) & !is.na(r$ret) & !is.na(r$w) & !is.na(key)
   labs <- if (any(grepl("_", g$grp))) as.vector(outer(c("S", "B"), c("L", "M", "H"), paste, sep = "_")) else c("S", "B")
   as.data.frame(stats::setNames(

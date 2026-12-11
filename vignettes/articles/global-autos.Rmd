@@ -245,6 +245,41 @@ tail(x$jkp_world[c("date", "mktrf", "value", "momentum", "quality", "low_risk", 
 
 # 7. The event study
 
+Before any model, the raw prices. One carmaker from each region, in its
+own currency, each set to 100 at its close of 26 March 2025:
+
+```{r, fig.alt = "Lines of Toyota, Hyundai, Volkswagen, General Motors and BYD from 10 March to 1 April 2025, each in its own currency and set to 100 at its close of 26 March. Before the announcement the five lie between about 87 and 109. After it all but BYD fall, General Motors to about 93 on 27 March, and by 1 April the five lie between about 89 for Hyundai and 97 for BYD."}
+pick <- c(Toyota = "7203", Hyundai = "005380", Volkswagen = "VOW3", "General Motors" = "GM", BYD = "1211")
+lev <- do.call(rbind, lapply(names(pick), function(n) {
+  r <- x$returns[x$returns$firm == pick[[n]] & !is.na(x$returns$ret), ]
+  r <- r[r$date >= as.Date("2025-03-10") & r$date <= as.Date("2025-04-01"), ]
+  v <- cumprod(1 + r$ret[order(r$date)])
+  data.frame(name = n, date = sort(r$date), value = 100 * v / v[sort(r$date) == as.Date("2025-03-26")])
+}))
+lev$name <- factor(lev$name, names(pick))
+ggplot(lev, aes(date, value, colour = name)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = as.Date("2025-03-26") + 0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = c("#1d5f99", "#5b8fc7", "#9e2a2b", "#d08c60", "#6b8e23")) +
+  labs(
+    x = NULL, y = "Close of 26 March 2025 = 100", colour = NULL,
+    title = "Five carmakers around the tariff announcement"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+chg <- function(n, d = "2025-03-27") sprintf("%.1f", abs(lev$value[lev$name == n & lev$date == as.Date(d)] - 100))
+```
+
+On 27 March General Motors fell `r chg("General Motors")`%, Hyundai
+`r chg("Hyundai")`%, Toyota `r chg("Toyota")`% and Volkswagen
+`r chg("Volkswagen")`%, while BYD rose `r chg("BYD")`%. General Motors
+had already fallen on 26 March, in the New York session that part of the
+news reached. By 1 April all five were below their close of 26 March,
+BYD by the least.
+
 ## 7.1 Local returns against the home index
 
 The first design keeps each stock in its own currency and measures it
@@ -383,6 +418,24 @@ cmp <- es_compare(fits, test = c("t", "kp"), windows = list(c(0, 0), c(-1, 1), c
 es_table(cmp)
 ```
 
+The chart keeps the Kolari-Pynnonen rows, so filled points are the
+estimates that remain significant at 5% once the shared date is allowed for:
+
+```{r, fig.alt = "Dots of the CAAR of 23 automakers under six benchmarks in three windows, filled where the Kolari-Pynnonen test rejects at 5%. On day 0 every benchmark gives about -2% to -3%, significant only for the French developed five-factor model. Over days -1 to +1 the estimates run from about -2.4% for AQR global to -5.3% for the French model, and only the French model, the JKP home market and the world market model are significant. Over days -4 to -2 every estimate is positive, between about 0.3% and 1.5%, and none is significant."}
+cmp_kp <- cmp
+cmp_kp$results <- cmp$results[cmp$results$test == "kp", ]
+autoplot(cmp_kp) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_colour_manual(
+    values = setNames(c("#1d5f99", "#5b8fc7", "#9e2a2b", "#d08c60", "#6b8e23", "grey45"), names(fits)),
+    breaks = names(fits)
+  ) +
+  labs(
+    x = "Window (trading days relative to 27 March 2025)", colour = NULL, shape = "Kolari-Pynnonen",
+    title = "CAAR of 23 automakers by benchmark and window"
+  )
+```
+
 `es_data()` warns that seven Japanese returns of 25 December 2024, a
 trading day in Tokyo, have no factor data once the filled holiday is
 dropped. They fall in the estimation window and only shorten it by a day.
@@ -414,6 +467,22 @@ three_days <- function(fit) {
 }
 expected <- t(sapply(fits, three_days))
 round(expected, 2)
+```
+
+```{r, fig.alt = "Paired horizontal bars for six benchmarks of the carmakers' average return and expected return over days -1 to +1. The return is about -5.4% under every benchmark. The expected return ranges from about -3.0% for AQR global and -2.8% for the home index to about -0.1% for the French developed five-factor model.", fig.height = 4}
+ex <- data.frame(
+  benchmark = factor(rownames(expected), rev(rownames(expected))),
+  what = rep(c("Return", "Expected return"), each = nrow(expected)),
+  value = c(expected[, "return"], expected[, "expected"])
+)
+ggplot(ex, aes(value, benchmark, fill = what)) +
+  geom_vline(xintercept = 0, colour = "grey40") +
+  geom_col(position = position_dodge(width = 0.7), width = 0.65) +
+  scale_fill_manual(
+    values = c(Return = "#1d5f99", "Expected return" = "grey65"), breaks = c("Return", "Expected return")
+  ) +
+  labs(x = "Average over days -1 to +1 (%)", y = NULL, fill = NULL, title = "Return and expected return by benchmark") +
+  theme(legend.position = "bottom")
 ```
 
 The return column is the same up to currency. In the expected column,
@@ -524,6 +593,56 @@ ggplot(path, aes(event_time, 100 * caar, colour = region)) +
   )) +
   labs(x = "Trading day relative to 27 March 2025", y = "CAAR from day -4 (%)", colour = NULL)
 ```
+
+## 7.5 Every check at once
+
+`es_robustness()` reruns the result of Section 7.2, the market-model CAAR
+over (-1, +1) of all 23 carmakers against their home indices with the
+Kolari-Pynnonen test, under every standard alternative:
+
+```{r}
+rob <- es_robustness(d_local,
+  model = "market", test = "kp", window = c(-1, 1), n_sims = 100, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, fig.alt = "Specification curve of the CAAR over (-1, +1) of 23 automakers across tests, models, windows, estimation windows, bootstrap and placebo checks. Every estimate is negative, between about -2 and -5 percent, and many are not significant at 5 percent."}
+autoplot(rob)
+```
+
+```{r, echo = FALSE}
+s <- rob$summary[rob$summary$check != "baseline", ]
+p_of <- function(check, test) s$p_value[s$check == check & s$test == test]
+naive <- s[s$check == "tests" & s$test %in% c("t", "patell", "bmp", "gen_sign"), ]
+plac <- s[s$check == "placebo", ]
+```
+
+All `r nrow(s)` specifications find a loss. Whether it is significant
+at 5% depends on the same thing as in Section 7.2. The t, Patell, BMP
+and generalized sign tests, which treat the 23 firms as independent,
+reject with p-values of at most `r signif(max(naive$p_value), 2)`. The
+Kolari-Pynnonen baseline sits at p = `r round(rob$baseline$p_value, 3)`,
+none of the shorter windows gets below 5%, and
+`r sum(s$significant[s$check == "estimation"])` of the
+`r sum(s$check == "estimation")` estimation windows do. The bootstrap-t resamples
+firms as if they were independent, so like the t test it rejects
+(p = `r round(p_of("bootstrap", "boot_t"), 3)`). The wild
+bootstrap by date is skipped because the whole sample has one event
+date, and one cluster cannot be resampled.
+
+The placebo speaks to the single date directly. Every pseudo-event moves all
+23 firms to the same date, so the placebo samples include days on which
+the whole industry fell together. Against them the t statistic of
+`r round(s$statistic[s$check == "tests" & s$test == "t"], 2)`
+has an empirical p-value of `r round(p_of("placebo", "t"), 3)`, and
+`r if (any(plac$significant)) sprintf("only %d of the %d tests stay", sum(plac$significant), nrow(plac)) else sprintf("none of the %d tests stays", nrow(plac))`
+below 5%. The
+diagnostics flag the residual correlation, the small sample and the
+single event date. The data in local currency have no risk-free rate or
+factors, so the model check compares only the
+`r sum(s$check == "models")` models that need the market alone. The
+factor models are those of Section 7.3.
 
 # 8. Notes for your own study
 

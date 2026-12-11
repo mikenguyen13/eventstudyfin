@@ -289,6 +289,30 @@ test_that("Corrado and grank weight days by N_t on unbalanced data", {
   )
 })
 
+test_that("the crude test is not defined when every AAR is zero by construction", {
+  s <- es_simulate(n_events = 10, seed = 2, pre_days = 300, post_days = 60, clustered = TRUE)
+  ew <- aggregate(ret ~ date, s$returns, mean)
+  names(ew)[2] <- "ew"
+  d <- es_data(s$returns, s$events,
+    market_data = ew, market = "ew", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
+  tt <- es_test(es_fit(d, "market_adjusted"), c("crude", "t"), window = c(0, 3))
+  expect_lt(abs(tt$estimate[1]), 1e-12)
+  expect_true(is.na(tt$statistic[tt$test == "crude"]))
+  expect_false(is.na(tt$statistic[tt$test == "t"]))
+})
+
+test_that("grank is not defined for one event", {
+  s <- es_simulate(n_events = 1, seed = 5, pre_days = 400, post_days = 60)
+  d <- es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
+  tt <- es_test(es_fit(d), c("grank", "grank_z"), window = c(0, 1))
+  expect_true(all(is.na(tt$statistic) & is.na(tt$p_value)))
+})
+
 test_that("date-portfolio test: equals crude for one date, hand computation for several", {
   d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf", quiet = TRUE)
   f <- es_fit(d, quiet = TRUE)

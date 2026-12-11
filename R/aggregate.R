@@ -324,11 +324,11 @@ bhar_from_data <- function(x, window, benchmark, missing) {
   cal <- x$calendar
   by_firm <- split(seq_len(nrow(x$returns)), x$returns$firm)
   out <- vapply(seq_len(nrow(ev)), function(i) {
-    days <- match(ev$trading_date[i], cal) + window[1]:window[2]
+    days <- match_date(ev$trading_date[i], cal) + window[1]:window[2]
     dates <- cal[days[days >= 1 & days <= length(cal)]]
     fr <- by_firm[[ev$firm[i]]]
-    ret <- x$returns$ret[fr][match(dates, x$returns$date[fr])]
-    bench <- x$market[[role[i]]][match(dates, x$market$date)]
+    ret <- x$returns$ret[fr][match_date(dates, x$returns$date[fr])]
+    bench <- x$market[[role[i]]][match_date(dates, x$market$date)]
     if (missing == "benchmark") ret <- ifelse(is.na(ret), bench, ret)
     ok <- !is.na(ret) & !is.na(bench)
     if (!any(ok)) {
