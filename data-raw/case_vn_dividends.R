@@ -122,7 +122,8 @@ ev <- rbind(
 ev <- data.frame(
   firm = toupper(trimws(ev[[cols$event_symbol]])),
   event_date = as.Date(as.character(ev[[cols$event_date]]), cols$event_date_format),
-  ex_date = as.Date(as.character(ev[[cols$ex_date]]), cols$ex_date_format),
+  # ISO since December 2026, dd/mm/yyyy before
+  ex_date = as.Date(as.character(ev[[cols$ex_date]]), tryFormats = c("%Y-%m-%d", cols$ex_date_format)),
   code = ev[[cols$event_code]], title = ev[[cols$event_title]],
   exchange = toupper(ev[[cols$exchange]])
 )
@@ -133,17 +134,35 @@ message(sprintf("  %d events to %s", nrow(ev), last_event))
 
 # 3. Cash dividends: amount, kind and change -------------------------------------
 div <- ev[ev$code %in% "DIV" & ev$exchange %in% "HOSE", ]
-div <- div[!duplicated(div[c("firm", "event_date")]), ]
-# "at VND500/share", "at VND 1,000/share" or "at 2000VND/share"
-amt <- sub("(?i).*?([0-9][0-9.,]*)\\s*VND\\s*/\\s*share.*|.*VND\\s*([0-9][0-9.,]*)\\s*/\\s*share.*", "\\1\\2",
+div <- div[!duplicated(div[c("firm", "event_date", "title")]), ]
+# "at VND500/share", "at VND 1,000/share", "at 2000VND/share" or "VND1000/cp"
+amt <- sub(
+  "(?i).*?([0-9][0-9.,]*)\\s*VND\\s*/\\s*(?:share|cp).*|.*VND\\s*([0-9][0-9.,]*)\\s*/\\s*(?:share|cp).*", "\\1\\2",
   div$title,
   perl = TRUE
 )
-# VND has no subunit, so commas and dots in amounts are thousands separators
-div$amount <- suppressWarnings(as.numeric(gsub("[.,]", "", ifelse(amt == div$title, NA, amt))))
+amt <- gsub(",", "", ifelse(amt == div$title, NA, amt))
+# A dot separates thousands in "1.500" but is a decimal point in "558.7",
+# amounts the price data confirm
+thousands <- grepl("^[0-9]{1,3}(\\.[0-9]{3})+$", amt)
+amt[thousands] <- gsub(".", "", amt[thousands], fixed = TRUE)
+div$amount <- suppressWarnings(as.numeric(amt))
 div <- div[!is.na(div$amount) & div$amount > 0, ]
 # Interim dividends are board decisions, the final one is approved at the AGM
 div$kind <- ifelse(grepl("interim", div$title, ignore.case = TRUE), "Interim", "Final")
+
+# Some firms announce two payments on one day, mostly last year's final and
+# this year's first interim. The market sees them together, so they become
+# one event. Payments of one kind on one day are added up first
+add_up <- function(d, by, f) do.call(rbind, lapply(split(seq_len(nrow(d)), d[by], drop = TRUE), function(i) f(d[i, ])))
+div$notices <- 1L
+div <- add_up(div, c("firm", "event_date", "kind"), function(d) {
+  d$amount[1] <- sum(d$amount)
+  d$notices[1] <- nrow(d)
+  d$ex_date[1] <- min(d$ex_date)
+  d$title[1] <- paste(d$title, collapse = " | ")
+  d[1, ]
+})
 
 # Compare each payment with the firm's previous one of the same kind, if it
 # was announced within 18 months
@@ -152,6 +171,19 @@ prev <- stats::ave(seq_len(nrow(div)), div$firm, div$kind, FUN = function(i) c(N
 ok <- !is.na(prev) & as.numeric(div$event_date - div$event_date[prev]) <= 548
 div$prev_date <- div$event_date[ifelse(ok, prev, NA)]
 div$prev_amount <- div$amount[ifelse(ok, prev, NA)]
+
+# Then the kinds: their total against the total of each one's previous
+# payment, as the kind of the larger one
+div <- add_up(div, c("firm", "event_date"), function(d) {
+  d$kind[1] <- d$kind[which.max(d$amount)]
+  d$amount[1] <- sum(d$amount)
+  d$prev_amount[1] <- sum(d$prev_amount)
+  d$prev_date[1] <- min(d$prev_date)
+  d$notices[1] <- sum(d$notices)
+  d$ex_date[1] <- min(d$ex_date)
+  d$title[1] <- paste(d$title, collapse = " | ")
+  d[1, ]
+})
 div$news <- factor(sign(div$amount - div$prev_amount), c(1, 0, -1), c("Increase", "No change", "Decrease"))
 
 # Stock dividends and bonus shares change the per-share base and add news of
@@ -206,6 +238,15 @@ prices <- es_prices(es_source_tables(function(table) px, exchange = "HOSE"), ind
 prices <- prices[prices$date >= px_from, ]
 rets <- as.data.frame(prices[prices$firm %in% syms, c("firm", "date", "ret")])
 vnindex <- stats::setNames(as.data.frame(prices[prices$firm == "VNINDEX", c("date", "ret")]), c("date", "market"))
+
+# The price table can end before the event table. Keep the events whose
+# windows (to 30 days past the ex-date, as in section 8) it covers, and the
+# years it covers in full
+px_end <- max(vnindex$date)
+covered <- pmax(div$event_date, div$ex_date, na.rm = TRUE) + 30 <= px_end
+message(sprintf("  prices to %s cover the windows of %d of %d events", px_end, sum(covered), nrow(div)))
+div <- div[covered, ]
+panel <- panel[panel$year <= as.integer(format(px_end + 1, "%Y")) - 1L, ]
 
 # The price that traded, in VND
 traded <- data.frame(firm = toupper(trimws(px$symbol)), date = as.Date(px$date), close = px$close_price * px$unit)
@@ -296,7 +337,7 @@ market[c("market", "market_ew")] <- lapply(market[c("market", "market_ew")], rou
 
 div <- div[order(div$event_date, div$firm), c(
   "firm", "id", "event_date", "ex_date", "kind", "amount", "prev_amount", "news",
-  "close", "mcap_vnd", "yield", "dchange", "stock_same", "stock_between", "title"
+  "close", "mcap_vnd", "yield", "dchange", "stock_same", "stock_between", "notices", "title"
 )]
 panel <- panel[order(panel$firm, panel$year), c(
   "firm", "year", "id", "announce", "financial", "prev_paid", "assets", "fcf", "roa", "headroom"
@@ -313,7 +354,8 @@ vn <- list(
       bank_capital = "bank_fundamentals_annual", fx = "gross_domestic_product_dataset_ds",
       cpi = "inflation_dataset_ds"
     ),
-    market = "VNINDEX", exchange = "HOSE", from = first_event, to = last_event, pulled = Sys.Date(),
+    market = "VNINDEX", exchange = "HOSE", from = first_event, to = max(div$event_date),
+    events_to = last_event, prices_to = px_end, pulled = Sys.Date(),
     firms = length(syms), eligible = length(eligible), no_prices = sort(no_prices),
     banks = banks, seed = seed
   )
