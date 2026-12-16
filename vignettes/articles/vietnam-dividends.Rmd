@@ -32,8 +32,11 @@ the dividend instead. Over days -5 to 3, each percentage point of
 dividend yield adds about 1% to the abnormal return, the third of notices
 with the highest yields earns 6.8%, and the rise reverses after the
 ex-date, the more so the larger the dividend: price pressure from buying
-for the dividend. Along the way we deal with what makes Vietnam
-different: daily price limits, thin trading, dividends paid in tranches,
+for the dividend. Three tests support that reading. The yield slope is
+larger than on any of 112 ordinary nine-day windows for the same firms,
+it is steeper for small firms, and what reverses after the ex-date
+follows the dividend, not the stock's own run-up. Along the way we deal
+with what makes Vietnam different: daily price limits, thin trading, dividends paid in tranches,
 firms that moved between exchanges, stock dividends announced with cash
 ones, and the gap between the notice and the ex-date.
 
@@ -69,7 +72,7 @@ trade thinly.
 The script `data-raw/case_vn_dividends.R` takes every input from
 DataCore's data API: the dividend and share issue notices, daily prices
 and the VN-Index, the annual accounts, and the annual exchange rates and
-US prices of Section 11. It needs a data API key, created under API keys
+US prices of Section 12. It needs a data API key, created under API keys
 on datacore.vn and kept in `~/.Renviron` so it never appears in code:
 
 ```{r, eval = FALSE}
@@ -132,7 +135,7 @@ first `r vn$meta$firms` with prices, skipping the
 that have since left the exchange, so the draw does not lean toward
 survivors. Drawing from every payer, not only from firms with a
 classified announcement, also keeps the firms that stopped paying, which
-Section 10 needs. The prices end on `r format(vn$meta$prices_to, "%d %B %Y")`,
+Section 11 needs. The prices end on `r format(vn$meta$prices_to, "%d %B %Y")`,
 so the sample keeps the notices whose windows they cover.
 
 ```{r}
@@ -704,11 +707,149 @@ over the five days after it `r pct(ax("(1,5)")$estimate)`
 (`r fmt_p(ax("(1,5)")$p_value)`). Each percentage point of yield takes
 `r pct(-b_after$estimate)` more off the return after the ex-date
 (`r fmt_p(b_after$p.value)`). The price rises before the share goes
-ex-dividend and falls back after, the more so the larger the dividend: a
-temporary price pressure from buying for the dividend, not a lasting
-revaluation of the firm.
+ex-dividend and falls back after, the more so the larger the dividend. That
+looks like temporary price pressure from buying for the dividend, not a
+lasting revaluation of the firm. Section 10 tests this reading.
 
-# 10. Firms that choose to raise {#selection}
+# 10. Buying for the dividend {#pressure}
+
+Hartzmark and Solomon (2013) find that US stocks earn more in months when
+they are expected to pay a dividend, and more so when the dividend is
+large. They trace this to investors who buy for the dividend itself, a
+demand that arrives on a schedule and does not depend on news. If the same
+demand drives the rise of Sections 7 and 9, three things should hold. The
+yield should predict returns around the notice but not on ordinary days.
+The rise should be larger where a given amount of buying moves the price
+more. And the fall after the ex-date should follow the dividend, which sets
+the demand, rather than the stock's own run-up.
+
+## 10.1 The yield on ordinary days
+
+High-yield stocks may beat the market model on any day, for instance if
+the yield picks up a value premium. Each event's estimation window holds
+120 ordinary trading days of the same firm. Sliding a nine-day window
+across them and regressing each window's CAR on the yield gives a
+placebo slope for every start day, with the same firms and the same yields
+as the slope over (-5, 3). The same pass also records the interaction of
+the yield with firm size that Section 10.2 uses:
+
+```{r}
+ar_est <- es_ar(fit, estimation = TRUE)
+ar_mat <- with(ar_est, tapply(ar, list(event_id, event_time), sum))
+evs <- fit$events[fit$events$status == "ok", ]
+evs$log_mv <- log(evs$mcap_vnd / 1e12)
+# the yield on the close of day -131, before every placebo window
+before <- ar_est$event_time <= -1
+g131 <- tapply(1 + ar_est$ret[before], ar_est$event_id[before], prod, na.rm = TRUE)
+evs$yield131_pct <- 100 * w(evs$yield * g131[evs$event_id])
+window_slopes <- function(from) {
+  evs$car <- rowSums(ar_mat[evs$event_id, as.character(from + 0:8)])
+  c(
+    yield = coef(stats::lm(car ~ yield11_pct, evs))[[2]],
+    yield_131 = coef(stats::lm(car ~ yield131_pct, evs))[[2]],
+    yield_x_size = coef(stats::lm(car ~ yield11_pct * log_mv, evs))[["yield11_pct:log_mv"]]
+  )
+}
+actual <- window_slopes(-5)
+placebo <- t(vapply(-130:-19, window_slopes, numeric(3)))
+ranks <- colSums(abs(placebo) >= rep(abs(actual), each = nrow(placebo))) + 1
+data.frame(
+  actual = round(100 * actual, 3), placebo_max = round(100 * apply(abs(placebo), 2, max), 3),
+  rank = ranks, of = nrow(placebo) + 1
+)
+```
+
+Over (-5, 3), each point of yield adds `r pct(actual[["yield"]])` to the
+CAR. On ordinary days the slope is close to zero, with a median of
+`r pct(stats::median(placebo[, "yield"]), 3)`, and the largest of the
+`r nrow(placebo)` placebo slopes is `r pct(max(abs(placebo[, "yield"])))`.
+The event window ranks `r ranks[["yield"]]` of `r nrow(placebo) + 1`.
+Measured on the close of day -11, the yield comes after the placebo
+windows, and a placebo window with a rise would lower it. Measured on the
+close of day -131, before all of them, the slope is
+`r pct(actual[["yield_131"]])` and still ranks `r ranks[["yield_131"]]`.
+The placebo windows overlap and their abnormal returns are residuals of
+the model fitted on those same days, so the rank is a guide rather than an
+exact p-value. Still, high-yield stocks do not drift up on ordinary days.
+The rise belongs to the dividend.
+
+## 10.2 Small firms move more
+
+The same buying moves the price of a small firm more than that of a large
+one. If the rise is price pressure, the yield slope should be steeper for
+small firms. The measure is the log of market value on the day before the
+notice, in trillion dong. Column (2) uses the share of zero returns in the
+estimation window instead, the thin-trading measure of Section 3:
+
+```{r}
+fit$events$log_mv <- log(fit$events$mcap_vnd / 1e12)
+est_rows <- ar_est$window == "estimation"
+zero <- tapply(ar_est$ret[est_rows] == 0, ar_est$event_id[est_rows], mean, na.rm = TRUE)
+fit$events$zero_pct <- 100 * zero[fit$events$event_id]
+m_size <- cl(car ~ yield11_pct * log_mv, c(-5, 3))
+m_zero <- cl(car ~ yield11_pct * zero_pct, c(-5, 3))
+es_table(list("(1) size" = m_size, "(2) zero returns" = m_zero), stat = "std_error", digits = 4)
+```
+
+```{r, include = FALSE}
+ys <- coef_of(m_size, "yield11_pct")
+yx <- coef_of(m_size, "yield11_pct:log_mv")
+yz <- coef_of(m_zero, "yield11_pct:zero_pct")
+size_q <- stats::quantile(evs$log_mv, c(0.25, 0.75), na.rm = TRUE)
+slope_at <- ys$estimate + yx$estimate * size_q
+bn <- function(q) formatC(exp(q) * 1e3, format = "f", digits = 0, big.mark = ",")
+```
+
+A firm at the 25th percentile of size, worth VND `r bn(size_q[1])`
+billion, gains `r pct(slope_at[1])` per point of yield, and one at the
+75th, worth VND `r bn(size_q[2])` billion, `r pct(slope_at[2])`
+(interaction `r fmt_p(yx$p.value)`). On ordinary days the interaction
+ranks `r ranks[["yield_x_size"]]` of `r nrow(placebo) + 1` (Section 10.1),
+so this is not a standing difference between small and large firms. The
+share of zero returns does not change the slope (`r fmt_p(yz$p.value)`).
+The screen of Section 3 has already removed the stocks that trade least,
+which leaves it little range. Size fits Section 12 as well: the rise adds
+little wealth because it belongs to the smaller firms.
+
+## 10.3 What reverses after the ex-date
+
+If the run-up were an overreaction to news, the stocks that rose most
+before the ex-date should fall most after it. If it is demand that the
+dividend schedules, the fall should follow the dividend. Section 9's
+ex-date fit gives each event its run-up over the ten days before the
+ex-date, and both enter the regression for the five days after:
+
+```{r}
+pre_ex <- es_car(fit_ex, window = c(-10, -1))
+fit_ex$events$runup <- pre_ex$car[match(fit_ex$events$event_id, pre_ex$event_id)]
+m_mirror <- es_cross_section(fit_ex, car ~ runup + yield_pct,
+  window = c(1, 5), se = "cluster", cluster = "date"
+)
+tidy(m_mirror)[c("term", "estimate", "std.error", "p.value")]
+```
+
+```{r, include = FALSE}
+mr <- coef_of(m_mirror, "runup")
+my <- coef_of(m_mirror, "yield_pct")
+```
+
+Each point of run-up predicts `r sprintf("%.3f", mr$estimate)` points of
+return after the ex-date (`r fmt_p(mr$p.value)`), and each point of yield
+`r pct(my$estimate)` (`r fmt_p(my$p.value)`). The 95% interval for the
+run-up reaches only `r sprintf("%.2f", mr$estimate - 1.96 * mr$std.error)`,
+so a stock gives back at most about an eighth of its own run-up beyond
+what its dividend predicts. The fall follows the size of the dividend,
+not how far the stock rose.
+
+The three tests agree with buying for the dividend. The yield explains
+returns around the notice and not on ordinary days, the effect is larger
+for small firms, and what reverses is set by the dividend. A steady
+premium on high-yield stocks would show on ordinary days, and news about
+earnings would not undo itself after the ex-date. The tests cannot say
+who does the buying. That needs account-level trading data, which
+DataCore does not hold.
+
+# 11. Firms that choose to raise {#selection}
 
 A firm raises its dividend because its managers choose to, often on news
 the market does not have, and the price reacts to what the choice reveals.
@@ -721,7 +862,7 @@ inverse Mills ratio of the decision, which moves with the characteristic
 shows the bias on simulated data. Here we fit the same model to the HOSE
 data.
 
-## 10.1 Firm-years that could raise
+## 11.1 Firm-years that could raise
 
 The selection model needs the firm-years in which a firm could have raised
 its dividend and did not. A HOSE firm could raise in year t if it announced
@@ -750,7 +891,7 @@ p <- vn$panel[vn$panel$financial %in% FALSE, ]
 p$fcf <- 100 * w(p$fcf)
 p$roa <- 100 * w(p$roa)
 p$size <- log(p$assets / 1e12)
-# Legal room for a dividend, as a fraction of par (Section 10.2)
+# Legal room for a dividend, as a fraction of par (Section 11.2)
 p$room <- pmin(pmax(p$headroom, 0), 0.5)
 p <- p[stats::complete.cases(p[c("fcf", "roa", "size", "room")]), ]
 cars <- es_car(fit, window = c(0, 1))
@@ -767,7 +908,7 @@ The panel has `r nrow(p)` firm-years of `r length(unique(p$firm))` firms,
 and `r pct(mean(p$announce), 0)` of them raise the dividend. Raises whose
 CAR could not be measured, `r dropped` of them, left the sample.
 
-## 10.2 The exclusion restriction
+## 11.2 The exclusion restriction
 
 The two-step estimator needs a variable that moves the decision to raise
 but not the reaction to a raise. Without one, the inverse Mills ratio is
@@ -801,7 +942,7 @@ both equations absorb part of this. The cap at half of par discards the
 high values, where `room` says more about maturity than about the law.
 What remains is the range in which the law can stop a raise.
 
-## 10.3 Estimates
+## 11.3 Estimates
 
 The first stage is a probit of the decision to raise:
 
@@ -884,7 +1025,7 @@ are not. `method = "ml"` in `sampleSelection::selection()` gives the
 maximum likelihood estimates. A stronger test of the legal ceiling needs
 more firm-years near it than a sample of `r vn$meta$firms` firms holds.
 
-# 11. Value in dong and in dollars {#value}
+# 12. Value in dong and in dollars {#value}
 
 A two-day CAR of 1% is worth little for a small firm and a lot for a large
 one. `es_value()` turns each event's abnormal return into a change in
@@ -986,7 +1127,7 @@ whole year's currency move on 1 January. And the share count comes
 from the previous year end, so a stock dividend paid since then is missing
 from it and market value is understated by up to the stock dividend ratio.
 
-# 12. Summary and notes for your own study {#summary}
+# 13. Summary and notes for your own study {#summary}
 
 * Increases and decreases do not differ: the gap over (0, 1) is
   `r pct(gap(by_news, "(0,1)"))` (`r fmt_p(gap_p(by_news, "(0,1)"))`), and
@@ -997,6 +1138,12 @@ from it and market value is understated by up to the stock dividend ratio.
   of yields earns `r hi$car_pct`%, and the rise reverses after the
   ex-date. Control for the yield before reading a dividend change as a
   signal, and run windows past the ex-date.
+* The yield effect is price pressure. It ranks `r ranks[["yield"]]` of
+  `r nrow(placebo) + 1` windows of the same firms on ordinary days, it is
+  steeper for small firms, and the fall after the ex-date follows the
+  dividend. The estimation window gives each event a set of placebo
+  windows for free, so test a candidate mechanism against them before
+  reading it as news.
 * Interim and final increases react alike, so the timing of the decision
   does not show in the reaction.
 * Price limits can delay part of the reaction, so test (0, 1) and (0, 3)
@@ -1041,6 +1188,9 @@ the earned/contributed capital mix: A test of the life-cycle theory.
 
 Grullon, G., Michaely, R., and Swaminathan, B. (2002). Are dividend changes
 a sign of firm maturity? *Journal of Business*, 75(3), 387-424. https://doi.org/10.1086/339889
+
+Hartzmark, S. M., and Solomon, D. H. (2013). The dividend month premium.
+*Journal of Financial Economics*, 109(3), 640-660. https://doi.org/10.1016/j.jfineco.2013.02.015
 
 Heckman, J. J. (1979). Sample selection bias as a specification error.
 *Econometrica*, 47(1), 153-161. https://doi.org/10.2307/1912352
