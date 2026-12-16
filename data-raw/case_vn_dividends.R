@@ -148,38 +148,47 @@ thousands <- grepl("^[0-9]{1,3}(\\.[0-9]{3})+$", amt)
 amt[thousands] <- gsub(".", "", amt[thousands], fixed = TRUE)
 div$amount <- suppressWarnings(as.numeric(amt))
 div <- div[!is.na(div$amount) & div$amount > 0, ]
-# Interim dividends are board decisions, the final one is approved at the AGM
+# Interim dividends are board decisions, the final one ("Year") is approved at
+# the AGM. Each notice names its tranche and the fiscal year it pays for, as in
+# "Pays Interim 2, 2021 cash dividend" or "Pay cash dividend 2023 - Year".
+# Notices that name two tranches or two years stay unclassified
 div$kind <- ifelse(grepl("interim", div$title, ignore.case = TRUE), "Interim", "Final")
+interim <- regmatches(div$title, gregexpr("(?i)interim\\s*[0-9]", div$title, perl = TRUE))
+# the amount ("VND2000/share") can look like a year, so it goes first
+no_amount <- gsub("(?i)[0-9.,]*\\s*VND\\s*[0-9.,]*\\s*/\\s*(share|cp)", "", div$title, perl = TRUE)
+years <- regmatches(no_amount, gregexpr("20[0-9]{2}", no_amount))
+div$tranche <- ifelse(lengths(interim) == 0, "Final", ifelse(
+  lengths(interim) == 1, paste("Interim", vapply(interim, function(x) sub("\\D+", "", x[1]), "")), NA
+))
+div$fy <- vapply(years, function(y) if (length(unique(y)) == 1) as.integer(y[1]) else NA_integer_, 1L)
+# a fiscal year after the notice or more than two before it is a typo
+yr <- as.integer(format(div$event_date, "%Y"))
+div$fy[!is.na(div$fy) & (div$fy > yr | div$fy < yr - 2)] <- NA
+# A payment announced again (a new date, a correction) keeps its first notice
+div <- div[order(div$firm, div$event_date), ]
+div <- div[is.na(div$fy) | is.na(div$tranche) | !duplicated(div[c("firm", "fy", "tranche")]), ]
+
+# Firms split a year's dividend into tranches of any size, so a second interim
+# smaller than the first is no cut. Each payment is compared with the same
+# tranche of the previous fiscal year: Interim 2 of 2021 with Interim 2 of
+# 2020, the 2021 final with the 2020 final
+k <- match(paste(div$firm, div$tranche, div$fy - 1L), paste(div$firm, div$tranche, div$fy))
+k[is.na(div$fy) | is.na(div$tranche)] <- NA
+div$prev_date <- div$event_date[k]
+div$prev_amount <- div$amount[k]
 
 # Some firms announce two payments on one day, mostly last year's final and
 # this year's first interim. The market sees them together, so they become
-# one event. Payments of one kind on one day are added up first
+# one event of the larger payment's kind, classified by their total against
+# the total of their counterparts (unclassified if one has none)
 add_up <- function(d, by, f) do.call(rbind, lapply(split(seq_len(nrow(d)), d[by], drop = TRUE), function(i) f(d[i, ])))
 div$notices <- 1L
-div <- add_up(div, c("firm", "event_date", "kind"), function(d) {
-  d$amount[1] <- sum(d$amount)
-  d$notices[1] <- nrow(d)
-  d$ex_date[1] <- min(d$ex_date)
-  d$title[1] <- paste(d$title, collapse = " | ")
-  d[1, ]
-})
-
-# Compare each payment with the firm's previous one of the same kind, if it
-# was announced within 18 months
-div <- div[order(div$firm, div$kind, div$event_date), ]
-prev <- stats::ave(seq_len(nrow(div)), div$firm, div$kind, FUN = function(i) c(NA, i[-length(i)]))
-ok <- !is.na(prev) & as.numeric(div$event_date - div$event_date[prev]) <= 548
-div$prev_date <- div$event_date[ifelse(ok, prev, NA)]
-div$prev_amount <- div$amount[ifelse(ok, prev, NA)]
-
-# Then the kinds: their total against the total of each one's previous
-# payment, as the kind of the larger one
 div <- add_up(div, c("firm", "event_date"), function(d) {
   d$kind[1] <- d$kind[which.max(d$amount)]
   d$amount[1] <- sum(d$amount)
   d$prev_amount[1] <- sum(d$prev_amount)
   d$prev_date[1] <- min(d$prev_date)
-  d$notices[1] <- sum(d$notices)
+  d$notices[1] <- nrow(d)
   d$ex_date[1] <- min(d$ex_date)
   d$title[1] <- paste(d$title, collapse = " | ")
   d[1, ]
@@ -230,6 +239,43 @@ for (s in drawn) {
 syms <- sort(syms)
 div <- div[div$firm %in% syms & div$event_date >= first_event, ]
 panel <- panel[panel$firm %in% syms, ]
+
+# The exchange column of the event table is the current listing, so a firm
+# that moved to HOSE carries its UPCoM or HNX notices as HOSE ones, and those
+# markets allow 15% and 10% daily moves. MOVE notices say where the shares
+# went, and SUSP notices when trading stopped on the old market. A firm's
+# status before its first such notice is the opposite of what that notice
+# says, and a firm without any has been on HOSE throughout
+moves <- rbind(
+  query("dataset_stock_events", ev_fields, eq("event_code", "MOVE"), since),
+  query("dataset_stock_events", ev_fields, eq("event_code", "SUSP"), since)
+)
+moves <- data.frame(
+  firm = toupper(trimws(moves$symbol)), date = as.Date(moves$date), code = moves$event_code, title = moves$event_title
+)
+arrive <- grepl("(to|on) ?(the )?HOSE", moves$title, ignore.case = TRUE) |
+  (moves$code == "SUSP" & grepl("(cancel|delist).*(UPCoM|HNX)", moves$title, ignore.case = TRUE)) |
+  grepl("last trading date on HNX", moves$title, ignore.case = TRUE)
+leave <- (moves$code == "MOVE" & !arrive) |
+  (moves$code == "SUSP" & grepl("delist.*HOSE|last trading date on HOSE", moves$title, ignore.case = TRUE))
+moves$hose <- arrive # on HOSE after the notice
+moves <- moves[moves$firm %in% syms & (arrive | leave), ]
+moves <- moves[order(moves$firm, moves$date), ]
+on_hose <- function(firm, from, to) {
+  vapply(seq_along(firm), function(i) {
+    m <- moves[moves$firm == firm[i], ]
+    if (!nrow(m)) return(TRUE)
+    at_from <- if (any(m$date <= from[i])) m$hose[max(which(m$date <= from[i]))] else !m$hose[1]
+    at_from && !any(m$date > from[i] & m$date <= to[i])
+  }, logical(1))
+}
+# On HOSE from the start of the estimation window (about 200 calendar days
+# before the notice) to 30 days past the ex-date, and through each panel year
+hose <- on_hose(div$firm, div$event_date - 200, pmax(div$event_date, div$ex_date, na.rm = TRUE) + 30)
+message(sprintf("  %d of %d notices fall while the firm traded on HOSE", sum(hose), nrow(div)))
+div <- div[hose, ]
+year_start <- as.Date(sprintf("%d-01-01", panel$year))
+panel <- panel[on_hose(panel$firm, year_start, as.Date(sprintf("%d-12-31", panel$year))), ]
 
 # 5. Returns and the market ----------------------------------------------------
 px <- do.call(rbind, lapply(c(syms, "VNINDEX"), prices_of))
