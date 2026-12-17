@@ -1,19 +1,22 @@
 # Saudi Arabia event study: the MSCI emerging-market upgrade of 2018
 
 **Abstract.** On 20 June 2018, after the New York close, MSCI announced
-that Saudi Arabia would join its Emerging Markets Index. In Riyadh it
-was 23:30, and the Saudi Exchange (Tadawul) had closed hours earlier.
-Its next session, Thursday 21 June, is day 0, and the session after that
-is a Sunday, when New York and London are closed. This case study
-measures the reaction of 49 large Tadawul stocks with free Yahoo Finance
-prices and shows what the Saudi week does to an event study: the trading
-days before July 2013 ran Saturday to Wednesday, Yahoo’s history gets
-that wrong, Yahoo fills Tadawul’s holidays with stale prices, and a
-global benchmark has to be mapped onto the Saudi week before it can
-explain a Saudi return. Once that is done, an index of MSCI’s Saudi
-constituents gained 2.1% over days 0 and +1 beyond what world stocks and
-oil explain (p = 0.08). Stocks with more expected index demand did not
-move more.
+that Saudi Arabia would join its Emerging Markets Index. Over the next
+two Tadawul sessions an index of MSCI’s Saudi constituents gained 2.1%
+beyond what world stocks and oil explain (p = 0.08), and within two
+weeks the gain was gone. Index demand does not explain it. The 18 large
+stocks that MSCI would not add rose 1.4%, and the 31 it would add only
+0.8 points more (placebo p = 0.47 against 199 earlier windows). Among
+the constituents a larger foreign inclusion factor, which sets how much
+an index fund buys per riyal of value, went with a smaller gain, and the
+view that their whole gain was index demand is rejected. The rise was
+market-wide and did not last, which neither price pressure nor a lower
+cost of capital predicts. The case also shows what the Saudi week does
+to an event study. Day 0 is Thursday 21 June and the next session a
+Sunday, when New York and London are closed. Yahoo’s history of 49 large
+Tadawul stocks runs on the wrong weekend before July 2013 and fills
+holidays with stale prices, and a global benchmark has to be mapped onto
+the Saudi week before it can explain a Saudi return.
 
 ``` r
 
@@ -642,6 +645,7 @@ did 0.20% worse than the other 18 stocks (t = -0.52), and a stock with
 an FIF of 0.49 did 1.00% worse than one with 0.15 (t = -0.96). The
 constituents and their FIFs had been public since February, so by June
 the news was the decision, not which stocks index funds would buy.
+Section 5 asks what that leaves of the price-pressure story.
 
 ``` r
 
@@ -662,7 +666,133 @@ ggplot(m, aes(fif, 100 * car, colour = msci)) +
 
 **Expected index demand and the reaction to MSCI's decision**  
 
-## 5. Robustness
+## 5. Index demand or a market-wide move
+
+Section 1 gave two reasons for the index to rise, and they predict
+different things. If the rise was price pressure from the funds that
+track MSCI’s index (Shleifer 1986), it should be concentrated in the 31
+constituents, larger for a larger FIF, and it should last until the
+funds buy, at the reviews of May and August 2019, and fade after (Harris
+and Gurel 1986). If the decision was news about the market as a whole,
+such as a lower cost of capital as foreign investors arrive (Henry
+2000), the 18 stocks outside the index should rise too, and the rise
+should last. We fixed three tests before running them: the gap between
+the constituents and the other stocks and the slope on the FIF among the
+constituents, both over days 0 and +1, and whether the index kept its
+gain over the next nine sessions, days +2 to +10.
+
+### 5.1 Constituents against the rest
+
+Section 4.3 judged the gap and the slope with standard errors that treat
+the stocks as independent. On one date they are not, and a test that
+assumes less compares each with the same regression on 199 earlier
+windows of the same length (Cohn, Johnson, Liu and Wardlaw 2026). The
+regressions use raw returns, since both groups share one market:
+
+``` r
+
+demand <- data.frame(firm = x$firms$firm, msci = as.integer(x$firms$msci), fif = x$firms$fif)
+in_msci <- r$firm %in% demand$firm[demand$msci == 1]
+pressure <- rbind(
+  es_cross_section_days(r, ret ~ msci,
+    event_date = "2018-06-21", data = demand[c("firm", "msci")], window = c(0, 1)
+  )$coef,
+  es_cross_section_days(r[in_msci, ], ret ~ fif,
+    event_date = "2018-06-21", data = demand[c("firm", "fif")], window = c(0, 1)
+  )$coef,
+  es_cross_section_days(r, ret ~ msci,
+    event_date = "2018-06-21", data = demand[c("firm", "msci")], window = c(2, 10)
+  )$coef
+)
+pressure$window <- rep(c("0 to +1", "0 to +1", "+2 to +10"), each = 2)
+pressure[c("window", "term", "event_coef", "estimate", "conf_low", "conf_high", "p_value")]
+#> # A tibble: 6 × 7
+#>   window    term        event_coef estimate  conf_low conf_high p_value
+#>   <chr>     <chr>            <dbl>    <dbl>     <dbl>     <dbl>   <dbl>
+#> 1 0 to +1   (Intercept)   0.0137    0.0135  -0.00577     0.0327   0.17 
+#> 2 0 to +1   msci          0.00771   0.00599 -0.0109      0.0229   0.47 
+#> 3 0 to +1   (Intercept)   0.0406    0.0383  -0.000377    0.0770   0.06 
+#> 4 0 to +1   fif          -0.0470   -0.0462  -0.132       0.0395   0.2  
+#> 5 +2 to +10 (Intercept)  -0.0207   -0.0220  -0.0638      0.0198   0.265
+#> 6 +2 to +10 msci         -0.000102 -0.00831 -0.0400      0.0234   0.6
+```
+
+Over days 0 and +1 the 18 stocks outside the index rose 1.4% on average
+and the constituents 0.8 points more. Net of the average gap in the
+placebo windows, the constituents’ advantage is 0.6 points (placebo p =
+0.47), with a 95% interval from -1.1 to 2.3 points. Among the
+constituents the slope on the FIF has the wrong sign: a stock with an
+FIF of 0.49 did 1.6 points worse than one with 0.15, net of the placebo
+mean (placebo p = 0.20).
+
+The slope also has a predicted value. If the constituents’ whole gain of
+2.1% came from index demand, each stock’s gain would be proportional to
+its FIF, and the slope would be the mean gain over the mean FIF of 0.41,
+or 5.2 points per unit of FIF. The placebo interval of the slope, from
+-13.2 to 3.9, excludes it. If only their gain over the other stocks came
+from demand, the slope would be 1.9, which the interval includes. Over
+days +2 to +10 the two groups fell by about the same amount, the
+constituents 0.8 points more net of the placebo mean (p = 0.60).
+
+### 5.2 Did the gain last
+
+The index’s abnormal returns against the S&P 500 and Brent in section
+4.2 cover the estimation window as well. Every run of two or nine
+sessions in it is a placebo for the event windows, leaving out the runs
+that touch FTSE’s event window, which the estimation drops. The rank of
+the event among them is the test:
+
+``` r
+
+idx <- es_ar(fits_m[[2]], estimation = TRUE)
+idx <- idx[grepl("06-21", idx$event_id), ]
+idx <- idx[order(idx$date), ]
+base_ar <- idx$ar[idx$window == "estimation"]
+after <- idx[idx$window == "event", ]
+spans <- list("0 to +1" = 0:1, "+2 to +10" = 2:10, "0 to +10" = 0:10)
+lasting <- do.call(rbind, lapply(names(spans), function(s) {
+  placebo <- rowSums(stats::embed(base_ar, length(spans[[s]])))
+  placebo <- placebo[!is.na(placebo)]
+  car_s <- sum(after$ar[after$event_time %in% spans[[s]]])
+  as_far <- sum(abs(placebo - mean(placebo)) >= abs(car_s - mean(placebo)))
+  data.frame(
+    window = s, car = car_s, placebo_runs = length(placebo), as_far,
+    p_placebo = (1 + as_far) / (length(placebo) + 1)
+  )
+}))
+lasting
+#>      window          car placebo_runs as_far p_placebo
+#> 1   0 to +1  0.021175513          217     15 0.0733945
+#> 2 +2 to +10 -0.031103209          203     37 0.1862745
+#> 3  0 to +10 -0.009927695          199    157 0.7900000
+```
+
+The rise of days 0 and +1 is unusual for the index but not rare: 15 of
+the 217 two-session runs of the year before were as far from their mean
+(placebo p = 0.07). The index then lost 3.1% against its benchmark over
+the next nine sessions (p = 0.19). That fall is not unusual on its own,
+but by day +10 the index stood 1.0% below where it was before day 0 (p =
+0.79). Neither account of section 1 predicts a gain that is gone within
+two weeks, nearly a year before the first index fund had to buy. A lower
+cost of capital should last, and so should a premium for demand still to
+come.
+
+Index demand does not explain the reaction. The stocks the funds would
+buy did not gain clearly more than those they would not, their gain did
+not rise with how much the funds would buy, and the data reject the view
+that the constituents’ whole gain was demand. This null is a finding
+about the event: on 21 and 24 June 2018 the market did not price the
+inclusion stock by stock. It does not prove that demand played no part,
+since the interval for the gap still allows a premium of up to 2.3
+points. What remains is a market-wide rise that did not last and is hard
+to tell from the index’s ordinary moves. Three kinds of data would
+settle it: prices through the inclusion dates of 2019, to see whether
+the constituents rose when the funds bought and fell after, foreign
+holdings by stock, to see who bought in June 2018, and trading volume,
+to scale each stock’s expected demand by how much of it the market could
+absorb.
+
+## 6. Robustness
 
 The clean calendar matters most for the days before the event. With
 Yahoo’s filled Eid days, day -2 to day -6 are the closed days from 13 to
@@ -763,7 +893,7 @@ the same series the empirical p-value is 0.06, close to the baseline’s
 0.08. The placebo agrees with the normal approximation: the rise is
 unusual for the index but falls short of 5%.
 
-## 6. Notes for your own study
+## 7. Notes for your own study
 
 - Weekends. Tadawul traded Saturday to Wednesday until 26 June 2013 and
   Sunday to Thursday since 30 June 2013. Other markets changed too (the
@@ -782,6 +912,10 @@ unusual for the index but falls short of 5%.
 - Hours and Eid. Session times have changed over the years, and Eid
   closures last a week or more. Pass `after_close` with each event’s own
   close when an announcement falls near it.
+- Mechanism. Index demand predicts a gain concentrated in the stocks the
+  funds will buy, in proportion to how much they buy, that lasts until
+  they buy. Test all three, the cross-section against placebo windows of
+  earlier days, before calling a market-wide rise price pressure.
 - The index. For published work use the Tadawul All Share Index or the
   MSCI Saudi Arabia Index from a data vendor rather than an index built
   from Yahoo prices.
@@ -798,6 +932,16 @@ Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. *Journal of
 Financial Economics*, 30(2), 253-272.
 <https://doi.org/10.1016/0304-405X(91)90032-F>
+
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
+
+Harris, L., & Gurel, E. (1986). Price and volume effects associated with
+changes in the S&P 500 list: New evidence for the existence of price
+pressures. *Journal of Finance*, 41(4), 815-829.
+<https://doi.org/10.1111/j.1540-6261.1986.tb04550.x>
 
 Henry, P. B. (2000). Stock market liberalization, economic reform, and
 emerging market equity prices. *Journal of Finance*, 55(2), 529-564.

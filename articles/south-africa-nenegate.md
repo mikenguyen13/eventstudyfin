@@ -6,15 +6,21 @@ later, after the rand and bank shares had collapsed, he appointed Pravin
 Gordhan in his place. The two announcements give the same firms opposite
 news two trading days apart. With daily Yahoo Finance prices for 49
 large stocks on the Johannesburg Stock Exchange (JSE) and the rand from
-FRED, this case study finds that banks lost 14.5% and other financial
-firms 14.3% against the market over the first two days, while other
-firms lost nothing. Over the first two days after Gordhan’s appointment,
-financial firms regained about two thirds of that loss, and a firm’s
-abnormal return then mirrors its abnormal return after the dismissal
-(correlation -0.91). A dollar investor lost more, because the rand fell
-7.5% in two days. The case also shows how Yahoo fills JSE public
-holidays, one of which falls inside the second event window, and how to
-find them.
+FRED, banks lost 14.5% and other financial firms 14.3% against the
+market over the first two days, while other firms lost nothing. Over the
+two days after Gordhan’s appointment, financial firms regained about two
+thirds of that loss, and a firm’s abnormal return mirrors its abnormal
+return after the dismissal (correlation -0.91). Against 199 earlier
+pairs of days, the financials’ loss is the largest gap of all, and their
+gain and the mirror are beaten only by windows that contain the
+dismissal itself. The rand, which fell 7.5% in two days, does not
+explain the loss. A model with each firm’s rand exposure, estimated
+before the event, still leaves the banks 13.6% down, and the firms that
+moved most with the rand on ordinary days did best, the opposite of a
+currency effect. What remains points to the government’s own credit,
+which financial firms hold through bonds and loans. The case also shows
+how Yahoo fills JSE public holidays, one of which falls inside the
+second event window, and how to find them.
 
 ``` r
 
@@ -689,12 +695,29 @@ financial sector rather than for banks alone. The base group is a mix of
 domestic firms and rand hedges, which is why the regressions explain
 only about half of the variation in CARs.
 
-## 8. Robustness
+## 8. Why the financial firms fell
 
-The bank loss hardly depends on the benchmark. CAARs over (0, +1) in
-percent, from the market model, the market-adjusted model (beta of one),
-the constant-mean model, and a model that adds the rand’s return to the
-market:
+Two channels could carry a finance minister’s dismissal into financial
+shares. The first is the currency. The rand fell 7.5% over the two days,
+and firms that lose when the rand falls should have lost with it. The
+second is the government’s own credit. Banks and insurers hold
+government bonds and lend to the domestic economy, so news that raises
+the risk of the sovereign lowers the value of their assets directly,
+whatever the rand does. The two make different predictions. If the
+currency carried the news, each firm’s exposure to the rand, measured
+before the event, should predict its loss, and a model that expects
+every stock to move with the rand as it did before should leave little
+of the financials’ loss. If the sovereign carried it, the rand should
+explain little, and the financials’ gap should stand out against
+ordinary days. We chose three tests before running them, ran each on
+both announcements, and report all of them.
+
+### 8.1 How much of each loss is the rand
+
+The exposure model of Jorion (1990) adds the rand’s dollar return to the
+market model, estimated over the same 240 days. A positive rand beta
+means a stock did better than its market beta predicts on days the rand
+rose, and worse on days it fell:
 
 ``` r
 
@@ -703,10 +726,166 @@ d_rand <- es_data(x$returns, ev,
   factors = c(rand = "rand"), event_date = "announced", exchange = "XJSE",
   event_window = c(-5, 9), quiet = TRUE
 )
+exposure <- es_linear_model("exposure", regressors = c("market", "rand"), label = "J203 and rand")
+fit_exp <- es_fit(d_rand, exposure)
+betas <- merge(fit_exp$params, d_rand$events[c("event_id", "firm", "news", "sector")])
+betas <- betas[betas$news == "Nene dismissed", ]
+aggregate(cbind(beta_market, beta_rand) ~ sector, betas, function(b) round(mean(b), 2))
+#>            sector beta_market beta_rand
+#> 1            Bank        1.00      0.13
+#> 2   Non-financial        0.90      0.27
+#> 3 Other financial        0.69      0.15
+```
+
+Every group has a positive mean, and the financial firms the smallest.
+On ordinary days in 2015, then, the financial firms were less exposed to
+the rand than the rest of the market, not more. The five largest rand
+betas belong to the miners Anglo American Platinum (now Valterra),
+Impala Platinum, Kumba Iron Ore, Exxaro and AngloGold Ashanti, which the
+label “rand hedge” would put at the other end. Only 7 firms have a
+negative beta. On ordinary days the rand and the miners rose and fell
+together, most likely because both follow commodity prices. The model’s
+two-day CAARs, in percent, beside those of the market model:
+
+``` r
+
+car_m <- es_car(fit, c(0, 1))
+car_e <- es_car(fit_exp, c(0, 1))
+caar_m <- round(100 * tapply(car_m$car, list(car_m$news, car_m$sector), mean), 1)
+caar_e <- round(100 * tapply(car_e$car, list(car_e$news, car_e$sector), mean), 1)
+list("J203" = caar_m, "J203 and rand" = caar_e)
+#> $J203
+#>                    Bank Non-financial Other financial
+#> Gordhan appointed   9.3             1             9.8
+#> Nene dismissed    -14.5             0           -14.3
+#> 
+#> $`J203 and rand`
+#>                    Bank Non-financial Other financial
+#> Gordhan appointed   8.7          -0.4             9.1
+#> Nene dismissed    -13.6           1.9           -13.3
+```
+
+The rand explains almost none of the financials’ loss. After the
+dismissal the banks’ loss goes from 14.5 to 13.6 percent, and the other
+financial firms’ from 14.3 to 13.3, with Kolari-Pynnonen statistics of
+-5.0 and -6.3. The gains after the appointment shrink by less than a
+point.
+
+A sharper test asks whether the rand betas order the firms. If the rand
+carried the news, a firm’s two-day return would be its market beta times
+the market’s move plus its rand beta times the rand’s move. Across
+firms, the slope of the return on the rand beta, holding the market beta
+fixed, should then equal the rand’s move.
+[`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md)
+estimates the slope on the event days and on 199 earlier pairs of days,
+and its interval comes from the spread of the placebo slopes (Cohn,
+Johnson, Liu and Wardlaw 2026):
+
+``` r
+
+rand_betas <- betas[c("firm", "beta_market", "beta_rand")]
+rand_fired <- es_cross_section_days(x$returns, ret ~ beta_market + beta_rand,
+  event_date = "2015-12-10", data = rand_betas, window = c(0, 1)
+)
+rand_back <- es_cross_section_days(x$returns, ret ~ beta_market + beta_rand,
+  event_date = "2015-12-14", data = rand_betas, window = c(0, 1)
+)
+rand_slope <- rbind(rand_fired$coef[3, ], rand_back$coef[3, ])
+data.frame(
+  news,
+  predicted = round(c(rand_move(c("2015-12-10", "2015-12-11")), rand_move(c("2015-12-14", "2015-12-15"))), 3),
+  round(rand_slope[c("estimate", "conf_low", "conf_high", "p_value")], 3)
+)
+#>                news predicted estimate conf_low conf_high p_value
+#> 1    Nene dismissed    -0.075    0.102    0.024     0.181   0.035
+#> 2 Gordhan appointed     0.051   -0.095   -0.183    -0.008   0.045
+```
+
+The prediction fails twice, with the wrong sign both times. After the
+dismissal the rand fell and the slope is positive, 0.10: firms that
+moved most with the rand on ordinary days did best. After the
+appointment the rand rose and the slope is negative, -0.10. Neither 95%
+interval contains the predicted slope. A beta from ordinary days
+measures exposure to the shocks of ordinary days, here mostly commodity
+prices, and the dismissal was a shock of another kind. FRED’s noon rate
+is fixed two hours after the JSE close, which blurs the betas a little,
+but no blurring turns a negative slope into a positive one.
+
+### 8.2 Financials against ordinary days
+
+The tests so far compare the event with a model. A test that assumes
+less asks how often a gap as large as the financials’ arises on an
+ordinary pair of days.
+[`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md)
+regresses each firm’s two-day return on a dummy for financial firms, on
+the event days and on the 199 windows before them. The same tool tests
+the mirror of section 5: the appointment’s two-day return regressed on
+each firm’s CAR after the dismissal.
+
+``` r
+
+fin <- data.frame(firm = x$firms$firm, financial = as.integer(x$firms$sector != "Non-financial"))
+fin$car_fired <- car1$car[match(fin$firm, car1$firm)]
+gap_fired <- es_cross_section_days(x$returns, ret ~ financial, event_date = "2015-12-10", data = fin, window = c(0, 1))
+gap_back <- es_cross_section_days(x$returns, ret ~ financial, event_date = "2015-12-14", data = fin, window = c(0, 1))
+mirror_days <- es_cross_section_days(x$returns, ret ~ car_fired,
+  event_date = "2015-12-14", data = fin, window = c(0, 1)
+)
+cd <- rbind(gap_fired$coef[2, ], gap_back$coef[2, ], mirror_days$coef[2, ])
+data.frame(
+  test = c("Financials, dismissal", "Financials, appointment", "Mirror slope, appointment"),
+  round(cd[c("estimate", "conf_low", "conf_high", "p_value")], 3)
+)
+#>                        test estimate conf_low conf_high p_value
+#> 1     Financials, dismissal   -0.140   -0.166    -0.114   0.005
+#> 2   Financials, appointment    0.086    0.059     0.113   0.015
+#> 3 Mirror slope, appointment   -0.639   -0.850    -0.428   0.015
+```
+
+The financial firms did 14.0 percentage points worse than the rest over
+10 and 11 December, net of the average placebo gap, and none of the 199
+earlier windows had a gap as large (placebo p = 0.005, the smallest 199
+windows allow). After the appointment they did 8.6 points better (p =
+0.015), and the mirror slope is -0.64 (p = 0.015). The placebo windows
+that beat the gain start on 9 December and 10 December, and those that
+beat the mirror on 9 December and 10 December. Each contains 10
+December, the dismissal’s first day, where the financials’ gap is the
+dismissal itself and the mirror slope is mechanically positive. Against
+every other window, both rank first.
+
+### 8.3 What the rand does not explain
+
+The currency channel fails each of its tests. The rand exposure measured
+before the event leaves the financials’ loss intact, the firms most
+exposed to the rand did best, and the financial firms were the least
+exposed group. Two variants we tried while exploring agree: the
+financials’ abnormal returns on the days of 2015 when the rand fell
+most, and a regression of their daily gap over other firms on the rand.
+Both predict that the rand’s fall should have helped the financials
+slightly. What the data do show fits the sovereign channel. Banks lost
+no more than insurers, asset managers and property funds (section 7),
+and all of them hold assets whose value depends on domestic interest
+rates and on the government’s credit. Domestic retailers fell with them
+(section 5). And the market reversed two thirds of the loss as soon as a
+minister it knew was back, which is what a change in the perceived risk
+of the government, rather than in the exchange rate, would produce. This
+is a test by elimination. A study of record would add the ten-year
+government bond yield, or the sovereign CDS spread, as a factor, and use
+each bank’s holdings of government securities from its regulatory
+returns.
+
+## 9. Robustness
+
+The bank loss hardly depends on the benchmark. CAARs over (0, +1) in
+percent, from the market model, the market-adjusted model (beta of one),
+the constant-mean model, and a model that adds the rand’s return to the
+market:
+
+``` r
+
 models <- list(
   "Market model" = es_fit(d, "market"), "Market-adjusted" = es_fit(d, "market_adjusted"),
-  "Constant mean" = es_fit(d, "mean"),
-  "Market and rand" = es_fit(d_rand, es_linear_model("market_rand", regressors = c("market", "rand")))
+  "Constant mean" = es_fit(d, "mean"), "Market and rand" = fit_exp
 )
 round(sapply(models, function(f) {
   a <- es_car(f, c(0, 1))
@@ -729,13 +908,13 @@ round(sapply(models, function(f) {
 ```
 
 The constant-mean model attributes the market’s own fall to the event,
-so it shows larger losses for every sector. The rand model takes out the
-part of each firm’s move that its usual sensitivity to the rand
-explains. That part is caused by the event too, so the model answers a
-narrower question. Two limits remain. Financial firms are part of the
-J203 index, so their fall lowered every firm’s benchmark and biased the
-non-financial abnormal returns upward. And Old Mutual and Liberty,
-missing, were large financials.
+so it shows larger losses for every sector. The rand model of section
+8.1 takes out the part of each firm’s move that its usual sensitivity to
+the rand explains, and it changes the financials’ loss by about a point.
+Two limits remain. Financial firms are part of the J203 index, so their
+fall lowered every firm’s benchmark and biased the non-financial
+abnormal returns upward. And Old Mutual and Liberty, missing, were large
+financials.
 
 [`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
 reruns the headline, the six banks’ CAAR over days 0 and +1 of Nene’s
@@ -794,7 +973,7 @@ shared date, the higher variance of the event days and the small sample,
 and the KP test is robust to all three. With six banks the minimum
 detectable CAR is 4.1%, far below the loss.
 
-## 9. Notes for your own study
+## 10. Notes for your own study
 
 - Announcement times. Both announcements here came after the close, one
   on a Sunday. Give
@@ -817,6 +996,12 @@ detectable CAR is 4.1%, far below the loss.
 - Survivorship. Yahoo keeps no delisted firms. For published work use a
   database with dead firms, read with
   [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md).
+- Mechanism. A currency that crashes with the shares invites a currency
+  story, so test it before you tell it. Add the currency to the market
+  model, and compare the slope of returns on each firm’s pre-event
+  currency beta with the currency’s move, as in section 8. Here both
+  reject the currency. Testing the sovereign channel directly needs bond
+  yields or CDS spreads, which a study of record should add.
 
 ## References
 
@@ -838,8 +1023,16 @@ Campbell, C. J., Cowan, A. R., & Salotti, V. (2010). Multi-country
 event-study methods. *Journal of Banking and Finance*, 34(12),
 3078-3090. <https://doi.org/10.1016/j.jbankfin.2010.07.016>
 
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
+
 Donnelly, L. (2015, December 13). Zuma appoints Pravin Gordhan as
 finance minister. *Mail & Guardian*.
+
+Jorion, P. (1990). The exchange-rate exposure of U.S. multinationals.
+*Journal of Business*, 63(3), 331-345. <https://doi.org/10.1086/296510>
 
 Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. *Review of Financial

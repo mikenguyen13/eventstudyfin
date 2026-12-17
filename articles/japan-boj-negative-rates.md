@@ -2,21 +2,25 @@
 
 **Abstract.** On Friday 29 January 2016 the Bank of Japan surprised
 markets with a negative interest rate on part of the reserves that banks
-hold with it. On Tuesday 19 March 2024 it ended the policy. Both
-decisions came out within minutes of 12:30 Tokyo time, when trading
-resumes after the lunch break, so day 0 is the decision day and only its
-afternoon carries the news. This case study measures how 54 large Tokyo
-stocks in five hand-classified groups reacted, with free Yahoo Finance
-prices and a TOPIX ETF as the market. Over the decision day and the next
-session, banks lost 11.3 percent relative to the market model in 2016
-and real estate firms gained 12.9 percent, a gap of 24 percentage points
-(t = 15.7 with portfolio standard errors that allow for the common event
-date). The exit in 2024, which markets largely expected, did not reverse
-the pattern: banks gained 1.2 percent (t = 0.7) and real estate firms
-2.6 percent (t = 2.3). The article shows
-[`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md)
-and
+hold with it. On Tuesday 19 March 2024 it ended the policy. With free
+Yahoo Finance prices for 54 large Tokyo stocks and a TOPIX ETF as the
+market, banks lost 11.3 percent relative to the market model over the
+decision day and the next session in 2016, and real estate firms gained
+12.9 percent, a gap of 24 percentage points (t = 15.7 with portfolio
+standard errors that allow for the common event date). The losses
+followed business models, not industry labels. Seven Bank, which runs
+ATMs rather than lending, lost 1.7 percent while the other banks lost 7
+to 16. Life insurers, whose guaranteed long-term policies make them
+sensitive to long rates, lost 13 and 17 percent, while all three
+non-life insurers gained. Both gaps are larger than in any of 199
+earlier two-day windows. The exit in 2024, which markets largely
+expected, did not reverse the pattern. Both decisions came out within
+minutes of 12:30 Tokyo time, when trading resumes after the lunch break,
+so day 0 is the decision day. The article shows
+[`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)
+and
+[`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md)
 on industry groups, and why standard errors that treat firms on the same
 date as independent overstate the evidence.
 
@@ -689,7 +693,108 @@ financials most of theirs. In 2024 real estate rose in the week before
 the decision, when an exit was widely expected, and kept rising after
 it. The other groups barely moved.
 
-## 6. Robustness
+## 6. The channel: lending margins and duration
+
+The theory of section 1 says why banks should lose from a negative rate:
+they earn a margin between loan rates, which fall, and deposit rates,
+which cannot go much below zero. That is a claim about the business
+model, and two kinds of firm in the sample test it. Seven Bank runs the
+ATMs in Seven-Eleven stores and earns its income from ATM fees, not from
+lending, so it should not lose. And insurers split in two. Life insurers
+sell long-term savings policies with guaranteed returns, so their
+liabilities run longer than their assets and lower long rates hurt them.
+Non-life insurers have short liabilities and little exposure of this
+kind.
+
+``` r
+
+life <- c("Dai-ichi Life Holdings", "T&D Holdings", "Japan Post Insurance")
+fin <- es_car(fit, c(0, 1))
+fin <- fin[fin$group %in% c("Banks", "Insurers"), ]
+fin$model <- ifelse(fin$name == "Seven Bank", "ATM network",
+  ifelse(fin$group == "Banks", "Lending banks", ifelse(fin$name %in% life, "Life insurers", "Non-life insurers"))
+)
+bm <- aggregate(car ~ model + decision, fin, function(v) {
+  c(firms = length(v), mean = 100 * mean(v), min = 100 * min(v), max = 100 * max(v))
+})
+bm <- do.call(data.frame, bm)
+bm[order(bm$decision), ]
+#>               model              decision car.firms     car.mean      car.min
+#> 1       ATM network Negative rate adopted         1  -1.73512922  -1.73512922
+#> 2     Lending banks Negative rate adopted        14 -11.96349747 -16.17968355
+#> 3     Life insurers Negative rate adopted         2 -15.49436784 -17.50070896
+#> 4 Non-life insurers Negative rate adopted         3   4.72081106   2.62967357
+#> 5       ATM network   Negative rate ended         1  -0.09308125  -0.09308125
+#> 6     Lending banks   Negative rate ended        15   1.32394263  -1.29369376
+#> 7     Life insurers   Negative rate ended         3   0.54578345  -0.67744858
+#> 8 Non-life insurers   Negative rate ended         3   1.22632303   0.24001986
+#>        car.max
+#> 1  -1.73512922
+#> 2  -7.29695160
+#> 3 -13.48802672
+#> 4   8.15097416
+#> 5  -0.09308125
+#> 6   3.57277103
+#> 7   1.49484585
+#> 8   2.14709684
+```
+
+In 2016 the lending banks lost between 7.3 and 16.2 percent against the
+market model over two days. Seven Bank lost 1.7 percent. The life
+insurers lost 13.5 and 17.5 percent, while all three non-life insurers
+gained, by 4.7 percent on average. The insurer group’s small average in
+section 5 hid two opposite reactions, each the one its balance sheet
+predicts.
+
+These comparisons rest on one firm against fourteen and two against
+three, so a regression on them has few degrees of freedom. A placebo
+test fits better.
+[`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md)
+takes the same comparison, here Seven Bank’s return minus the other
+banks’ and the life insurers’ minus the non-life insurers’, over each of
+199 earlier two-day windows, and asks how often a gap as large as the
+decision’s turns up by chance (Cohn, Johnson, Liu and Wardlaw 2026). Raw
+returns are used, so the market’s rise on the two days counts against
+Seven Bank, whose beta is lower than the other banks’:
+
+``` r
+
+types <- data.frame(
+  firm = x$firms$firm,
+  atm = as.integer(x$firms$name == "Seven Bank"), life = as.integer(x$firms$name %in% life)
+)
+r16 <- x$returns[x$returns$date < as.Date("2020-01-01"), ]
+in_group <- function(g) r16[r16$firm %in% x$firms$firm[x$firms$group == g], ]
+placebo_gap <- rbind(
+  es_cross_section_days(in_group("Banks"), ret ~ atm,
+    event_date = "2016-01-29", data = types[c("firm", "atm")], window = c(0, 1)
+  )$coef,
+  es_cross_section_days(in_group("Insurers"), ret ~ life,
+    event_date = "2016-01-29", data = types[c("firm", "life")], window = c(0, 1)
+  )$coef
+)
+placebo_gap <- placebo_gap[placebo_gap$term != "(Intercept)", ]
+data.frame(gap = placebo_gap$term, pct = round(100 * placebo_gap$estimate, 1), p_placebo = placebo_gap$p_value)
+#>    gap   pct p_placebo
+#> 1  atm  10.1     0.005
+#> 2 life -19.1     0.005
+```
+
+Seven Bank beat the lending banks by 10.1 points (placebo p = 0.005),
+and the life insurers trailed the non-life insurers by 19.1 points (p =
+0.005). An industry label says only that financial firms lost. The
+business model says which ones.
+
+The 2024 exit is the reverse experiment, and it shows little. Lending
+banks gained 1.3 percent on average and life insurers 0.5 percent. A
+rate channel predicts a reversal in proportion to the surprise, and as
+section 1 notes, the surprise was small: across all firms, the
+correlation between the two decisions’ CARs is 0.11, where a reversal of
+the 2016 pattern would make it clearly negative. A test of the channel
+in 2024 needs the size of the surprise, for which intraday moves in
+two-year government bond yields around 12:28 are the standard measure.
+
+## 7. Robustness
 
 The table gives the CAR in percent and its portfolio t statistic for
 banks and real estate under other windows, models and benchmarks.
@@ -796,7 +901,7 @@ ones the diagnostics leave after flagging the correlation, the
 event-induced variance, the small sample and the single date. The
 minimum detectable CAR of 2.9 percent is far below the loss.
 
-## 7. Notes for your own study
+## 8. Notes for your own study
 
 - Both decisions here landed around the lunch break, so a daily return
   mixes trading before and after the news. With intraday prices you can
@@ -828,6 +933,13 @@ minimum detectable CAR of 2.9 percent is far below the loss.
 - The groups are hand-classified from company names and lines of
   business. State your rule, or use the TSE 33-industry codes if you
   have them.
+- To test a mechanism, look for firms inside an industry whose business
+  model gives them a different exposure, like Seven Bank or the life and
+  non-life insurers here, and judge the gap against placebo windows with
+  [`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md).
+  For a dose rather than a split, use balance-sheet data: deposit
+  funding and loan-to-asset ratios for banks, the duration gap for
+  insurers.
 
 ## References
 
@@ -841,6 +953,11 @@ Bank of Japan (2016). Minutes of the Monetary Policy Meeting on January
 
 Bank of Japan (2024). Minutes of the Monetary Policy Meeting on March 18
 and 19, 2024. Released 2 May 2024.
+
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
 
 Honda, Y., & Inoue, H. (2019). The effectiveness of the negative
 interest rate policy in Japan: An early assessment. *Journal of the

@@ -31,7 +31,8 @@ es_columns(
 - symbol, date, close, adj:
 
   Price table: ticker, trading date, close price and cumulative
-  adjustment factor (`NULL` if prices are already adjusted).
+  adjustment factor that divides the close (`NULL` if prices are already
+  adjusted).
 
 - event_symbol, event_date, event_code, event_title, ex_date,
   record_date, exchange:
@@ -42,7 +43,8 @@ es_columns(
 
   Date formats ([`strptime()`](https://rdrr.io/r/base/strptime.html)
   codes). Ex-dates and record dates are often `dd/mm/yyyy` while trading
-  dates are ISO, so each has its own format.
+  dates are ISO, so each has its own format. Dates that do not match
+  their format are read as ISO `yyyy-mm-dd`.
 
 ## Value
 

@@ -1,20 +1,24 @@
 # China event study: the 2018 US tariff announcements
 
-**Abstract.** How did China’s largest listed companies react when the US
-government announced tariffs on Chinese goods in 2018? Huang, Lin, Liu
-and Tang (2023) answer the question with customs data for every listed
-firm. This case study follows their main event, the US presidential
-memorandum of 22 March 2018, adds the final tariff lists of June and
-September, and uses only free data: daily prices of 117 large A shares
-from Yahoo Finance. Over the three days around the memorandum the
-average stock in the sample lost 4.0 percent, close to the 4.1 percent
-the paper reports for all listed firms, but that is what the market
-model expected from the fall of the two exchange indices: the abnormal
-return is -0.07 percent. Electronics and appliance makers, the group we
-expect to sell most in the US, lost 1.8 percentage points more than
-other nonfinancial firms (p = 0.08). The A-share daily price limit
-seldom binds for large companies, but the article shows how to flag
-limit hits with
+**Abstract.** When the US government announced tariffs on Chinese goods
+in 2018, which of China’s largest listed companies lost, and why? This
+case study follows the main event of Huang, Lin, Liu and Tang (2023),
+the US presidential memorandum of 22 March 2018, and the final tariff
+lists of June and September, with free daily prices of 117 large A
+shares from Yahoo Finance. Over the three days around the memorandum the
+average stock lost 4.0 percent, close to the 4.1 percent the paper
+reports for all listed firms, but that was the fall of the two exchange
+indices: the abnormal return is -0.07 percent. Which firms did better or
+worse than the market was not all noise. The firms that beat or trailed
+their beta on 23 March did so again around the final list of 19 June. Of
+240 trading days in the year before the June list, 23 March is the third
+best predictor of the June abnormal returns, while the three other
+largest falls of the Shanghai index rank 53rd or lower. The exposure
+varies within sectors, and an electronics and appliance label, our
+stand-in for US sales, adds nothing once the March reaction is known.
+Earlier US trade actions and the September list show no such link, and
+with six news days tested, a Bonferroni bound puts the p-value at 0.075.
+Along the way the article shows how to flag A-share limit hits with
 [`es_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_limit_hits.md),
 how a limit and a long trading halt turned one day of news about ZTE
 into eight days of returns, and how to keep suspended days out of the
@@ -843,7 +847,175 @@ ggplot(m, aes(100 * car, y)) +
 
 **Abnormal returns around the memorandum, by sector**  
 
-## 7. Robustness
+## 7. The same firms, round after round
+
+The mechanism in Huang et al. (2023) is a trait of each firm: how much
+of its business runs through trade with the United States. A trait does
+not change between March and June. If the market priced it, the firms
+that did better or worse than their beta predicted on one round of
+tariff news should do so again on the next, whatever the trait is. That
+is a test that needs no customs data, and it asks more of the data than
+a sector label does.
+
+`es_ar(estimation = TRUE)` returns each firm’s abnormal return on every
+day of the estimation window. We fit each event on its own, so that the
+earlier rounds fall inside its estimation window, regress the
+nonfinancial firms’ CARs from day -1 to day +1 on each earlier day’s
+abnormal returns, and rank the days by the absolute t statistic of the
+slope. The days to look at were fixed from the news before any rank was
+computed. For the memorandum they are three earlier US trade actions in
+its estimation window: on 14 August 2017 the president ordered the Trade
+Representative to consider a Section 301 inquiry into China, on 22
+January 2018 the United States announced safeguard tariffs on washing
+machines and solar panels, and on 1 March 2018 the president said he
+would put tariffs on steel and aluminium. Each was announced in
+Washington after the Chinese close, so it is priced on the next session.
+For the June list the day to look at is the memorandum’s day 0, and for
+the September list both earlier rounds. The session after each news day
+is a check, since the news should be priced on the first one:
+
+``` r
+
+fin_sectors <- c("Banks", "Insurers and brokers")
+fit_mar <- es_fit(study(ev[ev$event == s301, ]), "market")
+fit_jun <- es_fit(study(ev[ev$event == "Final USD 50 billion list", ]), "market")
+fit_sep <- es_fit(study(ev[ev$event == "USD 200 billion list", ]), "market")
+day_rank <- function(target, pre) {
+  target <- target[!target$sector %in% fin_sectors, ]
+  pre <- pre[pre$window == "estimation", ]
+  out <- do.call(rbind, lapply(split(pre, pre$date), function(g) {
+    s <- summary(lm(target$car ~ g$ar[match(target$event_id, g$event_id)]))$coefficients
+    data.frame(date = g$date[1], slope = s[2, 1], t = s[2, 3])
+  }))
+  out$rank <- rank(-abs(out$t))
+  out$of <- nrow(out)
+  out
+}
+scans <- list(
+  "Section 301 memorandum" = day_rank(es_car(fit_mar, c(-1, 1)), es_ar(fit_mar, estimation = TRUE)),
+  "Final USD 50 billion list" = day_rank(es_car(fit_jun, c(-1, 1)), es_ar(fit_jun, estimation = TRUE)),
+  "USD 200 billion list" = day_rank(es_car(fit_sep, c(-1, 1)), es_ar(fit_sep, estimation = TRUE))
+)
+picked <- data.frame(
+  car_of = rep(names(scans), c(6, 2, 4)),
+  date = as.Date(c(
+    "2017-08-15", "2017-08-16", "2018-01-23", "2018-01-24", "2018-03-02", "2018-03-05",
+    "2018-03-23", "2018-03-26", "2018-03-23", "2018-03-26", "2018-06-19", "2018-06-20"
+  )),
+  news = rep(c(
+    "Section 301 inquiry ordered", "Washer and solar tariffs", "Steel and aluminium tariffs",
+    "Section 301 memorandum", "Section 301 memorandum", "Final USD 50 billion list"
+  ), each = 2)
+)
+picked$news[c(FALSE, TRUE)] <- "(session after)"
+picked <- do.call(rbind, lapply(split(picked, picked$car_of), function(p) merge(p, scans[[p$car_of[1]]], by = "date")))
+picked <- picked[order(match(picked$car_of, names(scans)), picked$date), ]
+rownames(picked) <- NULL
+picked[c("slope", "t")] <- round(picked[c("slope", "t")], 2)
+picked
+#>          date                    car_of                        news slope     t
+#> 1  2017-08-15    Section 301 memorandum Section 301 inquiry ordered -0.53 -2.13
+#> 2  2017-08-16    Section 301 memorandum             (session after)  0.24  1.11
+#> 3  2018-01-23    Section 301 memorandum    Washer and solar tariffs  0.06  0.27
+#> 4  2018-01-24    Section 301 memorandum             (session after)  0.40  1.98
+#> 5  2018-03-02    Section 301 memorandum Steel and aluminium tariffs  0.12  0.53
+#> 6  2018-03-05    Section 301 memorandum             (session after)  0.52  2.29
+#> 7  2018-03-23 Final USD 50 billion list      Section 301 memorandum  0.69  4.05
+#> 8  2018-03-26 Final USD 50 billion list             (session after) -0.24 -1.59
+#> 9  2018-03-23      USD 200 billion list      Section 301 memorandum  0.08  0.56
+#> 10 2018-03-26      USD 200 billion list             (session after) -0.15 -1.44
+#> 11 2018-06-19      USD 200 billion list   Final USD 50 billion list  0.07  0.58
+#> 12 2018-06-20      USD 200 billion list             (session after)  0.24  2.25
+#>    rank  of
+#> 1    44 240
+#> 2   112 240
+#> 3   201 240
+#> 4    52 240
+#> 5   164 240
+#> 6    39 240
+#> 7     3 240
+#> 8    59 240
+#> 9   188 240
+#> 10   96 240
+#> 11  186 240
+#> 12   42 240
+```
+
+The memorandum’s day 0 ranks 3 of 240 earlier days as a predictor of the
+June CAR, with the positive slope a common exposure implies (t = 4.1).
+None of the other 11 days in the table ranks higher than 39. The rank is
+the test, as in Cohn, Johnson, Liu and Wardlaw (2026): treating every
+earlier day as a placebo, a day chosen in advance with rank 3 has a
+p-value of about 0.013. We tested 6 news days and one passed, so a
+Bonferroni bound for the best of them is 0.075.
+
+A simpler story would be that the same large firms hold up on any day
+the index falls. The SSE Composite fell 3.4 percent on 23 March. The
+three other largest falls of the index in the same window, on 9 February
+2018, 6 February 2018 and 30 May 2018, rank 236, 174 and 53 of 240. A
+market sell-off does not predict which firms lost in June. The
+memorandum does:
+
+``` r
+
+ggplot(jun_scan, aes(date, t)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_point(colour = "grey55", size = 1.2) +
+  geom_point(data = selloffs, colour = "#1d5f99", size = 2.5) +
+  geom_point(data = mar_in_jun, colour = "#9e2a2b", size = 2.5) +
+  geom_text(data = mar_in_jun, aes(label = "23 March"), hjust = -0.2, size = 3.2, colour = "#9e2a2b") +
+  labs(
+    x = NULL, y = "t of the slope",
+    title = "Which earlier day best predicts the June list's winners and losers?",
+    subtitle = "Red: the memorandum's day 0. Blue: the three other largest falls of the SSE Composite"
+  )
+```
+
+**Which earlier day best predicts the June list's winners and
+losers?**  
+Red: the memorandum's day 0. Blue: the three other largest falls of the
+SSE Composite
+
+``` r
+
+pre_jun <- es_ar(fit_jun, estimation = TRUE)
+pre_jun <- pre_jun[pre_jun$date == as.Date("2018-03-23"), ]
+k_jun <- es_car(fit_jun, c(-1, 1))
+k_jun <- k_jun[!k_jun$sector %in% fin_sectors, ]
+k_jun$ar_0323 <- pre_jun$ar[match(k_jun$event_id, pre_jun$event_id)]
+k_jun$electronics <- k_jun$sector == "Electronics and appliances"
+es_cross_section(k_jun, car ~ electronics + ar_0323)
+#> <es_cross_section> CAR on 85 events: OLS, HC3 standard errors
+#>  term            estimate std_error t    p_value sig
+#>  (Intercept)     0.00853  0.00446   1.91 0.060   *  
+#>  electronicsTRUE 0.00120  0.01064   0.11 0.910      
+#>  ar_0323         0.69552  0.16320   4.26 <0.001  ***
+#>   R-squared 0.165, adjusted 0.145; largest VIF 1.0 (electronicsTRUE)
+```
+
+A firm that beat its beta by one point on 23 March beat it by 0.70 of a
+point over the three days around 19 June. The electronics label adds
+nothing once the March reaction is known (0.001, p = 0.91), and with a
+dummy for every sector the slope on the March reaction is still 0.58
+(HC3 t = 3.1). Whatever the market priced on both days varies within
+sectors, which is what a firm’s own trade exposure would do.
+
+The other rounds do not show it. The earlier trade actions rank 44, 201
+and 164 as predictors of the memorandum’s CAR, the first with the wrong
+sign. They targeted a few products or only opened an inquiry, while the
+memorandum proposed tariffs across a broad list. The two earlier rounds
+rank 188 and 186 for the September list. That list set a rate of 10
+percent, below the 25 percent the administration had said in August it
+was considering, and the market rose (Section 4), so its sign was not
+clear in advance. One null cannot show which explanation is right.
+
+The ranking says which firms the market treated as exposed to the March
+and June news, not why. Matching it to the export shares from customs
+records in Huang et al. (2023) would say whether the trait is US sales,
+and a study with those shares can use the March reaction as a check that
+its exposure measure captures what investors priced.
+
+## 8. Robustness
 
 The market model asks how a stock moved against what its beta predicts.
 The market-adjusted model, the stock’s return minus its index’s, needs
@@ -934,7 +1106,7 @@ firms on a single date, which rules out the cross-sectional t, Patell
 and BMP tests and leaves the Kolari-Pynnonen test of the baseline. One
 date is also why the wild bootstrap by date was skipped.
 
-## 8. Notes for your own study
+## 9. Notes for your own study
 
 - Time zones. US news during the day in Washington falls after the
   Beijing close, so day 0 is the next Chinese session. Check Chinese
@@ -952,8 +1124,18 @@ date is also why the wild bootstrap by date was skipped.
 - Market-wide news. When the event moves the whole market, an index
   model measures who lost more than the market, not what the market
   lost. The raw return and the index’s own return tell that part.
+- Mechanism. When news comes in rounds, a firm’s abnormal return on an
+  earlier round is a free measure of its exposure, taken before the
+  event. Rank that day among all estimation days, check that large
+  market days of other kinds do not rank as high, and count every day
+  you test.
 
 ## References
+
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
 
 Huang, Y., Lin, C., Liu, S., & Tang, H. (2023). Trade networks and firm
 value: Evidence from the U.S.-China trade war. *Journal of International

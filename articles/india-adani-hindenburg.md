@@ -1,19 +1,26 @@
 # India event study: the Hindenburg report on the Adani Group
 
-**Abstract.** How did the listed companies of the Adani Group react to
-the short seller’s report that Hindenburg Research published in January
-2023? We measure the abnormal returns of the ten group companies listed
-on the National Stock Exchange of India (NSE), of two state-owned
-lenders with disclosed exposure to the group and of twenty large NSE
-firms outside it, with daily Yahoo Finance prices and the NIFTY 50 as
-the market. The ten group firms lost on average 4.4% on the first
-session after the report and 23.8% over the four sessions to the close
-of Adani Enterprises’ share offering. The event raises three problems
-that a textbook event study does not: a national holiday inside the
-event window, daily price bands that locked six of the ten stocks at
-their limit for days, and returns that are correlated because every firm
-had its news on the same day. Tests that ignore the correlation
-overstate the evidence by a factor of two to three.
+**Abstract.** After the short seller Hindenburg Research published its
+report on the Adani Group in January 2023, the ten group companies
+listed on the National Stock Exchange of India (NSE) lost on average
+4.4% against the NIFTY 50 on the first session and 23.8% over the four
+sessions to the close of Adani Enterprises’ share offering. The loss
+spread to the group’s creditors. The two state-owned lenders with
+disclosed exposure, State Bank of India and the Life Insurance
+Corporation, lost 5.4 percentage points more than twenty large NSE firms
+outside the group over the same four sessions, a gap matched by only 3
+of 199 earlier windows, and they lost on the days the group fell. Five
+large private lenders, which share their industry but not the exposure
+in the news, did not fall, and the lenders’ gap against them alone is
+3.7 points (placebo p = 0.055). Within the group, neither the past
+year’s run-up, the only valuation measure the data allow, nor volatility
+predicts which firms lost most. The data are daily Yahoo Finance prices.
+The event also raises three problems that a textbook event study does
+not: a national holiday inside the event window, daily price bands that
+locked six of the ten stocks at their limit for days, and returns that
+are correlated because every firm had its news on the same day. Tests
+that ignore the correlation overstate the evidence by a factor of two to
+three.
 
 ``` r
 
@@ -620,7 +627,130 @@ of the news, which compresses the cross-section of returns on that day.
 Report results with and without the locked stocks, or use a window long
 enough for them to trade freely again.
 
-## 7. Robustness
+## 7. Contagion through the lenders
+
+A business group’s troubles can reach firms outside it through the
+group’s creditors. State Bank of India (SBI) and the Life Insurance
+Corporation (LIC), both state-owned, were among its creditors: SBI had
+lent to the group, and LIC held its shares and bonds. Both disclosed
+their exposure in the days after the report (section 1). If the market
+priced the group’s troubles into its lenders, these two should lose more
+than other large Indian firms. They should also lose more than the large
+private banks and lenders, which share their industry but whose exposure
+was not in the news. If the market instead sold Indian financials in
+general, the private banks should fall with them. We fixed these two
+comparisons and the window, the article’s main window (0, +3), before
+looking at the results.
+
+### 7.1 The lenders against other large firms
+
+Every firm had its news on the same day, so the gap is tested against
+ordinary days.
+[`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md)
+regresses each firm’s return over the four sessions on a lender dummy,
+on the event window and on 199 earlier windows of the same length, and
+ranks the event among them (Cohn, Johnson, Liu and Wardlaw 2026). The
+first regression has the two lenders and the twenty control firms. The
+second keeps the lenders and the five large private financials among the
+controls, four banks and Bajaj Finance:
+
+``` r
+
+non_group <- x$firms[x$firms$group != "Adani", ]
+lender_data <- data.frame(firm = non_group$firm, lender = as.integer(non_group$group == "Lender"))
+peers <- c("HDFCBANK", "ICICIBANK", "KOTAKBANK", "AXISBANK", "BAJFINANCE")
+ng_ret <- x$returns[x$returns$firm %in% non_group$firm, ]
+lend_all <- es_cross_section_days(ng_ret, ret ~ lender,
+  event_date = "2023-01-25", data = lender_data, window = c(0, 3)
+)
+lend_fin <- es_cross_section_days(ng_ret[ng_ret$firm %in% c("SBIN", "LICI", peers), ], ret ~ lender,
+  event_date = "2023-01-25", data = lender_data[lender_data$firm %in% c("SBIN", "LICI", peers), ], window = c(0, 3)
+)
+data.frame(
+  against = c("20 control firms", "5 private financials"),
+  round(rbind(lend_all$coef[2, ], lend_fin$coef[2, ])[c("estimate", "conf_low", "conf_high", "p_value")], 3)
+)
+#>                against estimate conf_low conf_high p_value
+#> 1     20 control firms   -0.054   -0.091    -0.016   0.020
+#> 2 5 private financials   -0.037   -0.076     0.001   0.055
+```
+
+Over the four sessions the two lenders did 5.4 percentage points worse
+than the control firms, net of the average placebo gap, and 3 of the 199
+placebo windows had a gap as large (placebo p = 0.020). Against the
+private financials alone the gap is 3.7 points (p = 0.055), smaller and
+significant only at 10%, with seven firms in the regression. The daily
+abnormal returns show when the losses came, in percent:
+
+``` r
+
+lend_ar <- es_ar(fit, c(0, 6))
+lend_ar$who <- ifelse(lend_ar$firm %in% peers, "Private financials", lend_ar$group)
+lend_ar$who[lend_ar$group == "Lender"] <- lend_ar$name[lend_ar$group == "Lender"]
+round(100 * tapply(lend_ar$ar, list(as.character(lend_ar$date), lend_ar$who), mean), 1)
+#>            Adani Control  LIC Private financials State Bank of India
+#> 2023-01-25  -4.4     0.7 -0.7               -0.2                -3.1
+#> 2023-01-27 -12.5     0.9 -2.0               -0.5                -3.4
+#> 2023-01-30  -6.8    -0.1 -1.5                0.9                -0.7
+#> 2023-01-31  -0.2    -0.2 -0.4               -0.4                 2.7
+#> 2023-02-01 -10.3     0.6 -8.0                0.6                -4.5
+#> 2023-02-02  -7.5     0.7  0.3                0.1                 0.1
+#> 2023-02-03  -3.8    -0.1 -0.9                0.9                 1.5
+```
+
+SBI lost 3.1% and 3.4% against its beta on the first two sessions, as
+the group fell. LIC lost 2.0% on 27 January and 1.5% on 30 January, the
+day it disclosed its holdings. On average the private financials moved
+by no more than 0.9% on any of these four days. Stopping the window at
+day +3 also avoids a confound the table shows. On 1 February, day +4,
+LIC lost 8.0% and SBI 4.5%, but that was also the day of the Union
+Budget, so the later days mix the group’s news with other news for these
+two firms.
+
+The pattern fits contagion through exposure: the two firms the market
+knew to be exposed lost, on the days the group lost, and the large
+private lenders did not. It does not say whether the market priced the
+loans and holdings themselves or the risk that the state would ask its
+lenders to support the group. Comparing each lender’s loss in rupees
+with its disclosed exposure would separate the two, but the file has no
+market values.
+
+### 7.2 Within the group
+
+Hindenburg argued that the group’s shares were overvalued. If the market
+agreed, the stocks that had risen most before the report should have
+fallen most. The file has no accounts, so the past year’s return is the
+only measure of valuation it allows, and a crude one: Adani Wilmar’s
+year starts at its listing, and NDTV’s includes the takeover. Pre-event
+volatility is the second characteristic. The window is (0, +10), because
+the price bands of section 6 spread some stocks’ losses over two weeks:
+
+``` r
+
+grp <- es_car(fit_adani, c(0, 10))
+year_ret <- x$returns[x$returns$date > as.Date("2022-01-24") & x$returns$date <= as.Date("2023-01-24"), ]
+grp$run_up <- tapply(year_ret$ret, year_ret$firm, function(v) prod(1 + v) - 1)[grp$firm]
+grp$volatility <- tapply(year_ret$ret, year_ret$firm, sd)[grp$firm]
+grp_rho <- sapply(c("run_up", "volatility"), function(v) {
+  ct <- cor.test(grp$car, grp[[v]], method = "spearman")
+  c(rho = unname(ct$estimate), p_value = ct$p.value)
+})
+round(grp_rho, 2)
+#>         run_up volatility
+#> rho      -0.21      -0.42
+#> p_value   0.56       0.23
+```
+
+Neither predicts the loss. The rank correlation of the CAR with the
+run-up is -0.21 (p = 0.56), and with volatility -0.42 (p = 0.23). With
+ten firms that share one date, only a strong pattern could show, and
+these are not strong. What did separate the group’s stocks in the data
+is a trading rule, not a characteristic of the firm: the stocks without
+derivatives had fixed bands and fell longest (section 6). A test of the
+report’s own argument needs each firm’s leverage, pledged promoter
+shares and valuation ratios before the report.
+
+## 8. Robustness
 
 The NIFTY 50 fell on days 0 and +1, partly because of the Adani stocks
 and the banks in it, so the market model credits part of the fall to the
@@ -755,7 +885,7 @@ of 14.3% is well below the loss. A fall of a quarter in four sessions is
 not in doubt, but with one date and ten correlated firms the formal
 evidence for it is weaker than the parametric tests suggest.
 
-## 8. Notes for your own study
+## 9. Notes for your own study
 
 - Day 0. A report published in New York on one date reaches Indian
   investors on the next. Find the time in IST and compare it with the
@@ -772,6 +902,11 @@ evidence for it is weaker than the parametric tests suggest.
 - Business groups. Group firms share news, owners and lenders. Use a
   test robust to cross-correlation, and include lenders, auditors and
   rivals only if their exposure is documented.
+- Contagion. To test whether news spread through a group’s lenders, name
+  the exposed lenders and a comparison group before you look, as in
+  section 7, and judge the gap against placebo windows. Check what else
+  happened to the lenders in the window. Here the Union Budget on day +4
+  limits the clean window to four sessions.
 - Survivorship. Yahoo keeps firms that still trade under their current
   symbols. For a sample that includes delisted firms use a research
   database such as CMIE Prowess through
@@ -797,6 +932,11 @@ Financial Economics*, 30(2), 253-272.
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The
 case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
 <https://doi.org/10.1016/0304-405X(85)90042-X>
+
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
 
 Khanna, T., & Palepu, K. (2000). Is group affiliation profitable in
 emerging markets? An analysis of diversified Indian business groups.

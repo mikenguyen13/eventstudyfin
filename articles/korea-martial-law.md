@@ -1,19 +1,26 @@
 # South Korea event study: martial law and the impeachment votes of 2024
 
-**Abstract.** How did Korean stocks price the martial law declaration of
-3 December 2024 and the two impeachment votes that followed? We measure
-the reaction of the KOSPI and KOSDAQ indices and of the twenty largest
-stocks of each board, with daily Yahoo Finance prices. The KOSDAQ fell
-more than the KOSPI each time the news was bad: 2.0% against 1.4% on the
-morning after martial law, and 5.2% against 2.8% after the first
-impeachment vote failed. The passed vote moved neither index. Against
-their own index the large stocks of both boards show little abnormal
-return on average, with one exception: the bank holding companies, whose
-shares had risen on the government’s Value-up program, lost 5% to 14%
-more than the KOSPI in three days after martial law. Measured against
-the KOSPI instead, large KOSDAQ stocks lost 2.5% more than the KOSPI
-implied on the day after the failed vote. The daily limit of 30% never
-came close to binding.
+**Abstract.** When martial law was declared late on 3 December 2024, the
+large Korean firms that lost most against their index were four
+financials whose shares had risen on the government’s Value-up program.
+The three bank holding companies lost 5.5% to 14.1% more than the KOSPI
+in three days, and the four financials trailed the other large KOSPI
+firms by 7.6 percentage points (placebo p = 0.01 against 199 earlier
+windows). Was it the program? The same four firms had moved apart from
+the rest on earlier news about it. On 26 February 2024, when the
+government presented the program’s details, they did 4.7 points worse
+than the other KOSPI firms, the 8th largest gap of 241 days before the
+event, and in the crash of 5 August 2024 they did slightly better. A
+regression of the martial law CAR on those news days across all 40 firms
+fails, because the program concerned four of them. The two impeachment
+votes moved the financials in the directions the program predicts, but
+no more than an ordinary day. At the index level the KOSDAQ fell more
+than the KOSPI each time the news was bad, 2.0% against 1.4% on the
+morning after martial law and 5.2% against 2.8% after the first
+impeachment vote failed. Along the way the page moves evening and
+weekend news to day 0, measures firms on two boards against their own
+index or one benchmark, and checks the 30% price limit, which never came
+close to binding.
 
 ``` r
 
@@ -433,7 +440,7 @@ The three bank holding companies lost 5.5% to 14.1% more than the KOSPI
 in three days, KB Financial the most. After the failed vote they lost
 another 1.5% to 3.8%. Their abnormal returns are the clearest firm-level
 trace of the episode, consistent with investors marking down the
-Value-up program.
+Value-up program. Section 8 tests that reading.
 
 Every firm’s CAR over (0, +2) against its own index, with the mean of
 each board as a black bar and the four financials in orange, shows that
@@ -575,7 +582,167 @@ days at the lower limit in May 2024. A day at the limit inflates the
 firm’s estimated variance and lowers its weight in the standardized
 tests, so dropping such firms is a robustness check worth running.
 
-## 8. Robustness
+## 8. Why the financials fell
+
+Section 1 names a mechanism. The Value-up program had lifted the shares
+of banks and insurers on the expectation that they would pay out more,
+and martial law put the program’s future in doubt. If that is why the
+four financials fell, earlier news about the program should have moved
+the same firms. Two days of such news fall in the estimation window and
+can be dated from public sources. On Monday 26 February 2024 the
+Financial Services Commission presented the details of the program (FSC
+press release of 26 February 2024). On 24 September 2024 the Korea
+Exchange published the members of its new Korea Value-up Index, which
+left out KB Financial and Hana Financial, and bank shares closed lower
+the next day (Korea Times, 25 September 2024). We fixed these two days
+before looking at the returns, with three falsification days: the
+session after each, and Monday 5 August 2024, the global crash in the
+estimation window, a day of large losses with no news about the program.
+A channel through the program predicts large moves on the two news days
+and none on the other three.
+
+### 8.1 Firm by firm
+
+`es_ar(estimation = TRUE)` returns every firm’s abnormal return on every
+day before the event, from the same market model. As in the Brexit case
+study, we regress the three-day CAR of martial law on each pre-event
+day’s abnormal returns, across all 40 firms, and rank the days by the
+absolute t statistic of the slope. Next to it is the gap between the
+four financials and the other KOSPI firms on each day, ranked by its
+absolute size:
+
+``` r
+
+pre_ar <- es_ar(fit, estimation = TRUE)
+pre_ar <- pre_ar[pre_ar$event == "Martial law" & pre_ar$event_time < 0, ]
+ml_car <- es_car(fit, c(0, 2))
+ml_car <- ml_car[ml_car$event == "Martial law", ]
+scan <- do.call(rbind, lapply(split(pre_ar, pre_ar$date), function(g) {
+  s <- summary(lm(ml_car$car ~ g$ar[match(ml_car$event_id, g$event_id)]))$coefficients
+  data.frame(date = g$date[1], t = s[2, 3])
+}))
+scan$rank <- rank(-abs(scan$t))
+kospi_ar <- pre_ar[pre_ar$board == "KOSPI", ]
+fin_gap <- tapply(kospi_ar$ar, list(kospi_ar$date, kospi_ar$name %in% fin_names), mean)
+scan$gap <- (fin_gap[, "TRUE"] - fin_gap[, "FALSE"])[format(scan$date)]
+scan$gap_rank <- rank(-abs(scan$gap))
+vu_days <- as.Date(c("2024-02-26", "2024-02-27", "2024-08-05", "2024-09-25", "2024-09-26"))
+vu <- scan[scan$date %in% vu_days, ]
+vu$gap <- round(100 * vu$gap, 1)
+vu
+#>                  date          t rank  gap gap_rank
+#> 2024-02-26 2024-02-26  0.2497181  206 -4.7        8
+#> 2024-02-27 2024-02-27 -1.5393815   55  1.1      113
+#> 2024-08-05 2024-08-05  0.8982768  110  0.9      144
+#> 2024-09-25 2024-09-25  2.5497376   21 -3.3       21
+#> 2024-09-26 2024-09-26  0.7766190  125  1.9       66
+```
+
+The firm-by-firm test fails. Of the 241 trading days before the event,
+26 February ranks 206 and 25 September 21 as predictors of the martial
+law CAR. The session after 26 February, a falsification day, ranks 55,
+better than the news day itself. On 26 February the largest abnormal
+return in the sample was Alteogen’s +18.6 percent, and after martial law
+the largest moves outside the financials were the gain of EO Technics
+and the loss of Hanwha Aerospace, which the program does not predict. A
+regression on 40 firms weighs every firm’s news equally, and the program
+concerned a few of them.
+
+The financials tell another story. On 26 February they did 4.7
+percentage points worse than the other KOSPI firms, a gap that ranks 8
+of 241 days by size. On 25 September they did 3.3 points worse, rank 21.
+The day before, which we had not chosen, ranks 19, perhaps because the
+index news reached the market on the 24th. Treating every pre-event day
+as a placebo, as in Cohn, Johnson, Liu and Wardlaw (2026), the two
+chosen days have p-values of about 0.033 and 0.087. The sessions after
+them rank 113 and 66. On 5 August, when the KOSPI fell 8.8 percent, the
+financials did 0.9 points better than the other KOSPI firms. They are
+not simply the firms that fall most in any sell-off. The first news day
+singles them out clearly, the second less so, and neither falsification
+session does.
+
+``` r
+
+ggplot(scan, aes(date, 100 * gap)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_point(colour = "grey55", size = 1.2) +
+  geom_point(data = scan[scan$date %in% vu_days[-c(2, 5)], ], colour = "#d08c2d", size = 2.5) +
+  geom_text(
+    data = scan[scan$date %in% vu_days[-c(2, 5)], ],
+    aes(label = format(date, "%e %b")), hjust = -0.2, size = 3.2, colour = "#d08c2d"
+  ) +
+  labs(
+    x = NULL, y = "Financials minus other KOSPI firms (pp)",
+    title = "Abnormal return of the four financials against other KOSPI firms",
+    subtitle = "Each trading day before martial law, market model"
+  )
+```
+
+**Abnormal return of the four financials against other KOSPI firms**  
+Each trading day before martial law, market model
+
+### 8.2 The three events against ordinary days
+
+The program channel also predicts the sign of each event. Martial law
+and the failed vote made the program’s survival less likely, so the
+financials should trail the other KOSPI firms, and the passed vote
+should reverse part of that.
+[`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md)
+regresses each three-day raw return on a dummy for the four financials,
+on the event window and on 199 placebo windows before it, and ranks the
+event among them (Cohn, Johnson, Liu and Wardlaw 2026). The placebo
+windows include the program’s news days of Section 8.1, which widen the
+placebo distribution and make the test conservative:
+
+``` r
+
+kospi_firms <- unique(ev[ev$board == "KOSPI", c("firm", "name")])
+kospi_firms$fin <- as.integer(kospi_firms$name %in% fin_names)
+kospi_ret <- x$returns[x$returns$firm %in% kospi_firms$firm, ]
+fin_days <- rbind(
+  es_cross_section_days(kospi_ret, ret ~ fin,
+    event_date = "2024-12-04", data = kospi_firms[c("firm", "fin")], window = c(0, 2)
+  )$coef,
+  es_cross_section_days(kospi_ret, ret ~ fin,
+    event_date = "2024-12-09", data = kospi_firms[c("firm", "fin")], window = c(0, 2)
+  )$coef,
+  es_cross_section_days(kospi_ret, ret ~ fin,
+    event_date = "2024-12-16", data = kospi_firms[c("firm", "fin")], window = c(0, 2)
+  )$coef
+)
+fin_days <- fin_days[fin_days$term == "fin", ]
+data.frame(
+  event = c("Martial law", "Failed vote", "Impeachment"),
+  gap = round(100 * fin_days$estimate, 1), p_placebo = fin_days$p_value
+)
+#>         event  gap p_placebo
+#> 1 Martial law -7.6     0.010
+#> 2 Failed vote -2.6     0.415
+#> 3 Impeachment  1.5     0.605
+```
+
+After martial law the financials did 7.6 points worse than the other
+KOSPI firms, net of the average placebo gap, and the placebo p-value is
+0.010. The two votes have the signs the channel predicts, a further 2.6
+points after the failed vote and +1.5 after the passed one, but neither
+stands out from ordinary days (p = 0.41 and 0.60). The passed vote is
+not a clean mirror either: on the same Monday the Korea Exchange
+announced that KB Financial and Hana Financial would join the Value-up
+index (Asia Economy, 16 December 2024), good news for the program’s
+firms on top of the vote.
+
+These are all the tests we ran: two news days and three falsification
+days, used firm by firm and as a gap, and one placebo test per event.
+The evidence is consistent with the program as the channel of the
+martial law loss and says little about the votes. The firms that lost
+are the firms that earlier news about the program moved, and they did
+not lose on a global crash. A test across firms fails because the
+program touched four of the 40. A study of record would measure each
+firm’s exposure on all listed firms, from the value-up plans they
+disclosed or their price-to-book ratios, and would add the won as a
+second factor, since the currency also fell on the night of martial law.
+
+## 9. Robustness
 
 The two choices worth checking are the financials, which moved against
 the market, and the firms with limit days in their estimation window.
@@ -679,7 +846,7 @@ date. The minimum detectable CAR of 2.1% is just below the loss, so
 twenty firms on one date can barely detect a move this size. The 30%
 limit plays no part, since Section 7 found no event-window day near it.
 
-## 9. Notes for your own study
+## 10. Notes for your own study
 
 - Day 0. Korean political news often breaks in the evening or on
   weekends. Record the time in KST and let `es_data(exchange = "XKRX")`
@@ -698,6 +865,11 @@ limit plays no part, since Section 7 found no event-window day near it.
 - Survivorship. Yahoo drops delisted firms. For a full cross-section use
   a research database through
   [`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md).
+- Mechanism. When a policy concerns a few firms in the sample, a
+  regression of the event CAR on earlier news days across all firms is
+  swamped by the others’ news. Rank the exposed group’s gap on news days
+  fixed in advance among all pre-event days, and add a day of large
+  losses without that news to rule out plain crash risk.
 
 ## References
 
@@ -709,6 +881,11 @@ Financial Economics*, 30(2), 253-272.
 Campbell, C. J., Cowan, A. R., & Salotti, V. (2010). Multi-country
 event-study methods. *Journal of Banking and Finance*, 34(12),
 3078-3090. <https://doi.org/10.1016/j.jbankfin.2010.07.016>
+
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
 
 Fisman, R. (2001). Estimating the value of political connections.
 *American Economic Review*, 91(4), 1095-1102.

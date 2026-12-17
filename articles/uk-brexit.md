@@ -1,19 +1,23 @@
 # UK event study: the Brexit referendum and the FTSE
 
-**Abstract.** How did London-listed firms react when the United Kingdom
-voted to leave the European Union? Following Davies and Studnicka
-(2018), we measure abnormal returns against the FTSE 350 for members of
-the FTSE 100 and FTSE 250 after the result of 23 June 2016, with free
-data: index members from June 2016, prices from Yahoo Finance and
-exchange rates from FRED. The average firm lost 3.9% against the market
-on the first trading day and 7.4% over the first two, close to the
-paper’s figures, and FTSE 250 firms lost about seven points more than
-FTSE 100 firms. Two things about London matter on the way. Yahoo quotes
-most London prices in pence and a few in dollars, which is harmless for
-returns once checked. And the currency of the returns changes the
-answer: in dollars against a developed-markets benchmark the same firms
-lost 15% in two days, with a much weaker test statistic, because the
-fall of sterling is common to every firm.
+**Abstract.** When the United Kingdom voted to leave the European Union,
+London-listed firms lost 7.4% against the FTSE 350 over the first two
+trading days, and FTSE 250 firms lost about seven points more than FTSE
+100 firms, close to the figures of Davies and Studnicka (2018). Which
+firms lost, and why? A firm’s sterling beta, estimated on ordinary days
+before the vote, does not predict its loss: sterling then moved with
+global risk, and the miners that gained most after the vote had positive
+sterling betas. A firm’s reaction to earlier Brexit news does predict
+it. Of 155 trading days before the vote, the two that best predict the
+winners and losers of the result are 22 February 2016, when Boris
+Johnson declared for Leave, and 20 June, when polls swung back to
+Remain, with the opposite signs that a single Brexit exposure implies.
+The February reaction alone explains a third of the variation across
+firms, and the FTSE 250 gap survives it. All data are free: index
+members from June 2016, prices from Yahoo Finance and exchange rates
+from FRED. Along the way the page shows how Yahoo quotes London prices
+in pence, and why the currency of the returns changes the level of the
+loss but not the ranking of firms.
 
 ``` r
 
@@ -722,7 +726,168 @@ ggplot(car, aes(100 * car, y)) +
 
 **Two-day abnormal returns of each firm, by index**  
 
-## 7. Robustness
+## 7. What the losers had in common
+
+The list of winners and losers suggests a mechanism. A weaker pound
+raises the sterling value of foreign earnings, and a vote to leave hurts
+firms that sell in Britain. Both are claims about exposure, and the
+exposure can be measured before the vote. Section 6 used a label. This
+section asks two questions of each firm’s own returns before 23 June:
+how much it moved with sterling, and how it moved on earlier days of
+Brexit news.
+
+### 7.1 Sterling exposure on ordinary days
+
+The exposure model of Jorion (1990) adds the currency’s return to the
+market model. Its coefficient says how much better a stock did than its
+market beta predicts on days sterling fell. If the referendum worked
+only through the currency, each firm’s two-day CAR would be its sterling
+beta times sterling’s two-day move, and the slope of CAR on the beta
+would equal that move:
+
+``` r
+
+mkt_fx <- merge(mkt, fx_ret)
+d_fx <- do.call(es_data, c(
+  list(gbp, market_data = mkt_fx, market = "ftse350", factors = c(sterling = "sterling")),
+  design
+))
+fx_model <- es_linear_model("exposure", regressors = c("market", "sterling"), label = "FTSE 350 and sterling")
+fit_fx <- es_fit(d_fx, fx_model)
+k01 <- es_car(fit_gbp, c(0, 1))
+k01$beta_sterling <- fit_fx$params$beta_sterling[match(k01$event_id, fit_fx$params$event_id)]
+s01 <- prod(1 + fx_ret$sterling[fx_ret$date %in% as.Date(c("2016-06-24", "2016-06-27"))]) - 1
+s01
+#> [1] -0.1069595
+es_cross_section(k01, car ~ beta_sterling)$coef
+#> # A tibble: 2 × 7
+#>   term          estimate std_error statistic    df      p_value stars
+#>   <chr>            <dbl>     <dbl>     <dbl> <int>        <dbl> <chr>
+#> 1 (Intercept)    -0.0775    0.0127    -6.08    113 0.0000000169 "***"
+#> 2 beta_sterling   0.0286    0.0292     0.977   113 0.331        ""
+```
+
+The prediction fails. The slope should be about -0.11. It is 0.03, with
+a standard error of 0.03, the wrong sign and nowhere near the
+prediction. The miners show why. They rose most after the vote, as
+dollar earners should, yet their sterling betas are positive (a mean of
+1.38): before the vote they rose on days sterling rose. Over the
+estimation window sterling moved mostly with global risk appetite, which
+also lifts commodity prices. A beta from ordinary days measures exposure
+to the shocks of ordinary days. The referendum was a shock of another
+kind, specific to the UK, and the currency betas of firms are
+notoriously hard to estimate from co-movement for this reason (Dominguez
+and Tesar 2006).
+
+### 7.2 Brexit news before the vote
+
+A better measure of exposure to a Brexit shock is a firm’s reaction to
+an earlier Brexit shock. Two days before the vote stand out in the news.
+On Sunday 21 February 2016 Boris Johnson, then Mayor of London, declared
+for Leave, and on Monday 22 February sterling fell 1.3% at the New York
+noon rate. On Monday 20 June, after polls over the weekend showed Remain
+recovering, it rose 2.8%, its largest daily gain in the sample. If the
+market priced one Brexit exposure, firms that fell on 22 February should
+fall again after the result, and firms that fell on 20 June should rise.
+
+`es_ar(estimation = TRUE)` returns every firm’s abnormal return on every
+day before the event, from the same market model. For each of these days
+we regress the two-day CAR of the referendum on that day’s abnormal
+returns. The t statistic of the slope ranks the days by how well they
+predict the result:
+
+``` r
+
+pre_ar <- es_ar(fit_gbp, estimation = TRUE)
+pre_ar <- pre_ar[pre_ar$event_time < 0, ]
+rehearsal <- do.call(rbind, lapply(split(pre_ar, pre_ar$date), function(g) {
+  ar <- g$ar[match(k01$event_id, g$event_id)]
+  s <- summary(lm(k01$car ~ ar))$coefficients
+  data.frame(date = g$date[1], slope = s[2, 1], t = s[2, 3])
+}))
+rehearsal$rank <- rank(-abs(rehearsal$t))
+rehearsal$sterling <- fx_ret$sterling[match(rehearsal$date, fx_ret$date)]
+news <- as.Date(c("2016-02-22", "2016-02-23", "2016-06-20"))
+rehearsal[rehearsal$date %in% news, ]
+#>                  date      slope          t rank     sterling
+#> 2016-02-22 2016-02-22  3.1913557   7.616259    2 -0.012967998
+#> 2016-02-23 2016-02-23 -0.7865579  -1.372132  110 -0.008264463
+#> 2016-06-20 2016-06-20 -4.4534365 -10.464995    1  0.028211411
+```
+
+Of the 155 trading days before the vote with abnormal returns, 20 June
+predicts the result best (rank 1, t = -10.5) and 22 February second best
+(rank 2, t = 7.6). The signs are the ones the mechanism predicts:
+positive for the day Leave gained, negative for the day Remain gained.
+Tuesday 23 February, the session after Johnson’s announcement with no
+news of the same kind, ranks 110 of 155.
+
+The t statistics themselves should not be read as tests. Abnormal
+returns on any two days share industry and style shocks, so many
+ordinary days also have large t statistics, as the figure shows. The
+rank is the test, in the spirit of Cohn, Johnson, Liu and Wardlaw
+(2026): treating every pre-event day as a placebo, a day chosen in
+advance from the news that ranks second of 155 has a p-value of about
+0.013, and one that ranks first about 0.006.
+
+``` r
+
+ggplot(rehearsal, aes(date, t)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_point(colour = "grey55", size = 1.2) +
+  geom_point(data = rehearsal[rehearsal$date %in% news[-2], ], colour = "#9e2a2b", size = 2.5) +
+  geom_text(
+    data = rehearsal[rehearsal$date %in% news[-2], ],
+    aes(label = format(date, "%e %b")), hjust = -0.2, size = 3.2, colour = "#9e2a2b"
+  ) +
+  labs(
+    x = NULL, y = "t of the slope",
+    title = "Which pre-vote day best predicts the referendum's winners and losers?",
+    subtitle = "Slope of the two-day CAR on each day's abnormal returns, same firms"
+  )
+```
+
+**Which pre-vote day best predicts the referendum's winners and
+losers?**  
+Slope of the two-day CAR on each day's abnormal returns, same firms
+
+As a regressor, the abnormal return of 22 February, four months before
+the vote, explains the cross-section of the result (HC3 t = 8.3,
+R-squared 0.34), and the FTSE 250 gap survives it:
+
+``` r
+
+es_cross_section(k01, car ~ ftse250 + ar_0222)
+#> <es_cross_section> CAR on 115 events: OLS, HC3 standard errors
+#>  term        estimate std_error t     p_value sig
+#>  (Intercept) -0.03478 0.01237   -2.81 0.006   ***
+#>  ftse250     -0.06665 0.02032   -3.28 0.001   ***
+#>  ar_0222     3.13403  0.40054   7.82  <0.001  ***
+#>   R-squared 0.396, adjusted 0.385; largest VIF 1.0 (ftse250)
+```
+
+A firm that lost one percent more than its beta predicted on 22 February
+lost about 3.1 percent more over the two days after the vote. Sterling
+fell 1.3% on 22 February and 10.7% over the two days after the vote, a
+ratio of about 8. The slope is smaller, as it should be when one day’s
+abnormal return measures a firm’s exposure with noise. The FTSE 250
+firms still lost 6.7% more than this exposure predicts, against 7.4%
+without it, so index membership carries something the February reaction
+does not, perhaps the firms’ dependence on the UK economy beyond the
+currency.
+
+The mechanism is therefore exposure to UK-specific news, which the
+market priced the same way in February, in June and on the day of the
+result. The ten firms that lost most after the vote, housebuilders and
+property companies among them, had already lost 3.3 percent against
+their beta on 22 February, and the ten that gained most, the miners
+among them, had gained 2.3 percent. The sterling beta from ordinary days
+misses it because ordinary days move sterling for other reasons. A study
+with firm data should use the revenue or affiliate shares of Davies and
+Studnicka (2018). Without them, a firm’s reaction to an earlier, smaller
+shock of the same kind is a free and pre-event measure.
+
+## 8. Robustness
 
 The two-day CAAR in sterling with other choices of benchmark, model and
 estimation window, tested with the Kolari-Pynnonen statistic and the
@@ -827,7 +992,7 @@ Kolari-Pynnonen and generalized rank tests to trust. Both reject. The
 minimum detectable two-day CAR, 3.5%, is less than half the loss we
 measure.
 
-## 8. Notes for your own study
+## 9. Notes for your own study
 
 - Units. Check the currency code of every London line before using price
   levels: `GBp` is pence, `GBP` pounds, and some lines trade in dollars
@@ -848,6 +1013,10 @@ measure.
   because of event-induced variance.
 - Expected events. Polls and betting markets priced the result before
   the vote. The day-0 reaction is the surprise, not the full effect.
+- Mechanism. Measure exposure before the event, and from shocks of the
+  same kind. Earlier news days that the timeline names in advance give a
+  free measure, and ranking them among all pre-event days gives the
+  test.
 
 ## References
 
@@ -864,9 +1033,21 @@ Campbell, C. J., Cowan, A. R., & Salotti, V. (2010). Multi-country
 event-study methods. *Journal of Banking and Finance*, 34(12),
 3078-3090. <https://doi.org/10.1016/j.jbankfin.2010.07.016>
 
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
+
 Davies, R. B., & Studnicka, Z. (2018). The heterogeneous impact of
 Brexit: Early indications from the FTSE. *European Economic Review*,
 110, 1-17. <https://doi.org/10.1016/j.euroecorev.2018.08.003>
+
+Dominguez, K. M. E., & Tesar, L. L. (2006). Exchange rate exposure.
+*Journal of International Economics*, 68(1), 188-218.
+<https://doi.org/10.1016/j.jinteco.2005.01.002>
+
+Jorion, P. (1990). The exchange-rate exposure of U.S. multinationals.
+*Journal of Business*, 63(3), 331-345. <https://doi.org/10.1086/296510>
 
 Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. *Review of Financial

@@ -106,12 +106,15 @@ and
 [`es_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read.md)
 read further tables from the source.
 
-**Returns.** The return on day t is \\P_t a_t / (P\_{t-1} a\_{t-1}) -
-1\\, with \\P\\ the close price and \\a\\ the cumulative adjustment
-factor (splits, stock dividends, rights), computed per symbol over
-consecutive trading observations. Non-finite returns are set to missing
-and returns are floored at -99% (limited liability). Quote units cancel
-out of returns.
+**Returns.** The return on day t is \\(P_t / a_t) / (P\_{t-1} /
+a\_{t-1}) - 1\\, with \\P\\ the close price and \\a\\ the cumulative
+adjustment factor (cash and stock dividends, splits, rights), computed
+per symbol over consecutive trading observations. As with DataCore's
+`adj_ratio` and CRSP's `cfacpr`, prices are divided by the factor, which
+steps down on each ex-date (it halves at a 2-for-1 split). For a vendor
+whose factor multiplies, pass its reciprocal. Non-finite returns are set
+to missing and returns are floored at -99% (limited liability). Quote
+units cancel out of returns.
 
 **Exchange.** With `exchange` (see
 [`es_exchange()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_exchange.md)),

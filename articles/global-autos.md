@@ -1,18 +1,23 @@
 # Global event study: automakers and the 2025 US auto tariff
 
-**Abstract.** An event study outside the US needs four kinds of data:
-tickers, prices, exchange rates and benchmark factors. None of them has
-to come from this package. This case study takes tickers and prices from
-Yahoo Finance through quantmod and tidyfinance, exchange rates and the
-Treasury bill yield from FRED, and factors from three free libraries
-that cover the world: Kenneth French’s regional Fama-French factors, the
-153 factors of Jensen, Kelly and Pedersen (2023) for more than 90
-countries, and AQR’s factors for 24 countries. It uses them to measure
-how 23 automakers listed on ten exchanges reacted to the US tariff on
-imported cars announced on 26 March 2025. Every benchmark finds a loss
-over three days, of two and a half to five percent, and the spread comes
-from what each benchmark expected the carmakers to earn, not from what
-they earned. Whether the loss is significant depends less on the
+**Abstract.** When the US announced a 25% tariff on imported cars on 26
+March 2025, 23 automakers listed on ten exchanges lost two and a half to
+five percent over three days, whichever benchmark measures the loss. The
+carmakers that lost more were those that had lost more on 3 February
+2025, the first session after the US ordered tariffs on imports from
+Mexico and Canada. Of 226 days in the year before, 3 February ranks
+eighth at predicting which carmakers lost, and its abnormal returns
+alone explain a third of the variation across firms (placebo p = 0.03
+against 199 earlier windows). They also account for about half of the
+gain of the two Chinese makers, which sell almost no cars in the US. The
+study needs four kinds of data, none of them from this package: tickers
+and prices from Yahoo Finance through quantmod and tidyfinance, exchange
+rates and the Treasury bill yield from FRED, and factors from three free
+libraries that cover the world, Kenneth French’s regional Fama-French
+factors, the 153 factors of Jensen, Kelly and Pedersen (2023) for more
+than 90 countries, and AQR’s factors for 24 countries. The benchmarks
+differ in what they expected the carmakers to earn, not in what they
+earned, and whether the loss is significant depends less on the
 benchmark than on whether the test allows for the fact that every firm
 had its news on the same day.
 
@@ -846,7 +851,145 @@ ggplot(path, aes(event_time, 100 * caar, colour = region)) +
   labs(x = "Trading day relative to 27 March 2025", y = "CAAR from day -4 (%)", colour = NULL)
 ```
 
-### 7.5 Every check at once
+## 8. Why some carmakers lost more
+
+A tariff on imported cars taxes the cars a firm sells in the US and
+builds elsewhere, so a firm’s loss should grow with that exposure. The
+sample has no data on where each firm builds and sells its cars. It does
+have a measure taken before the event: how each firm reacted to earlier
+news of US tariffs on goods that carmakers ship to the US. Two days in
+the timeline qualify, and we chose them before looking at the results.
+On the evening of 25 November 2024, after the New York close, Donald
+Trump said he would put a 25% tariff on all imports from Mexico and
+Canada on his first day in office. On Saturday 1 February 2025 the US
+ordered those tariffs, with 10% on imports from China. In each case the
+next session, 26 November and 3 February, was the first in which every
+market of the sample could price the news. If one exposure was priced on
+these days and on 27 March, firms that lost more on them should lose
+more after the auto tariff. As a falsification we chose 5 August 2024, a
+large global sell-off with nothing to do with tariffs, on which the
+Nikkei 225 fell 12.4%.
+
+### 8.1 Earlier tariff news
+
+As in the other case studies, `es_ar(estimation = TRUE)` gives every
+firm’s abnormal return on every day of the estimation window, from the
+same market model on the home index. For each day on which at least 18
+of the 23 firms traded, we regress the three-day CAR of the auto tariff
+on that day’s abnormal returns and rank the days by the t statistic of
+the slope:
+
+``` r
+
+k3 <- es_car(fit_local, c(-1, 1))
+pre_ar <- es_ar(fit_local, estimation = TRUE)
+pre_ar <- pre_ar[pre_ar$window == "estimation", ]
+rehearsal <- do.call(rbind, lapply(split(pre_ar, pre_ar$date), function(g) {
+  ar <- g$ar[match(k3$event_id, g$event_id)]
+  if (sum(!is.na(ar)) < 18) {
+    return(NULL)
+  }
+  s <- summary(lm(k3$car ~ ar))$coefficients
+  data.frame(date = g$date[1], firms = sum(!is.na(ar)), slope = s[2, 1], t = s[2, 3])
+}))
+rehearsal$rank <- rank(-abs(rehearsal$t))
+picked <- as.Date(c("2024-11-26", "2025-02-03", "2024-08-05"))
+looked <- as.Date(c("2024-11-06", "2024-11-27", "2025-02-04", "2025-03-04", "2025-03-05", "2025-03-06"))
+rehearsal[rehearsal$date %in% c(picked, looked), ]
+#>                  date firms       slope          t rank
+#> 2024-08-05 2024-08-05    22  0.41487253  1.1647534   85
+#> 2024-11-06 2024-11-06    23  0.20977675  1.4126746   60
+#> 2024-11-26 2024-11-26    23  0.38335407  1.6038216   48
+#> 2024-11-27 2024-11-27    23 -0.21272210 -0.5858332  145
+#> 2025-02-03 2025-02-03    23  0.77888792  3.1213535    8
+#> 2025-02-04 2025-02-04    23  0.03168877  0.1919805  198
+#> 2025-03-04 2025-03-04    23 -0.29000808 -0.8533748  112
+#> 2025-03-05 2025-03-05    23 -0.62889321 -2.6002923   16
+#> 2025-03-06 2025-03-06    23 -0.51285490 -1.2382285   73
+```
+
+Of 226 days, 3 February ranks 8 (t = 3.1), with the positive slope that
+one exposure implies. 26 November has the same sign but ranks only 48 (t
+= 1.6). The falsification day, 5 August, ranks 85. As in the UK case,
+the t statistics are not tests, since many ordinary days have large
+ones. The rank is. A day chosen in advance that ranks 8 of 226 has a
+placebo p-value of about 0.035, and with two days chosen, the chance
+that one of them ranks this high by luck is about twice that.
+
+We also looked at six other days, shown in the table: the US election of
+November 2024, the sessions after the two news days, and 4 to 6 March
+2025, when the tariffs on Canada and Mexico took effect and cars from
+North America were exempted for a month. The highest of them, 5 March,
+ranks 16 with a negative slope, but the exemption came during New York
+hours, after the Asian markets had closed, so their returns of 5 March
+predate it.
+
+``` r
+
+ggplot(k3, aes(100 * ar_0203, 100 * car, colour = region)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_smooth(aes(group = 1), method = "lm", formula = y ~ x, se = FALSE, colour = "grey60", linewidth = 0.6) +
+  geom_point(size = 2) +
+  geom_text(aes(label = name), size = 2.8, vjust = -0.7, show.legend = FALSE) +
+  scale_colour_manual(values = c(
+    Japan = "#1d5f99", Korea = "#5b8fc7", Europe = "#9e2a2b", "North America" = "#d08c60",
+    China = "#6b8e23"
+  )) +
+  labs(
+    x = "Abnormal return on 3 February 2025 (%)", y = "CAR(-1, +1) of the auto tariff (%)", colour = NULL,
+    title = "Losers of the February tariff orders lost again in March"
+  )
+```
+
+**Losers of the February tariff orders lost again in March**  
+
+### 8.2 How much the February reaction explains
+
+As a regressor, the abnormal return of 3 February explains 32% of the
+variation in the three-day CAR across firms. A firm that lost one
+percent more than its beta predicted on 3 February lost about 0.78
+percent more after the auto tariff. The standard error of that slope
+treats firms on one date as independent. A test that does not compares
+the slope with the same regression of raw returns on the February
+reaction in each of 199 earlier three-day windows (Cohn, Johnson, Liu
+and Wardlaw 2026):
+
+``` r
+
+exposure <- data.frame(firm = k3$firm, ar_0203 = k3$ar_0203)
+cd_feb <- es_cross_section_days(x$returns, ret ~ ar_0203,
+  event_date = "2025-03-27", data = exposure, window = c(-1, 1)
+)
+cd_feb
+#> <es_cross_section_days> ret on 2025-03-27, window (-1,1), 23 firms; OLS against 199 placebo windows
+#>  term        effect   event    placebo_mean t     p_t   p_placebo sig
+#>  (Intercept) -0.03728 -0.03516 0.00212      -1.56 0.120 0.095     *  
+#>  ar_0203     1.12597  1.20276  0.07679      2.35  0.020 0.030     ** 
+#>   95% intervals and p_placebo from the placebo slopes; t uses their standard deviation
+```
+
+Net of the placebo mean the slope is 1.13, and 5 of the 199 placebo
+windows were as far from their mean (placebo p = 0.030). The placebo
+windows include the three that contain 3 February itself, whose slopes
+are large by construction, so the test is if anything conservative. The
+slope is larger than in abnormal returns, since raw returns also carry
+each home market’s move.
+
+The February reaction also accounts for part of the Chinese makers’
+gain. Alone, a dummy for China says the two Chinese makers did 4.5
+points better than the rest. Next to the February reaction it falls to
+2.2 points, so their February moves account for about 52% of the gap.
+Hong Kong reopened on 3 February after the Lunar New Year holiday, so
+the Chinese makers’ returns that day also carry the news of the days it
+was closed, which makes their February measure noisier than the others’.
+The mechanism is exposure to US tariffs on cars built outside the US for
+American buyers, which the market priced the same way in February and in
+March. A study with firm data should measure it directly, from each
+maker’s US sales by plant of origin. Without them, a firm’s reaction to
+an earlier tariff shock is a free measure taken before the event.
+
+## 9. Every check at once
 
 [`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
 reruns the result of Section 7.2, the market-model CAAR over (-1, +1) of
@@ -901,7 +1044,7 @@ sample and the single event date. The data in local currency have no
 risk-free rate or factors, so the model check compares only the 4 models
 that need the market alone. The factor models are those of Section 7.3.
 
-## 8. Notes for your own study
+## 10. Notes for your own study
 
 - **Licences.** The JKP data are licensed CC BY-NC 4.0, so cite Jensen,
   Kelly and Pedersen (2023) and use them for non-commercial work. AQR
@@ -915,6 +1058,12 @@ that need the market alone. The factor models are those of Section 7.3.
   windows. `market_by` gives each event its own exchange’s calendar, and
   [`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md)
   flags filled-in holidays.
+- **Mechanism.** Firm data on exposure, such as US sales by plant of
+  origin, are rarely free. A firm’s reaction to an earlier shock of the
+  same kind, on a day the news timeline names in advance, is a free
+  measure taken before the event. Rank that day among all pre-event
+  days, and test the slope against placebo windows with
+  [`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md).
 - **Caching.** `cache = es_cache_dir()` keeps every download, so the 30
   MB AQR files and the French and JKP files are fetched once.
 
@@ -939,6 +1088,11 @@ event-study methods. *Journal of Banking and Finance*, 34(12),
 
 Chen, A. Y., & Zimmermann, T. (2022). Open source cross-sectional asset
 pricing. *Critical Finance Review*, 11(2), 207-264.
+
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
 
 Dimson, E. (1979). Risk measurement when shares are subject to
 infrequent trading. *Journal of Financial Economics*, 7(2), 197-226.

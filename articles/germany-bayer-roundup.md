@@ -1,18 +1,25 @@
 # Germany event study: Bayer and the Roundup verdicts
 
-**Abstract.** Two months after Bayer completed its purchase of Monsanto,
-a San Francisco jury found that Monsanto’s weed killer Roundup had
-caused a groundskeeper’s cancer. Two more verdicts followed in 2019. We
-measure the reaction of Bayer’s shares on Xetra to each verdict with
-free data from Yahoo Finance. One firm and one day per event is the
-hardest case for event-study inference, because nothing averages out and
-the usual t-test leans entirely on normal tails. We compare the
+**Abstract.** Bayer’s shares on Xetra fell about 10% and 8% on the first
+two US jury verdicts that Monsanto’s weed killer Roundup had caused
+cancer, and about 2% on the third, which conformal inference cannot tell
+from an ordinary day. The pattern is what a market learning about
+Bayer’s liability for thousands of pending claims would produce. The
+third reaction is smaller than the first (conformal p = 0.01). The \$80
+million damages award of the second trial, which came a week after the
+jury’s finding of liability, did not move the stock. And neither BASF,
+the other agrochemical firm in the DAX, nor the other members reacted
+more often than chance. What moved the price was whether a jury found
+against Roundup, not how much it awarded. With one firm and three
+verdicts this is a consistent account, not a proof. The data are free,
+from Yahoo Finance. One firm and one day per event is the hardest case
+for event-study inference, because nothing averages out and the usual
+t-test leans entirely on normal tails. The article compares the
 market-model t-test with a rank test and with the conformal inference of
 Chernozhukov, Wuthrich and Zhu (2021), which builds Bayer’s
-counterfactual from the other DAX members. All three methods agree that
-the first two verdicts cost Bayer about 10% and 8% in a day. They
-disagree about the third, where the t-test and the rank test reject at
-the 5% level and the conformal test does not.
+counterfactual from the other DAX members. For the third verdict the
+t-test and the rank test reject at the 5% level and the conformal test
+does not.
 
 ``` r
 
@@ -541,7 +548,145 @@ shrinks to -2.1%, the p-value is 0.16, and the interval runs from -5.5%
 to 1.0%. After the first verdict Bayer’s own history contains enough
 days of this size that 14 May 2019 does not stand out.
 
-## 6. Robustness
+## 6. What the market was pricing
+
+A verdict against Monsanto was news about more than one plaintiff.
+Thousands of similar claims were pending, so each verdict told the
+market something about how juries would treat the rest, and Bayer’s
+value fell by the market’s estimate of the total. If that is what the
+market priced, three things follow. Each loss should move the stock less
+than the one before, because after a loss the market expects more. A
+damages award that follows a finding of liability should matter little,
+because the size of one award says less about the total than whether
+juries find against Roundup at all. And the news should belong to Bayer,
+so BASF, the other agrochemical firm in the file, and the other DAX
+members should have ordinary days. These are the only three predictions
+we tested. The first is already visible in section 5, the other two are
+new.
+
+### 6.1 Each loss surprised less
+
+The conformal test of section 5.3 gives a p-value for every null value
+of the day-0 effect. Two nulls matter here: that a verdict cost Bayer
+10%, about as much as Johnson did, and that it cost 8%, about as much as
+Hardeman did. The second line gives each day-0 abnormal return of the
+market model in units of the residual standard deviation before that
+verdict:
+
+``` r
+
+same_size <- cf$curve[round(cf$curve$theta, 3) %in% c(-0.1, -0.08), ]
+same_size$verdict <- factor(ev$verdict[match(same_size$unit, cf$tests$unit)], ev$verdict)
+xtabs(p_value ~ verdict + theta, same_size)
+#>           theta
+#> verdict           -0.1       -0.08
+#>   Johnson  0.659751037 0.029045643
+#>   Hardeman 0.111111111 0.982222222
+#>   Pilliod  0.009569378 0.014354067
+round(setNames(car_mm$car / fit_mm$params$sigma, ev$verdict), 1)
+#>  Johnson Hardeman  Pilliod 
+#>    -12.1     -5.8     -2.2
+```
+
+Pilliod’s effect is smaller than a 10% fall (p = 0.01) and than an 8%
+fall (p = 0.014). Hardeman’s cannot be told from Johnson’s (p = 0.111
+for a 10% fall). Measured against Bayer’s own volatility, the decline is
+steeper, from 12.1 residual standard deviations after Johnson to 5.8
+after Hardeman and 2.2 after Pilliod, because the stock grew more
+volatile as the litigation went on. With three verdicts a shrinking
+sequence would turn up one time in six by chance, so the order alone
+proves little. The comparison of Pilliod with Johnson is the test, and
+it uses Pilliod’s own, more volatile history, so the larger residuals
+before the third verdict do not explain it.
+
+### 6.2 The damages award did not move the stock
+
+The Hardeman trial separated the two kinds of news. The jury found on 19
+March that Roundup had caused the plaintiff’s cancer, and awarded about
+\$80 million on 27 March, a week later. The table gives Bayer’s
+market-model abnormal returns on 27 March and on 28 March, the first
+Xetra session after a verdict delivered during the California court day,
+each ranked among the estimation days as in section 5.1:
+
+``` r
+
+dmg <- ar_all[ar_all$verdict == "Hardeman", ]
+dmg_e <- na.omit(dmg$ar[dmg$window == "estimation"])
+dmg <- dmg[dmg$date %in% as.Date(c("2019-03-27", "2019-03-28")), c("date", "event_time", "ar")]
+dmg$p_rank <- sapply(dmg$ar, function(a) (1 + sum(abs(dmg_e) >= abs(a))) / (1 + length(dmg_e)))
+dmg
+#> # A tibble: 2 × 4
+#>   date       event_time       ar p_rank
+#>   <date>          <int>    <dbl>  <dbl>
+#> 1 2019-03-27          5 -0.0130   0.222
+#> 2 2019-03-28          6 -0.00174  0.818
+```
+
+Neither day stands out. The finding of liability cost Bayer 7.7% against
+the market model, and the award cost 0.2% the session after it. The same
+holds across trials: the Pilliod award of \$2.055 billion, by far the
+largest, came with the smallest reaction. What moved the price was
+whether a jury found against Roundup, not how much it awarded.
+
+### 6.3 Bayer alone
+
+If the verdicts had raised the litigation risk of agrochemicals, or of
+German industry, other firms would have moved too. The market model of
+section 4 cannot judge them, because the DAX contains Bayer’s own fall
+(section 3.3). Here the market is the equally weighted return of the
+other 26 members, and each member’s day-0 abnormal return is ranked
+among its own estimation days:
+
+``` r
+
+ew_ex <- aggregate(ret ~ date, r[r$firm != "BAYN", ], mean)
+names(ew_ex)[2] <- "ex_bayer"
+members_ev <- merge(data.frame(firm = unique(r$firm)), ev[c("event_date", "verdict")], by = NULL)
+d_members <- es_data(r, members_ev,
+  market_data = merge(m, ew_ex), market = "ex_bayer", event_window = c(-5, 10), quiet = TRUE
+)
+fit_members <- es_fit(d_members, "market")
+member_ar <- es_ar(fit_members, estimation = TRUE)
+member_rank <- do.call(rbind, lapply(split(member_ar, member_ar$event_id), function(a) {
+  e <- na.omit(a$ar[a$window == "estimation"])
+  a0 <- a$ar[a$event_time == 0]
+  data.frame(
+    firm = a$firm[1], verdict = a$verdict[1], ar = a0, p_rank = (1 + sum(abs(e) >= abs(a0))) / (1 + length(e))
+  )
+}))
+member_rank[member_rank$firm %in% c("BAYN", "BAS"), ]
+#>                 firm  verdict            ar      p_rank
+#> BAS_2018-08-13   BAS  Johnson -0.0009520816 0.863070539
+#> BAS_2019-03-20   BAS Hardeman  0.0075336929 0.306666667
+#> BAS_2019-05-14   BAS  Pilliod -0.0060798489 0.387559809
+#> BAYN_2018-08-13 BAYN  Johnson -0.1047435197 0.004149378
+#> BAYN_2019-03-20 BAYN Hardeman -0.0853766988 0.004444444
+#> BAYN_2019-05-14 BAYN  Pilliod -0.0256596946 0.076555024
+aggregate(cbind(firms = 1, p_below_0.05 = p_rank < 0.05) ~ verdict, member_rank[member_rank$firm != "BAYN", ], sum)
+#>    verdict firms p_below_0.05
+#> 1 Hardeman    26            3
+#> 2  Johnson    26            0
+#> 3  Pilliod    26            3
+```
+
+BASF’s abnormal returns were -0.1%, 0.8% and -0.6%, none unusual for
+BASF (rank p-values of 0.86, 0.31 and 0.39). Of the 26 other members, 0,
+3 and 3 had a rank p-value below 0.05 on the three days, where chance
+alone gives about 1.3 a day. The ones that do show up differ from
+verdict to verdict and include gains as well as losses. Neither
+contagion, a fall in a peer, nor a competitive gain, a rise in a rival
+(Lang and Stulz 1992), shows in the data. Against this market Bayer lost
+10.5%, 8.5% and 2.6%, the largest fall of all 27 members after Johnson,
+the largest after Hardeman and the third largest after Pilliod.
+
+Together the three tests fit a market that priced Bayer’s exposure to
+the whole body of claims and revised it with each finding of liability,
+by less each time. One firm and three verdicts cannot rule out every
+other story. The counts of pending claims in Bayer’s quarterly reports,
+and the dates of later rulings and settlement news, would give more days
+of liability news to rank in the same way.
+
+## 7. Robustness
 
 The conformal result for each verdict should not hinge on one way of
 building the counterfactual. Chernozhukov et al. (2021) recommend the
@@ -619,7 +764,7 @@ autoplot(cf3, type = "path") +
 Most of each loss comes on day 0, and after Pilliod every pointwise
 interval includes zero.
 
-## 7. Notes for your own study
+## 8. Notes for your own study
 
 - One firm. Report a p-value that does not depend on normal tails: the
   rank of the event day among the estimation days, or
@@ -646,6 +791,12 @@ interval includes zero.
   nothing else. A verdict that only raised Bayer’s volatility could also
   produce a large day-0 residual, so a rejection is evidence of a break,
   in the mean or in the variance.
+- Mechanism. One firm still allows tests of why it moved. Each account
+  of the news predicts something about other days and other firms: a
+  smaller reaction to each new verdict, none to an award that follows a
+  known finding of liability, none in peers. Rank each of those days
+  among the firm’s own estimation days, and judge peers against a market
+  that leaves the firm out.
 
 ## References
 
@@ -663,3 +814,8 @@ conformal inference method for counterfactual and synthetic controls.
 Gelbach, J. B., Helland, E., & Klick, J. (2013). Valid inference in
 single-firm, single-event studies. *American Law and Economics Review*,
 15(2), 495-541. <https://doi.org/10.1093/aler/aht009>
+
+Lang, L. H. P., & Stulz, R. M. (1992). Contagion and competitive
+intra-industry effects of bankruptcy announcements. *Journal of
+Financial Economics*, 32(1), 45-60.
+<https://doi.org/10.1016/0304-405X(92)90024-R>

@@ -3,18 +3,26 @@
 **Abstract.** On 2 April 2025 the United States announced “reciprocal”
 tariffs of 46% on Vietnam, 36% on Thailand, 32% on Indonesia, 24% on
 Malaysia and 17% on the Philippines, and on 9 April it paused them for
-90 days. Both announcements came after the close in Southeast Asia.
-Jakarta was shut for Nyepi and Eid al-Fitr from 28 March to 7 April, and
-the other four exchanges closed for holidays of their own. With ten
-large caps per market and each market on its own trading calendar, the
-announcement is day 0 on 3 April in four markets and on 8 April in
-Indonesia, and the pause falls two to five trading days later. From the
-announcement to the eve of the pause, Vietnamese large caps lost 16.9%
-against their own mean return, Malaysian 10.6%, Thai 6.3%, Indonesian
-6.0% and Philippine 3.9%. On the day of the pause they gained between
-1.1% (Philippines) and 6.8% (Vietnam). Across the five countries the
-fall and the rebound both grow with the announced tariff rate, a pattern
-that five data points can describe but not test.
+90 days. With ten large caps per market, from the announcement to the
+eve of the pause Vietnamese large caps lost 16.9% against their own mean
+return, Malaysian 10.6%, Thai 6.3%, Indonesian 6.0% and Philippine 3.9%,
+and on the day of the pause they gained between 1.1% (Philippines) and
+6.8% (Vietnam). The fall and the rebound followed the tariff rate, and
+placebo windows turn that pattern from a description of five countries
+into a test. On 3 and 4 April each point of tariff took 0.16 of a
+percentage point off a stock’s return, a slope as extreme as in only 2
+of 197 earlier two-day windows (p = 0.015), and on the day of the pause
+each point added 0.18 (p = 0.010). The largest market fall of the
+placebo period shows no such slope. Within a country, where every firm
+faced the same rate, prices show no tariff exposure. The firms that fell
+most against their own market regained more on the pause, but not
+clearly more than large caps reverse any sharp move (p = 0.18), and
+their reactions to the US tariff news of early February 2025 do not
+predict their April losses. Both announcements came after the close in
+Southeast Asia, and each market has its own holidays, so the article
+also shows how to set day 0 on five trading calendars: the announcement
+is day 0 on 3 April in four markets and on 8 April in Indonesia, where
+the exchange was shut from 28 March to 7 April.
 
 ``` r
 
@@ -460,7 +468,7 @@ other market.
 
 Every firm in a country received the same news on the same day, and the
 country index moved with it. The market model against the home index
-would remove most of the effect (Section 7). So the benchmark is each
+would remove most of the effect (Section 8). So the benchmark is each
 stock’s mean return over trading days -250 to -11, the constant mean
 return model (MacKinlay 1997), as in Al-Kharusi and Elroukh (2026). The
 cross-sectional t test treats the ten stocks of a market as independent,
@@ -590,7 +598,7 @@ es_table(es_split(fit_pause, by = "country", test = c("t", "crude"), window = li
 ```
 
 Every Vietnamese stock closed at its 7% ceiling on 10 April, and Delta
-Electronics at the Thai ceiling, then 15% (Section 7), so day 0
+Electronics at the Thai ceiling, then 15% (Section 8.2), so day 0
 understates the rebound in both markets. In Vietnam it continued on 11
 April. The paths in calendar time show the whole episode:
 
@@ -734,9 +742,176 @@ ggplot(means, aes(tariff, 100 * car, label = country)) +
   labs(x = "Announced US tariff rate (%)", y = "Mean CAR of ten large caps (%)")
 ```
 
-## 7. Robustness
+## 7. The tariff rate and the firm
 
-### 7.1 The market model
+If the announcement worked through the tariff on each country’s goods,
+two predictions follow. Across countries, the fall and the rebound
+should line up with the rate more closely than country returns line up
+with these rates on ordinary days. Within a country every firm faced the
+same rate, so differences between firms can only come from how much each
+one sells to the United States, directly or through its customers. A
+firm exposed in that way should have fallen relative to its market on
+earlier tariff news too, and should have regained more when the rates
+were paused.
+
+### 7.1 Country rates against placebo days
+
+Section 6 described the pattern. A placebo test asks a question that
+five countries can answer: how unusual is it?
+[`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md)
+runs the same regression of firm returns on the tariff rate in each of
+199 earlier windows of the same length, and asks how often a slope as
+far from their mean as the event’s turns up (Cohn, Johnson, Liu and
+Wardlaw 2026). Every placebo window has the same firms in the same five
+countries, each with its own shocks, so the placebo slopes show how
+closely country returns line up with these rates by chance. Two windows
+were chosen before the test was run: 3 and 4 April, days 0 and 1 of the
+announcement in the four markets open on both days (Jakarta was closed),
+and 10 April, day 0 of the pause in all five. The returns are raw, since
+the question is how far each market moved:
+
+``` r
+
+rate_firm <- x$firms[c("firm", "tariff")]
+rate_fall <- es_cross_section_days(r, ret ~ tariff, event_date = "2025-04-03", data = rate_firm, window = c(0, 1))
+#> Warning in es_cross_section_days(r, ret ~ tariff, event_date = "2025-04-03", :
+#> 2 of 199 placebo windows could not be estimated and are left out.
+rate_pause <- es_cross_section_days(r, ret ~ tariff, event_date = "2025-04-10", data = rate_firm, window = c(0, 0))
+#> Warning in es_cross_section_days(r, ret ~ tariff, event_date = "2025-04-10", :
+#> 1 of 199 placebo windows could not be estimated and are left out.
+rate_tab <- rbind(rate_fall$coef, rate_pause$coef)
+rate_tab <- rate_tab[rate_tab$term == "tariff", ]
+data.frame(
+  window = c("3 and 4 April", "10 April"), firms = c(rate_fall$n, rate_pause$n),
+  per_point = round(100 * rate_tab$estimate, 3), placebo_mean = round(100 * rate_tab$placebo_mean, 3),
+  placebo_windows = rate_tab$n_placebo, p_placebo = rate_tab$p_value
+)
+#>          window firms per_point placebo_mean placebo_windows  p_placebo
+#> 1 3 and 4 April    40    -0.160        0.003             197 0.01515152
+#> 2      10 April    50     0.175        0.000             198 0.01005025
+```
+
+The warnings come from placebo windows that include 29 January 2025,
+when only one of the five markets traded, so every firm in the
+regression faced the same rate. On 3 and 4 April each point of tariff
+took 0.16 of a percentage point off a stock’s return, so Vietnam’s rate
+of 46 percent meant a loss about 4.7 points larger than the Philippines’
+17 percent. A slope that far from the placebo mean turned up in 2 of 197
+earlier windows (p = 0.015). On the day of the pause each point added
+0.18 of a point (p = 0.010), and the only placebo day with a slope as
+large, 8 April 2025, fell inside the tariff episode itself.
+
+A large fall is not enough to produce the pattern. In the two-day
+placebo window in which the sample fell most, 2 August 2024 and 5 August
+2024, the average stock lost 3.9% and the slope was +0.05 of a point per
+point of tariff.
+
+The test shows that country returns lined up with the rates far more
+closely than they do by chance. It cannot show that the rate, rather
+than something that rises with it, set the size of the fall. The rates
+were computed from each country’s goods trade surplus with the United
+States relative to its exports there, so a high rate also marks a
+country that sells much to the United States, and across 77 countries
+Al-Kharusi and Elroukh (2026) find no stronger reaction where rates were
+higher.
+
+### 7.2 Within countries
+
+Inside a country the rate is the same for every firm, so the test needs
+the market model, which measures each stock against its home market as
+in Section 8.1. For each firm we sum its abnormal returns over its
+market’s sessions from day 0 to the eve of the pause, two in Jakarta,
+five in Kuala Lumpur and four elsewhere, and ask whether that sum
+predicts the abnormal return over the two days of the pause, after
+taking out each country’s mean from both. In the placebo windows the
+regressor is the sum over the same number of previous sessions, so the
+test compares the pause with the reversal that follows any few days of
+large moves. An event window that starts on day -10 joins the estimation
+window, which ends on day -11, so every day has an abnormal return:
+
+``` r
+
+d_mirror <- study(transform(x$firms, event_date = news[["pause"]]), event_window = c(-10, 10), quiet = TRUE)
+mirror <- as.data.frame(es_ar(es_fit(d_mirror, "market"), estimation = TRUE)[c("firm", "exchange", "date", "ar")])
+mirror <- mirror[order(mirror$firm, mirror$date), ]
+mirror$fall <- stats::ave(seq_along(mirror$ar), mirror$firm, FUN = function(i) {
+  as.numeric(stats::filter(mirror$ar[i], rep(1, pause_day[[mirror$exchange[i[1]]]]), sides = 1))
+})
+mirror$ar_within <- mirror$ar - stats::ave(mirror$ar, mirror$exchange, mirror$date)
+mirror$fall_within <- mirror$fall -
+  stats::ave(mirror$fall, mirror$exchange, mirror$date, FUN = function(v) mean(v, na.rm = TRUE))
+mirror_days <- es_cross_section_days(mirror, ar_within ~ fall_within, event_date = "2025-04-10", window = c(0, 1))
+mirror_days$coef[mirror_days$coef$term == "fall_within", c("event_coef", "placebo_mean", "estimate", "p_value")]
+#> # A tibble: 1 × 4
+#>   event_coef placebo_mean estimate p_value
+#>        <dbl>        <dbl>    <dbl>   <dbl>
+#> 1     -0.303      -0.0518   -0.251   0.185
+```
+
+Within countries, a firm that lost one point more than its market by the
+eve of the pause regained 0.30 of a point more over the two days of the
+pause. That is the mirror the tariff channel predicts, but it is not
+clearly more than chance. On the average placebo window the slope is
+-0.05, the reversal of large caps after a few days of moves, and slopes
+as far from that mean as the pause’s turn up often enough to give a
+placebo p-value of 0.18.
+
+Earlier tariff news gives a second test. On Saturday 1 February 2025 the
+US president ordered tariffs on goods from Canada, Mexico and China, and
+Asian markets first traded on it on Monday 3 February. On that Monday in
+Washington the tariffs on Mexico and Canada were put off for 30 days,
+news that reached Asian markets on Tuesday 4 February. If firms within a
+country differ in their exposure to US tariffs, the firms that fell
+relative to their market on 3 February should have fallen again in
+April, with the opposite sign for 4 February. We also look at 6 November
+2024, the first Asian session after the US presidential election, and at
+5 February 2025 as a quiet session after. For each earlier day on which
+at least three of the markets traded, we regress the market-model CAR
+from day 0 to the eve of the pause on that day’s abnormal returns, with
+a dummy for each country, and rank the days by the absolute t statistic:
+
+``` r
+
+fit_episode_mm <- es_fit(d_episode, "market")
+fall_mm <- es_car(fit_episode_mm, w)
+pre_mm <- es_ar(fit_episode_mm, estimation = TRUE)
+pre_mm <- pre_mm[pre_mm$window == "estimation", ]
+earlier <- do.call(rbind, lapply(split(pre_mm, pre_mm$date), function(g) {
+  a <- g$ar[match(fall_mm$event_id, g$event_id)]
+  if (sum(!is.na(a)) < 30) {
+    return(NULL)
+  }
+  s <- summary(stats::lm(fall_mm$car ~ fall_mm$country + a))$coefficients
+  data.frame(date = g$date[1], slope = s["a", 1], t = s["a", 3])
+}))
+earlier$rank <- rank(-abs(earlier$t))
+earlier[earlier$date %in% as.Date(c("2024-11-06", "2025-02-03", "2025-02-04", "2025-02-05")), ]
+#>                  date        slope            t rank
+#> 2024-11-06 2024-11-06  0.002332408  0.005270936  246
+#> 2025-02-03 2025-02-03  0.430761534  1.030790203   84
+#> 2025-02-04 2025-02-04  0.015932050  0.027755444  242
+#> 2025-02-05 2025-02-05 -0.326101737 -0.598787936  134
+```
+
+None of the chosen days predicts the April losses within countries. Of
+246 earlier days, 3 February ranks 84, 4 February 242 and 6 November
+246. The firms that lost relative to their market on earlier US tariff
+news were not the ones that lost in April.
+
+The within-country losers point to another channel. In three of the five
+markets the firm that lost most against its own market was PTT
+Exploration and Production in Thailand, Petronas Chemicals in Malaysia
+and PV Gas in Vietnam, producers of oil, gas and petrochemicals whose
+product prices follow world demand. That is a channel through global
+growth rather than through the tariff on a country’s own goods. Testing
+it needs commodity prices, which the file does not hold, and the
+firm-level tariff channel needs each firm’s sales to the United States.
+With prices alone, the tariff lines up with the gaps between countries
+and with nothing we can measure within them.
+
+## 8. Robustness
+
+### 8.1 The market model
 
 Against the home market the episode CARs shrink, because the market
 carries the news:
@@ -758,7 +933,7 @@ some stocks lack. In Indonesia and Malaysia it measures how the ten
 large caps did against the official index, a question about firms within
 a country.
 
-### 7.2 Price limits
+### 8.2 Price limits
 
 [`es_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_limit_hits.md)
 flags returns at the limit in force on each date, so it reads the Thai
@@ -789,7 +964,7 @@ April. A return at the limit understates the size of the reaction, so
 the Vietnamese CARs of Sections 5 and 6 understate both the fall and the
 rebound, and only a multi-day window lets the price catch up.
 
-### 7.3 Every check at once
+### 8.3 Every check at once
 
 The battery takes one country at a time, since the five share neither
 day 0 nor the window to the eve of the pause. Vietnam has the abstract’s
@@ -843,7 +1018,7 @@ Dashed line: baseline estimate
 Of the 32 specifications with a p-value, 29 keep the loss significant at
 5%. Two of the others are models with a market term. The Vietnamese
 market is the average of the same ten stocks, so such a model removes
-the effect by construction (Section 7.1). The market model and the
+the effect by construction (Section 8.1). The market model and the
 Scholes-Williams model leave CAARs within 0.01% of zero, and the
 market-adjusted CAAR is exactly zero, so the crude test returns no
 statistic for it and the tally leaves it out. The last is the
@@ -863,7 +1038,7 @@ floor understates the fall, and the minimum detectable CAR of 6.6% is
 far below the 16.9% measured. The wild bootstrap by date was skipped
 because all ten events fall on 3 April.
 
-## 8. Notes for your own study
+## 9. Notes for your own study
 
 - Give announcements as date-times with a time zone, and the exchange of
   each event. Foreign policy news usually arrives outside local hours.
@@ -878,7 +1053,17 @@ because all ten events fall on 3 April.
   outside the affected markets (Singapore, at the 10% baseline, is one
   candidate), and allow for cross-sectional dependence in the tests.
 - A regressor that varies by country has as many independent values as
-  there are countries. With five, report the pattern as descriptive.
+  there are countries. With five, a regression on one date only
+  describes the pattern.
+  [`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md)
+  tests it against the same regression on earlier windows, which share
+  the countries and their shocks.
+- Mechanism. A rate set by country tests only the country channel. To
+  test it within a country, look for firms that moved on earlier news of
+  the same kind, or a mirror on the reversal, and judge either against
+  placebo days, since large caps reverse part of any sharp move. A null
+  there calls for firm data, such as each firm’s sales to the United
+  States.
 - Returns here are in local currency. The rupiah fell to a record low on
   8 April (The Star, 8 April 2025), so dollar returns would show a
   larger Indonesian loss
@@ -894,6 +1079,11 @@ in Economics and Finance*, 43(2), 415-435.
 Brown, S. J., & Warner, J. B. (1985). Using daily stock returns: The
 case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
 <https://doi.org/10.1016/0304-405X(85)90042-X>
+
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
 
 Executive Order 14257 of April 2, 2025. Regulating imports with a
 reciprocal tariff to rectify trade practices that contribute to large

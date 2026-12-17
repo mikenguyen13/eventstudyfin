@@ -2635,6 +2635,8 @@ modelsummary::modelsummary(list("OLS" = m2, "Date cluster" = m4),
   coef_omit = "Intercept", gof_map = c("nobs", "r.squared"),
   output = "markdown"
 )
+#> Warning: Could not access test statistic of model parameters.
+#> Warning: Could not access test statistic of model parameters.
 ```
 
 |                        | OLS     | Date cluster |
@@ -2893,9 +2895,9 @@ vn_dir <- es_example_files("VN", n_firms = 60)
 vn_src <- es_source_files(vn_dir, exchange = "HOSE", event_codes = "DIV")
 head(es_read(vn_src, "prices"), 3)
 #>   symbol       date close_price adj_ratio unit
-#> 1    S01 2021-01-04       40.37       0.5 1000
-#> 2    S01 2021-01-05       40.46       0.5 1000
-#> 3    S01 2021-01-06       38.63       0.5 1000
+#> 1    S01 2021-01-04       40.37         2 1000
+#> 2    S01 2021-01-05       40.46         2 1000
+#> 3    S01 2021-01-06       38.63         2 1000
 vn_d <- es_data(
   source = vn_src,
   estimation_window = c(-120, -11), event_window = c(-5, 10),

@@ -2,19 +2,23 @@
 
 **Abstract.** On Friday 10 August 2018, while Borsa Istanbul was open,
 President Trump announced a doubling of US tariffs on Turkish steel and
-aluminium, and the lira had its worst two days of the year. This case
-study measures the reaction of 25 large Turkish stocks, grouped into
-banks, exporters and domestic firms, with free Yahoo Finance prices and
-the daily dollar rates of the Central Bank of the Republic of Turkey
-(CBRT). In lira, against a BIST 100 market model, banks lost 10.3% over
-Friday and Monday (Kolari-Pynnonen t = -4.6), domestic firms lost 4.1%
-and exporters gained 3.4% (t = 1.4). In dollars the lira’s 21.5% fall
-dominates: measured against their own average dollar returns, exporters
-lost 23.8% and banks 36.9%. The currency moves the level of every
-abnormal return but hardly the gaps between groups, since exporters beat
-banks by 13.7 points in lira and 13.1 in dollars. The page also shows
-that Yahoo’s daily `TRY=X` rate has no move on summer Fridays and runs a
-day late in winter, which decides any day 0 test in dollars.
+aluminium, and the lira had its worst two days of the year. With free
+Yahoo Finance prices for 25 large Turkish stocks and the daily dollar
+rates of the Central Bank of the Republic of Turkey (CBRT), the stocks
+reacted in three ways for three reasons. Against a BIST 100 market model
+in lira, banks lost 10.3% over Friday and Monday (Kolari-Pynnonen t =
+-4.6), domestic firms lost 4.1% and exporters gained 3.4%. Each stock’s
+lira exposure, estimated before the event, accounts for all of the
+domestic firms’ loss and half of the exporters’ gain, but none of the
+banks’ loss. On the eight earlier days the lira fell by more than 2%,
+the banks’ abnormal returns averaged about zero, and their largest loss
+came on the day the new finance minister was named. The banks’ loss
+looks like a sovereign and funding shock rather than a currency one, and
+none of 199 earlier pairs of days shows a bank gap as large. In dollars
+the lira’s 21.5% fall moves the level of every abnormal return but
+hardly the gaps between groups. The page also shows that Yahoo’s daily
+`TRY=X` rate has no move on summer Fridays and runs a day late in
+winter, which decides any day 0 test in dollars.
 
 ``` r
 
@@ -612,7 +616,111 @@ ggplot(
   labs(x = "Trading days relative to Friday 10 August 2018", y = "Average CAR (%)", colour = NULL)
 ```
 
-## 6. Robustness
+## 6. Why the banks fell
+
+The three groups lost for different reasons, and the lira exposure of
+section 5.1 separates them. If a group’s abnormal return is a currency
+effect, the exposure model, which already expects each stock to move
+with the lira as it did before the event, should leave little of it.
+
+### 6.1 How much of each loss is the lira
+
+``` r
+
+fit_exp <- es_fit(d, exposure)
+rbind("BIST 100" = caar(fit), "BIST 100 and lira" = caar(fit_exp))
+#>                    Bank Domestic Exporter
+#> BIST 100          -10.3     -4.1      3.4
+#> BIST 100 and lira  -9.7      0.3      1.5
+es_table(es_split(fit_exp, by = "group", test = c("bmp", "kp"), window = list(c(0, 1))))
+#>  Group    Window N  CAAR (%) Median (%) % positive BMP t    KP t    
+#>  Bank     (0,1)   7 -9.706   -8.797     0.0        -7.50*** -4.36***
+#>  Domestic (0,1)   8 0.329    -0.241     50.0       0.14     0.13    
+#>  Exporter (0,1)  10 1.490    -1.796     40.0       0.83     0.73    
+#> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
+```
+
+The answer differs by group. The domestic firms’ loss of 4.1 percent
+becomes +0.3 percent: they fell by about what their lira exposure
+predicted, and their loss is a currency effect. The exporters’ gain
+shrinks from 3.4 to 1.5 percent, so the lira explains half of it. The
+banks’ loss barely moves, from 10.3 to 9.7 percent. Their lira betas
+were close to zero, and nothing in how they had moved with the currency
+predicted these two days.
+
+### 6.2 The banks on earlier lira shocks
+
+The lira fell by more than 2% on several days in the year before. If the
+banks lost on 10 and 13 August because the lira fell, they should have
+lost on those days too. The abnormal returns of the estimation window
+answer this, from the same market model:
+
+``` r
+
+shock <- mkt$date[abs(mkt$cbrt) > 0.02 & mkt$date < as.Date("2018-08-10")]
+pre <- es_ar(fit, estimation = TRUE)
+pre <- pre[pre$date %in% shock, ]
+tab <- data.frame(lira = mkt$cbrt[match(shock, mkt$date)], tapply(pre$ar, list(pre$date, pre$group), mean))
+round(100 * tab[tab$lira < 0, ], 2)
+#>             lira  Bank Domestic Exporter
+#> 2017-10-09 -2.48  0.68    -0.69    -1.02
+#> 2018-05-23 -5.54  1.23    -0.33    -0.82
+#> 2018-06-01 -2.43 -0.82    -1.07     1.45
+#> 2018-06-13 -2.14  1.27    -0.34    -0.10
+#> 2018-07-10 -3.71 -2.05    -1.14     0.89
+#> 2018-08-02 -2.54 -0.38    -1.47     1.07
+#> 2018-08-07 -2.22  0.72    -0.34    -1.01
+#> 2018-08-09 -2.18 -1.21     0.17    -0.91
+```
+
+On these 8 days the banks’ abnormal return averaged -0.1 percent,
+positive on 4 and negative on 4. On 23 May, the lira’s worst day before
+August, they gained 1.2 percent. A falling lira was not by itself bad
+news for Turkish bank shares. Their largest loss came on 10 July, the
+first session after President Erdogan named Berat Albayrak, his
+son-in-law, finance minister in the cabinet of the new presidential
+system. The lira fell 3.7 percent and the banks lost 2.1 percent against
+their beta.
+
+What 10 July and 10 August share is news about the policy framework and
+Turkey’s relations with its creditors, not the size of the currency
+move. That points to a sovereign and funding channel. Turkish banks
+financed a large part of their lending abroad in foreign currency, so a
+crisis of confidence in Turkish policy raises their cost of rolling over
+that debt. The fall of large European banks over the same two days
+(Arbaa and Varon 2019) fits that reading. Two days cannot prove a
+channel. A study of record would test it with each bank’s
+foreign-currency wholesale funding from its financial statements, or
+with the Turkish sovereign CDS spread as a second factor.
+
+### 6.3 Banks against ordinary days
+
+The tests of section 5 correct for correlation across stocks, but they
+still compare the event with a model. A test that assumes less compares
+the banks’ relative loss on 10 and 13 August with the same comparison on
+every earlier pair of days.
+[`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md)
+regresses each two-day return on a bank dummy, on the event days and on
+199 placebo windows before them, and ranks the event among them (Cohn,
+Johnson, Liu and Wardlaw 2026):
+
+``` r
+
+is_bank <- data.frame(firm = x$firms$firm, bank = as.integer(x$firms$group == "Bank"))
+cd <- es_cross_section_days(r, ret ~ bank, event_date = "2018-08-10", data = is_bank, window = c(0, 1))
+cd
+#> <es_cross_section_days> ret on 2018-08-10, window (0,1), 25 firms; OLS against 199 placebo windows
+#>  term        effect   event    placebo_mean t     p_t    p_placebo sig
+#>  (Intercept) -0.04142 -0.04121 0.00021      -2.23 0.027  0.025     ** 
+#>  bank        -0.12278 -0.12575 -0.00298     -7.39 <0.001 0.005     ***
+#>   95% intervals and p_placebo from the placebo slopes; t uses their standard deviation
+```
+
+The banks did 12.3 percentage points worse than the other stocks, net of
+the average placebo gap, and 0 of the 199 placebo windows had a gap as
+large in either direction (placebo p = 0.005).
+
+## 7. Robustness
 
 The dollar results depend on the rate’s clock for a single day, not for
 two. With Yahoo’s rates instead of the CBRT’s, the constant-mean CAAR in
@@ -704,7 +812,7 @@ same day. The diagnostics flag the shared date, the higher variance of
 the event days and the small sample, and the KP test is robust to all
 three.
 
-## 7. Notes for your own study
+## 8. Notes for your own study
 
 - Find out when each exchange rate was quoted before you convert.
   [`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md)
@@ -722,7 +830,9 @@ three.
   dollar stock return with a lira index return answers nobody.
 - Labels such as exporter or bank are hypotheses about exposure.
   Estimate the exposure before the event, as in section 5.1, and report
-  the groups where the label and the estimate disagree.
+  the groups where the label and the estimate disagree. An exposure
+  model that leaves a group’s loss intact, as for the banks in section
+  6, says the channel is something other than the factor you measured.
 - Every stock here has the same event date, so abnormal returns are
   correlated across stocks. Report the Kolari and Pynnonen (2010)
   correction alongside the t test.
@@ -760,6 +870,11 @@ Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. *Journal of
 Financial Economics*, 30(2), 253-272.
 <https://doi.org/10.1016/0304-405X(91)90032-F>
+
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
 
 CBRT (n.d.). Data release calendar. Central Bank of the Republic of
 Turkey. <https://www3.tcmb.gov.tr/veriyaytakvim/daily.php>

@@ -3,19 +3,23 @@
 **Abstract.** Brazil’s 2022 presidential election had two rounds that
 surprised the market in opposite directions. In the first round, on 2
 October, Jair Bolsonaro did far better than the polls predicted. In the
-runoff, on 30 October, Luiz Inácio Lula da Silva won. Firms controlled
-by the federal government, such as Petrobras and Banco do Brasil, are
-the natural place to look for the price of a change in government. With
-daily Yahoo Finance prices for 60 large stocks on B3, the São Paulo
-exchange, this case study regresses each firm’s abnormal return on
-dummies for federal and state-government control. On the Monday after
-the runoff, federal firms lost 4.0% against the Ibovespa while private
-firms gained 1.8%, a gap of 5.8 percentage points (7.0 within sectors, t
-of about -2.4). After the first round the gap had the opposite sign but
-was small and reversed the next day. The larger first-round move came
-from water and power companies owned by state governments, which gained
-6.1% on the day. With only four federal firms, the tests disagree, and
-the article shows why.
+runoff, on 30 October, Luiz Inácio Lula da Silva won. With daily Yahoo
+Finance prices for 60 large stocks on B3, the São Paulo exchange, this
+case study asks whether the owner of a firm decided how it reacted. On
+the Monday after the runoff, the four firms controlled by the federal
+government, such as Petrobras and Banco do Brasil, lost 4.0% against the
+Ibovespa while private firms gained 1.8%. Against the gaps between the
+raw returns of the same firms on 199 earlier days, the federal gap of
+6.1 percentage points is the most extreme (placebo p = 0.005), which
+settles a disagreement among tests that treat four firms as independent.
+Firms owned by state governments, which answer to governors elected on
+the same ballots, moved on the other day. They beat private firms by 5.1
+points after the first round (p = 0.005) and showed no lasting gap after
+the runoff. The two rounds are not mirror images, though. The first
+round barely moved the federal firms, and a firm’s reaction to it does
+not predict its reaction to the runoff (correlation -0.05). Along the
+way the page handles Sunday elections, two rounds four weeks apart, the
+choice of share class, and an index that contains the treated firms.
 
 ``` r
 
@@ -239,7 +243,7 @@ in dividends), 5 and 6 for further preferred classes, and 11 for units
 that bundle both. The federal government controls Petrobras through a
 majority of its common shares (PETR3), and its preferred shares (PETR4)
 carry no vote. A study of control has to pick a class. The sample uses
-PETR4, and section 6 compares the two.
+PETR4, and Section 7.2 compares the two.
 
 ### 3.1 Holidays
 
@@ -301,7 +305,7 @@ Sabesp gained 16.9% on the Monday after the first round and was still
 Petrobras rose as much as 26.6% above that level, on 21 October, and on
 31 October closed just 0.03% above it. Both federal firms lost more from
 their peak in the week before the runoff than on 31 October, a point
-Section 6.3 returns to.
+Section 7.3 returns to.
 
 Each firm has two events, one per round. The event date is the Sunday of
 the vote, and
@@ -593,11 +597,132 @@ reject at 5%. The rank and permutation tests compare the federal firms
 with the spread of all other firms and reject. All three treat the firms
 as independent, and on a single day they are not. The safe reading is
 that two large federal firms fell sharply on the day Lula won, and two
-small ones did not.
+small ones did not. Section 6 compares the gap with ordinary days
+instead.
 
-## 6. Robustness
+## 6. Who controls the firm
 
-### 6.1 The benchmark
+Section 1 states the mechanism. A government can run the firms it
+controls with less weight on minority shareholders, through prices,
+credit or dividends, and investors price the government they expect.
+That gives three predictions, which we fixed before running the tests
+below. First, federal firms should trail private firms after the runoff,
+which Lula won, and beat them after the first round, in which Bolsonaro
+did better than the polls. Second, firms owned by state governments
+answer to governors, not to the president. The first round elected the
+governors of Minas Gerais and Paraná and put Tarcísio de Freitas ahead
+in São Paulo, so state firms should move after the first round and not
+after the presidential runoff. Third, if the market priced one federal
+exposure, the firms that gained most after the first round should lose
+most after the runoff.
+
+### 6.1 Federal and state firms against ordinary days
+
+[`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md)
+regresses each firm’s raw return on the two dummies, on the event window
+and on 199 placebo windows before it, and ranks the event’s coefficients
+among the placebo ones (Cohn, Johnson, Liu and Wardlaw 2026). The test
+needs no model of each firm’s normal return and no assumption that firms
+are independent, since every placebo window keeps the correlation of
+firms on one day. Day 0 is the headline window, and days 0 and +1 check
+whether the move lasted:
+
+``` r
+
+ctl <- data.frame(
+  firm = x$firms$firm,
+  federal = as.integer(x$firms$control == "Federal"), state_gov = as.integer(x$firms$control == "State")
+)
+r_b3 <- x$returns[x$returns$firm != "PETR3", ]
+f_ctl <- ret ~ federal + state_gov
+ctl_days <- rbind(
+  es_cross_section_days(r_b3, f_ctl, event_date = rounds[[1]], data = ctl)$coef,
+  es_cross_section_days(r_b3, f_ctl, event_date = rounds[[1]], data = ctl, window = c(0, 1))$coef,
+  es_cross_section_days(r_b3, f_ctl, event_date = rounds[[2]], data = ctl)$coef,
+  es_cross_section_days(r_b3, f_ctl, event_date = rounds[[2]], data = ctl, window = c(0, 1))$coef
+)
+ctl_days$round <- rep(names(rounds), each = 6)
+ctl_days$window <- rep(c("(0,0)", "(0,1)"), each = 3, times = 2)
+ctl_days <- ctl_days[ctl_days$term != "(Intercept)", ]
+data.frame(ctl_days[c("round", "window", "term")], gap = round(100 * ctl_days$estimate, 1), p = ctl_days$p_value)
+#>         round window      term  gap     p
+#> 1 First round  (0,0)   federal  0.5 0.670
+#> 2 First round  (0,0) state_gov  5.1 0.005
+#> 3 First round  (0,1)   federal -2.5 0.140
+#> 4 First round  (0,1) state_gov  2.9 0.040
+#> 5      Runoff  (0,0)   federal -6.1 0.005
+#> 6      Runoff  (0,0) state_gov -2.3 0.035
+#> 7      Runoff  (0,1)   federal -6.3 0.005
+#> 8      Runoff  (0,1) state_gov  0.5 0.745
+```
+
+The first prediction holds for the runoff only. On 31 October federal
+firms did 6.1 percentage points worse than private firms, net of the
+average placebo gap, and the placebo p-value is 0.005, the smallest that
+199 windows allow. The loss held over two days (6.3 points, p = 0.005).
+This settles the disagreement of Section 5.1. Four firms are few, but
+against the gaps that ordinary days produce between these same firms,
+the runoff gap is extreme. After the first round the federal firms did
+0.5 points better than private firms (p = 0.67), far from the gain the
+channel predicts.
+
+The second prediction holds in its main part. State firms beat private
+firms by 5.1 points on 3 October (p = 0.005) and kept 2.9 points over
+two days (p = 0.040). On 31 October they trailed private firms by 2.3
+points (p = 0.035), which the governor channel does not predict, but
+over two days the gap was +0.5 points (p = 0.74). The two kinds of state
+ownership moved on different days. The federal firms moved on the day
+the presidency was decided, the state firms on the day that decided or
+shaped the governor races of their states.
+
+### 6.2 The two rounds as mirror images
+
+If one federal exposure explains both rounds, a firm’s abnormal return
+on 3 October should predict its return on 31 October with a negative
+sign. As in the Brexit case study, we regress the runoff’s day 0 CAR on
+the abnormal returns of each earlier day and rank the days by the
+absolute t statistic. The runoff events get data of their own, without
+the mask of Section 4, so the first round’s days keep their abnormal
+returns:
+
+``` r
+
+d_r2 <- es_data(r_b3, ev[ev$round == "Runoff", ],
+  market_data = x$market, market = "ibovespa", exchange = "BVMF", event_window = c(-5, 5), quiet = TRUE
+)
+fit_r2 <- es_fit(d_r2, "market")
+car_r2 <- es_car(fit_r2, c(0, 0))
+pre_r2 <- es_ar(fit_r2, estimation = TRUE)
+pre_r2 <- pre_r2[pre_r2$event_time < 0, ]
+scan <- do.call(rbind, lapply(split(pre_r2, pre_r2$date), function(g) {
+  s <- summary(lm(car_r2$car ~ g$ar[match(car_r2$event_id, g$event_id)]))$coefficients
+  data.frame(date = g$date[1], slope = s[2, 1], t = s[2, 3])
+}))
+scan$rank <- rank(-abs(scan$t))
+scan[scan$date %in% as.Date(c("2022-10-03", "2022-10-04")), ]
+#>                  date       slope          t rank
+#> 2022-10-03 2022-10-03 -0.04436835 -0.4123081  203
+#> 2022-10-04 2022-10-04  0.23783326  1.5896782  105
+```
+
+The third prediction fails. Of 245 trading days before the runoff, 3
+October ranks 203, and the correlation of the day 0 CARs of the two
+rounds across the 60 firms is -0.05. The first round did not price the
+exposure that the runoff priced. Its cross-section was driven by the
+state firms, and the federal firms barely moved against private firms.
+Lula still finished the first round five points ahead, so it may have
+moved the odds of who would control the federal firms much less than its
+surprise in vote shares suggests. A test of this needs a daily measure
+of those odds, from prediction markets or poll aggregates, which would
+turn every day of the campaign into a measure of each firm’s exposure.
+
+These are all the tests we ran: two dummies on two rounds and two
+windows, and one mirror test. Federal control explains the runoff, state
+control explains the first round, and no single exposure explains both.
+
+## 7. Robustness
+
+### 7.1 The benchmark
 
 Petrobras and Banco do Brasil are themselves in the Ibovespa, so their
 fall on 31 October lowered the benchmark and raised every other firm’s
@@ -671,7 +796,7 @@ ggplot(gaps, aes(gap, benchmark, colour = control)) +
 
 **Gaps to private firms under four benchmarks**  
 
-### 6.2 Which Petrobras share
+### 7.2 Which Petrobras share
 
 ``` r
 
@@ -695,7 +820,7 @@ less than the preferred shares in the runoff. The two classes move
 almost one for one (daily correlation 0.96), so the choice of class does
 not change the result.
 
-### 6.3 The week before the runoff
+### 7.3 The week before the runoff
 
 Unlike the first round, the runoff came after four weeks of campaigning
 between two known candidates, and part of the news may have been priced
@@ -705,7 +830,7 @@ Banco do Brasil 10.0%. From 24 to 31 October, federal firms fell 8.4%
 against the market. A day 0 study measures only the part of the news the
 market had not yet priced.
 
-### 6.4 Every check at once
+### 7.4 Every check at once
 
 [`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
 reruns the loss of the four federal firms on 31 October, their day 0 CAR
@@ -766,10 +891,10 @@ bootstrap by date was skipped because all four events fall on 31
 October. The placebo moves the four firms together to each pseudo-date,
 so it keeps their common shocks. On its own, the federal loss cannot be
 told from noise. The case for an election effect rests on the gap to the
-private firms on the same day (Section 5) and on how far Petrobras and
-Banco do Brasil fell.
+private firms on the same day (Sections 5 and 6.1) and on how far
+Petrobras and Banco do Brasil fell.
 
-## 7. Notes for your own study
+## 8. Notes for your own study
 
 - Sunday events. Brazilian elections fall on Sundays. Give
   [`es_data()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_data.md)
@@ -786,6 +911,12 @@ Banco do Brasil fell.
   firms as well.
 - Few treated firms. With four federal firms, report firm-level abnormal
   returns and a rank or permutation test next to the regression.
+- Mechanism. Give each kind of owner its own prediction and its own
+  event. Here federal control predicts the runoff and state control the
+  first round, and each holds only where it should. Test each gap
+  against placebo windows with
+  [`es_cross_section_days()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section_days.md),
+  which keeps the correlation of firms on one day.
 - Close events. Two rounds four weeks apart put one event in the other’s
   estimation window. `overlap = "mask"` handles this.
 - Survivorship. Yahoo uses current tickers and keeps no delisted firms.
@@ -805,6 +936,11 @@ Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. *Journal of
 Financial Economics*, 30(2), 253-272.
 <https://doi.org/10.1016/0304-405X(91)90032-F>
+
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
 
 Karafiath, I. (1994). On the efficiency of least squares regression with
 security abnormal returns as the dependent variable. *Journal of

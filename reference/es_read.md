@@ -7,10 +7,10 @@
 [`es_source_s3()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md),
 [`es_source_datacore()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_files.md))
 as the vendor delivers it, e.g. `"listings"` or `"fundamentals"`.
-`es_prices()` returns daily `firm`, `date`, `adj_close` (close times the
-adjustment factor) and the simple return `ret`, computed as for the
-event study. Use them to build stock universes, market capitalisation
-and inputs for
+`es_prices()` returns daily `firm`, `date`, `adj_close` (close divided
+by the adjustment factor) and the simple return `ret`, computed as for
+the event study. Use them to build stock universes, market
+capitalisation and inputs for
 [`es_build_factors()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_build_factors.md).
 
 ## Usage

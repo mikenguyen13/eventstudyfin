@@ -909,8 +909,8 @@ well-known event each, with what that market’s rules change.
   HOSE](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam-dividends-vi.md):
 
   Nghiên cứu sự kiện (event study) bằng R: thông báo cổ tức tiền mặt
-  trên HOSE, Việt Nam, với biên độ dao động giá, giao dịch mỏng và cổ
-  tức tạm ứng.
+  trên HOSE, Việt Nam, giai đoạn 2019 đến 2025, với biên độ dao động
+  giá, giao dịch mỏng, cổ tức tạm ứng và mô hình lựa chọn mẫu.
 
 - [ASEAN event study: the US Liberation Day tariffs and the 90-day
   pause](https://mikenguyen13.github.io/eventstudyfin/articles/asean-liberation-day-tariffs.md):

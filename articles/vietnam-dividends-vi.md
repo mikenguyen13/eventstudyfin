@@ -5,28 +5,33 @@ HOSE](https://mikenguyen13.github.io/eventstudyfin/articles/vietnam-dividends.md
 
 **Tóm tắt.** Giá cổ phiếu ở Việt Nam có phản ứng với thông tin về cổ tức
 tiền mặt hay không? Theo cách làm của Aharony và Swary (1980), bài viết
-so sánh mỗi khoản cổ tức tiền mặt được công bố trên Sở Giao dịch Chứng
-khoán Thành phố Hồ Chí Minh (HOSE) từ tháng 1/2019 đến tháng 4/2025 với
-khoản cổ tức cùng loại trước đó của doanh nghiệp, phân loại thành tăng,
-giữ nguyên hoặc giảm, rồi đo lợi suất bất thường quanh ngày công bố cho
-một mẫu ngẫu nhiên gồm 100 doanh nghiệp. Dữ liệu thông báo và báo cáo
-tài chính năm lấy từ [DataCore](https://datacore.vn), giá cổ phiếu lấy
-từ Yahoo Finance, và một script duy nhất tái tạo toàn bộ dữ liệu. Trong
-ngày thông báo và phiên kế tiếp, 152 thông báo tăng cổ tức có lợi suất
-bất thường tích lũy 0.72% (p = 0.006), 148 thông báo giảm cổ tức có
-0.31% (không có ý nghĩa thống kê), và chênh lệch giữa hai nhóm cũng
-không có ý nghĩa thống kê. Phần lớn chênh lệch xuất hiện trước ngày
-thông báo: trong năm phiên trước đó, nhóm tăng đạt 1.41% còn nhóm giảm
-chỉ 0.12%, chênh lệch 1.29% (p = 0.014). Phản ứng vào ngày thông báo đến
-từ cổ tức tạm ứng, do Hội đồng quản trị quyết định, chứ không đến từ cổ
-tức đợt cuối, vốn đã được Đại hội đồng cổ đông thông qua từ trước. Bài
-viết cũng xử lý những đặc thù của thị trường Việt Nam: không có chuỗi
-VN-Index theo ngày miễn phí, biên độ dao động giá, giao dịch mỏng, cổ
-tức bằng cổ phiếu công bố cùng lúc với cổ tức tiền mặt, và khoảng cách
-giữa ngày thông báo với ngày giao dịch không hưởng quyền.
+phân loại mỗi khoản cổ tức tiền mặt được công bố trên Sở Giao dịch Chứng
+khoán Thành phố Hồ Chí Minh (HOSE) từ tháng 1/2019 đến tháng 2/2025
+thành tăng, giữ nguyên hoặc giảm so với đợt chi trả tương ứng của năm
+tài chính trước, rồi đo lợi suất bất thường quanh ngày thông báo cho một
+mẫu ngẫu nhiên gồm 100 doanh nghiệp. Toàn bộ dữ liệu lấy từ
+[DataCore](https://datacore.vn), và một script duy nhất tái tạo toàn bộ
+dữ liệu. Kết quả trên 312 thông báo được phân loại không cho thấy hiệu
+ứng tín hiệu: trong ngày thông báo và phiên kế tiếp, chênh lệch giữa
+nhóm tăng và nhóm giảm là 0.33% (p = 0.57), và không cửa sổ nào phân
+biệt được hai nhóm. Thay vào đó, giá phản ứng với độ lớn của khoản cổ
+tức. Từ ngày -5 đến ngày 3, mỗi điểm phần trăm tỷ suất cổ tức làm lợi
+suất bất thường tăng thêm khoảng 1%, một phần ba số thông báo có tỷ suất
+cổ tức cao nhất đạt 6.8%, và đà tăng này đảo chiều sau ngày giao dịch
+không hưởng quyền, càng mạnh khi khoản cổ tức càng lớn: đó là áp lực giá
+do nhà đầu tư mua vào để nhận cổ tức. Ba kiểm định ủng hộ cách giải
+thích này. Hệ số theo tỷ suất cổ tức lớn hơn hệ số của bất kỳ cửa sổ nào
+trong 112 cửa sổ chín phiên bình thường của cùng các doanh nghiệp, dốc
+hơn ở doanh nghiệp nhỏ, và phần đảo chiều sau ngày giao dịch không hưởng
+quyền đi theo khoản cổ tức chứ không theo mức tăng trước đó của chính cổ
+phiếu. Bài viết cũng xử lý những đặc thù của thị trường Việt Nam: biên
+độ dao động giá hằng ngày, giao dịch mỏng, cổ tức chi trả theo nhiều
+đợt, doanh nghiệp chuyển sàn, cổ tức bằng cổ phiếu công bố cùng lúc với
+cổ tức tiền mặt, và khoảng cách giữa ngày thông báo với ngày giao dịch
+không hưởng quyền.
 
 Quy ước về số: bài viết dùng dấu chấm cho phần thập phân và dấu phẩy để
-ngăn cách hàng nghìn, giống như kết quả R in ra (ví dụ 0.72% và 1,275).
+ngăn cách hàng nghìn, giống như kết quả R in ra (ví dụ 0.33% và 2,100).
 
 ``` r
 
@@ -60,52 +65,42 @@ bớt những phản ứng lớn, và một số cổ phiếu giao dịch mỏng
 
 ### 2.1 Tái tạo dữ liệu
 
-Script `data-raw/case_vn_dividends.R` lấy thông báo cổ tức, thông báo
-phát hành cổ phiếu và báo cáo tài chính năm từ cổng gateway của
-DataCore, cũng là điểm truy cập mà máy chủ MCP của chính DataCore sử
-dụng. Bạn cần một khóa truy cập gateway (`dck_...`, tạo theo hướng dẫn
-trong [README của
-datacore-a2a-mcp](https://github.com/DataCore-VietNam/datacore-a2a-mcp)),
-lưu trong `~/.Renviron` để khóa không bao giờ xuất hiện trong mã nguồn:
+Script `data-raw/case_vn_dividends.R` lấy mọi dữ liệu đầu vào từ API dữ
+liệu của DataCore: thông báo cổ tức và thông báo phát hành cổ phiếu, giá
+theo ngày và VN-Index, báo cáo tài chính năm, cùng tỷ giá năm và mức giá
+của Mỹ dùng ở Mục 12. Script cần một khóa API dữ liệu, tạo trong mục API
+keys trên datacore.vn và lưu trong `~/.Renviron` để khóa không bao giờ
+xuất hiện trong mã nguồn:
 
 ``` r
 
-# Add DATACORE_API_KEY=dck_... to ~/.Renviron, then restart R
+# Add DATACORE_DATA_KEY=<key> to ~/.Renviron, then restart R
 usethis::edit_r_environ()
 ```
 
-DataCore cho phép mỗi tài khoản một nghìn yêu cầu trong 30 ngày bất kỳ.
-Phần thông báo chỉ tốn hai yêu cầu, nhưng bảng giá và bảng báo cáo tài
-chính chỉ trả tối đa 10 dòng cho mỗi yêu cầu, nên không thể lấy giá theo
-ngày, còn báo cáo tài chính của mọi doanh nghiệp niêm yết sẽ vượt quá
-toàn bộ hạn mức. Vì vậy script lấy giá theo ngày từ Yahoo Finance, chọn
-ngẫu nhiên một mẫu doanh nghiệp và chỉ hỏi DataCore báo cáo tài chính
-của các doanh nghiệp đó, mỗi doanh nghiệp một yêu cầu. Mọi câu trả lời
-đều được lưu đệm (cache), nên chạy lại không tốn thêm yêu cầu nào. Lần
-chạy đầu tiên dùng khoảng 110 yêu cầu.
+API dữ liệu trả tối đa 100 dòng cho mỗi yêu cầu, nên giá theo ngày của
+một cổ phiếu từ năm 2018 tốn khoảng 19 yêu cầu. Script chọn ngẫu nhiên
+một mẫu doanh nghiệp, chỉ hỏi giá và báo cáo tài chính của các doanh
+nghiệp đó, và lưu đệm (cache) mọi trang dữ liệu nhận được, nên chạy lại
+không tốn thêm yêu cầu nào. Lần chạy đầu tiên dùng khoảng 2,100 yêu cầu.
 
-Cột `Close` của Yahoo đã được điều chỉnh theo các lần chia tách và cổ
-tức bằng cổ phiếu, còn giá đóng cửa điều chỉnh (adjusted close) điều
-chỉnh thêm cả cổ tức tiền mặt. Script tính lợi suất từ giá đóng cửa điều
-chỉnh, và khôi phục giá thực sự giao dịch, dùng cho tỷ suất cổ tức và
-giá trị vốn hóa, bằng cách đảo ngược các lần chia tách mà Yahoo ghi
-nhận. Yahoo không có VN-Index, nên lợi suất thị trường được xây dựng từ
-chính các cổ phiếu trong mẫu bằng
-[`es_market_return()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_return.md).
-Phần cốt lõi của bước lấy giá:
+Cột `close_price` của DataCore là giá thực sự giao dịch, tính bằng nghìn
+đồng, còn `adj_ratio` là một hệ số tích lũy giảm một bậc vào mỗi ngày
+giao dịch không hưởng quyền. Giá đóng cửa điều chỉnh là
+`close_price / adj_ratio`, đã điều chỉnh theo cổ tức tiền mặt, cổ tức
+bằng cổ phiếu và các lần chia tách, nên lợi suất tính từ giá này là lợi
+suất tổng.
+[`es_source_tables()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_source_tables.md)
+đọc hai bảng và
+[`es_prices()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_read.md)
+trả về lợi suất theo ngày của các cổ phiếu trong mẫu và của VN-Index:
 
 ``` r
 
-# get() reads each ticker's cached Yahoo prices on HOSE trading days
-src <- es_source_yahoo(exchange = "XSTC", market = "E1VFVN30.VN", get = get)
-rets <- src$fetch(events = div[c("firm", "event_date")])$returns
-market <- es_market_return(rets, weights = "equal")
+# px holds the rows of dataset_historical_price for the sample and VNINDEX
+prices <- es_prices(es_source_tables(function(table) px, exchange = "HOSE"), indices = TRUE)
 ```
 
-Nguồn dữ liệu này đòi hỏi một mã chỉ số. Mã `^VNINDEX.VN` của Yahoo
-không trả về dữ liệu lịch sử, nên hồ sơ sàn HOSE không ghi mã chỉ số
-Yahoo nào, còn chuỗi giá của quỹ ETF VN30 (`E1VFVN30.VN`) thiếu gần hết
-năm 2023 và 2024, nên script truyền mã ETF vào nhưng không dùng đến.
 Chạy script từ thư mục gốc của package bằng lệnh
 `Rscript data-raw/case_vn_dividends.R`. Script ghi ra tệp mà bài viết
 này đọc:
@@ -113,58 +108,69 @@ này đọc:
 ``` r
 
 vn <- readRDS("data/vn_dividends.rds")
-vn$meta[c("source", "from", "to", "firms", "eligible", "not_listed")]
+vn$meta[c("source", "market", "from", "to", "prices_to", "firms", "eligible", "no_prices")]
 #> $source
-#>          events        accounts          prices              fx 
-#>      "DataCore"      "DataCore" "Yahoo Finance"      "DataCore" 
+#> [1] "DataCore"
+#> 
+#> $market
+#> [1] "VNINDEX"
 #> 
 #> $from
 #> [1] "2019-01-01"
 #> 
 #> $to
-#> [1] "2025-04-28"
+#> [1] "2025-02-25"
+#> 
+#> $prices_to
+#> [1] "2025-05-12"
 #> 
 #> $firms
 #> [1] 100
 #> 
 #> $eligible
-#> [1] 222
+#> [1] 326
 #> 
-#> $not_listed
-#> [1] "BBC" "SVI" "TCD" "VAF" "VNE"
+#> $no_prices
+#> character(0)
 vn$events[1:3, c("firm", "event_date", "ex_date", "kind", "amount", "prev_amount", "news")]
 #> # A tibble: 3 × 7
-#>   firm  event_date ex_date    kind    amount prev_amount news    
-#>   <chr> <date>     <date>     <chr>    <dbl>       <dbl> <fct>   
-#> 1 VDS   2019-01-04 2019-01-16 Interim    500          NA NA      
-#> 2 THG   2019-01-14 2019-01-21 Interim    800        1200 Decrease
-#> 3 VCA   2019-01-23 2019-01-29 Interim   1000          NA NA
+#>   firm  event_date ex_date    kind    amount prev_amount news     
+#>   <chr> <date>     <date>     <chr>    <dbl>       <dbl> <fct>    
+#> 1 VDS   2019-01-04 2019-01-16 Interim    500          NA NA       
+#> 2 HU1   2019-01-09 2019-01-14 Final     1600          NA NA       
+#> 3 SSC   2019-01-10 2019-01-22 Interim   2000        2000 No change
 ```
 
 ### 2.2 Mẫu nghiên cứu
 
-Sự kiện là các thông báo cổ tức tiền mặt (mã sự kiện `DIV`) của cổ phiếu
-trên HOSE trong dữ liệu DataCore từ năm 2019, ghi theo ngày thông báo
-được công bố. Mỗi khoản chi trả được so sánh với khoản chi trả cùng loại
-(tạm ứng hoặc đợt cuối) trước đó của doanh nghiệp, nếu khoản này được
-công bố trong vòng 18 tháng: cao hơn là tăng, bằng là giữ nguyên, thấp
-hơn là giảm. So sánh cùng loại là cần thiết vì cổ tức tạm ứng thường nhỏ
-hơn cổ tức đợt cuối. Những khoản không có khoản trước để so sánh, chủ
-yếu là lần chi trả đầu tiên hoặc lần chi trả trở lại sau một thời gian
-gián đoạn, bị loại khỏi mẫu.
+Sự kiện là các thông báo cổ tức tiền mặt của DataCore (mã sự kiện `DIV`)
+cho cổ phiếu trên HOSE từ năm 2019, ghi theo ngày thông báo được công
+bố. Mỗi thông báo nêu đợt chi trả và năm tài chính mà khoản cổ tức đó
+thuộc về, như “Pays Interim 2, 2021 cash dividend at VND1000/share” hoặc
+“Pay cash dividend 2023 - Year at VND 1500/share”, trong đó “Year” là cổ
+tức đợt cuối. Doanh nghiệp Việt Nam chia cổ tức của một năm thành các
+đợt với độ lớn tùy ý, nên đợt tạm ứng thứ hai nhỏ hơn đợt thứ nhất không
+phải là cắt giảm. Vì vậy mỗi khoản chi trả được so sánh với đợt tương
+ứng của năm tài chính trước, tạm ứng đợt 2 năm 2021 với tạm ứng đợt 2
+năm 2020 và đợt cuối năm 2021 với đợt cuối năm 2020: cao hơn là tăng,
+bằng là giữ nguyên, thấp hơn là giảm. Những khoản không có đợt tương ứng
+để so sánh (lần chi trả đầu tiên, lần chi trả trở lại, một đợt mà năm
+trước doanh nghiệp không trả) và số ít thông báo nêu cùng lúc hai đợt bị
+loại khỏi mẫu. Hai thông báo trong cùng một ngày được xem là một sự
+kiện, phân loại theo tổng của chúng so với tổng của các đợt tương ứng.
 
-Các thông báo của DataCore bao phủ 222 doanh nghiệp trên HOSE đã công bố
-cổ tức tiền mặt trong ít nhất một năm từ 2018 đến 2023, và do đó có thể
+Các thông báo của DataCore bao phủ 326 doanh nghiệp trên HOSE đã công bố
+cổ tức tiền mặt trong ít nhất một năm từ 2018 trở đi, và do đó có thể
 tăng cổ tức vào năm kế tiếp. Mẫu nghiên cứu gồm 100 doanh nghiệp chọn
 ngẫu nhiên trong số đó (hạt giống ngẫu nhiên 1): script xếp các doanh
 nghiệp theo thứ tự ngẫu nhiên và lấy 100 doanh nghiệp đầu tiên có dữ
-liệu trên Yahoo, bỏ qua 5 doanh nghiệp không có. Chọn ngẫu nhiên giữ cho
-mẫu đại diện cho các doanh nghiệp mà Yahoo còn lưu giữ, và chỉ làm giảm
-độ chính xác. Những doanh nghiệp đã rời sàn phần lớn không còn trên
-Yahoo, nên mẫu nghiêng về các doanh nghiệp còn tồn tại (thiên lệch sống
-sót). Chọn từ toàn bộ doanh nghiệp từng trả cổ tức, chứ không chỉ những
-doanh nghiệp có thông báo được phân loại, cũng giữ lại các doanh nghiệp
-đã ngừng trả cổ tức, điều mà Mục 10 cần đến.
+liệu giá, bỏ qua 0 doanh nghiệp không có. DataCore vẫn lưu giá của các
+doanh nghiệp đã rời sàn, nên mẫu không nghiêng về các doanh nghiệp còn
+tồn tại. Chọn từ toàn bộ doanh nghiệp từng trả cổ tức, chứ không chỉ
+những doanh nghiệp có thông báo được phân loại, cũng giữ lại các doanh
+nghiệp đã ngừng trả cổ tức, điều mà Mục 11 cần đến. Dữ liệu giá kết thúc
+vào ngày 12/05/2025, nên mẫu chỉ giữ các thông báo có cửa sổ nằm trong
+phạm vi dữ liệu giá.
 
 ``` r
 
@@ -172,25 +178,25 @@ ev <- vn$events[!is.na(vn$events$news) & !is.na(vn$events$close), ]
 table(year = format(ev$event_date, "%Y"), ev$news)
 #>       
 #> year   Increase No change Decrease
-#>   2019       26        16       32
-#>   2020       31        24       20
-#>   2021       20        18       27
-#>   2022       26        20       20
-#>   2023       30        19       23
-#>   2024       22        22       25
-#>   2025        2         5        6
+#>   2019       16        16       16
+#>   2020       20        26       11
+#>   2021       16        26       12
+#>   2022       20        26       12
+#>   2023       17        17       13
+#>   2024       10        20       16
+#>   2025        0         1        1
 cal <- sort(vn$market$date)
 to_ex <- findInterval(ev$ex_date, cal) - findInterval(ev$event_date, cal)
 ```
 
-Mẫu có 434 thông báo được phân loại của 86 doanh nghiệp, trên tổng số
-563 thông báo cổ tức tiền mặt. Ngày giao dịch không hưởng quyền đến sau
-ngày thông báo với trung vị là 7 phiên, và 72% số ngày giao dịch không
+Mẫu có 312 thông báo được phân loại của 76 doanh nghiệp, trên tổng số
+458 thông báo cổ tức tiền mặt. Ngày giao dịch không hưởng quyền đến sau
+ngày thông báo với trung vị là 7 phiên, và 68% số ngày giao dịch không
 hưởng quyền rơi vào hơn năm phiên sau ngày thông báo. Vì sát ngày giao
 dịch không hưởng quyền như vậy, thông báo nhiều khả năng là thông báo
 ngày đăng ký cuối cùng, được đưa ra sau nghị quyết HĐQT hoặc nghị quyết
 ĐHĐCĐ quyết định mức cổ tức. Trung vị tỷ suất cổ tức, tính trên giá đóng
-cửa gần nhất trước ngày thông báo, là 3.50%.
+cửa gần nhất trước ngày thông báo, là 4.11%.
 
 ### 2.3 Sàn giao dịch, lịch giao dịch và danh mục thị trường
 
@@ -209,11 +215,8 @@ HOSE mở cửa bằng phiên khớp lệnh định kỳ từ 9:00, khớp lện
 định kỳ lúc 14:45, theo giờ Thành phố Hồ Chí Minh. Giao dịch được thanh
 toán sau hai ngày (T+2), và biên độ dao động giá hằng ngày là 7% kể từ
 năm 2013. Thời gian sự kiện được đếm theo phiên giao dịch, nên lịch giao
-dịch rất quan trọng. Yahoo lấp các ngày nghỉ lễ bằng những dòng có khối
-lượng bằng không và giá bằng giá đóng cửa trước đó, đồng thời thiếu một
-số phiên, phần lớn trong năm 2021. Script chỉ giữ những ngày có ít nhất
-một nửa số cổ phiếu trong mẫu được giao dịch, nên ngày nghỉ bị loại bỏ,
-và lợi suất sau một phiên bị thiếu trải dài qua cả hai phiên.
+dịch rất quan trọng. Danh mục thị trường là VN-Index, và các ngày giao
+dịch của VN-Index tạo thành lịch giao dịch.
 [`es_check_calendar()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_check_calendar.md)
 không phát hiện giao dịch vào cuối tuần, không có chuỗi lợi suất thị
 trường bằng không, và không có khoảng trống nào dài hơn 20 ngày:
@@ -228,22 +231,41 @@ es_check_calendar(vn$market$date, vn$market$market)
 table(format(vn$market$date, "%Y"))
 #> 
 #> 2018 2019 2020 2021 2022 2023 2024 2025 
-#>  242  234  243  225  246  247  247  245
+#>  247  250  252  250  249  249  250   84
 ```
 
-Lợi suất thị trường là lợi suất trung bình với trọng số bằng nhau của
-100 cổ phiếu trong mẫu mỗi ngày. Danh mục này chứa cả chính doanh nghiệp
-có sự kiện với tỷ trọng 1%, làm lợi suất bất thường của doanh nghiệp đó
-nhỏ đi khoảng 1%, mức không đáng kể. Mục 4.1 lặp lại kiểm định chính với
-danh mục thị trường theo giá trị vốn hóa, giới hạn tỷ trọng mỗi doanh
-nghiệp ở 10%, gần với cách xây dựng VN-Index và VN30 hơn.
+Lợi suất ngày vượt quá biên độ cho thấy dữ liệu sai, thiếu một lần điều
+chỉnh giá, hoặc một ngày cổ phiếu giao dịch ở sàn khác. Bảng sự kiện của
+DataCore ghi sàn hiện tại của mỗi doanh nghiệp, nên một doanh nghiệp
+chuyển sang HOSE từ UPCoM (biên độ 15%) hoặc HNX (10%) mang theo các
+thông báo trước đó như thể đó là thông báo trên HOSE, và trong năm 2021
+một số doanh nghiệp trên HOSE chuyển sang HNX trong vài tháng khi HOSE
+nâng cấp hệ thống giao dịch. Script đọc các lần chuyển sàn từ thông báo
+niêm yết của DataCore và chỉ giữ một thông báo nếu doanh nghiệp giao
+dịch trên HOSE từ đầu cửa sổ ước lượng đến một tháng sau ngày giao dịch
+không hưởng quyền. Phần còn lại nằm trong biên độ:
+
+``` r
+
+lim <- 0.07 + 0.005 # the limit, with room for rounding to the tick
+beyond <- abs(vn$returns$ret) > lim & !is.na(vn$returns$ret)
+c(returns = nrow(vn$returns), beyond_limit = sum(beyond))
+#>      returns beyond_limit 
+#>        71204            4
+```
+
+Có 4 trường hợp ngoại lệ, đều là những ngày đơn lẻ có lợi suất khoảng
+10%, quá ít để làm thay đổi các giá trị trung bình.
+
+Mục 4.2 lặp lại kiểm định chính với danh mục thị trường có trọng số bằng
+nhau gồm 100 cổ phiếu trong mẫu.
 
 ## 3. Thiết kế nghiên cứu
 
 Lợi suất bình thường được ước lượng bằng mô hình thị trường (MacKinlay
 1997) trên cửa sổ ước lượng từ ngày -130 đến ngày -11, tức khoảng nửa
 năm giao dịch. Cửa sổ sự kiện kết thúc ở ngày 5, trước ngày giao dịch
-không hưởng quyền của 72% số sự kiện (Mục 9). Hai bộ lọc xử lý giao dịch
+không hưởng quyền của 68% số sự kiện (Mục 9). Hai bộ lọc xử lý giao dịch
 mỏng: tối đa hai lợi suất bị thiếu trong cửa sổ sự kiện, và tối đa một
 nửa số lợi suất trong cửa sổ ước lượng bằng không (cổ phiếu không có
 giao dịch thì có lợi suất bằng không hoặc bị thiếu, Lesmond, Ogden và
@@ -256,15 +278,15 @@ d <- es_data(vn$returns, ev,
   estimation_window = c(-130, -11), event_window = c(-10, 5),
   min_estimation = 80, max_missing_event = 2, max_zero_returns = 0.5
 )
-#> Dropped 21 of 434 events (thin trading: 15; insufficient estimation data: 6). See `$events` for details.
-#> 132 kept events overlap another event of the same firm (see `$events$overlap`); 2316 estimation-window returns in another event window were masked.
+#> Dropped 17 of 312 events (thin trading: 17). See `$events` for details.
+#> 46 kept events overlap another event of the same firm (see `$events$overlap`); 737 estimation-window returns in another event window were masked.
 fit <- es_fit(d, model = "market")
 fit
-#> <es_fit> Market model, 413 events
+#> <es_fit> Market model, 295 events
 #>   Estimation window: (-130,-11); event window: (-10,5)
-#>   Median estimation obs: 120; median sigma: 0.0180
-#>   AAR(0) = 0.00120 (t = 1.11); CAAR(-10,5) = 0.01873
-#>   Dropped events: 21 (see `$events`)
+#>   Median estimation obs: 120; median sigma: 0.0210
+#>   AAR(0) = 0.00162 (t = 1.15); CAAR(-10,5) = 0.02705
+#>   Dropped events: 17 (see `$events`)
 #>   Next: es_test(fit, window = c(-1, 1)), es_car(), es_aar(), autoplot()
 ```
 
@@ -310,64 +332,64 @@ by_news <- es_split(fit,
 )
 es_table(by_news, test = tests)
 #>  Group     Window  N   CAAR (%) Median (%) % positive t       BMP t   KP t   
-#>  Increase  (-5,-1) 152 1.411    0.820      63.2       3.68*** 4.31*** 4.12***
-#>  Increase  (0,0)   152 0.210    0.150      59.9       1.38    1.20    1.15   
-#>  Increase  (0,1)   152 0.717    0.236      57.2       2.97*** 2.94*** 2.81***
-#>  Increase  (0,3)   152 0.646    0.176      51.3       2.00**  2.27**  2.17** 
-#>  Increase  (2,5)   152 0.032    -0.063     48.0       0.10    -0.08   -0.08  
-#>  No change (-5,-1) 113 1.118    0.851      66.4       2.79*** 3.28*** 3.18***
-#>  No change (0,0)   113 0.043    -0.172     47.8       0.18    -0.03   -0.03  
-#>  No change (0,1)   113 0.111    -0.126     46.9       0.32    0.36    0.35   
-#>  No change (0,3)   113 0.345    0.246      55.8       0.73    1.01    0.98   
-#>  No change (2,5)   113 0.020    0.294      54.9       0.03    0.50    0.48   
-#>  Decrease  (-5,-1) 148 0.124    0.255      52.7       0.35    1.39    1.43   
-#>  Decrease  (0,0)   148 0.085    -0.123     43.9       0.48    0.26    0.27   
-#>  Decrease  (0,1)   148 0.314    -0.124     46.6       1.23    1.36    1.40   
-#>  Decrease  (0,3)   148 0.661    0.258      54.7       2.04**  2.13**  2.19** 
-#>  Decrease  (2,5)   148 0.251    -0.037     49.3       0.92    1.40    1.44   
+#>  Increase  (-5,-1)  94 1.261    0.424      57.4       2.67*** 2.55**  2.18** 
+#>  Increase  (0,0)    94 -0.037   0.029      51.1       -0.15   0.22    0.19   
+#>  Increase  (0,1)    94 0.477    0.314      54.3       1.22    1.47    1.26   
+#>  Increase  (0,3)    94 1.309    0.427      56.4       2.64*** 2.73*** 2.33** 
+#>  Increase  (2,5)    94 0.689    0.345      53.2       1.40    0.99    0.85   
+#>  No change (-5,-1) 128 2.072    1.419      62.5       4.36*** 4.79*** 3.73***
+#>  No change (0,0)   128 0.597    0.081      53.9       2.75*** 2.65*** 2.06** 
+#>  No change (0,1)   128 1.071    0.599      57.8       3.34*** 3.40*** 2.65***
+#>  No change (0,3)   128 1.901    0.875      62.5       4.37*** 4.73*** 3.68***
+#>  No change (2,5)   128 1.041    0.452      57.0       2.72*** 3.20*** 2.50** 
+#>  Decrease  (-5,-1)  73 0.311    -0.062     47.9       0.54    0.44    0.41   
+#>  Decrease  (0,0)    73 -0.343   -0.262     42.5       -1.25   -1.39   -1.30  
+#>  Decrease  (0,1)    73 0.144    -0.144     47.9       0.33    0.40    0.37   
+#>  Decrease  (0,3)    73 0.416    0.701      58.9       0.65    1.56    1.45   
+#>  Decrease  (2,5)    73 -0.103   -0.248     47.9       -0.16   1.02    0.94   
 #>  GRANK t
-#>  4.73***
-#>  2.46** 
-#>  3.53***
-#>  2.39** 
-#>  0.33   
-#>  4.27***
-#>  0.15   
-#>  0.15   
-#>  1.87*  
-#>  2.56** 
-#>  1.63   
-#>  -0.31  
-#>  0.91   
-#>  1.76*  
-#>  0.93   
+#>  2.42** 
+#>  0.81   
+#>  1.49   
+#>  2.71***
+#>  1.39   
+#>  5.06***
+#>  3.08***
+#>  3.42***
+#>  4.92***
+#>  3.19***
+#>  0.53   
+#>  -0.88  
+#>  0.45   
+#>  1.94*  
+#>  0.71   
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
 by_news$difference[c("window", "comparison", "difference", "t_p_value", "w_p_value")]
 #> # A tibble: 5 × 5
 #>   window  comparison          difference t_p_value w_p_value
 #>   <chr>   <chr>                    <dbl>     <dbl>     <dbl>
-#> 1 (-5,-1) Increase - Decrease   0.0129      0.0140    0.0241
-#> 2 (0,0)   Increase - Decrease   0.00125     0.593     0.0602
-#> 3 (0,1)   Increase - Decrease   0.00403     0.251     0.168 
-#> 4 (0,3)   Increase - Decrease  -0.000151    0.974     0.934 
-#> 5 (2,5)   Increase - Decrease  -0.00219     0.599     0.584
+#> 1 (-5,-1) Increase - Decrease    0.00950     0.204     0.250
+#> 2 (0,0)   Increase - Decrease    0.00306     0.404     0.451
+#> 3 (0,1)   Increase - Decrease    0.00333     0.568     0.589
+#> 4 (0,3)   Increase - Decrease    0.00893     0.274     0.641
+#> 5 (2,5)   Increase - Decrease    0.00792     0.332     0.261
 ```
 
 Trong cửa sổ (0, 1), nhóm tăng cổ tức có lợi suất bất thường tích lũy
-(CAR) trung bình là 0.72% (p = 0.006 theo kiểm định Kolari-Pynnonen),
-nhóm giữ nguyên 0.11% và nhóm giảm 0.31% (p = 0.163). Giá của nhóm giảm
-cổ tức không đi xuống. Chênh lệch giữa nhóm tăng và nhóm giảm là 0.40%
-trong (0, 1) (kiểm định t Welch, p = 0.251) và -0.02% trong (0, 3), nên
-bản thân thông báo không phân biệt được tin tốt với tin xấu.
+(CAR) trung bình là 0.48% (p = 0.212 theo kiểm định Kolari-Pynnonen),
+nhóm giữ nguyên 1.07% (p = 0.009) và nhóm giảm 0.14% (p = 0.711). Chênh
+lệch giữa nhóm tăng và nhóm giảm là 0.33% trong (0, 1) (kiểm định t
+Welch, p = 0.568) và 0.89% trong (0, 3) (p = 0.274). Aharony và Swary
+(1980) thấy giá tăng ở nhóm tăng cổ tức và giảm ở nhóm giảm cổ tức. Ở
+đây giá của nhóm giảm cổ tức không đi xuống, và không cửa sổ nào cho
+thấy nhóm tăng vượt nhóm giảm một cách có ý nghĩa thống kê.
 
-Các phiên trước thông báo thì phân biệt được. Trong (-5, -1), nhóm tăng
-đạt 1.41%, nhóm giữ nguyên 1.12% và nhóm giảm 0.12%, chênh lệch 1.29% (p
-= 0.014). Hình dưới đây cho thấy cả ba nhóm đều tăng dần trong mười
-phiên trước thông báo, nhóm giảm tăng ít nhất. Đây là điều có thể dự
-đoán nếu thông báo mà DataCore ghi ngày không phải là thông tin đầu tiên
-về khoản cổ tức. Nghiên cứu cần thời điểm công bố đầu tiên nên ghi ngày
-sự kiện theo nghị quyết HĐQT hoặc ĐHĐCĐ, thông tin mà bảng sự kiện dùng
-ở đây không cung cấp.
+Thay vào đó, dữ liệu cho thấy giá tăng quanh ngày thông báo ở mọi nhóm
+trừ nhóm giảm. Trong năm phiên trước thông báo, nhóm tăng đạt 1.26%,
+nhóm giữ nguyên 2.07% và nhóm giảm 0.31%, và nhóm giữ nguyên đạt mức cao
+nhất ở mọi cửa sổ. Một khoản cổ tức chỉ bằng năm trước không thể là tin
+tốt về lợi nhuận, nên đà tăng giá này cần một cách giải thích khác. Hình
+dưới đây cho thấy đường đi của ba nhóm:
 
 ``` r
 
@@ -376,43 +398,76 @@ autoplot(by_news)
 
 **CAAR by news**  
 
-### 4.1 Danh mục thị trường theo giá trị vốn hóa
+### 4.1 Không phải mười phiên bất kỳ
+
+Bản thân mô hình thị trường có thể để lại một xu hướng trong lợi suất
+bất thường, chẳng hạn khi các cổ phiếu có lợi suất quá khứ cao tiếp tục
+vượt chỉ số. Phép thử placebo của Brown và Warner (1985) kiểm tra điều
+này.
+[`es_placebo()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_placebo.md)
+dời các thông báo của cùng một ngày sang một ngày ngẫu nhiên, cách xa
+mọi thông báo của chính các doanh nghiệp đó, ước lượng lại, và lặp lại
+100 lần:
 
 ``` r
 
-by_news_vw <- es_split(est(ev, index = "market_vw"),
+pl_news <- es_placebo(d,
+  n_sims = 100, test = c("t", "kp"), window = list(c(-5, -1), c(0, 3)),
+  cluster = "date", seed = 1
+)
+pl_news$actual[c("test", "window", "n", "estimate", "p_value", "empirical_p")]
+#> # A tibble: 4 × 6
+#>   test  window      n estimate    p_value empirical_p
+#>   <chr> <chr>   <int>    <dbl>      <dbl>       <dbl>
+#> 1 t     (-5,-1)   295   0.0138 0.00000438     0.00990
+#> 2 kp    (-5,-1)   295   0.0138 0.000973       0.00990
+#> 3 t     (0,3)     295   0.0134 0.00000717     0.00990
+#> 4 kp    (0,3)     295   0.0134 0.000396       0.00990
+```
+
+Gộp tất cả các thông báo, lợi suất bất thường đạt 1.38% trong (-5, -1)
+và 1.34% trong (0, 3), và không mẫu placebo nào đạt gần mức đó (theo
+phân phối placebo, p = 0.010 và p = 0.010, mức nhỏ nhất mà 100 mẫu cho
+phép). Đà tăng giá này thuộc về các thông báo cổ tức, không phải do mô
+hình. Mục 7 cho thấy điều gì tạo ra nó.
+
+### 4.2 Danh mục thị trường có trọng số bằng nhau
+
+``` r
+
+by_news_ew <- es_split(est(ev, index = "market_ew"),
   by = "news", test = c("t", "kp"),
   window = list(c(-5, -1), c(0, 1), c(0, 3)), compare = c("Increase", "Decrease")
 )
-es_table(by_news_vw, test = c("t", "kp"))
+es_table(by_news_ew, test = c("t", "kp"))
 #>  Group     Window  N   CAAR (%) Median (%) % positive t       KP t   
-#>  Increase  (-5,-1) 152 1.429    1.054      61.2       3.71*** 3.49***
-#>  Increase  (0,1)   152 0.708    0.328      60.5       2.91*** 2.29** 
-#>  Increase  (0,3)   152 0.669    0.161      52.6       2.06**  1.92*  
-#>  No change (-5,-1) 113 0.998    0.887      60.2       2.36**  2.48** 
-#>  No change (0,1)   113 0.197    -0.119     46.9       0.56    0.54   
-#>  No change (0,3)   113 0.574    0.415      55.8       1.15    1.24   
-#>  Decrease  (-5,-1) 148 0.217    0.405      57.4       0.60    1.30   
-#>  Decrease  (0,1)   148 0.393    -0.036     48.0       1.51    1.58   
-#>  Decrease  (0,3)   148 0.673    0.264      53.4       2.01**  1.97*  
+#>  Increase  (-5,-1)  94 1.050    0.557      56.4       2.21**  2.10** 
+#>  Increase  (0,1)    94 0.521    0.289      54.3       1.34    1.64   
+#>  Increase  (0,3)    94 1.441    0.547      59.6       3.07*** 3.18***
+#>  No change (-5,-1) 128 2.074    1.064      60.9       4.32*** 4.64***
+#>  No change (0,1)   128 0.988    0.307      57.0       3.05*** 3.11***
+#>  No change (0,3)   128 1.764    0.765      65.6       4.01*** 4.42***
+#>  Decrease  (-5,-1)  73 0.369    0.060      50.7       0.63    0.50   
+#>  Decrease  (0,1)    73 0.158    -0.021     49.3       0.37    0.36   
+#>  Decrease  (0,3)    73 0.537    0.418      58.9       0.84    1.84*  
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
 ```
 
-Với danh mục thị trường theo giá trị vốn hóa có giới hạn tỷ trọng, nhóm
-tăng đạt 0.71% trong (0, 1) và nhóm giảm 0.39%, chênh lệch 0.32% (p =
-0.377), còn chênh lệch trong (-5, -1) là 1.21% (p = 0.023). Với cửa sổ
-ngắn như vậy, lựa chọn chỉ số thị trường ít ảnh hưởng đến kết quả.
+Với danh mục thị trường có trọng số bằng nhau gồm các cổ phiếu trong
+mẫu, nhóm tăng đạt 0.52% trong (0, 1) và nhóm giảm 0.16%, chênh lệch
+0.36% (p = 0.528), còn chênh lệch trong (-5, -1) là 0.68% (p = 0.366).
+Với cửa sổ ngắn như vậy, lựa chọn chỉ số thị trường ít ảnh hưởng đến kết
+quả.
 
-### 4.2 Mọi kiểm tra cùng lúc
+### 4.3 Mọi kiểm tra cùng lúc
 
 [`es_robustness()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_robustness.md)
-chạy lại kết quả chính, tức CAAR trong (0, 1) của nhóm tăng cổ tức theo
-mô hình thị trường, kiểm định bằng thống kê Kolari-Pynnonen, dưới mọi
-lựa chọn thay thế thông dụng cùng một lúc: các kiểm định, mô hình, cửa
-sổ sự kiện và cửa sổ ước lượng khác, bootstrap, ngày giả (placebo), các
-chẩn đoán và mức hiệu ứng nhỏ nhất có thể phát hiện. Thông báo tăng và
-giảm cổ tức không phản ứng giống nhau, nên bộ kiểm tra chỉ chạy trên
-nhóm tăng:
+chạy lại kết quả chính theo cách của Aharony và Swary, tức CAAR trong
+(0, 1) của nhóm tăng cổ tức theo mô hình thị trường, kiểm định bằng
+thống kê Kolari-Pynnonen, dưới mọi lựa chọn thay thế thông dụng cùng một
+lúc: các kiểm định, mô hình, cửa sổ sự kiện và cửa sổ ước lượng khác,
+bootstrap, ngày giả (placebo), các chẩn đoán và mức hiệu ứng nhỏ nhất có
+thể phát hiện. Bộ kiểm tra chỉ chạy trên nhóm tăng:
 
 ``` r
 
@@ -427,17 +482,17 @@ rob <- es_robustness(d_inc,
   n_sims = 100, seed = 1, quiet = TRUE
 )
 rob
-#> <es_robustness> baseline CAAR(0,1) = 0.0071 (market, kp test, p = 0.006), 153 events
+#> <es_robustness> baseline CAAR(0,1) = 0.0048 (market, kp test, p = 0.211), 94 events
 #>   Specifications with the baseline's sign, and also significant at 0.05:
 #>  check      specs same_sign significant
-#>  tests      7     7/7       7/7        
-#>  models     4     4/4       3/4        
-#>  windows    4     4/4       3/4        
-#>  estimation 9     9/9       9/9        
-#>  bootstrap  2     2/2       2/2        
-#>  placebo    7     7/7       7/7        
-#>   Diagnostics flag `tails`, `thin_trading`. Tests robust to them: `t`, `crude`, `patell`, `cluster`, `bmp`, `kp`, `adj_patell`, `corrado`, `cz_sign`, `sign` (+17 more)
-#>   Minimum detectable CAR(0,1): 0.0068 (power 80%, alpha 0.05)
+#>  tests      7     7/7       0/7        
+#>  models     4     4/4       0/4        
+#>  windows    4     3/4       1/4        
+#>  estimation 9     9/9       0/9        
+#>  bootstrap  2     2/2       0/2        
+#>  placebo    7     7/7       0/7        
+#>   Diagnostics flag `kp_calibration`, `thin_trading`. Tests robust to them: `t`, `crude`, `patell`, `cluster`, `bmp`, `adj_patell`, `corrado`, `cz_sign`, `sign`, `gen_sign` (+17 more)
+#>   Minimum detectable CAR(0,1): 0.0111 (power 80%, alpha 0.05)
 #>   Every specification: tidy(x). Curve: autoplot(x). Report: es_report(x)
 ```
 
@@ -449,33 +504,18 @@ autoplot(rob)
 **Specification curve**  
 Dashed line: baseline estimate
 
-Kết quả cơ sở có 153 sự kiện và CAAR 0.71%, so với 152 sự kiện và 0.72%
-ở Mục 4. Khi dữ liệu chỉ dựng từ nhóm tăng, các thông báo khác không còn
-bị loại khỏi cửa sổ ước lượng của từng sự kiện, nên ước lượng của mô
-hình thị trường thay đổi đôi chút và tập sự kiện đạt mức tối thiểu 80
-ngày ước lượng cũng thay đổi theo.
-
-Cả 33 đặc tả đều giữ dấu dương, và 31 đặc tả có ý nghĩa thống kê ở mức
-5%. Các đặc tả còn lại, gồm 2 đặc tả, cho biết thêm về dữ liệu. Riêng
-ngày 0 chỉ đạt 0.20% (p = 0.247): thông báo thường ra sau giờ đóng cửa,
-nên phản ứng rơi vào ngày 1. Mô hình trung bình không đổi cho 0.91% (p =
-0.101): không có biến thị trường, biến động chung của thị trường nằm lại
-trong mọi lợi suất bất thường và lấn át hiệu ứng. Cửa sổ (-5, 5) cho mức
-cao nhất, 2.13%, vì nó cộng thêm đà tăng trước thông báo.
-
-Nhóm tăng có 153 thông báo, rơi vào 144 ngày, nên vài thông báo trùng
-ngày, và phép thử placebo dời các sự kiện của cùng một ngày sang cùng
-một ngày giả. Không mẫu nào trong 100 mẫu placebo cho thống kê
-Kolari-Pynnonen lớn bằng mẫu thật (theo phân phối placebo, p = 0.010,
-mức nhỏ nhất mà 100 mẫu cho phép). Với chừng ấy ngày, bootstrap hoang dã
-(wild bootstrap) phân cụm theo ngày chạy được, và kết quả khớp với
-bootstrap-t. Các chẩn đoán phát hiện đuôi dày và giao dịch mỏng, điều dễ
-gặp trên HOSE, và mọi kiểm định trong bộ đều nằm trong danh sách các
-kiểm định vững trước hai vấn đề này. Mức CAR hai phiên nhỏ nhất có thể
-phát hiện là 0.68%, chỉ thấp hơn ước lượng một chút. Một mẫu cỡ này dễ
-bỏ sót hiệu ứng nhỏ hơn nhiều so với hiệu ứng tìm thấy ở đây, nên việc
-nhóm giảm không có ý nghĩa thống kê chưa cho thấy thông báo giảm cổ tức
-không có tác động.
+Kết quả cơ sở có 94 sự kiện và CAAR 0.48% (p = 0.211). Kết quả này được
+dựng từ riêng nhóm tăng, nên các thông báo khác không còn bị loại khỏi
+cửa sổ ước lượng của từng sự kiện, làm các ước lượng thay đổi đôi chút.
+Trong 33 đặc tả, 32 đặc tả giữ dấu dương, nhưng chỉ 1 đặc tả có ý nghĩa
+thống kê ở mức 5%, và chỉ khi nới rộng cửa sổ thành (-5,5), tức là cộng
+thêm các phiên quanh ngày thông báo. Mức CAR hai phiên nhỏ nhất có thể
+phát hiện là 1.11%, cao hơn ước lượng: với 94 thông báo tăng cổ tức,
+kiểm định không phân biệt được một phản ứng hai phiên cỡ này với không.
+Vì vậy dữ liệu không xác nhận cũng không bác bỏ một phản ứng vừa phải
+với chính việc tăng cổ tức. Điều dữ liệu thực sự cho thấy, ở mọi nhóm
+trừ nhóm giảm và vượt xa mức mà kiểm định này có thể bỏ sót, là đà tăng
+giá ở Mục 4.
 
 ## 5. Biên độ dao động giá
 
@@ -498,9 +538,9 @@ ok <- fit$events$status == "ok"
 table(fit$events$news[ok], fit$events$limit[ok])
 #>            
 #>             limit hit no limit hit
-#>   Increase          9          143
-#>   No change        13          100
-#>   Decrease          8          140
+#>   Increase          9           85
+#>   No change        14          114
+#>   Decrease          9           64
 # no-change events are left out (NA) to keep the groups to the signed news
 fit$events$news_limit <- ifelse(fit$events$news == "No change", NA,
   paste(fit$events$news, fit$events$limit, sep = ", ")
@@ -510,30 +550,42 @@ by_limit <- es_split(fit,
   window = list(c(0, 0), c(0, 1), c(0, 3))
 )
 es_table(by_limit, test = c("t", "kp"))
-#>  Group                  Window N   CAAR (%) Median (%) % positive t      KP t  
-#>  Decrease, limit hit    (0,0)    8 2.309    2.849      75.0       1.44   1.77  
-#>  Decrease, limit hit    (0,1)    8 3.342    4.868      87.5       1.30   1.70  
-#>  Decrease, limit hit    (0,3)    8 4.766    3.477      75.0       1.31   1.33  
-#>  Decrease, no limit hit (0,0)  140 -0.042   -0.130     42.1       -0.26  -0.62 
-#>  Decrease, no limit hit (0,1)  140 0.141    -0.143     44.3       0.64   0.72  
-#>  Decrease, no limit hit (0,3)  140 0.426    0.192      53.6       1.59   1.76* 
-#>  Increase, limit hit    (0,0)    9 2.575    1.553      77.8       2.24*  2.81**
-#>  Increase, limit hit    (0,1)    9 5.566    7.659      77.8       2.64** 3.21**
-#>  Increase, limit hit    (0,3)    9 5.047    2.832      77.8       1.55   2.05* 
-#>  Increase, no limit hit (0,0)  143 0.062    0.112      58.7       0.45   0.44  
-#>  Increase, no limit hit (0,1)  143 0.412    0.171      55.9       2.08** 1.86* 
-#>  Increase, no limit hit (0,3)  143 0.369    -0.022     49.7       1.38   1.47  
+#>  Group                  Window N  CAAR (%) Median (%) % positive t      
+#>  Decrease, limit hit    (0,0)   9 0.488    0.709      66.7       0.30   
+#>  Decrease, limit hit    (0,1)   9 1.314    6.058      66.7       0.46   
+#>  Decrease, limit hit    (0,3)   9 -1.565   1.591      66.7       -0.41  
+#>  Decrease, no limit hit (0,0)  64 -0.460   -0.293     39.1       -2.03**
+#>  Decrease, no limit hit (0,1)  64 -0.020   -0.206     45.3       -0.07  
+#>  Decrease, no limit hit (0,3)  64 0.695    0.505      57.8       1.34   
+#>  Increase, limit hit    (0,0)   9 0.367    -0.271     44.4       0.43   
+#>  Increase, limit hit    (0,1)   9 3.852    5.535      77.8       1.98*  
+#>  Increase, limit hit    (0,3)   9 3.770    4.986      66.7       1.16   
+#>  Increase, no limit hit (0,0)  85 -0.080   0.029      51.8       -0.32  
+#>  Increase, no limit hit (0,1)  85 0.119    0.038      51.8       0.33   
+#>  Increase, no limit hit (0,3)  85 1.048    0.335      55.3       2.42** 
+#>  KP t   
+#>  0.42   
+#>  0.55   
+#>  -0.29  
+#>  -2.02**
+#>  -0.02  
+#>  1.89*  
+#>  0.51   
+#>  1.81   
+#>  0.84   
+#>  0.07   
+#>  0.75   
+#>  2.38** 
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
 ```
 
-Chỉ 30 trong số 413 sự kiện chạm biên độ. Các thông báo tăng cổ tức có
-chạm biên độ đạt 2.57% vào ngày 0 và 5.57% trong (0, 1): biên độ giữ lại
-một phần phản ứng sang phiên sau, nên lợi suất ngày 0 đánh giá thấp phản
-ứng thực. Các thông báo giảm cổ tức có chạm biên độ cũng tăng giá, 2.31%
-vào ngày 0 và 4.77% trong (0, 3), nên phần lớn các lần chạm biên độ này
-là chạm trần, do thông tin khác chứ không phải do cổ tức. Các nhóm nhỏ
-như vậy cho giá trị trung bình kém chính xác. Không tính các sự kiện
-chạm biên độ, nhóm tăng đạt 0.41% trong (0, 1) và nhóm giảm 0.14%.
+Chỉ 32 trong số 295 sự kiện chạm biên độ vào ngày 0 hoặc ngày 1. Các
+thông báo tăng cổ tức có chạm biên độ đạt 3.85% trong (0, 1) và các
+thông báo giảm cổ tức có chạm biên độ đạt 1.31%, là trung bình của lần
+lượt 9 và 9 sự kiện, với khoảng tin cậy rộng. Không tính các sự kiện
+chạm biên độ, nhóm tăng đạt 0.12% trong (0, 1) và nhóm giảm -0.02%. Ở
+đây các lần chạm biên độ quá hiếm để che giấu một phản ứng có thể phân
+biệt hai nhóm.
 
 ## 6. Cổ tức tạm ứng và cổ tức đợt cuối
 
@@ -550,42 +602,56 @@ by_kind <- es_split(fit,
   window = list(c(0, 1), c(0, 3))
 )
 es_table(by_kind, test = c("t", "kp"))
-#>  Group              Window N   CAAR (%) Median (%) % positive t       KP t   
-#>  Final: Decrease    (0,1)   44 0.478    -0.017     47.7       0.96    1.41   
-#>  Final: Decrease    (0,3)   44 0.738    0.907      59.1       1.41    1.81*  
-#>  Final: Increase    (0,1)   47 0.277    -0.114     48.9       0.59    1.09   
-#>  Final: Increase    (0,3)   47 0.641    0.472      55.3       0.90    1.13   
-#>  Final: No change   (0,1)   55 0.466    0.044      50.9       0.80    1.06   
-#>  Final: No change   (0,3)   55 0.789    0.326      54.5       0.98    1.26   
-#>  Interim: Decrease  (0,1)  104 0.245    -0.136     46.2       0.83    0.76   
-#>  Interim: Decrease  (0,3)  104 0.629    0.070      52.9       1.55    1.51   
-#>  Interim: Increase  (0,1)  105 0.915    0.302      61.0       3.27*** 2.69***
-#>  Interim: Increase  (0,3)  105 0.648    -0.024     49.5       1.88*   1.91*  
-#>  Interim: No change (0,1)   58 -0.225   -0.330     43.1       -0.59   -0.80  
-#>  Interim: No change (0,3)   58 -0.076   0.209      56.9       -0.15   0.10   
+#>  Group              Window N  CAAR (%) Median (%) % positive t       KP t   
+#>  Final: Decrease    (0,1)  42 0.281    -0.171     47.6       0.44    0.26   
+#>  Final: Decrease    (0,3)  42 0.063    0.277      54.8       0.06    0.53   
+#>  Final: Increase    (0,1)  49 0.431    0.038      53.1       0.70    0.95   
+#>  Final: Increase    (0,3)  49 1.610    0.335      53.1       2.16**  2.25** 
+#>  Final: No change   (0,1)  71 1.162    0.416      56.3       2.63**  2.01** 
+#>  Final: No change   (0,3)  71 2.058    0.799      62.0       3.33*** 2.77***
+#>  Interim: Decrease  (0,1)  31 -0.041   -0.122     48.4       -0.08   0.26   
+#>  Interim: Decrease  (0,3)  31 0.895    0.760      64.5       1.49    1.86*  
+#>  Interim: Increase  (0,1)  45 0.527    0.605      55.6       1.11    0.95   
+#>  Interim: Increase  (0,3)  45 0.981    0.441      60.0       1.51    1.19   
+#>  Interim: No change (0,1)  57 0.958    0.620      59.6       2.04**  2.06** 
+#>  Interim: No change (0,3)  57 1.705    1.010      63.2       2.81*** 2.87***
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
 ```
 
-Phản ứng với thông báo tăng cổ tức đến từ cổ tức tạm ứng: 0.91% trong
-(0, 1) (p = 0.008), so với 0.28% (p = 0.282) với cổ tức đợt cuối. Chênh
-lệch giữa nhóm tăng và nhóm giảm trong (0, 1) là 0.67% với cổ tức tạm
-ứng và -0.20% với cổ tức đợt cuối. Đây đúng là điều mà trình tự thời
-gian dự đoán: đến khi ngày đăng ký cuối cùng của cổ tức đợt cuối được
-thông báo, ĐHĐCĐ đã công khai mức chi trả.
+Nếu ĐHĐCĐ đã công khai mức cổ tức đợt cuối trước ngày thông báo, thông
+báo tăng cổ tức đợt cuối phải có phản ứng yếu hơn thông báo tăng cổ tức
+tạm ứng. Kiểm định trực tiếp so sánh hai loại cổ tức trong nhóm tăng:
 
-Đường CAAR của từng nhóm cho biết thêm về thời điểm:
+``` r
+
+inc_kind <- fit
+inc_kind$events$kind[!inc_kind$events$news %in% "Increase"] <- NA
+by_inc_kind <- es_split(inc_kind,
+  by = "kind", test = c("t", "kp"),
+  window = list(c(-5, -1), c(0, 1), c(0, 3)), compare = c("Interim", "Final")
+)
+by_inc_kind$difference[c("window", "comparison", "difference", "t_p_value", "w_p_value")]
+#> # A tibble: 3 × 5
+#>   window  comparison      difference t_p_value w_p_value
+#>   <chr>   <chr>                <dbl>     <dbl>     <dbl>
+#> 1 (-5,-1) Interim - Final  -0.00816      0.387     0.477
+#> 2 (0,1)   Interim - Final   0.000960     0.902     0.728
+#> 3 (0,3)   Interim - Final  -0.00630      0.526     0.809
+```
+
+Thông báo tăng cổ tức tạm ứng đạt 0.53% trong (0, 1) (p = 0.347) và
+thông báo tăng cổ tức đợt cuối đạt 0.43% (p = 0.345), chênh lệch 0.10%
+(p = 0.902). Thời điểm ra quyết định không thể hiện trong phản ứng giá.
+Ở cả hai loại, nhóm giữ nguyên đạt mức ngang bằng hoặc cao hơn nhóm
+tăng, như ở Mục 4.
+
+Đường CAAR của từng nhóm:
 
 ``` r
 
 paths <- do.call(rbind, Map(function(f, g) cbind(group = g, es_aar(f)), by_kind$fits, names(by_kind$fits)))
-paths$kind <- factor(
-  sub(":.*", "", paths$group),
-  levels = c("Interim", "Final"), labels = c("Cổ tức tạm ứng", "Cổ tức đợt cuối")
-)
-paths$news <- factor(
-  sub(".*: ", "", paths$group),
-  levels = names(by_news$fits), labels = c("Tăng", "Giữ nguyên", "Giảm")
-)
+paths$kind <- factor(sub(":.*", "", paths$group), levels = c("Interim", "Final"))
+paths$news <- factor(sub(".*: ", "", paths$group), levels = names(by_news$fits))
 ggplot(paths, aes(event_time, 100 * caar, colour = news, fill = news)) +
   geom_hline(yintercept = 0, colour = "grey50") +
   geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
@@ -601,75 +667,142 @@ ggplot(paths, aes(event_time, 100 * caar, colour = news, fill = news)) +
 
 **CAAR của cổ tức tạm ứng và cổ tức đợt cuối, theo loại tin**  
 
-Thông báo tăng cổ tức của cả hai loại đều có đà tăng giá trước ngày
-thông báo, còn thông báo giảm cổ tức tăng ít hơn. Vào ngày thông báo,
-chỉ nhóm tăng cổ tức tạm ứng tiếp tục đi lên, với CAAR từ 1.47% ở ngày
--1 lên 2.38% ở ngày 1, trong khi nhóm tăng cổ tức đợt cuối chuyển từ
-2.68% sang 2.96%. Mỗi nhóm cổ tức đợt cuối có nhiều nhất 55 sự kiện, nên
-dải tin cậy của chúng rộng.
+Mỗi nhóm có nhiều nhất 71 sự kiện, nên dải tin cậy rộng.
 
-## 7. Độ lớn của thay đổi
+## 7. Độ lớn của thay đổi và độ lớn của khoản cổ tức
 
 Nếu cổ tức là tín hiệu, thay đổi lớn hơn phải làm giá biến động mạnh
-hơn. Bài viết hồi quy CAR (0, 1) theo mức thay đổi cổ tức chia cho giá
-cổ phiếu, tính theo phần trăm, và kiểm soát tỷ suất cổ tức. Mức thay đổi
-được winsorize ở phân vị thứ 1 và thứ 99 vì một số doanh nghiệp thay đổi
-cổ tức gấp nhiều lần:
+hơn. Bài viết hồi quy CAR theo mức thay đổi cổ tức chia cho giá cổ phiếu
+và theo tỷ suất cổ tức, cả hai tính theo phần trăm giá đóng cửa gần nhất
+trước ngày thông báo và được winsorize ở phân vị thứ 1 và thứ 99 vì một
+số doanh nghiệp thay đổi cổ tức gấp nhiều lần. Cột (2) thêm tỷ suất cổ
+tức, cột (3) nới rộng cửa sổ thành (-5, 3) để bao gồm đà tăng trước ngày
+thông báo, và cột (4) thay mức thay đổi bằng các nhóm tin:
 
 ``` r
 
 w <- function(x) pmin(pmax(x, stats::quantile(x, 0.01, na.rm = TRUE)), stats::quantile(x, 0.99, na.rm = TRUE))
 fit$events$dchange_pct <- 100 * w(fit$events$dchange)
 fit$events$yield_pct <- 100 * w(fit$events$yield)
-m1 <- es_cross_section(fit, car ~ dchange_pct, window = c(0, 1))
-m2 <- es_cross_section(fit, car ~ dchange_pct + yield_pct, window = c(0, 1))
-m3 <- es_cross_section(fit, car ~ dchange_pct + yield_pct,
-  window = c(0, 1), se = "cluster", cluster = "date"
-)
-es_table(list("(1) OLS" = m1, "(2) OLS" = m2, "(3) Date cluster" = m3),
+cl <- function(f, win) es_cross_section(fit, f, window = win, se = "cluster", cluster = "date")
+m1 <- cl(car ~ dchange_pct, c(0, 1))
+m2 <- cl(car ~ dchange_pct + yield_pct, c(0, 1))
+m3 <- cl(car ~ dchange_pct + yield_pct, c(-5, 3))
+m4 <- cl(car ~ yield_pct + news, c(-5, 3))
+es_table(list("(1) (0,1)" = m1, "(2) (0,1)" = m2, "(3) (-5,3)" = m3, "(4) (-5,3)" = m4),
   stat = "std_error", digits = 4
 )
-#>  Term        (1) OLS   (2) OLS   (3) Date cluster
-#>  (Intercept) 0.0042*** -0.0041   -0.0041         
-#>              (0.0016)  (0.0031)  (0.0030)        
-#>  dchange_pct 0.0013    0.0003    0.0003          
-#>              (0.0008)  (0.0009)  (0.0009)        
-#>  yield_pct             0.0021*** 0.0021***       
-#>                        (0.0008)  (0.0007)        
-#>  N           413       413       413             
-#>  R-squared   0.007     0.034     0.034           
-#> Dependent variable: CAR. Values in parentheses: standard errors. Standard errors: HC3, cluster. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01.
+#>  Term          (1) (0,1) (2) (0,1) (3) (-5,3) (4) (-5,3)
+#>  (Intercept)   0.0064*** -0.0045   -0.0204**  -0.0351***
+#>                (0.0022)  (0.0045)  (0.0080)   (0.0093)  
+#>  dchange_pct   0.0006    -0.0004   -0.0008              
+#>                (0.0011)  (0.0012)  (0.0018)             
+#>  yield_pct               0.0024*** 0.0102***  0.0106*** 
+#>                          (0.0009)  (0.0015)   (0.0014)  
+#>  newsNo change                                0.0291*** 
+#>                                               (0.0090)  
+#>  newsDecrease                                 0.0005    
+#>                                               (0.0097)  
+#>  N             295       295       295        295       
+#>  R-squared     0.001     0.030     0.152      0.190     
+#> Dependent variable: CAR. Values in parentheses: standard errors. Standard errors: cluster. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01.
 ```
 
-Cột (1) và (2) dùng sai số chuẩn HC3, còn cột (3) dùng sai số chuẩn cụm
-theo ngày sự kiện (Petersen 2009), vì các thông báo dồn vào cùng những
-ngày. Ở cột (3), tăng cổ tức thêm 1% giá cổ phiếu đi kèm CAR hai phiên
-cao hơn 0.03% (p = 0.738), nên độ lớn của thay đổi không bổ sung thông
-tin gì. Tỷ suất cổ tức thì có: mỗi điểm phần trăm tỷ suất cổ tức đi kèm
-CAR cao hơn 0.21% (p = 0.004). Khi ngày giao dịch không hưởng quyền chỉ
-còn khoảng một tuần, kết quả này phù hợp với việc nhà đầu tư mua vào
-trước một khoản cổ tức lớn, ít nhất là ngang với mức phù hợp với giả
-thuyết tín hiệu.
+Sai số chuẩn được phân cụm theo ngày sự kiện (Petersen 2009), vì các
+thông báo dồn vào cùng những ngày. Tăng cổ tức thêm 1% giá cổ phiếu làm
+CAR hai phiên thay đổi -0.04% (p = 0.710): độ lớn của thay đổi không bổ
+sung thông tin gì. Độ lớn của khoản cổ tức thì có. Mỗi điểm phần trăm tỷ
+suất cổ tức đi kèm CAR cao hơn 0.24% trong (0, 1) (p = 0.008) và 1.02%
+trong (-5, 3) (p \< 0.001). Khi giữ cố định tỷ suất cổ tức ở cột (4),
+nhóm giảm đạt 0.05% so với nhóm tăng (p = 0.959). Nhóm tăng có tỷ suất
+cổ tức cao nhất, trung vị 5.1% so với 3.1% của nhóm giảm, nên điều phân
+biệt hai nhóm ở Mục 4 là độ lớn của khoản cổ tức, không phải chiều thay
+đổi của nó. Ở cùng mức tỷ suất cổ tức, nhóm giữ nguyên đạt cao hơn nhóm
+tăng 2.91% (p = 0.001), điều mà không cách giải thích nào dựa trên tín
+hiệu dự đoán được. Nhà đầu tư ưa chuộng các doanh nghiệp trả cổ tức ổn
+định có thể tạo ra kết quả này, nhưng mẫu này không tách được cách giải
+thích đó khỏi những cách giải thích khác.
 
-CAR của từng sự kiện theo tỷ suất cổ tức, cùng đường hồi quy OLS của CAR
-theo riêng tỷ suất cổ tức, cho thấy hệ số góc đó thoải đến mức nào so
-với độ phân tán của CAR, vốn trải từ -11% đến 14%:
+Tỷ suất cổ tức được đo trên giá đóng cửa ngày -1, nên chia sẻ nhiễu của
+ngày đó với cửa sổ. Giá giảm trong các ngày -5 đến -1 làm tăng tỷ suất
+cổ tức và làm giảm CAR, nên độ chệch đi ngược chiều với hệ số góc trong
+(-5, 3), nhưng có thể đi theo cả hai chiều trong (0, 1). Đo tỷ suất cổ
+tức trên giá đóng cửa ngày -11, trước cửa sổ sự kiện, không làm thay đổi
+kết quả:
 
 ``` r
 
-ggplot(cs, aes(yield_pct, 100 * car)) +
+ar <- es_ar(fit)
+pre <- ar[ar$event_time %in% -10:-1, ]
+growth <- tapply(1 + pre$ret, pre$event_id, prod, na.rm = TRUE) # close on day -1 over close on day -11
+fit$events$yield11_pct <- 100 * w(fit$events$yield * growth[fit$events$event_id])
+m5 <- cl(car ~ yield11_pct + news, c(-5, 3))
+tidy(m5)[c("term", "estimate", "std.error", "p.value")]
+#> # A tibble: 4 × 4
+#>   term          estimate std.error  p.value
+#>   <chr>            <dbl>     <dbl>    <dbl>
+#> 1 (Intercept)   -0.0385    0.00881 1.82e- 5
+#> 2 yield11_pct    0.0108    0.00128 2.50e-15
+#> 3 newsNo change  0.0299    0.00876 7.47e- 4
+#> 4 newsDecrease   0.00228   0.00951 8.11e- 1
+```
+
+Chia các sự kiện thành ba nhóm đều nhau theo tỷ suất cổ tức ngày -11 cho
+thấy độ lớn của hiệu ứng:
+
+``` r
+
+cs <- es_car(fit, window = c(-5, 3))
+cs <- cs[!is.na(cs$yield11_pct), ]
+cs$yield_third <- cut(cs$yield11_pct, stats::quantile(cs$yield11_pct, 0:3 / 3),
+  include.lowest = TRUE, labels = c("Low", "Middle", "High")
+)
+cs$news <- factor(cs$news, levels = names(by_news$fits))
+thirds <- do.call(rbind, lapply(split(cs, cs$yield_third), function(x) {
+  data.frame(
+    yield_third = x$yield_third[1], n = nrow(x), yield_pct = round(median(x$yield11_pct), 1),
+    car_pct = round(100 * mean(x$car), 2), median_car_pct = round(100 * median(x$car), 2),
+    t = round(mean(x$car) / (stats::sd(x$car) / sqrt(nrow(x))), 2)
+  )
+}))
+thirds
+#>        yield_third  n yield_pct car_pct median_car_pct    t
+#> Low            Low 99       1.9    0.57           0.25 0.85
+#> Middle      Middle 98       4.2    0.85           1.37 1.33
+#> High          High 98       7.9    6.78           5.10 9.48
+table(cs$yield_third, cs$news)
+#>         
+#>          Increase No change Decrease
+#>   Low          14        50       35
+#>   Middle       34        44       20
+#>   High         46        34       18
+```
+
+Một phần ba số sự kiện có tỷ suất cổ tức cao nhất, trung vị 7.9%, đạt
+6.78% trong (-5, 3) (t = 9.48), trong khi hai nhóm còn lại đạt 0.57% và
+0.85%. Ngày giao dịch không hưởng quyền đến sau ngày thông báo với trung
+vị là 7 phiên, nên đây là đà tăng giá trong những ngày trước khi cổ
+phiếu không còn mang quyền nhận một khoản cổ tức lớn. Kết quả này phù
+hợp với việc nhà đầu tư mua vào trước ngày giao dịch không hưởng quyền
+để nhận cổ tức, điều mà Mục 9 theo dõi tiếp sau ngày giao dịch không
+hưởng quyền, hơn là với một tín hiệu: độ lớn của thay đổi không giải
+thích được gì khi đã biết độ lớn của khoản cổ tức (cột 3).
+
+``` r
+
+ggplot(cs, aes(yield11_pct, 100 * car)) +
   geom_hline(yintercept = 0, colour = "grey80") +
   geom_point(aes(colour = news), alpha = 0.6) +
   geom_smooth(method = "lm", formula = y ~ x, colour = "black", linewidth = 0.8) +
   labs(
-    x = "Tỷ suất cổ tức theo giá đóng cửa gần nhất trước thông báo (%, đã winsorize)",
-    y = "CAR (0, 1) (%)", colour = NULL,
-    title = "CAR hai phiên theo tỷ suất cổ tức"
+    x = "Tỷ suất cổ tức theo giá đóng cửa ngày -11 (%, đã winsorize)",
+    y = "CAR (-5, 3) (%)", colour = NULL,
+    title = "CAR quanh ngày thông báo theo tỷ suất cổ tức"
   ) +
   theme(legend.position = "bottom")
 ```
 
-**CAR hai phiên theo tỷ suất cổ tức**  
+**CAR quanh ngày thông báo theo tỷ suất cổ tức**  
 
 ## 8. Cổ tức bằng cổ phiếu công bố cùng lúc
 
@@ -677,8 +810,8 @@ Doanh nghiệp Việt Nam có thể công bố cổ tức tiền mặt và cổ 
 phiếu trong cùng một ngày. Cổ tức bằng cổ phiếu tự nó đã là một thông
 tin, và còn làm thay đổi số lượng cổ phiếu, nên sau đó một mức cổ tức
 tiền mặt trên mỗi cổ phiếu không đổi đồng nghĩa với tổng số tiền chi trả
-lớn hơn. Trong mẫu, 25 thông báo được đưa ra trong vòng ba ngày quanh
-một đợt cổ tức bằng cổ phiếu, và 23 thông báo khác có một đợt cổ tức
+lớn hơn. Trong mẫu, 36 thông báo được đưa ra trong vòng ba ngày quanh
+một đợt cổ tức bằng cổ phiếu, và 22 thông báo khác có một đợt cổ tức
 bằng cổ phiếu xen giữa kể từ lần chi trả trước. Loại bỏ cả hai nhóm:
 
 ``` r
@@ -689,18 +822,18 @@ by_news_clean <- es_split(est(clean),
   window = list(c(0, 1), c(0, 3)), compare = c("Increase", "Decrease")
 )
 es_table(by_news_clean, test = c("t", "kp"))
-#>  Group     Window N   CAAR (%) Median (%) % positive t       KP t   
-#>  Increase  (0,1)  142 0.796    0.258      59.2       3.15*** 3.04***
-#>  Increase  (0,3)  142 0.699    0.176      52.1       2.05**  2.25** 
-#>  No change (0,1)   93 0.153    -0.476     43.0       0.42    0.27   
-#>  No change (0,3)   93 0.413    0.326      54.8       0.81    0.93   
-#>  Decrease  (0,1)  132 0.252    -0.103     47.0       0.96    1.15   
-#>  Decrease  (0,3)  132 0.726    0.321      56.1       2.16**  2.25** 
+#>  Group     Window N  CAAR (%) Median (%) % positive t       KP t   
+#>  Increase  (0,1)  86 0.401    0.198      53.5       0.96    1.07   
+#>  Increase  (0,3)  86 1.353    0.584      57.0       2.52**  2.27** 
+#>  No change (0,1)  93 1.001    0.277      53.8       2.50**  2.01** 
+#>  No change (0,3)  93 1.871    0.842      62.4       3.51*** 3.20***
+#>  Decrease  (0,1)  58 0.343    -0.001     50.0       0.70    0.61   
+#>  Decrease  (0,3)  58 1.004    1.166      60.3       1.37    1.96*  
 #> N = number of events. Cells are test statistics. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01 (two-sided).
 ```
 
 Khi loại các thông báo này, chênh lệch giữa nhóm tăng và nhóm giảm trong
-(0, 1) là 0.54% (p = 0.135), so với 0.40% trên toàn mẫu.
+(0, 1) là 0.06% (p = 0.928), so với 0.33% trên toàn mẫu.
 
 ## 9. Ngày thông báo và ngày giao dịch không hưởng quyền
 
@@ -722,20 +855,20 @@ fit_ex <- est(ex)
 ex_tests <- es_test(fit_ex, test = c("t", "kp"), window = list(c(-1, -1), c(0, 0), c(1, 1)))
 ex_tests[c("test", "window", "n", "estimate", "statistic", "p_value")]
 #> # A tibble: 6 × 6
-#>   test  window      n  estimate statistic  p_value
-#>   <chr> <chr>   <int>     <dbl>     <dbl>    <dbl>
-#> 1 t     (-1,-1)   412  0.000198     0.198 0.844   
-#> 2 kp    (-1,-1)   412  0.000198     0.836 0.404   
-#> 3 t     (0,0)     412  0.00460      3.37  0.000814
-#> 4 kp    (0,0)     412  0.00460      2.78  0.00567 
-#> 5 t     (1,1)     412 -0.00298     -2.52  0.0122  
-#> 6 kp    (1,1)     412 -0.00298     -1.99  0.0471
+#>   test  window      n estimate statistic   p_value
+#>   <chr> <chr>   <int>    <dbl>     <dbl>     <dbl>
+#> 1 t     (-1,-1)   294  0.00238      1.91 0.0567   
+#> 2 kp    (-1,-1)   294  0.00238      1.28 0.203    
+#> 3 t     (0,0)     294  0.00427      2.58 0.0104   
+#> 4 kp    (0,0)     294  0.00427      1.98 0.0487   
+#> 5 t     (1,1)     294 -0.00617     -4.05 0.0000666
+#> 6 kp    (1,1)     294 -0.00617     -2.91 0.00385
 m_ex <- es_cross_section(fit_ex, car ~ 0 + yield, window = c(0, 0))
 tidy(m_ex, conf.int = TRUE)
 #> # A tibble: 1 × 8
 #>   term  estimate std.error statistic    df p.value conf.low conf.high
 #>   <chr>    <dbl>     <dbl>     <dbl> <int>   <dbl>    <dbl>     <dbl>
-#> 1 yield   0.0133    0.0327     0.405   411   0.685  -0.0510    0.0775
+#> 1 yield   0.0315    0.0356     0.882   293   0.378  -0.0387     0.102
 ```
 
 Nếu lợi suất còn chứa mức giảm giá, mỗi sự kiện sẽ nằm gần đường nét đứt
@@ -753,8 +886,11 @@ ggplot(ex_car, aes(100 * yield, 100 * car)) +
   labs(
     x = "Tỷ suất cổ tức (%)", y = "Lợi suất bất thường vào ngày\ngiao dịch không hưởng quyền (%)",
     title = "Lợi suất bất thường ngày giao dịch không hưởng quyền",
-    subtitle = "Đường liền: hệ số góc ước lượng qua gốc tọa độ.
-Đường nét đứt: hệ số góc -1, tức giá giảm đủ mức cổ tức"
+    subtitle = paste(
+      "Đường liền: hệ số góc ước lượng qua gốc tọa độ.",
+      "Đường nét đứt: hệ số góc -1, tức giá giảm đủ mức cổ tức",
+      sep = "\n"
+    )
   )
 ```
 
@@ -762,17 +898,209 @@ ggplot(ex_car, aes(100 * yield, 100 * car)) +
 Đường liền: hệ số góc ước lượng qua gốc tọa độ. Đường nét đứt: hệ số góc
 -1, tức giá giảm đủ mức cổ tức
 
-Hệ số góc là 0.01 (khoảng tin cậy 95% từ -0.05 đến 0.08). Giá đóng cửa
-điều chỉnh của Yahoo đã loại bỏ cổ tức tiền mặt: đây là lợi suất tổng,
-đúng như điều một nghiên cứu về ngày thông báo cần. Vào chính ngày giao
-dịch không hưởng quyền, lợi suất tổng bất thường là 0.46% (p = 0.006),
-và -0.30% vào phiên kế tiếp (p = 0.047): trung bình giá giảm ít hơn mức
-cổ tức một chút, và một phần chênh lệch đảo chiều vào phiên sau. Các cửa
-sổ quanh ngày thông báo ở trên kết thúc ở ngày 5 nên không chứa ngày
-giao dịch không hưởng quyền của 72% số sự kiện, còn các cửa sổ dài hơn
-thì chứa.
+Hệ số góc là 0.03 (khoảng tin cậy 95% từ -0.04 đến 0.10). Giá đóng cửa
+điều chỉnh của DataCore đã loại bỏ cổ tức tiền mặt: đây là lợi suất
+tổng, đúng như điều một nghiên cứu về ngày thông báo cần. Vào chính ngày
+giao dịch không hưởng quyền, lợi suất tổng bất thường là 0.43% (p =
+0.049), và -0.62% vào phiên kế tiếp (p = 0.004): trung bình giá giảm ít
+hơn mức cổ tức một chút, và một phần chênh lệch đảo chiều vào phiên sau.
+Các cửa sổ quanh ngày thông báo ở trên kết thúc ở ngày 5 nên không chứa
+ngày giao dịch không hưởng quyền của 68% số sự kiện, còn các cửa sổ dài
+hơn thì chứa.
 
-## 10. Doanh nghiệp tự chọn tăng cổ tức
+Nếu nhà đầu tư đẩy giá lên để nhận một khoản cổ tức lớn (Mục 7), đà tăng
+phải tự đảo ngược khi cổ phiếu giao dịch không hưởng quyền, và càng mạnh
+khi khoản cổ tức càng lớn. Đo quanh ngày giao dịch không hưởng quyền,
+trong mười phiên trước và năm phiên sau ngày đó:
+
+``` r
+
+fit_ex$events$yield_pct <- 100 * w(fit_ex$events$yield)
+around_ex <- es_test(fit_ex, test = c("t", "kp"), window = list(c(-10, -1), c(1, 5)))
+around_ex[c("test", "window", "n", "estimate", "statistic", "p_value")]
+#> # A tibble: 4 × 6
+#>   test  window       n estimate statistic      p_value
+#>   <chr> <chr>    <int>    <dbl>     <dbl>        <dbl>
+#> 1 t     (-10,-1)   294   0.0216      4.71 0.00000384  
+#> 2 kp    (-10,-1)   294   0.0216      3.74 0.000224    
+#> 3 t     (1,5)      294  -0.0185     -5.75 0.0000000229
+#> 4 kp    (1,5)      294  -0.0185     -3.72 0.000238
+m_after <- es_cross_section(fit_ex, car ~ yield_pct, window = c(1, 5), se = "cluster", cluster = "date")
+tidy(m_after)[c("term", "estimate", "std.error", "p.value")]
+#> # A tibble: 2 × 4
+#>   term         estimate std.error p.value
+#>   <chr>           <dbl>     <dbl>   <dbl>
+#> 1 (Intercept) -0.000451   0.00590 0.939  
+#> 2 yield_pct   -0.00384    0.00122 0.00183
+```
+
+Trước ngày giao dịch không hưởng quyền, lợi suất bất thường là 2.16% (p
+\< 0.001), và trong năm phiên sau ngày đó là -1.85% (p \< 0.001). Mỗi
+điểm phần trăm tỷ suất cổ tức làm lợi suất sau ngày giao dịch không
+hưởng quyền giảm thêm 0.38% (p = 0.002). Giá tăng trước khi cổ phiếu
+giao dịch không hưởng quyền và giảm trở lại sau đó, càng mạnh khi khoản
+cổ tức càng lớn. Điều này giống áp lực giá tạm thời do mua vào để nhận
+cổ tức, không phải sự định giá lại lâu dài đối với doanh nghiệp. Mục 10
+kiểm định cách giải thích này.
+
+## 10. Mua vào để nhận cổ tức
+
+Hartzmark và Solomon (2013) cho thấy cổ phiếu Mỹ có lợi suất cao hơn
+trong những tháng dự kiến trả cổ tức, và càng cao khi khoản cổ tức càng
+lớn. Hai tác giả quy hiện tượng này cho những nhà đầu tư mua cổ phiếu vì
+chính khoản cổ tức, một nhu cầu đến theo lịch và không phụ thuộc vào tin
+tức. Nếu chính nhu cầu đó tạo ra đà tăng ở Mục 7 và Mục 9, ba điều phải
+đúng. Tỷ suất cổ tức phải dự báo lợi suất quanh ngày thông báo nhưng
+không dự báo được lợi suất trong những ngày bình thường. Đà tăng phải
+lớn hơn ở nơi cùng một lượng lệnh mua đẩy giá đi xa hơn. Và mức giảm sau
+ngày giao dịch không hưởng quyền phải đi theo khoản cổ tức, thứ quyết
+định nhu cầu, chứ không theo mức tăng trước đó của chính cổ phiếu.
+
+### 10.1 Tỷ suất cổ tức trong những ngày bình thường
+
+Cổ phiếu có tỷ suất cổ tức cao có thể vượt mô hình thị trường vào bất kỳ
+ngày nào, chẳng hạn khi tỷ suất cổ tức phản ánh phần bù giá trị. Cửa sổ
+ước lượng của mỗi sự kiện gồm 120 phiên giao dịch bình thường của cùng
+doanh nghiệp. Trượt một cửa sổ chín phiên qua các phiên này và hồi quy
+CAR của từng cửa sổ theo tỷ suất cổ tức cho một hệ số placebo ứng với
+mỗi ngày bắt đầu, với cùng các doanh nghiệp và cùng tỷ suất cổ tức như
+hệ số trong (-5, 3). Cùng lượt tính đó cũng ghi lại tương tác giữa tỷ
+suất cổ tức và quy mô doanh nghiệp mà Mục 10.2 sử dụng:
+
+``` r
+
+ar_est <- es_ar(fit, estimation = TRUE)
+ar_mat <- with(ar_est, tapply(ar, list(event_id, event_time), sum))
+evs <- fit$events[fit$events$status == "ok", ]
+evs$log_mv <- log(evs$mcap_vnd / 1e12)
+# the yield on the close of day -131, before every placebo window
+before <- ar_est$event_time <= -1
+g131 <- tapply(1 + ar_est$ret[before], ar_est$event_id[before], prod, na.rm = TRUE)
+evs$yield131_pct <- 100 * w(evs$yield * g131[evs$event_id])
+window_slopes <- function(from) {
+  evs$car <- rowSums(ar_mat[evs$event_id, as.character(from + 0:8)])
+  c(
+    yield = coef(stats::lm(car ~ yield11_pct, evs))[[2]],
+    yield_131 = coef(stats::lm(car ~ yield131_pct, evs))[[2]],
+    yield_x_size = coef(stats::lm(car ~ yield11_pct * log_mv, evs))[["yield11_pct:log_mv"]]
+  )
+}
+actual <- window_slopes(-5)
+placebo <- t(vapply(-130:-19, window_slopes, numeric(3)))
+ranks <- colSums(abs(placebo) >= rep(abs(actual), each = nrow(placebo))) + 1
+data.frame(
+  actual = round(100 * actual, 3), placebo_max = round(100 * apply(abs(placebo), 2, max), 3),
+  rank = ranks, of = nrow(placebo) + 1
+)
+#>              actual placebo_max rank  of
+#> yield         1.021       0.417    1 113
+#> yield_131     0.528       0.331    1 113
+#> yield_x_size -0.188       0.231    2 113
+```
+
+Trong (-5, 3), mỗi điểm tỷ suất cổ tức làm CAR tăng thêm 1.02%. Trong
+những ngày bình thường, hệ số gần bằng không, với trung vị -0.011%, và
+hệ số lớn nhất trong 112 hệ số placebo là 0.42%. Cửa sổ sự kiện xếp hạng
+1 trên 113. Tỷ suất cổ tức đo trên giá đóng cửa ngày -11 đến sau các cửa
+sổ placebo, nên một cửa sổ placebo có giá tăng sẽ làm nó thấp đi. Đo
+trên giá đóng cửa ngày -131, trước tất cả các cửa sổ đó, hệ số là 0.53%
+và vẫn xếp hạng 1. Các cửa sổ placebo chồng lên nhau, và lợi suất bất
+thường của chúng là phần dư của mô hình ước lượng trên chính những ngày
+đó, nên thứ hạng chỉ mang tính tham khảo chứ không phải một giá trị p
+chính xác. Dù vậy, cổ phiếu có tỷ suất cổ tức cao không tăng giá trong
+những ngày bình thường. Đà tăng gắn với khoản cổ tức.
+
+### 10.2 Doanh nghiệp nhỏ biến động mạnh hơn
+
+Cùng một lượng lệnh mua đẩy giá cổ phiếu của doanh nghiệp nhỏ đi xa hơn
+so với doanh nghiệp lớn. Nếu đà tăng là áp lực giá, hệ số theo tỷ suất
+cổ tức phải dốc hơn ở doanh nghiệp nhỏ. Thước đo là logarit của giá trị
+vốn hóa vào phiên trước ngày thông báo, tính bằng nghìn tỷ đồng. Cột (2)
+thay bằng tỷ lệ phiên có lợi suất bằng không trong cửa sổ ước lượng,
+thước đo giao dịch mỏng của Mục 3:
+
+``` r
+
+fit$events$log_mv <- log(fit$events$mcap_vnd / 1e12)
+est_rows <- ar_est$window == "estimation"
+zero <- tapply(ar_est$ret[est_rows] == 0, ar_est$event_id[est_rows], mean, na.rm = TRUE)
+fit$events$zero_pct <- 100 * zero[fit$events$event_id]
+m_size <- cl(car ~ yield11_pct * log_mv, c(-5, 3))
+m_zero <- cl(car ~ yield11_pct * zero_pct, c(-5, 3))
+es_table(list("(1) size" = m_size, "(2) zero returns" = m_zero), stat = "std_error", digits = 4)
+#>  Term                 (1) size   (2) zero returns
+#>  (Intercept)          -0.0251**  -0.0260**       
+#>                       (0.0105)   (0.0105)        
+#>  yield11_pct          0.0100***  0.0076***       
+#>                       (0.0016)   (0.0021)        
+#>  log_mv               0.0062**                   
+#>                       (0.0030)                   
+#>  yield11_pct:log_mv   -0.0019***                 
+#>                       (0.0006)                   
+#>  zero_pct                        0.0005          
+#>                                  (0.0005)        
+#>  yield11_pct:zero_pct            0.0001          
+#>                                  (0.0001)        
+#>  N                    295        295             
+#>  R-squared            0.199      0.209           
+#> Dependent variable: CAR. Values in parentheses: standard errors. Standard errors: cluster. Stars: * p < 0.10, ** p < 0.05, *** p < 0.01.
+```
+
+Một doanh nghiệp ở phân vị thứ 25 về quy mô, giá trị vốn hóa 471 tỷ
+đồng, tăng thêm 1.14% cho mỗi điểm tỷ suất cổ tức, còn một doanh nghiệp
+ở phân vị thứ 75, giá trị vốn hóa 4,465 tỷ đồng, tăng 0.72% (tương tác p
+= 0.002). Trong những ngày bình thường, hệ số tương tác xếp hạng 2 trên
+113 (Mục 10.1), nên đây không phải là khác biệt thường trực giữa doanh
+nghiệp nhỏ và lớn. Tỷ lệ phiên có lợi suất bằng không không làm thay đổi
+hệ số (p = 0.281). Bộ lọc ở Mục 3 đã loại những cổ phiếu ít giao dịch
+nhất, nên thước đo này còn ít biến thiên. Quy mô cũng khớp với Mục 12:
+đà tăng tạo ra ít giá trị tài sản cho cổ đông vì nó thuộc về các doanh
+nghiệp nhỏ hơn.
+
+### 10.3 Điều gì đảo chiều sau ngày giao dịch không hưởng quyền
+
+Nếu đà tăng là phản ứng thái quá với tin tức, những cổ phiếu tăng nhiều
+nhất trước ngày giao dịch không hưởng quyền phải giảm nhiều nhất sau
+ngày đó. Nếu đó là nhu cầu mà khoản cổ tức đặt lịch, mức giảm phải đi
+theo khoản cổ tức. Mô hình quanh ngày giao dịch không hưởng quyền ở Mục
+9 cho mỗi sự kiện mức tăng trong mười phiên trước ngày đó, và cả hai
+biến cùng vào hồi quy cho năm phiên sau:
+
+``` r
+
+pre_ex <- es_car(fit_ex, window = c(-10, -1))
+fit_ex$events$runup <- pre_ex$car[match(fit_ex$events$event_id, pre_ex$event_id)]
+m_mirror <- es_cross_section(fit_ex, car ~ runup + yield_pct,
+  window = c(1, 5), se = "cluster", cluster = "date"
+)
+tidy(m_mirror)[c("term", "estimate", "std.error", "p.value")]
+#> # A tibble: 3 × 4
+#>   term        estimate std.error p.value
+#>   <chr>          <dbl>     <dbl>   <dbl>
+#> 1 (Intercept) -0.00101   0.00595 0.865  
+#> 2 runup       -0.0254    0.0506  0.617  
+#> 3 yield_pct   -0.00361   0.00125 0.00434
+```
+
+Mỗi điểm tăng trước đó dự báo -0.025 điểm lợi suất sau ngày giao dịch
+không hưởng quyền (p = 0.617), còn mỗi điểm tỷ suất cổ tức dự báo -0.36%
+(p = 0.004). Khoảng tin cậy 95% của hệ số theo mức tăng trước đó chỉ
+xuống tới -0.12, nên ngoài phần mà khoản cổ tức đã dự báo, một cổ phiếu
+trả lại nhiều nhất khoảng một phần tám mức tăng của chính nó. Mức giảm
+đi theo độ lớn của khoản cổ tức, không theo việc cổ phiếu đã tăng bao
+xa.
+
+Ba kiểm định cùng ủng hộ cách giải thích mua vào để nhận cổ tức. Tỷ suất
+cổ tức giải thích lợi suất quanh ngày thông báo nhưng không giải thích
+được lợi suất trong những ngày bình thường, tác động lớn hơn ở doanh
+nghiệp nhỏ, và phần đảo chiều do khoản cổ tức quyết định. Một phần bù
+thường trực của cổ phiếu có tỷ suất cổ tức cao sẽ xuất hiện cả trong
+những ngày bình thường, còn tin tức về lợi nhuận sẽ không tự mất đi sau
+ngày giao dịch không hưởng quyền. Các kiểm định này không cho biết ai là
+người mua. Điều đó cần dữ liệu giao dịch theo từng tài khoản, mà
+DataCore không có.
+
+## 11. Doanh nghiệp tự chọn tăng cổ tức
 
 Doanh nghiệp tăng cổ tức vì nhà quản lý chọn làm vậy, thường dựa trên
 thông tin mà thị trường chưa có, và giá phản ứng với điều mà lựa chọn đó
@@ -786,20 +1114,20 @@ nghịch đảo của quyết định đó, vốn biến động cùng với đ�
 (tiếng Anh) minh họa độ chệch này trên dữ liệu mô phỏng. Ở đây bài viết
 ước lượng cùng mô hình với dữ liệu HOSE.
 
-### 10.1 Những năm doanh nghiệp có thể tăng cổ tức
+### 11.1 Những năm doanh nghiệp có thể tăng cổ tức
 
 Mô hình lựa chọn mẫu cần những năm-doanh nghiệp mà doanh nghiệp có thể
 tăng cổ tức nhưng không tăng. Một doanh nghiệp trên HOSE có thể tăng cổ
 tức vào năm t nếu đã công bố cổ tức tiền mặt vào năm t - 1, và được xem
 là đã tăng nếu có một thông báo trong năm t được phân loại là tăng (Mục
 2.2). Script dữ liệu xây dựng bảng này từ các thông báo của doanh nghiệp
-trong mẫu cho các năm 2019 đến 2024 (thông báo chỉ có đến tháng 4/2025,
-nên năm 2025 chưa đầy đủ), rồi ghép thêm báo cáo tài chính năm của
-DataCore tại cuối năm tài chính t - 1, năm có lợi nhuận được dùng để chi
-trả cổ tức đợt cuối công bố trong năm t. Vì mẫu gồm các doanh nghiệp
-chọn ngẫu nhiên, tỷ lệ giữa năm-doanh nghiệp có và không tăng cổ tức
-được giữ nguyên. Bài viết loại các doanh nghiệp tài chính (ngành ICB
-30), vì việc chi trả của nhóm này chịu sự giám sát của cơ quan quản lý.
+trong mẫu cho các năm 2019 đến 2024 (giá chỉ có đến tháng 5/2025, nên
+năm 2025 chưa đầy đủ), rồi ghép thêm báo cáo tài chính năm của DataCore
+tại cuối năm tài chính t - 1, năm có lợi nhuận được dùng để chi trả cổ
+tức đợt cuối công bố trong năm t. Vì mẫu gồm các doanh nghiệp chọn ngẫu
+nhiên, tỷ lệ giữa năm-doanh nghiệp có và không tăng cổ tức được giữ
+nguyên. Bài viết loại các doanh nghiệp tài chính (ngành ICB 30), vì việc
+chi trả của nhóm này chịu sự giám sát của cơ quan quản lý.
 
 Các đặc điểm gồm dòng tiền tự do (dòng tiền từ hoạt động kinh doanh trừ
 chi đầu tư tài sản cố định) và lợi nhuận ròng, cả hai tính theo phần
@@ -821,7 +1149,7 @@ p <- vn$panel[vn$panel$financial %in% FALSE, ]
 p$fcf <- 100 * w(p$fcf)
 p$roa <- 100 * w(p$roa)
 p$size <- log(p$assets / 1e12)
-# Legal room for a dividend, as a fraction of par (Section 10.2)
+# Legal room for a dividend, as a fraction of par (Section 11.2)
 p$room <- pmin(pmax(p$headroom, 0), 0.5)
 p <- p[stats::complete.cases(p[c("fcf", "roa", "size", "room")]), ]
 cars <- es_car(fit, window = c(0, 1))
@@ -834,18 +1162,18 @@ p <- p[!p$announce | !is.na(p$car), ] # raises that failed the screens of Sectio
 table(year = p$year, raise = p$announce)
 #>       raise
 #> year   FALSE TRUE
-#>   2019    45   23
-#>   2020    41   24
-#>   2021    45   17
-#>   2022    38   21
-#>   2023    32   24
-#>   2024    38   18
+#>   2019    37   13
+#>   2020    44   16
+#>   2021    42   13
+#>   2022    45   17
+#>   2023    36   14
+#>   2024    39    6
 ```
 
-Bảng gồm 366 năm-doanh nghiệp của 88 doanh nghiệp, và 35% trong số đó có
-tăng cổ tức. 7 lần tăng cổ tức không đo được CAR đã bị loại khỏi mẫu.
+Bảng gồm 322 năm-doanh nghiệp của 77 doanh nghiệp, và 25% trong số đó có
+tăng cổ tức. 5 lần tăng cổ tức không đo được CAR đã bị loại khỏi mẫu.
 
-### 10.2 Điều kiện loại trừ
+### 11.2 Điều kiện loại trừ
 
 Ước lượng hai bước cần một biến ảnh hưởng đến quyết định tăng cổ tức
 nhưng không ảnh hưởng đến phản ứng của thị trường với quyết định đó. Nếu
@@ -884,7 +1212,7 @@ loại bỏ những giá trị cao, nơi `room` phản ánh độ trưởng thà
 là quy định pháp lý. Phần còn lại là khoảng giá trị mà luật có thể ngăn
 một lần tăng cổ tức.
 
-### 10.3 Kết quả ước lượng
+### 11.3 Kết quả ước lượng
 
 Bước thứ nhất là mô hình probit cho quyết định tăng cổ tức:
 
@@ -893,14 +1221,14 @@ Bước thứ nhất là mô hình probit cho quyết định tăng cổ tức:
 probit <- stats::glm(announce ~ fcf + roa + size + room + factor(year), binomial("probit"), data = p)
 round(summary(probit)$coefficients[c("fcf", "roa", "size", "room"), ], 3)
 #>      Estimate Std. Error z value Pr(>|z|)
-#> fcf    -0.004      0.006  -0.710    0.478
-#> roa     0.073      0.015   4.955    0.000
-#> size   -0.011      0.057  -0.196    0.845
-#> room    0.343      0.562   0.611    0.541
+#> fcf     0.003      0.007   0.496    0.620
+#> roa     0.027      0.013   2.109    0.035
+#> size   -0.027      0.061  -0.441    0.659
+#> room    0.158      0.555   0.284    0.776
 ```
 
 Trong mẫu này, dư địa pháp lý không dự báo được việc tăng cổ tức (z =
-0.61, p = 0.541). Khả năng sinh lời thì có (z = 4.96): doanh nghiệp có
+0.28, p = 0.776). Khả năng sinh lời thì có (z = 2.11): doanh nghiệp có
 lãi thì tăng cổ tức, bất kể sổ sách còn bao nhiêu dư địa.
 
 Bước thứ hai so sánh OLS trên nhóm tăng cổ tức, như ở Mục 7 nhưng với
@@ -932,17 +1260,17 @@ tab <- cbind(
 dimnames(tab) <- list(terms, c("OLS", "se", "Heckman, room excluded", "se", "Heckman, no exclusion", "se"))
 round(tab, 4)
 #>                   OLS     se Heckman, room excluded     se
-#> (Intercept)    0.0097 0.0054                 0.0118 0.0406
-#> fcf           -0.0003 0.0002                -0.0003 0.0003
-#> roa           -0.0001 0.0003                -0.0002 0.0012
-#> size          -0.0016 0.0026                -0.0016 0.0020
-#> invMillsRatio      NA     NA                -0.0014 0.0276
+#> (Intercept)    0.0018 0.0114                 0.0021 0.2791
+#> fcf           -0.0001 0.0004                -0.0001 0.0006
+#> roa            0.0001 0.0006                 0.0001 0.0039
+#> size          -0.0032 0.0043                -0.0032 0.0046
+#> invMillsRatio      NA     NA                -0.0002 0.1953
 #>               Heckman, no exclusion     se
-#> (Intercept)                 -0.0010 0.0454
-#> fcf                         -0.0004 0.0003
-#> roa                          0.0002 0.0013
-#> size                        -0.0015 0.0020
-#> invMillsRatio                0.0074 0.0309
+#> (Intercept)                  0.0381 0.5062
+#> fcf                         -0.0002 0.0009
+#> roa                         -0.0004 0.0071
+#> size                        -0.0028 0.0068
+#> invMillsRatio               -0.0254 0.3541
 ```
 
 Lennox, Francis và Wang (2012) đề nghị báo cáo tương quan giữa tỷ số
@@ -955,31 +1283,31 @@ imr <- heck_room$invMillsRatio[p$announce]
 x_raise <- p[p$announce, c("fcf", "roa", "size")]
 round(stats::cor(imr, x_raise), 2)
 #>        fcf   roa size
-#> [1,] -0.47 -0.94 0.22
+#> [1,] -0.56 -0.84 0.12
 vif_imr <- 1 / (1 - summary(stats::lm(imr ~ fcf + roa + size + factor(year), p[p$announce, ]))$r.squared)
 round(vif_imr, 1)
-#> [1] 18.4
+#> [1] 94.4
 ```
 
 Tỷ số Mills nghịch đảo gần như là một hàm của khả năng sinh lời: hệ số
-tương quan giữa hai biến trong nhóm tăng cổ tức là -0.94, và VIF là
-18.4, vượt ngưỡng thông thường là 10. Với điều kiện loại trừ yếu như
+tương quan giữa hai biến trong nhóm tăng cổ tức là -0.84, và VIF là
+94.4, vượt ngưỡng thông thường là 10. Với điều kiện loại trừ yếu như
 vậy, ước lượng hai bước không tách được hiệu ứng lựa chọn khỏi tác động
 của các đặc điểm, và không đáng tin cậy. Hệ số của tỷ số Mills nghịch
-đảo là -0.0014 với sai số chuẩn 0.0276 (p = 0.958). Điều mà dữ liệu thực
+đảo là -0.0002 với sai số chuẩn 0.1953 (p = 0.999). Điều mà dữ liệu thực
 sự cho biết hẹp hơn. Không hệ số góc OLS nào trong nhóm tăng cổ tức có ý
-nghĩa ở mức 5% (nhỏ nhất là p = 0.094), và các hệ số góc hai bước cũng
+nghĩa ở mức 5% (nhỏ nhất là p = 0.462), và các hệ số góc hai bước cũng
 nhỏ tương tự, nên trong mẫu này phản ứng với việc tăng cổ tức không có
 quan hệ với dòng tiền, khả năng sinh lời hay quy mô, dù có hiệu chỉnh
 hay không. Sai số chuẩn của ước lượng hai bước coi các năm-doanh nghiệp
 là độc lập, trong khi quyết định của một doanh nghiệp qua các năm liên
 tiếp thì không. Tham số `method = "ml"` trong
-[`sampleSelection::selection()`](https://r-forge.r-project.org/projects/sampleselection/reference/selection.html)
+[`sampleSelection::selection()`](https://rdrr.io/pkg/sampleSelection/man/selection.html)
 cho ước lượng hợp lý cực đại. Một kiểm định mạnh hơn về mức trần pháp lý
 cần nhiều năm-doanh nghiệp ở gần mức trần hơn so với số mà một mẫu 100
 doanh nghiệp có được.
 
-## 11. Giá trị tính bằng đồng và bằng đô la
+## 12. Giá trị tính bằng đồng và bằng đô la
 
 CAR hai phiên 1% có giá trị nhỏ với doanh nghiệp nhỏ và lớn với doanh
 nghiệp lớn.
@@ -989,8 +1317,8 @@ chuyển lợi suất bất thường của mỗi sự kiện thành thay đổi
 giá trị vốn hóa của doanh nghiệp vào phiên cuối cùng trước ngày thông
 báo. Giá trị vốn hóa bằng giá giao dịch của phiên đó nhân với số cổ
 phiếu đang lưu hành tại cuối năm tài chính trước, mà với doanh nghiệp
-Việt Nam là vốn điều lệ chia cho mệnh giá 10 nghìn đồng. Giá lấy từ
-Yahoo, vốn điều lệ lấy từ DataCore.
+Việt Nam là vốn điều lệ chia cho mệnh giá 10 nghìn đồng. Cả giá lẫn vốn
+điều lệ đều lấy từ DataCore.
 
 Người đọc Việt Nam có thể dừng ở đơn vị đồng. Người đọc muốn so sánh với
 các nghiên cứu ở Mỹ cần đô la, nhưng DataCore không có tỷ giá theo ngày.
@@ -1025,45 +1353,48 @@ v_usd <- es_value(fit,
 )
 v_vnd
 #> <es_value> BHAR(0,1) x market value on day -1, in VND
-#>  group     n   total  ci              mean  median top5 ew_ar vw_ar 
-#>  All       413 3.29T  [-36.9T, 43.5T] 7.97B 92.1M  37%  0.41% 0.09% 
-#>  Decrease  148 6.06T  [-10.6T, 22.7T]   41B -833M  67%  0.31% 0.55% 
-#>  Increase  152 9.54T  [-7.05T, 26.1T] 62.7B 1.67B  64%  0.72% 0.63% 
-#>  No change 113 -12.3T [-38.7T, 14.1T] -109B -1.59B 65%  0.11% -1.15%
+#>  group     n   total  ci              mean   median top5 ew_ar vw_ar 
+#>  All       295 -6.88T [ -55T, 41.3T]  -23.3B 2.08B  41%  0.66% -0.14%
+#>  Decrease   73 -4.61T [-15.8T, 6.56T] -63.2B -527M  78%  0.16% -0.46%
+#>  Increase   94 6.45T  [-27.3T, 40.2T] 68.6B  1.53B  76%  0.48% 0.41% 
+#>  No change 128 -8.72T [-37.1T, 19.6T] -68.1B 3.57B  61%  1.08% -0.37%
 #>   95% t intervals, standard errors clustered by date.
 v_usd
 #> <es_value> BHAR(0,1) x market value on day -1, in USD at 2025-01-01 prices
 #>  group     n   total ci              mean   median top5 ew_ar vw_ar 
-#>  All       413  156M [-1.75B, 2.06B]  377K  4.94K  36%  0.41% 0.09% 
-#>  Decrease  148  246M [-563M, 1.05B]  1.66M   -37K  68%  0.31% 0.44% 
-#>  Increase  152  483M [-309M, 1.28B]  3.18M  89.8K  64%  0.72% 0.67% 
-#>  No change 113 -573M [-1.82B,  674M] -5.07M -81.7K 65%  0.11% -1.11%
+#>  All       295 -463M [-2.81B, 1.89B] -1.57M  108K  41%  0.66% -0.19%
+#>  Decrease   73 -207M [-750M,  336M]  -2.84M -26.1K 78%  0.16% -0.43%
+#>  Increase   94  278M [-1.42B, 1.97B] 2.96M  75.5K  78%  0.48% 0.37% 
+#>  No change 128 -534M [-1.87B,  807M] -4.17M  182K  60%  1.08% -0.46%
 #>   95% t intervals, standard errors clustered by date.
 ```
 
-413 trong số 413 sự kiện có giá trị vốn hóa. Trong (0, 1), các thông báo
-tăng cổ tức làm tài sản cổ đông tăng 483 triệu USD tính theo giá năm
-2025 (khoảng tin cậy 95% từ -309 đến 1,275 triệu USD), và các thông báo
-giảm cổ tức làm tăng 246 triệu USD (từ -563 đến 1,054 triệu USD). Cả hai
-khoảng tin cậy đều chứa giá trị không. Năm sự kiện lớn nhất chiếm 36%
-tổng giá trị gộp, nên một vài doanh nghiệp lớn quyết định các con số
-tổng, và sự kiện ở mức trung vị có giá trị khoảng 5 nghìn USD. Quy đổi
-chỉ thay đổi đơn vị, không thay đổi kết quả. Lợi suất bất thường theo
-trọng số vốn hóa là 0.09% tính bằng đồng và 0.09% tính bằng đô la theo
-giá cố định, và hai con số chỉ có thể khác nhau vì các sự kiện ở những
-năm khác nhau được quy đổi theo tỷ giá và mức giá khác nhau.
+295 trong số 295 sự kiện có giá trị vốn hóa. Trong (0, 1), tính bằng đô
+la theo giá năm 2025, tài sản cổ đông thay đổi 278 triệu USD với các
+thông báo tăng cổ tức (khoảng tin cậy 95% từ -1,418 đến 1,974 triệu
+USD), -534 triệu USD với các thông báo giữ nguyên và -207 triệu USD với
+các thông báo giảm (từ -750 đến 336 triệu USD). Mọi khoảng tin cậy đều
+chứa giá trị không. Năm sự kiện lớn nhất chiếm 41% tổng giá trị gộp, nên
+một vài doanh nghiệp lớn quyết định các con số tổng, và sự kiện ở mức
+trung vị có giá trị khoảng 108 nghìn USD. Lợi suất bất thường theo trọng
+số bằng nhau của mọi sự kiện là 0.66% và theo trọng số vốn hóa là
+-0.19%: đà tăng giá ở Mục 4 thuộc về các doanh nghiệp nhỏ hơn và gộp lại
+chỉ tạo thêm ít tài sản. Quy đổi chỉ thay đổi đơn vị, không thay đổi kết
+quả. Lợi suất theo trọng số vốn hóa là -0.14% tính bằng đồng và -0.19%
+tính bằng đô la theo giá cố định, và hai con số chỉ có thể khác nhau vì
+các sự kiện ở những năm khác nhau được quy đổi theo tỷ giá và mức giá
+khác nhau.
 
 Biểu đồ dưới đây xếp các sự kiện trong mỗi nhóm theo giá trị tuyệt đối
 rồi cộng dồn, bắt đầu từ sự kiện lớn nhất. Riêng thông báo tăng cổ tức
-lớn nhất đã có giá trị 241 triệu USD, khoảng một nửa tổng của nhóm, và ở
-hai nhóm còn lại, riêng sự kiện lớn nhất đã gần bằng tổng:
+lớn nhất làm tài sản cổ đông thay đổi -672 triệu USD, so với 278 triệu
+USD của cả nhóm:
 
 ``` r
 
 autoplot(v_usd) +
-  facet_wrap(~ factor(group, levels = names(by_news$fits), labels = c("Tăng", "Giữ nguyên", "Giảm")), scales = "free") +
+  facet_wrap(~ factor(group, levels = names(by_news$fits)), scales = "free") +
   labs(
-    x = "Sự kiện, xếp từ giá trị tuyệt đối lớn nhất",
     y = sprintf("Giá trị cộng dồn (USD, giá năm %s)", base_year),
     title = "Tài sản cổ đông trong (0, 1), sự kiện lớn nhất trước"
   )
@@ -1085,34 +1416,45 @@ nên cổ tức bằng cổ phiếu trả sau thời điểm đó không đượ
 trị vốn hóa bị đánh giá thấp tối đa bằng tỷ lệ chia cổ tức bằng cổ
 phiếu.
 
-## 12. Tóm tắt và lưu ý cho nghiên cứu của bạn
+## 13. Tóm tắt và lưu ý cho nghiên cứu của bạn
 
-- Trong (0, 1), nhóm tăng cổ tức đạt 0.72% và nhóm giảm 0.31%, chênh
-  lệch 0.40% không có ý nghĩa thống kê (p = 0.251). Trong năm phiên
-  trước thông báo, chênh lệch là 1.29% (p = 0.014). Nếu có thể, hãy ghi
-  ngày sự kiện theo lần công bố đầu tiên (nghị quyết HĐQT hoặc ĐHĐCĐ),
-  hoặc kiểm định các phiên trước thông báo.
-- Thông báo làm giá biến động với các đợt tăng cổ tức tạm ứng do HĐQT
-  quyết định, nhưng không với cổ tức đợt cuối mà ĐHĐCĐ đã thông qua
-  trước đó.
+- Nhóm tăng và nhóm giảm không khác nhau: chênh lệch trong (0, 1) là
+  0.33% (p = 0.568), và không cửa sổ nào phân biệt được hai nhóm. Trong
+  mẫu này, giá cổ phiếu Việt Nam không xem thay đổi cổ tức là thông tin
+  về lợi nhuận.
+- Thay vào đó, giá tăng theo độ lớn của khoản cổ tức. Trong (-5, 3), mỗi
+  điểm phần trăm tỷ suất cổ tức làm CAR tăng thêm 1.02%, một phần ba số
+  sự kiện có tỷ suất cao nhất đạt 6.78%, và đà tăng đảo chiều sau ngày
+  giao dịch không hưởng quyền. Hãy kiểm soát tỷ suất cổ tức trước khi
+  xem thay đổi cổ tức là tín hiệu, và dùng cả những cửa sổ kéo dài qua
+  ngày giao dịch không hưởng quyền.
+- Tác động của tỷ suất cổ tức là áp lực giá. Nó xếp hạng 1 trên 113 cửa
+  sổ của cùng các doanh nghiệp trong những ngày bình thường, dốc hơn ở
+  doanh nghiệp nhỏ, và mức giảm sau ngày giao dịch không hưởng quyền đi
+  theo khoản cổ tức. Cửa sổ ước lượng cho mỗi sự kiện sẵn một tập cửa sổ
+  placebo, nên hãy kiểm định một cơ chế ứng viên với chúng trước khi xem
+  nó là tin tức.
+- Thông báo tăng cổ tức tạm ứng và đợt cuối có phản ứng như nhau, nên
+  thời điểm ra quyết định không thể hiện trong phản ứng giá.
 - Biên độ dao động giá có thể làm chậm một phần phản ứng, nên cần kiểm
   định (0, 1) và (0, 3) bên cạnh ngày 0, và báo cáo số sự kiện chạm biên
   độ.
-- So sánh cổ tức với lần trước cùng loại, và tách cổ tức tiền mặt khỏi
-  cổ tức bằng cổ phiếu công bố cùng lúc, làm thay đổi mẫu và cần được
-  báo cáo.
+- Doanh nghiệp Việt Nam chia cổ tức của một năm thành các đợt với độ lớn
+  tùy ý. Hãy so sánh mỗi khoản chi trả với đợt tương ứng của năm tài
+  chính trước, không phải với lần chi trả liền trước. Hãy báo cáo quy
+  tắc đó và việc loại cổ tức bằng cổ phiếu công bố cùng lúc với cổ tức
+  tiền mặt làm mẫu thay đổi ra sao.
 - Kiểm tra cách điều chỉnh giá xử lý cổ tức tiền mặt trước khi nghiên
   cứu ngày giao dịch không hưởng quyền. Giá đóng cửa điều chỉnh của
-  Yahoo cho lợi suất tổng.
+  DataCore cho lợi suất tổng.
 - CAR trung bình của nhóm tăng cổ tức không cần hiệu chỉnh cho việc tự
   chọn tăng cổ tức, nhưng hồi quy CAR theo đặc điểm doanh nghiệp thì
   cần. Quy định chỉ được trả cổ tức từ lợi nhuận giữ lại là một ứng viên
   cho điều kiện loại trừ, nhưng trong mẫu này nó quá yếu để sử dụng.
-- Khi không có VN-Index miễn phí, danh mục thị trường xây dựng từ mẫu
-  bằng
-  [`es_market_return()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_market_return.md)
-  đủ dùng cho các cửa sổ ngắn. Hãy kiểm tra lịch giao dịch của danh mục
-  đó, vì Yahoo lấp ngày nghỉ và thiếu một số phiên.
+- Hãy đối chiếu lợi suất với biên độ hằng ngày. Lợi suất vượt biên độ là
+  dữ liệu sai, thiếu một lần điều chỉnh, hoặc một ngày cổ phiếu giao
+  dịch ở sàn khác. Hãy xác định sàn của mỗi doanh nghiệp vào ngày sự
+  kiện từ các thông báo chuyển sàn, không phải từ sàn niêm yết hiện tại.
 - Giá trị tiền tệ cần giá trị vốn hóa và, với người đọc ngoài Việt Nam,
   một đồng tiền báo cáo. Bảng GDP và CPI của DataCore cho tỷ giá VND/USD
   bình quân năm và mức giá của Mỹ, đủ cho
@@ -1134,6 +1476,10 @@ methodology under conditions of event-induced variance. *Journal of
 Financial Economics*, 30(2), 253-272.
 <https://doi.org/10.1016/0304-405X(91)90032-F>
 
+Brown, S. J., and Warner, J. B. (1985). Using daily stock returns: The
+case of event studies. *Journal of Financial Economics*, 14(1), 3-31.
+<https://doi.org/10.1016/0304-405X(85)90042-X>
+
 DeAngelo, H., DeAngelo, L., and Stulz, R. M. (2006). Dividend policy and
 the earned/contributed capital mix: A test of the life-cycle theory.
 *Journal of Financial Economics*, 81(2), 227-254.
@@ -1142,6 +1488,10 @@ the earned/contributed capital mix: A test of the life-cycle theory.
 Grullon, G., Michaely, R., and Swaminathan, B. (2002). Are dividend
 changes a sign of firm maturity? *Journal of Business*, 75(3), 387-424.
 <https://doi.org/10.1086/339889>
+
+Hartzmark, S. M., and Solomon, D. H. (2013). The dividend month premium.
+*Journal of Financial Economics*, 109(3), 640-660.
+<https://doi.org/10.1016/j.jfineco.2013.02.015>
 
 Heckman, J. J. (1979). Sample selection bias as a specification error.
 *Econometrica*, 47(1), 153-161. <https://doi.org/10.2307/1912352>
