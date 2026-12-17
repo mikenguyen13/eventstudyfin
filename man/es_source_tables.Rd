@@ -73,9 +73,13 @@ DataCore API; for another vendor, write \code{read} and call
 from the source.
 
 \strong{Returns.} The return on day t is
-\eqn{P_t a_t / (P_{t-1} a_{t-1}) - 1}, with \eqn{P} the close price and
-\eqn{a} the cumulative adjustment factor (splits, stock dividends,
-rights), computed per symbol over consecutive trading observations.
+\eqn{(P_t / a_t) / (P_{t-1} / a_{t-1}) - 1}, with \eqn{P} the close price
+and \eqn{a} the cumulative adjustment factor (cash and stock dividends,
+splits, rights), computed per symbol over consecutive trading
+observations. As with DataCore's \code{adj_ratio} and CRSP's \code{cfacpr}, prices
+are divided by the factor, which steps down on each ex-date (it halves at
+a 2-for-1 split). For a vendor whose factor multiplies, pass its
+reciprocal.
 Non-finite returns are set to missing and returns are floored at -99\%
 (limited liability). Quote units cancel out of returns.
 

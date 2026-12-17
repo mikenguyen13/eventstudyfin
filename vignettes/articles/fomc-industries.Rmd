@@ -16,16 +16,24 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height
 source("interactive-charts.R")
 ```
 
-**Abstract.** Bernanke and Kuttner (2005) estimate that a surprise
-25-basis-point cut in the federal funds rate target raises the CRSP
-value-weighted index by about one percent on the day of the announcement.
-This case study redoes their daily event study with data anyone can
-download: FOMC announcement dates and monetary policy surprises from the
-Federal Reserve Bank of San Francisco, and daily market and industry
-returns from Kenneth French's data library. It then uses the package for
-the two parts of the question that a single regression does not settle:
-inference when every industry shares the same event dates, and whether
-industries react more or less than their market betas imply.
+**Abstract.** When the Federal Reserve tightens by surprise, industries
+whose demand or balance sheets depend on credit fall more than their
+market betas imply, and defensive industries fall less. Over the 139 FOMC
+announcements from June 1989 to December 2002, a portfolio long housing,
+durable goods and financial industries and short food, drink, tobacco,
+drugs and utilities loses 4.5% beyond its beta per percentage point of
+surprise tightening (t = -3.0, permutation p < 0.001). High tech reacts
+most of all, but only as much as its beta implies, so the duration of
+cash flows adds nothing measurable beyond beta. Outside the paper's
+sample the gap keeps its sign but is not significant, because those
+samples have fewer meetings or smaller surprises. The case study first redoes the daily
+event study of Bernanke and Kuttner (2005), who find that a surprise
+25-basis-point cut raises the CRSP value-weighted index by about one
+percent on the day, with data anyone can download: FOMC announcement
+dates and monetary policy surprises from the Federal Reserve Bank of San
+Francisco, and daily market and industry returns from Kenneth French's
+data library. Here the same cut is worth 1.6%. Along the way it shows
+inference when every industry shares the same event dates.
 
 ```{r}
 library(eventstudyfin)
@@ -412,7 +420,166 @@ also fall more than their betas imply. Food, drugs, tobacco and defence,
 industries whose earnings depend little on the cycle, rise relative to
 their betas.
 
-# 6. Beyond the paper's sample
+# 6. Why some industries react more
+
+Section 5 measured how much each industry moves. Theory says why some
+should move more than others, and each reason names industries. A
+surprise tightening raises the cost of credit, and spending on houses,
+cars and other durable goods is the spending most often paid for with
+credit, so demand for them falls most (Bernanke and Kuttner 2005,
+Ehrmann and Fratzscher 2004). Banks and other financial firms fund
+long-term assets with short-term debt, so their values fall when rates
+rise unexpectedly (English, Van den Heuvel and Zakrajsek 2018). A stock
+whose cash flows lie far in the future, as in technology, loses more
+value when discount rates rise. Food, drink, tobacco, drugs and
+utilities sell goods whose demand depends little on credit or the
+cycle, so they should lose least.
+
+Each channel becomes a group of the 49 industries, fixed before
+estimating anything in this section:
+
+| Channel | Industries | Prediction beyond beta |
+|---|---|---|
+| Housing and durables | Autos, BldMt, Cnstr, RlEst | falls |
+| Finance | Banks, Fin | falls |
+| Long duration | Hardw, Softw, Chips | falls |
+| Defensive | Food, Beer, Smoke, Drugs, Util | rises |
+
+Insurers are left out, because higher rates can help an insurer whose
+guaranteed policies run longer than its assets. The figure of section 5
+already showed banks, food, drugs and tobacco near the ends of the
+ranking, so the meetings of 1989 to 2002 are not a clean test of these
+groups. The meetings outside the paper's sample are.
+
+Each group becomes one equally weighted portfolio, and a gap portfolio
+holds the housing and finance industries long and the defensive
+industries short. A portfolio has one return per day, so each meeting is
+one observation and the shared event date needs no correction. The
+market model removes each portfolio's beta, so the slope on the surprise
+is the response beyond beta, as in section 5. One fit covers every
+meeting from 1988 to 2023 except the two emergency cuts of March 2020
+that section 7 discusses:
+
+```{r}
+chan_sets <- list(
+  Housing = c("Autos", "BldMt", "Cnstr", "RlEst"), Finance = c("Banks", "Fin"),
+  Duration = c("Hardw", "Softw", "Chips"), Defensive = c("Food", "Beer", "Smoke", "Drugs", "Util")
+)
+chan_ret <- sapply(chan_sets, function(k) rowMeans(x$ind49[, k]))
+chan_ret <- cbind(chan_ret, Gap = rowMeans(x$ind49[, unlist(chan_sets[1:2])]) - chan_ret[, "Defensive"])
+fit_chan <- es_fit(study(long(chan_ret)), model = "market")
+chan0 <- es_car(fit_chan, c(0, 0))
+chan0 <- chan0[!chan0$date %in% as.Date(c("2020-03-03", "2020-03-15")), ]
+chan0$era <- ifelse(chan0$date >= as.Date("2008-12-16"), "From 12/2008",
+  ifelse(chan0$date >= as.Date(bk[1]) & chan0$date <= as.Date(bk[2]), "1989-2002", "1988-89 and 2003-08")
+)
+chan0$era <- factor(chan0$era, c("1989-2002", "1988-89 and 2003-08", "From 12/2008"))
+chan_est <- do.call(rbind, lapply(split(chan0, chan0$era), function(k) {
+  cbind(era = k$era[1], meetings = length(unique(k$date)), slopes(industry_cs(k)))
+}))
+chan_est$t <- chan_est$estimate / chan_est$se
+print(chan_est, digits = 2, row.names = FALSE)
+```
+
+`industry_cs()` and `slopes()` are the helpers of section 5, here
+applied to a data frame of CARs rather than a fit. With one portfolio
+per channel the date clusters hold five observations each.
+
+```{r, include = FALSE}
+ce <- function(e, p, v = "estimate") chan_est[[v]][chan_est$era == e & chan_est$industry == p]
+beta_bk <- fit_chan$params[fit_chan$params$event_id %in% chan0$event_id[chan0$era == "1989-2002"], ]
+beta_bk <- tapply(beta_bk$beta_market, beta_bk$firm, mean)
+```
+
+From 1989 to 2002 housing, finance and the defensive industries move
+as predicted. Per
+percentage point of surprise tightening, housing and durables lose
+`r sprintf("%.1f", -ce("1989-2002", "Housing"))`% beyond their beta
+(t = `r sprintf("%.1f", ce("1989-2002", "Housing", "t"))`), finance
+loses `r sprintf("%.1f", -ce("1989-2002", "Finance"))`%
+(t = `r sprintf("%.1f", ce("1989-2002", "Finance", "t"))`), and the
+defensive industries gain
+`r sprintf("%.1f", ce("1989-2002", "Defensive"))`%
+(t = `r sprintf("%.1f", ce("1989-2002", "Defensive", "t"))`). The gap
+portfolio loses `r sprintf("%.1f", -ce("1989-2002", "Gap"))`%
+(t = `r sprintf("%.1f", ce("1989-2002", "Gap", "t"))`). Duration is the
+exception. High tech reacts most of the ten industries in section 5, and
+the computer, software and chip portfolio has the largest beta of the
+five, `r sprintf("%.2f", beta_bk[["Duration"]])`. Beyond that beta it
+moves `r sprintf("%.1f", ce("1989-2002", "Duration"))`%
+(t = `r sprintf("%.1f", ce("1989-2002", "Duration", "t"))`). Whatever
+higher discount rates do to long-duration stocks on FOMC days, their
+beta from ordinary days already captures it.
+
+A t statistic over `r ce("1989-2002", "Gap", "meetings")` meetings
+still leans on normal tails, and section 3 showed that a few meetings
+carry much of the market's slope. A permutation test does not need
+either. Shuffling the surprises across the meetings of 1989 to 2002
+breaks any link between surprise and return, and the share of 9,999
+shuffles that give a slope at least as steep as the gap portfolio's is
+its p-value:
+
+```{r}
+gap_bk <- chan0[chan0$era == "1989-2002" & chan0$firm == "Gap", ]
+gap_slope <- coef(lm(car ~ mps, gap_bk))[["mps"]]
+set.seed(1)
+perm_gap <- replicate(9999, coef(lm(gap_bk$car ~ sample(gap_bk$mps)))[[2]])
+perm_p <- (1 + sum(abs(perm_gap) >= abs(gap_slope))) / (1 + length(perm_gap))
+perm_p
+```
+
+Only `r sum(abs(perm_gap) >= abs(gap_slope))` of the 9,999 shuffles
+match it. The figure adds the meetings the groups could not have been
+chosen on:
+
+```{r, fig.alt = "Response beyond beta to a one-point surprise tightening of five portfolios, with 95 percent intervals clustered by date, in three samples of FOMC meetings. In 1989 to 2002 housing, finance and the gap portfolio are negative and defensive positive, with the finance, defensive and gap intervals excluding zero, and duration's interval includes zero. In 1988-89 and 2003-08, and from December 2008, the housing, finance, defensive and gap estimates keep their signs with wide intervals that include zero, and duration is slightly positive.", fig.height = 3.8}
+ggplot(chan_est, aes(estimate, factor(industry, rev(colnames(chan_ret))), colour = era)) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_pointrange(aes(xmin = estimate - 1.96 * se, xmax = estimate + 1.96 * se),
+    position = position_dodge(width = 0.6), size = 0.3
+  ) +
+  scale_colour_manual(values = c("#1d5f99", "#d08c00", "#9e2a2b")) +
+  labs(
+    x = "Response beyond beta (% per point of surprise)", y = NULL, colour = NULL,
+    title = "Channel portfolios on FOMC days",
+    subtitle = "Day-0 market-model abnormal returns, 95% intervals clustered by date"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+later <- chan_est[chan_est$era != "1989-2002" & chan_est$industry %in% c("Housing", "Finance", "Defensive"), ]
+n_same <- sum(sign(later$estimate) == sign(mapply(ce, "1989-2002", later$industry)))
+sd_era <- with(chan0[chan0$firm == "Gap", ], 100 * tapply(mps, era, sd))
+```
+
+Outside the paper's sample the evidence is weaker. In 1988-89 and
+2003-08, `r ce("1988-89 and 2003-08", "Gap", "meetings")` meetings
+before the lower bound, the gap portfolio's slope is
+`r sprintf("%.1f", ce("1988-89 and 2003-08", "Gap"))`
+(t = `r sprintf("%.1f", ce("1988-89 and 2003-08", "Gap", "t"))`), and
+from December 2008 it is `r sprintf("%.1f", ce("From 12/2008", "Gap"))`
+(t = `r sprintf("%.1f", ce("From 12/2008", "Gap", "t"))`). Housing,
+finance and defensive keep the sign of 1989-2002 in `r n_same` of their
+`r nrow(later)` later estimates, and none is significant. Duration turns
+positive. The later samples have little power. They hold fewer
+meetings, or smaller surprises: the standard deviation of the surprise is
+`r sprintf("%.1f", sd_era[["1989-2002"]])` basis points in 1989-2002,
+`r sprintf("%.1f", sd_era[["1988-89 and 2003-08"]])` in 1988-89 and
+2003-08 and `r sprintf("%.1f", sd_era[["From 12/2008"]])` from December
+2008, and a daily return buries a small surprise in the rest of the
+day's news (section 7). These samples do not contradict the channels,
+and they do not confirm them. Intraday returns of the industry
+portfolios over the 30 minutes around each announcement would.
+
+The channels that work beyond beta are the ones that run through
+credit: the demand for houses, cars and other durable goods, and the
+balance sheets of banks and other financial firms. They explain why the industries of section 5
+depart from their betas, in the direction theory predicts and with a
+p-value that does not depend on treating industries on one date as
+independent.
+
+# 7. Beyond the paper's sample
 
 The surprises run to December 2023. Over all 36 years the slope is much
 weaker:
@@ -500,7 +667,7 @@ ggplot(all0, aes(100 * mps, 100 * car)) +
   theme(legend.position = "bottom")
 ```
 
-# 7. What replicates
+# 8. What replicates
 
 * The market's same-day response to a surprise tightening is negative,
   large and significant over the paper's sample, with the same share of
@@ -514,6 +681,11 @@ ggplot(all0, aes(100 * mps, 100 * car)) +
 * Treating industries on a shared date as independent events overstates
   significance; date clustering, date portfolios and the overlap-weighted
   Kolari-Pynnonen test correct it.
+* Beyond the paper, the departures from beta follow the credit channels.
+  Fix the industries of each channel before estimating, hold each group
+  as one portfolio so that every meeting is one observation, and check
+  the result on meetings the groups were not chosen on. Here those
+  meetings have too little power to confirm it.
 
 # References
 
@@ -526,6 +698,14 @@ reaction to Federal Reserve policy? *Journal of Finance*, 60(3),
 1221-1257. Working paper version: Finance and Economics Discussion Series
 2004-16, Federal Reserve Board.
 <https://www.federalreserve.gov/pubs/feds/2004/200416/200416pap.pdf>
+
+Ehrmann, M., & Fratzscher, M. (2004). Taking stock: Monetary policy
+transmission to equity markets. *Journal of Money, Credit and Banking*,
+36(4), 719-737. <https://doi.org/10.1353/mcb.2004.0063>
+
+English, W. B., Van den Heuvel, S. J., & Zakrajsek, E. (2018). Interest
+rate risk and bank equity valuations. *Journal of Monetary Economics*, 98,
+80-97. <https://doi.org/10.1016/j.jmoneco.2018.04.010>
 
 French, K. R. Data Library.
 <https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html>

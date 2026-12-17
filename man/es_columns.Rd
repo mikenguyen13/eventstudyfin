@@ -23,14 +23,15 @@ es_columns(
 }
 \arguments{
 \item{symbol, date, close, adj}{Price table: ticker, trading date, close
-price and cumulative adjustment factor (\code{NULL} if prices are already
-adjusted).}
+price and cumulative adjustment factor that divides the close (\code{NULL}
+if prices are already adjusted).}
 
 \item{event_symbol, event_date, event_code, event_title, ex_date, record_date, exchange}{Event table columns; \code{NULL} skips an optional one.}
 
 \item{date_format, event_date_format, ex_date_format}{Date formats
 (\code{\link[=strptime]{strptime()}} codes). Ex-dates and record dates are often \code{dd/mm/yyyy}
-while trading dates are ISO, so each has its own format.}
+while trading dates are ISO, so each has its own format. Dates that do
+not match their format are read as ISO \code{yyyy-mm-dd}.}
 }
 \value{
 A named list.

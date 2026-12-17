@@ -23,7 +23,7 @@ A data frame (\code{es_read()}) or a tibble (\code{es_prices()}).
 \code{es_read()} returns any table of a source built with \code{\link[=es_source_tables]{es_source_tables()}}
 (or \code{\link[=es_source_files]{es_source_files()}}, \code{\link[=es_source_s3]{es_source_s3()}}, \code{\link[=es_source_datacore]{es_source_datacore()}}) as the
 vendor delivers it, e.g. \code{"listings"} or \code{"fundamentals"}. \code{es_prices()}
-returns daily \code{firm}, \code{date}, \code{adj_close} (close times the adjustment
+returns daily \code{firm}, \code{date}, \code{adj_close} (close divided by the adjustment
 factor) and the simple return \code{ret}, computed as for the event study. Use
 them to build stock universes, market capitalisation and inputs for
 \code{\link[=es_build_factors]{es_build_factors()}}.

@@ -18,11 +18,11 @@ test_that("a files source feeds a full event study", {
   expect_lt(tt$p_value, 0.01) # injected +3% announcement return
 })
 
-test_that("returns use close * adjustment factor (no jump at a split)", {
+test_that("returns use close / adjustment factor (no jump at a split)", {
   raw <- read_table_file(file.path(es_example_files("VN"), "prices.csv"))
   r <- table_returns(raw, es_columns())
   s1 <- raw[raw$symbol == "S01", ]
-  adj <- as.numeric(s1$close_price) * as.numeric(s1$adj_ratio)
+  adj <- as.numeric(s1$close_price) / as.numeric(s1$adj_ratio)
   expect_equal(r$ret[r$firm == "S01"], adj[-1] / adj[-nrow(s1)] - 1, tolerance = 1e-12)
   naive <- as.numeric(s1$close_price[-1]) / as.numeric(s1$close_price[-nrow(s1)]) - 1
   expect_gt(max(abs(naive)), 0.4) # unadjusted prices halve at the split
@@ -32,6 +32,19 @@ test_that("returns use close * adjustment factor (no jump at a split)", {
     es_columns(adj = NULL)
   )
   expect_equal(r2$ret, -0.99) # floored at -99%
+})
+
+test_that("a cash dividend leaves no drop and ISO ex-dates are read", {
+  # VND 2,000 paid on an 80,000 close: DataCore's factor steps from 1.025 to 1
+  p <- data.frame(
+    symbol = "A", date = c("2024-06-21", "2024-06-24"), close_price = c("80", "78"),
+    adj_ratio = c("1.025", "1")
+  )
+  expect_equal(table_returns(p, es_columns())$ret, 78 / (80 / 1.025) - 1)
+  expect_equal(
+    parse_date(c("14/08/2019", "2019-08-14", NA), "%d/%m/%Y"),
+    as.Date(c("2019-08-14", "2019-08-14", NA))
+  )
 })
 
 test_that("column mapping, date formats and a custom read() work", {

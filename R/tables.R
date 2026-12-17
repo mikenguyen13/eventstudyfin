@@ -17,9 +17,13 @@
 #' from the source.
 #'
 #' **Returns.** The return on day t is
-#' \eqn{P_t a_t / (P_{t-1} a_{t-1}) - 1}, with \eqn{P} the close price and
-#' \eqn{a} the cumulative adjustment factor (splits, stock dividends,
-#' rights), computed per symbol over consecutive trading observations.
+#' \eqn{(P_t / a_t) / (P_{t-1} / a_{t-1}) - 1}, with \eqn{P} the close price
+#' and \eqn{a} the cumulative adjustment factor (cash and stock dividends,
+#' splits, rights), computed per symbol over consecutive trading
+#' observations. As with DataCore's `adj_ratio` and CRSP's `cfacpr`, prices
+#' are divided by the factor, which steps down on each ex-date (it halves at
+#' a 2-for-1 split). For a vendor whose factor multiplies, pass its
+#' reciprocal.
 #' Non-finite returns are set to missing and returns are floored at -99%
 #' (limited liability). Quote units cancel out of returns.
 #'
@@ -200,13 +204,14 @@ es_source_datacore <- function(tables = list(prices = "dataset_historical_price"
 #' match your files.
 #'
 #' @param symbol,date,close,adj Price table: ticker, trading date, close
-#'   price and cumulative adjustment factor (`NULL` if prices are already
-#'   adjusted).
+#'   price and cumulative adjustment factor that divides the close (`NULL`
+#'   if prices are already adjusted).
 #' @param event_symbol,event_date,event_code,event_title,ex_date,record_date,exchange
 #'   Event table columns; `NULL` skips an optional one.
 #' @param date_format,event_date_format,ex_date_format Date formats
 #'   ([strptime()] codes). Ex-dates and record dates are often `dd/mm/yyyy`
-#'   while trading dates are ISO, so each has its own format.
+#'   while trading dates are ISO, so each has its own format. Dates that do
+#'   not match their format are read as ISO `yyyy-mm-dd`.
 #' @return A named list.
 #' @family data sources
 #' @export
@@ -225,7 +230,7 @@ es_columns <- function(symbol = "symbol", date = "date", close = "close_price", 
 #' `es_read()` returns any table of a source built with [es_source_tables()]
 #' (or [es_source_files()], [es_source_s3()], [es_source_datacore()]) as the
 #' vendor delivers it, e.g. `"listings"` or `"fundamentals"`. `es_prices()`
-#' returns daily `firm`, `date`, `adj_close` (close times the adjustment
+#' returns daily `firm`, `date`, `adj_close` (close divided by the adjustment
 #' factor) and the simple return `ret`, computed as for the event study. Use
 #' them to build stock universes, market capitalisation and inputs for
 #' [es_build_factors()].
@@ -487,16 +492,26 @@ datacore_reader <- function(tables, start, end, symbols, collect, index_symbols)
   }
 }
 
+# Dates in `format`, or ISO where they do not match it: vendors change
+# formats (DataCore moved its ex-dates from dd/mm/yyyy to ISO in 2026).
+parse_date <- function(x, format) {
+  x <- as.character(x)
+  d <- as.Date(x, format = format)
+  miss <- is.na(d) & !is.na(x)
+  d[miss] <- as.Date(x[miss], format = "%Y-%m-%d")
+  d
+}
+
 # Event table -> contract events, each date parsed with its own format.
 table_events <- function(ev, cl, codes, symbols, from, to) {
   col <- function(nm) if (is.null(cl[[nm]]) || !cl[[nm]] %in% names(ev)) NA else ev[[cl[[nm]]]]
   check_columns(ev, c(event_symbol = cl$event_symbol, event_date = cl$event_date), "events table")
   out <- data.frame(
     firm = toupper(trimws(ev[[cl$event_symbol]])),
-    event_date = as.Date(as.character(ev[[cl$event_date]]), format = cl$event_date_format),
+    event_date = parse_date(ev[[cl$event_date]], cl$event_date_format),
     event_code = col("event_code"), event_title = col("event_title"),
-    ex_date = as.Date(as.character(col("ex_date")), format = cl$ex_date_format),
-    record_date = as.Date(as.character(col("record_date")), format = cl$ex_date_format),
+    ex_date = parse_date(col("ex_date"), cl$ex_date_format),
+    record_date = parse_date(col("record_date"), cl$ex_date_format),
     exchange = col("exchange"), stringsAsFactors = FALSE
   )
   keep <- !is.na(out$event_date) &
@@ -519,8 +534,8 @@ table_returns <- function(p, cl, keep_price = FALSE) {
   adj <- if (is.null(cl$adj)) 1 else as.numeric(p[[cl$adj]])
   p <- data.frame(
     firm = toupper(trimws(p[[cl$symbol]])),
-    date = as.Date(as.character(p[[cl$date]]), format = cl$date_format),
-    px = as.numeric(p[[cl$close]]) * adj, stringsAsFactors = FALSE
+    date = parse_date(p[[cl$date]], cl$date_format),
+    px = as.numeric(p[[cl$close]]) / adj, stringsAsFactors = FALSE
   )
   p <- p[!is.na(p$date) & !duplicated(p[c("firm", "date")], fromLast = TRUE), , drop = FALSE]
   p <- p[order(p$firm, p$date), , drop = FALSE]
@@ -571,9 +586,9 @@ example_files_vn <- function(n_firms, seed) {
       r <- pmin(pmax(r, -0.07), 0.07) # HOSE-style price limit
       price <- 20 * cumprod(1 + r) # thousand VND
       adj <- rep(1, n)
-      adj[seq_len(sample(50:(n - 50), 1) - 1)] <- 0.5 # 2-for-1 split
+      adj[seq_len(sample(50:(n - 50), 1) - 1)] <- 2 # 2-for-1 split
       data.frame(
-        symbol = syms[i], date = format(days), close_price = round(price / adj, 2),
+        symbol = syms[i], date = format(days), close_price = round(price * adj, 2),
         adj_ratio = adj, unit = 1000
       )
     })
@@ -604,7 +619,7 @@ example_files_vn <- function(n_firms, seed) {
     # book equity scaled to each firm's December market capitalisation
     dec <- prices[format(as.Date(prices$date), "%m") == "12", ]
     dec_cap <- tapply(
-      dec$close_price * dec$adj_ratio * shares[match(dec$symbol, syms)],
+      dec$close_price / dec$adj_ratio * shares[match(dec$symbol, syms)],
       list(dec$symbol, format(as.Date(dec$date), "%Y")), mean
     )
     fund <- expand.grid(symbol = syms, fiscal_year = 2020:2022, stringsAsFactors = FALSE)
