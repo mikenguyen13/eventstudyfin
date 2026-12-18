@@ -705,7 +705,45 @@ quarter in four sessions is not in doubt, but with one date and ten
 correlated firms the formal evidence for it is weaker than the
 parametric tests suggest.
 
-# 9. Notes for your own study
+# 9. What the evidence says
+
+The report cost the ten group firms `r pct(-caar("Adani", "(0,0)"))` on
+its first session and `r pct(-caar("Adani", "(0,3)"))` over the four
+sessions to the close of the offering, against the NIFTY 50. The three
+benchmarks of section 8 put the four-session loss between
+`r sprintf("%.1f", -max(cmp[, "Adani (0,3)"]))`% and
+`r sprintf("%.1f", -min(cmp[, "Adani (0,3)"]))`%. The loss survives the
+two tests the diagnostics leave, but its Kolari-Pynnonen placebo p-value
+is `r sprintf("%.3f", pl$p_value[pl$test == "kp"])`. The fall is not in
+doubt. The formal evidence for it is weaker than the parametric tests
+suggest.
+
+The loss reached the two state-owned lenders through their exposure. SBI
+and LIC did `r sprintf("%.1f", -100 * lend_all$coef$estimate[2])` points
+worse than the control firms over (0, +3), a gap matched by
+`r ranked(lend_all)` of `r lend_all$coef$n_placebo[2]` placebo windows,
+while the private financials moved by no more than `r pct(peer_max)` on
+any of those days. That argues against a general sale of Indian
+financials. The verdict rests on two lenders, though, and against the
+private financials alone the
+`r sprintf("%.1f", -100 * lend_fin$coef$estimate[2])`-point gap is
+significant only at 10%. Within the group, ten firms are too few to judge
+Hindenburg's claim of overvaluation.
+
+All the firms share one date, so the sample is one draw of the common
+shock. A loss of `r pct(-pre$estimate[pre$test == "t"])` in the five days
+before the report, not significant under the robust tests, leaves room
+for anticipation. The NIFTY 50 holds Adani stocks and SBI and so absorbs
+part of the loss. Price bands spread six stocks' losses past day +3.
+The lenders' loss also cannot separate the loans and holdings from the
+risk that the state would ask them to support the group.
+
+Market values of SBI and LIC would let a study compare each lender's
+loss in rupees with its disclosed exposure. Each group firm's leverage,
+pledged promoter shares and valuation ratios before the report would
+test Hindenburg's own argument.
+
+# 10. Notes for your own study
 
 * Day 0. A report published in New York on one date reaches Indian
   investors on the next. Find the time in IST and compare it with the

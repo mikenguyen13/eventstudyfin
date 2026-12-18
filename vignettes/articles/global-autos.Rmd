@@ -793,7 +793,45 @@ factors, so the model check compares only the
 `r sum(s$check == "models")` models that need the market alone. The
 factor models are those of Section 7.3.
 
-# 10. Notes for your own study
+# 10. What the evidence says
+
+Carmakers lost on the US auto tariff. Over (-1, +1) the average maker
+lost `r sprintf("%.1f", -caar)`% against its home index, and between
+`r sprintf("%.1f", -100 * max(caar_t$estimate))` and
+`r sprintf("%.1f", -100 * min(caar_t$estimate))` percent across the six
+benchmarks. Every specification finds a loss, but its significance
+is marginal once the shared date is allowed for. The Kolari-Pynnonen
+baseline gives p = `r round(rob$baseline$p_value, 3)`, and against
+placebo dates the t test gives p = `r round(p_of("placebo", "t"), 3)`.
+
+Who lost follows exposure to US tariffs. A firm's abnormal return on 3
+February 2025 ranks `r rk("2025-02-03", "rank")` of `r n_days` days at
+predicting its March loss and explains
+`r sprintf("%.0f", 100 * cs_us$r_squared)`% of the variation across
+firms, and the slope passes a placebo test (p =
+`r sprintf("%.3f", cf$p_value)`). The falsification day, the global
+sell-off of 5 August, ranks `r rk("2024-08-05", "rank")`, so sensitivity
+to a broad sell-off does not explain who lost. The February reaction
+also accounts for about
+`r sprintf("%.0f", 100 * (1 - cs_both$estimate[3] / cs_cn$estimate[2]))`%
+of the Chinese makers' gain. The verdict is suggestive. The other day
+chosen in advance ranks only `r rk("2024-11-26", "rank")`, and with two
+days chosen the chance that one ranks this high by luck about doubles.
+
+One event date makes the 23 firms a single cluster. Carmakers are part
+of every market benchmark, most of all the Nikkei 225 and the DAX, so
+the benchmark absorbs some of the effect. Part of the news may have
+reached New York on 26 March. The February reaction is a proxy for
+where each firm builds and sells, and for the Chinese makers it also
+carries the days Hong Kong was closed. With two firms in some regions,
+regional gaps cannot be tested.
+
+Each maker's US sales by plant of origin would measure the exposure
+directly. A benchmark without carmakers would show how much of the loss
+the home indices absorb, and more makers per region would let the
+regional gaps be tested.
+
+# 11. Notes for your own study
 
 * **Licences.** The JKP data are licensed CC BY-NC 4.0, so cite Jensen,
   Kelly and Pedersen (2023) and use them for non-commercial work. AQR and

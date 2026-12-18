@@ -713,7 +713,43 @@ federal loss cannot be told from noise. The case for an election effect
 rests on the gap to the private firms on the same day (Sections 5 and 6.1) and on
 how far Petrobras and Banco do Brasil fell.
 
-# 8. Notes for your own study
+# 8. What the evidence says
+
+Who controlled a firm shaped how it reacted to the election. On 31
+October the four federal firms lost `r pct(-c2[["Federal"]])` against
+the Ibovespa while private firms gained `r pct(c2[["Private"]])`. The
+test to trust is the placebo of Section 6.1, which keeps the correlation
+of firms on one day. Against 199 ordinary days the federal gap of
+`r pp(cd("Runoff", "(0,0)", "federal"))` points has p =
+`r sprintf("%.3f", cd("Runoff", "(0,0)", "federal", "p_value"))`, and
+every benchmark puts it at about 5 to 6 points.
+
+Of the three predictions fixed in advance, two hold in part and one
+fails. Federal control explains the runoff but not the first round, and
+state control explains the first round, when state firms beat private
+firms by `r pp(cd("First round", "(0,0)", "state_gov"))` points (p =
+`r sprintf("%.3f", cd("First round", "(0,0)", "state_gov", "p_value"))`).
+The day 0 CARs of the two rounds correlate at
+`r sprintf("%.2f", rho_rounds)`, which rules out one federal exposure
+priced in both. The federal verdict rests on Petrobras and Banco do
+Brasil. The two insurers barely moved.
+
+On its own the federal loss cannot be told from noise. Four firms give
+a minimum detectable CAR of `r pct(rob$results$mde$mde[1])`, and with
+every event of a round on one day there is no bootstrap by date. The
+federal firms lost `r pct(-caar(runoff, c(-5, -1))[["Federal"]])` in
+the week before the runoff, so day 0 sees only the news not yet priced.
+The same ballots chose the governors, so these data cannot say whether
+Sabesp and Copasa rose on the national or the state result. Yahoo keeps
+no delisted firms.
+
+A daily measure of the odds of a Lula win, from prediction markets or
+poll aggregates, would turn every day of the campaign into a measure of
+each firm's exposure and show whether the first round moved those odds
+at all. A database with dead firms, read with `es_source_tables()`,
+would add the firms Yahoo dropped.
+
+# 9. Notes for your own study
 
 * Sunday events. Brazilian elections fall on Sundays. Give `es_data()` the
   date of the vote and it moves day 0 to Monday. The close in force

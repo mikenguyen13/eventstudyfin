@@ -740,7 +740,49 @@ tests in the battery they leave only the Kolari-Pynnonen and generalized
 rank tests to trust. Both reject. The minimum detectable two-day CAR,
 `r pct(rob$results$mde$mde[1])`, is less than half the loss we measure.
 
-# 9. Notes for your own study
+# 9. What the evidence says
+
+London-listed firms lost against their own market. The two-day CAAR in
+sterling is `r pct(g_t$estimate)`, with `r pct(a(0), 2)` on 24 June and
+`r pct(a(1), 2)` on 27 June. All `r nrow(rs)` specifications of the
+robustness battery keep the sign. The two tests the diagnostics leave,
+Kolari-Pynnonen and the generalized rank test, both reject, and no
+placebo date matched the Kolari-Pynnonen statistic of
+`r sprintf("%.2f", kp01$statistic)`. FTSE 250 firms lost
+`r pct(-cs$coef$estimate[2])` more than FTSE 100 firms, and the gap
+barely depends on the currency.
+
+The losers were the firms exposed to UK-specific news, not the firms
+that moved with sterling on ordinary days. Sterling betas give a slope
+of `r sprintf("%.2f", cs_b$estimate[2])` where the currency account
+predicts `r sprintf("%.2f", s01)`. Reactions to earlier Brexit news
+predict well instead. Of `r n_days` pre-vote days, 20 June and 22
+February rank `r rh("2016-06-20", "rank")` and
+`r rh("2016-02-22", "rank")`, with the predicted signs and placebo
+p-values of about `r sprintf("%.3f", rh("2016-06-20", "rank") / n_days)`
+and `r sprintf("%.3f", rh("2016-02-22", "rank") / n_days)`. That is
+strong evidence for two days named from the news, but it comes from one
+cross-section of 115 firms.
+
+The loss is the surprise, not the value of leaving. Prices already
+carried some chance of Leave, and abnormal returns were positive on 17
+and 20 June as polls moved to Remain. Its size also depends on the
+benchmark, `r pct(w_t$estimate)` against developed markets in dollars.
+One shared date makes 115 firms worth far fewer independent
+observations and leaves no dates to bootstrap. The sample is the
+survivors, with half of the drawn FTSE 250 firms missing from Yahoo.
+One day's reaction measures exposure with noise, and the FTSE 250 still
+lost `r pct(-cs_rf$estimate[2])` more than that exposure predicts, for
+reasons these data cannot name.
+
+A database with delisted firms, such as LSEG Datastream, would restore
+the firms taken over since. The revenue or affiliate shares of Davies
+and Studnicka (2018), with market capitalisation, would measure
+exposure directly and show whether the FTSE 250 gap is dependence on
+the UK economy or size. Polls or betting odds on the eve of the vote
+would show how much of the result prices already held.
+
+# 10. Notes for your own study
 
 * Units. Check the currency code of every London line before using
   price levels: `GBp` is pence, `GBP` pounds, and some lines trade in

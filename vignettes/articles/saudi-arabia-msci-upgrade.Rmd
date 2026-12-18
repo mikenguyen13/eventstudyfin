@@ -667,7 +667,41 @@ close to the baseline's `r sprintf("%.2f", rob$baseline$p_value)`. The
 placebo agrees with the normal approximation: the rise is unusual for
 the index but falls short of 5%.
 
-# 7. Notes for your own study
+# 7. What the evidence says
+
+MSCI's decision was followed by a small rise that did not last. Over
+Thursday and Sunday the index of constituents rose
+`r pct(g$car[g$event == "MSCI"])` beyond what world stocks and oil
+explain (p = `r sprintf("%.2f", g$p_value[g$event == "MSCI"])`), 100
+placebo dates give p =
+`r sprintf("%.2f", rs$p_value[rs$check == "placebo" & rs$test == "patell"])`,
+and only a 120-day estimation window brings the p-value below 5%. By day
++10 the index stood `r pct(abs(lz(3, "car")))`
+`r if (lz(3, "car") < 0) "below" else "above"` where it was before day 0.
+
+Index demand does not explain the rise. The 18 stocks MSCI would not add
+rose `r pct(pz(1, "event_coef"))`, the constituents' advantage net of the
+placebo mean was `r pts(pz(2, "estimate"))` points (placebo p =
+`r sprintf("%.2f", pz(2, "p_value"))`), and a larger FIF went with a
+smaller gain. A lower cost of capital fits a market-wide rise but not one
+that is gone in two weeks. The verdict on demand is a null, not proof,
+since the interval for the gap still allows a premium of up to
+`r pts(pz(2, "conf_high"))` points.
+
+The constituents and their FIFs had been public since February, so by
+June the news was the decision, not which stocks the funds would buy. Most
+of the reaction came on the Sunday that also priced the OPEC agreement of
+22 June, which the benchmark captures only through Brent. The index fell
+about 4% before the decision and gave back its gain after, so the answer
+depends on the window. The test rests on one series, built from Yahoo
+prices of 31 constituents.
+
+Prices through the inclusion dates of 2019 would show whether the
+constituents rose when the funds bought. Foreign holdings by stock would
+show who bought in June 2018, and the Tadawul All Share Index from a data
+vendor would replace the built index.
+
+# 8. Notes for your own study
 
 * Weekends. Tadawul traded Saturday to Wednesday until 26 June 2013
   and Sunday to Thursday since 30 June 2013. Other markets changed too

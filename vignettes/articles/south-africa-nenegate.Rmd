@@ -738,7 +738,41 @@ of the event days and the small sample, and the KP test is robust to all
 three. With six banks the minimum detectable CAR is
 `r pct(rob$results$mde$mde[1])`, far below the loss.
 
-# 10. Notes for your own study
+# 10. What the evidence says
+
+Firing Nene cut the value of South Africa's financial firms. In two days
+the banks lost `r pct(-c_fired[["Bank"]])` and other financial firms
+`r pct(-c_fired[["Other financial"]])` against the market, while other
+firms on average did not move. The Kolari-Pynnonen test, which allows
+for the shared date and the jump in variance, rejects, with an
+empirical p-value of `r sprintf("%.2f", pl$p_value[pl$test == "kp"])`
+against 100 random dates. Gordhan's appointment undid about
+`r sprintf("%.0f", -100 * slope)`% of each firm's dismissal CAR.
+
+The currency did not carry the news. A model with each firm's rand
+exposure still leaves the banks
+`r sprintf("%.1f", -caar_e["Nene dismissed", "Bank"])` percent down, and
+the slope of returns on the pre-event rand beta has the wrong sign after
+both announcements. The financials' gap over other firms is larger than
+in any of 199 earlier pairs of days. The government's credit is what
+remains, but only by elimination. Banks lost no more than insurers and
+property funds, and the loss reversed when a known minister returned.
+That fits a sovereign channel without measuring one.
+
+Several doubts remain. Fitch cut the rating five days before, though no
+sector moved over days -5 to -1. Financial firms are part of the J203, so
+their fall biased the non-financial abnormal returns upward. Yahoo drops
+delisted firms, and Old Mutual and Liberty were large financials. The six
+banks share one date, so the wild bootstrap is skipped and the sign and
+rank tests do not reject against random dates. The rand betas measure
+exposure to ordinary shocks, mostly commodity prices.
+
+The ten-year government bond yield or the sovereign CDS spread as a
+factor, with each bank's holdings of government securities from its
+regulatory returns, would test the sovereign channel directly. A database
+that keeps delisted firms would restore the missing ones.
+
+# 11. Notes for your own study
 
 * Announcement times. Both announcements here came after the close,
   one on a Sunday. Give `es_data()` the date-time and `exchange = "XJSE"`,
