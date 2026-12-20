@@ -729,10 +729,10 @@ rob
 
 The chart leaves out the market-adjusted model, which has no p-value,
 as the tally above does. The two points at zero are the market model and
-the Scholes-Williams model, the second filled because its CAAR, just above
-zero, has p < 0.05:
+the Scholes-Williams model. The second has p < 0.05, but its CAAR is just
+above zero, the wrong sign, so neither counts as significant:
 
-```{r, fig.alt = "Points of the Vietnamese CAAR(0, 3) under 33 specifications, sorted by estimate. Twenty-eight lie at about -17%, next to the dashed baseline, and all of them but one placebo test are significant. Three windows that end before day 3 give about -7%. The market model and the Scholes-Williams model give about zero, the first not significant."}
+```{r, fig.alt = "Points of the Vietnamese CAAR(0, 3) under 33 specifications, sorted by estimate. Twenty-eight lie at about -17%, next to the dashed baseline, and all of them but one placebo test are significant. Three windows that end before day 3 give about -7%. The market model and the Scholes-Williams model give about zero, and neither counts as significant."}
 autoplot(rob) +
   scale_y_continuous(labels = scales::label_percent()) +
   labs(y = "CAAR(0, 3), Vietnam", title = "The Vietnamese loss across specifications")

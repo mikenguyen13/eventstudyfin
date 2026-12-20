@@ -24,14 +24,16 @@ Finance prices for 60 large stocks on B3, the São Paulo exchange, this
 case study asks whether the owner of a firm decided how it reacted. On
 the Monday after the runoff, the four firms controlled by the federal
 government, such as Petrobras and Banco do Brasil, lost 4.0% against the
-Ibovespa while private firms gained 1.8%. Against the gaps between the
-raw returns of the same firms on 199 earlier days, the federal gap of 6.1 percentage
-points is the most extreme (placebo p = 0.005), which settles a
+Ibovespa while private firms gained 1.8%. Net of the average gap between
+the raw returns of the same firms on 199 earlier days, the federal gap is
+6.1 percentage points and larger than on any of those days (placebo
+p = 0.005), which settles a
 disagreement among tests that treat four firms as independent. Firms
 owned by state governments, which answer to governors elected on the
 same ballots, moved on the other day. They beat private firms by 5.1
-points after the first round (p = 0.005) and showed no lasting gap after
-the runoff. The two rounds are not mirror images, though. The first
+points after the first round (p = 0.005). After the runoff they trailed
+private firms by 2.3 points on the day (p = 0.035), a gap gone by the
+next session. The two rounds are not mirror images, though. The first
 round barely moved the federal firms, and a firm's reaction to it does
 not predict its reaction to the runoff (correlation -0.05). Along the way
 the page handles Sunday elections, two rounds four weeks apart, the

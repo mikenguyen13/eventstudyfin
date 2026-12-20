@@ -22,7 +22,8 @@ Tadawul sessions an index of MSCI's Saudi constituents gained 2.1% beyond
 what world stocks and oil explain (p = 0.08), and within two weeks the
 gain was gone. Index demand does not explain it. The 18 large stocks that
 MSCI would not add rose 1.4%, and the 31 it would add only 0.8 points
-more (placebo p = 0.47 against 199 earlier windows). Among the
+more, or 0.6 net of the average gap in 199 earlier windows (placebo
+p = 0.47). Among the
 constituents a larger foreign inclusion factor, which sets how much an
 index fund buys per riyal of value, went with a smaller gain, and the
 view that their whole gain was index demand is rejected. The rise was

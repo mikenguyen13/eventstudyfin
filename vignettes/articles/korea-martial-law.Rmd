@@ -663,9 +663,8 @@ KOSDAQ averages move by up to
 percentage points and keep their signs, and the same two stand out, the
 failed vote over (0, +2) and the day after the passed vote.
 
-`es_robustness()` reruns the firm-level average that the abstract
-reports, the day-0 loss of the twenty large KOSDAQ firms after the
-failed vote, measured against the KOSPI with the market model and the
+`es_robustness()` reruns one firm-level average, the day-0 loss of the
+twenty large KOSDAQ firms after the failed vote, measured against the KOSPI with the market model and the
 Kolari-Pynnonen test, under every standard alternative. It takes only
 those twenty events. Its estimation-window check by default includes a
 window that ends the day before the event window, which here would hold

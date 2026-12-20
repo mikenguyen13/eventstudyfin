@@ -719,8 +719,9 @@ autoplot(rob) +
 ```
 
 The bank loss survives every test, model and estimation window, and the
-bootstrap. The constant mean, which counts the market's own fall as
-abnormal, makes it larger. The one window that loses significance is
+bootstrap. One event window and the placebo versions of two tests fall
+short, as the rest of this section explains. The constant mean, which
+counts the market's own fall as abnormal, makes it larger. The one window that loses significance is
 (-5, +5). It takes in days +2 and +3, when Gordhan's appointment returned
 much of the loss, and the CAAR shrinks to `r pct(w55$estimate)` (p =
 `r sprintf("%.2f", w55$p_value)`). All six banks share one event date,

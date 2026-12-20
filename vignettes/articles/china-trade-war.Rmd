@@ -23,7 +23,7 @@ US presidential memorandum of 22 March 2018, and the final tariff lists
 of June and September, with free daily prices of 117 large A shares from
 Yahoo Finance. Over the three days around the memorandum the average
 stock lost 4.0 percent, close to the 4.1 percent the paper reports for
-all listed firms, but that was the fall of the two exchange indices: the
+all nonfinancial firms, but that was the fall of the two exchange indices: the
 abnormal return is -0.07 percent. Which firms did better or worse than
 the market was not all noise. The firms that beat or trailed their beta on
 23 March did so again around the final list of 19 June. Of 240 trading

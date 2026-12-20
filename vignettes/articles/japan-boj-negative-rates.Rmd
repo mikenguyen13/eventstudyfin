@@ -23,11 +23,13 @@ Yahoo Finance prices for 54 large Tokyo stocks and a TOPIX ETF as the
 market, banks lost 11.3 percent relative to the market model over the
 decision day and the next session in 2016, and real estate firms gained
 12.9 percent, a gap of 24 percentage points (t = 15.7 with portfolio
-standard errors that allow for the common event date). The losses
-followed business models, not industry labels. Seven Bank, which runs
-ATMs rather than lending, lost 1.7 percent while the other banks lost 7
-to 16. Life insurers, whose guaranteed long-term policies make them
-sensitive to long rates, lost 13 and 17 percent, while all three
+standard errors that allow for the common event date). The banks' loss
+alone is less secure. Against 100 placebo dates it has p = 0.08 under
+the Kolari and Pynnonen test and p = 0.01 under the generalized rank
+test. The losses followed business models, not industry labels. Seven
+Bank, which runs ATMs rather than lending, lost 1.7 percent while the
+other banks lost 7 to 16. Life insurers, whose guaranteed long-term policies make them
+sensitive to long rates, lost 13.5 and 17.5 percent, while all three
 non-life insurers gained. Both gaps are larger than in any of 199
 earlier two-day windows. The exit in 2024, which markets largely
 expected, did not reverse the pattern. Both decisions came out within
@@ -313,7 +315,7 @@ property.
 Every firm's CAR over days 0 and 1, with the mean of each group as a
 black bar, shows how uniform the 2016 moves were within the two groups:
 
-```{r, fig.alt = "Dots of each firm's CAR over days 0 and 1 in five rows by group, one panel per decision, with a black bar at each group mean. In 2016 the banks lie between about -17% and -2% around a mean of -11%, real estate between about 6% and 16% around 13% with Hulic highest, and other financials near 9%, while the insurers spread from about -17% for Dai-ichi Life Holdings to about 8%. In 2024 every firm lies between about -2% for Sony and 6% for Sumitomo Realty and Development, and every group mean is within 3% of zero.", fig.height = 5}
+```{r, fig.alt = "Dots of each firm's CAR over days 0 and 1 in five rows by group, one panel per decision, with a black bar at each group mean. In 2016 the banks lie between about -16% and -2% around a mean of -11%, real estate between about 7% and 18% around 13% with Hulic highest, and other financials near 9%, while the insurers spread from about -18% for Dai-ichi Life Holdings to about 8%. In 2024 every firm lies between about -2% for Sony and 6% for Sumitomo Realty and Development, and every group mean is within 3% of zero.", fig.height = 5}
 fc <- es_car(fit, c(0, 1))
 set.seed(1)
 fc$group <- factor(fc$group, levels(ev$group))
