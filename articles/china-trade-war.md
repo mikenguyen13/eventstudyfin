@@ -7,18 +7,19 @@ the US presidential memorandum of 22 March 2018, and the final tariff
 lists of June and September, with free daily prices of 117 large A
 shares from Yahoo Finance. Over the three days around the memorandum the
 average stock lost 4.0 percent, close to the 4.1 percent the paper
-reports for all listed firms, but that was the fall of the two exchange
-indices: the abnormal return is -0.07 percent. Which firms did better or
-worse than the market was not all noise. The firms that beat or trailed
-their beta on 23 March did so again around the final list of 19 June. Of
-240 trading days in the year before the June list, 23 March is the third
-best predictor of the June abnormal returns, while the three other
-largest falls of the Shanghai index rank 53rd or lower. The exposure
-varies within sectors, and an electronics and appliance label, our
-stand-in for US sales, adds nothing once the March reaction is known.
-Earlier US trade actions and the September list show no such link, and
-with six news days tested, a Bonferroni bound puts the p-value at 0.075.
-Along the way the article shows how to flag A-share limit hits with
+reports for all nonfinancial firms, but that was the fall of the two
+exchange indices: the abnormal return is -0.07 percent. Which firms did
+better or worse than the market was not all noise. The firms that beat
+or trailed their beta on 23 March did so again around the final list of
+19 June. Of 240 trading days in the year before the June list, 23 March
+is the third best predictor of the June abnormal returns, while the
+three other largest falls of the Shanghai index rank 53rd or lower. The
+exposure varies within sectors, and an electronics and appliance label,
+our stand-in for US sales, adds nothing once the March reaction is
+known. Earlier US trade actions and the September list show no such
+link, and with six news days tested, a Bonferroni bound puts the p-value
+at 0.075. Along the way the article shows how to flag A-share limit hits
+with
 [`es_limit_hits()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_limit_hits.md),
 how a limit and a long trading halt turned one day of news about ZTE
 into eight days of returns, and how to keep suspended days out of the
@@ -1106,7 +1107,35 @@ firms on a single date, which rules out the cross-sectional t, Patell
 and BMP tests and leaves the Kolari-Pynnonen test of the baseline. One
 date is also why the wild bootstrap by date was skipped.
 
-## 9. Notes for your own study
+## 9. What the evidence says
+
+Around the memorandum the large A shares fell with the market and no
+further. They lost 4.05 percent over days -1 to +1, but against its own
+index the average firm moved -0.07 percent (Kolari-Pynnonen p = 0.77),
+and a minimum detectable CAR of 0.91 percent makes the null informative.
+Around 19 June they beat the indices under all three benchmarks.
+
+Which firms beat or trailed their beta was not all noise. The
+memorandum’s day 0 ranks 3 of 240 earlier days as a predictor of the
+June CAR, and the three other largest falls of the SSE Composite rank no
+higher than 53. The link holds within sectors and the electronics label
+adds nothing, so the market priced a firm-level trait on both days, not
+a habit of large firms to hold up on bad days. The evidence is modest.
+With 6 news days tested the Bonferroni bound is 0.075.
+
+The ranking says which firms the market treated as exposed, not why, so
+the trait need not be US sales. All firms share each event date, which
+rules out the cross-sectional t and a bootstrap by date. Day 0 in June
+carries two pieces of tariff news. Limit hits cut some returns short,
+though the results hold without them, and halts dropped 8 events. Yahoo
+keeps no delisted firms.
+
+The export shares that Huang et al. (2023) built from customs records
+would say whether the trait is US sales. CSMAR or Wind would add the
+delisted firms and the halt notices. For a locked stock with H shares,
+the price in Hong Kong shows what the limit held back.
+
+## 10. Notes for your own study
 
 - Time zones. US news during the day in Washington falls after the
   Beijing close, so day 0 is the next Chinese session. Check Chinese

@@ -957,23 +957,56 @@ autoplot(rob) +
 Dashed line: baseline estimate
 
 The bank loss survives every test, model and estimation window, and the
-bootstrap. The constant mean, which counts the market’s own fall as
-abnormal, makes it larger. The one window that loses significance is
-(-5, +5). It takes in days +2 and +3, when Gordhan’s appointment
-returned much of the loss, and the CAAR shrinks to -5.0% (p = 0.08). All
-six banks share one event date, so the wild bootstrap by date has a
-single cluster and is skipped, and the placebo moves the six banks
-together to each random date, which keeps the correlation between them.
-Against those dates the KP statistic has an empirical p-value of 0.01,
-the smallest that 100 samples allow. The generalized sign and rank tests
-are the exceptions (empirical p = 0.16 and 0.07). They look only at
-signs and ranks, and banks that move together often all fall on the same
-day, so six losses out of six are not rare. The diagnostics flag the
-shared date, the higher variance of the event days and the small sample,
-and the KP test is robust to all three. With six banks the minimum
-detectable CAR is 4.1%, far below the loss.
+bootstrap. One event window and the placebo versions of two tests fall
+short, as the rest of this section explains. The constant mean, which
+counts the market’s own fall as abnormal, makes it larger. The one
+window that loses significance is (-5, +5). It takes in days +2 and +3,
+when Gordhan’s appointment returned much of the loss, and the CAAR
+shrinks to -5.0% (p = 0.08). All six banks share one event date, so the
+wild bootstrap by date has a single cluster and is skipped, and the
+placebo moves the six banks together to each random date, which keeps
+the correlation between them. Against those dates the KP statistic has
+an empirical p-value of 0.01, the smallest that 100 samples allow. The
+generalized sign and rank tests are the exceptions (empirical p = 0.16
+and 0.07). They look only at signs and ranks, and banks that move
+together often all fall on the same day, so six losses out of six are
+not rare. The diagnostics flag the shared date, the higher variance of
+the event days and the small sample, and the KP test is robust to all
+three. With six banks the minimum detectable CAR is 4.1%, far below the
+loss.
 
-## 10. Notes for your own study
+## 10. What the evidence says
+
+Firing Nene cut the value of South Africa’s financial firms. In two days
+the banks lost 14.5% and other financial firms 14.3% against the market,
+while other firms on average did not move. The Kolari-Pynnonen test,
+which allows for the shared date and the jump in variance, rejects, with
+an empirical p-value of 0.01 against 100 random dates. Gordhan’s
+appointment undid about 64% of each firm’s dismissal CAR.
+
+The currency did not carry the news. A model with each firm’s rand
+exposure still leaves the banks 13.6 percent down, and the slope of
+returns on the pre-event rand beta has the wrong sign after both
+announcements. The financials’ gap over other firms is larger than in
+any of 199 earlier pairs of days. The government’s credit is what
+remains, but only by elimination. Banks lost no more than insurers and
+property funds, and the loss reversed when a known minister returned.
+That fits a sovereign channel without measuring one.
+
+Several doubts remain. Fitch cut the rating five days before, though no
+sector moved over days -5 to -1. Financial firms are part of the J203,
+so their fall biased the non-financial abnormal returns upward. Yahoo
+drops delisted firms, and Old Mutual and Liberty were large financials.
+The six banks share one date, so the wild bootstrap is skipped and the
+sign and rank tests do not reject against random dates. The rand betas
+measure exposure to ordinary shocks, mostly commodity prices.
+
+The ten-year government bond yield or the sovereign CDS spread as a
+factor, with each bank’s holdings of government securities from its
+regulatory returns, would test the sovereign channel directly. A
+database that keeps delisted firms would restore the missing ones.
+
+## 11. Notes for your own study
 
 - Announcement times. Both announcements here came after the close, one
   on a Sunday. Give

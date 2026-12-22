@@ -1044,7 +1044,39 @@ sample and the single event date. The data in local currency have no
 risk-free rate or factors, so the model check compares only the 4 models
 that need the market alone. The factor models are those of Section 7.3.
 
-## 10. Notes for your own study
+## 10. What the evidence says
+
+Carmakers lost on the US auto tariff. Over (-1, +1) the average maker
+lost 2.5% against its home index, and between 2.4 and 5.3 percent across
+the six benchmarks. Every specification finds a loss, but its
+significance is marginal once the shared date is allowed for. The
+Kolari-Pynnonen baseline gives p = 0.052, and against placebo dates the
+t test gives p = 0.089.
+
+Who lost follows exposure to US tariffs. A firm’s abnormal return on 3
+February 2025 ranks 8 of 226 days at predicting its March loss and
+explains 32% of the variation across firms, and the slope passes a
+placebo test (p = 0.030). The falsification day, the global sell-off of
+5 August, ranks 85, so sensitivity to a broad sell-off does not explain
+who lost. The February reaction also accounts for about 52% of the
+Chinese makers’ gain. The verdict is suggestive. The other day chosen in
+advance ranks only 48, and with two days chosen the chance that one
+ranks this high by luck about doubles.
+
+One event date makes the 23 firms a single cluster. Carmakers are part
+of every market benchmark, most of all the Nikkei 225 and the DAX, so
+the benchmark absorbs some of the effect. Part of the news may have
+reached New York on 26 March. The February reaction is a proxy for where
+each firm builds and sells, and for the Chinese makers it also carries
+the days Hong Kong was closed. With two firms in some regions, regional
+gaps cannot be tested.
+
+Each maker’s US sales by plant of origin would measure the exposure
+directly. A benchmark without carmakers would show how much of the loss
+the home indices absorb, and more makers per region would let the
+regional gaps be tested.
+
+## 11. Notes for your own study
 
 - **Licences.** The JKP data are licensed CC BY-NC 4.0, so cite Jensen,
   Kelly and Pedersen (2023) and use them for non-commercial work. AQR

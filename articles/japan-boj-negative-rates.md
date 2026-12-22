@@ -7,16 +7,18 @@ Yahoo Finance prices for 54 large Tokyo stocks and a TOPIX ETF as the
 market, banks lost 11.3 percent relative to the market model over the
 decision day and the next session in 2016, and real estate firms gained
 12.9 percent, a gap of 24 percentage points (t = 15.7 with portfolio
-standard errors that allow for the common event date). The losses
-followed business models, not industry labels. Seven Bank, which runs
-ATMs rather than lending, lost 1.7 percent while the other banks lost 7
-to 16. Life insurers, whose guaranteed long-term policies make them
-sensitive to long rates, lost 13 and 17 percent, while all three
-non-life insurers gained. Both gaps are larger than in any of 199
-earlier two-day windows. The exit in 2024, which markets largely
-expected, did not reverse the pattern. Both decisions came out within
-minutes of 12:30 Tokyo time, when trading resumes after the lunch break,
-so day 0 is the decision day. The article shows
+standard errors that allow for the common event date). The banks’ loss
+alone is less secure. Against 100 placebo dates it has p = 0.08 under
+the Kolari and Pynnonen test and p = 0.01 under the generalized rank
+test. The losses followed business models, not industry labels. Seven
+Bank, which runs ATMs rather than lending, lost 1.7 percent while the
+other banks lost 7 to 16. Life insurers, whose guaranteed long-term
+policies make them sensitive to long rates, lost 13.5 and 17.5 percent,
+while all three non-life insurers gained. Both gaps are larger than in
+any of 199 earlier two-day windows. The exit in 2024, which markets
+largely expected, did not reverse the pattern. Both decisions came out
+within minutes of 12:30 Tokyo time, when trading resumes after the lunch
+break, so day 0 is the decision day. The article shows
 [`es_split()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_split.md),
 [`es_cross_section()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_cross_section.md)
 and
@@ -901,7 +903,38 @@ ones the diagnostics leave after flagging the correlation, the
 event-induced variance, the small sample and the single date. The
 minimum detectable CAR of 2.9 percent is far below the loss.
 
-## 8. Notes for your own study
+## 8. What the evidence says
+
+In 2016 the negative rate hurt banks and helped property firms. Over
+days 0 and 1 banks lost 11.3 percent against the market model and real
+estate firms gained 12.9 percent, a gap of 24.1 points (portfolio t =
+15.7). The banks’ loss alone is less secure. Against placebo dates the
+Kolari and Pynnonen test gives p = 0.08 and the generalized rank test p
+= 0.01. The 2024 exit did not reverse the pattern.
+
+The losses followed the lending margin, not the industry label. Seven
+Bank, which earns ATM fees, beat the lending banks by 10.1 points, and
+the life insurers trailed the non-life insurers by 19.1 points (placebo
+p = 0.005 and 0.005). Each comparison rests on one firm against fourteen
+or two against three, so it shows the direction more firmly than the
+size.
+
+Some doubts remain. Day 0 mixes about two hours of trading before the
+news with the afternoon after it. Late January is earnings season. The
+bank group leans towards survivors, and the market is a TOPIX ETF, not
+the index. On ordinary dates the t test rejected in 82 percent of
+placebo samples, so firm-level statistics overstate the evidence. The
+2024 exit was largely expected and real estate rose in the week before,
+so its small reaction says little about the channel.
+
+Intraday prices would measure the afternoon alone. Intraday moves in
+two-year government bond yields around 12:28 would size the 2024
+surprise and let the exit test the channel. Deposit funding and
+loan-to-asset ratios for banks, and the duration gap for insurers, would
+turn the split into a dose. Data that keep the recoded and merged
+regional banks would remove the survivor tilt.
+
+## 9. Notes for your own study
 
 - Both decisions here landed around the lunch break, so a daily return
   mixes trading before and after the news. With intraday prices you can

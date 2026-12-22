@@ -6,17 +6,18 @@ two Tadawul sessions an index of MSCI’s Saudi constituents gained 2.1%
 beyond what world stocks and oil explain (p = 0.08), and within two
 weeks the gain was gone. Index demand does not explain it. The 18 large
 stocks that MSCI would not add rose 1.4%, and the 31 it would add only
-0.8 points more (placebo p = 0.47 against 199 earlier windows). Among
-the constituents a larger foreign inclusion factor, which sets how much
-an index fund buys per riyal of value, went with a smaller gain, and the
-view that their whole gain was index demand is rejected. The rise was
-market-wide and did not last, which neither price pressure nor a lower
-cost of capital predicts. The case also shows what the Saudi week does
-to an event study. Day 0 is Thursday 21 June and the next session a
-Sunday, when New York and London are closed. Yahoo’s history of 49 large
-Tadawul stocks runs on the wrong weekend before July 2013 and fills
-holidays with stale prices, and a global benchmark has to be mapped onto
-the Saudi week before it can explain a Saudi return.
+0.8 points more, or 0.6 net of the average gap in 199 earlier windows
+(placebo p = 0.47). Among the constituents a larger foreign inclusion
+factor, which sets how much an index fund buys per riyal of value, went
+with a smaller gain, and the view that their whole gain was index demand
+is rejected. The rise was market-wide and did not last, which neither
+price pressure nor a lower cost of capital predicts. The case also shows
+what the Saudi week does to an event study. Day 0 is Thursday 21 June
+and the next session a Sunday, when New York and London are closed.
+Yahoo’s history of 49 large Tadawul stocks runs on the wrong weekend
+before July 2013 and fills holidays with stale prices, and a global
+benchmark has to be mapped onto the Saudi week before it can explain a
+Saudi return.
 
 ``` r
 
@@ -893,7 +894,35 @@ the same series the empirical p-value is 0.06, close to the baseline’s
 0.08. The placebo agrees with the normal approximation: the rise is
 unusual for the index but falls short of 5%.
 
-## 7. Notes for your own study
+## 7. What the evidence says
+
+MSCI’s decision was followed by a small rise that did not last. Over
+Thursday and Sunday the index of constituents rose 2.1% beyond what
+world stocks and oil explain (p = 0.08), 100 placebo dates give p =
+0.06, and only a 120-day estimation window brings the p-value below 5%.
+By day +10 the index stood 1.0% below where it was before day 0.
+
+Index demand does not explain the rise. The 18 stocks MSCI would not add
+rose 1.4%, the constituents’ advantage net of the placebo mean was 0.6
+points (placebo p = 0.47), and a larger FIF went with a smaller gain. A
+lower cost of capital fits a market-wide rise but not one that is gone
+in two weeks. The verdict on demand is a null, not proof, since the
+interval for the gap still allows a premium of up to 2.3 points.
+
+The constituents and their FIFs had been public since February, so by
+June the news was the decision, not which stocks the funds would buy.
+Most of the reaction came on the Sunday that also priced the OPEC
+agreement of 22 June, which the benchmark captures only through Brent.
+The index fell about 4% before the decision and gave back its gain
+after, so the answer depends on the window. The test rests on one
+series, built from Yahoo prices of 31 constituents.
+
+Prices through the inclusion dates of 2019 would show whether the
+constituents rose when the funds bought. Foreign holdings by stock would
+show who bought in June 2018, and the Tadawul All Share Index from a
+data vendor would replace the built index.
+
+## 8. Notes for your own study
 
 - Weekends. Tadawul traded Saturday to Wednesday until 26 June 2013 and
   Sunday to Thursday since 30 June 2013. Other markets changed too (the

@@ -812,7 +812,37 @@ same day. The diagnostics flag the shared date, the higher variance of
 the event days and the small sample, and the KP test is robust to all
 three.
 
-## 8. Notes for your own study
+## 8. What the evidence says
+
+The news of 10 August hurt Turkish banks most. Against the BIST 100
+market model in lira they lost 10.3% over Friday and Monday, domestic
+firms lost 4.1% and exporters gained 3.4%, not significantly. The bank
+loss holds under every test, model and estimation window. Against
+placebo dates its Kolari and Pynnonen statistic has p = 0.01, and none
+of the 199 earlier pairs of days shows a bank gap as large. In dollars
+every group lost, but the gaps hardly moved.
+
+The lira explains the domestic firms’ loss and half of the exporters’
+gain, but not the banks’. With each stock’s lira exposure in the model
+their loss moves only from 10.3 to 9.7 percent, and on the 8 earlier
+days the lira fell by more than 2% their abnormal return averaged -0.1
+percent. The evidence points away from a currency channel and towards a
+sovereign and funding one, but only one earlier day, 10 July, and the
+fall of European banks over the same two days support that reading.
+
+The two days hold Albayrak’s speech, the tariff post and, on Monday, the
+central bank’s promise of liquidity, and daily returns cannot tell them
+apart. The seven banks share one date and move together. They regained
+4.4% on days +2 to +5, and over days -5 to +5 the loss is no longer
+significant. In dollars, neither rate source gives the lira at the Borsa
+close, so a day 0 test depends on the source.
+
+Each bank’s foreign-currency wholesale funding would show whether the
+banks that borrowed most abroad lost most. The Turkish sovereign CDS
+spread as a second factor would test the sovereign reading. A lira rate
+taken at the Borsa close would settle day 0 in dollars.
+
+## 9. Notes for your own study
 
 - Find out when each exchange rate was quoted before you convert.
   [`es_convert_currency()`](https://mikenguyen13.github.io/eventstudyfin/reference/es_convert_currency.md)

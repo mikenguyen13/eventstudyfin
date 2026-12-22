@@ -764,7 +764,39 @@ autoplot(cf3, type = "path") +
 Most of each loss comes on day 0, and after Pilliod every pointwise
 interval includes zero.
 
-## 8. Notes for your own study
+## 8. What the evidence says
+
+Against the market model, Bayer’s day-0 abnormal return was -9.7% after
+Johnson, -7.7% after Hardeman and -3.1% after Pilliod. The conformal
+test, which does not rest on normal tails, rejects no effect for the
+first two under the default synthetic control and all 4 alternatives of
+section 7, and for Pilliod under none of them at 5% (p = 0.16 with the
+default). The first two verdicts moved the stock. The third cannot be
+told from an ordinary day.
+
+The evidence fits a market that priced Bayer’s liability for the whole
+body of pending claims. Pilliod’s effect is smaller than Johnson’s 10%
+fall (p = 0.01), though Hardeman’s cannot be told from Johnson’s.
+Neither the day of the \$80 million Hardeman award nor the session after
+it stood out. BASF had no unusual day. Of the 26 other members, 0, 3 and
+3 did, against about 1.3 by chance, a mix of gains and losses that
+changes from verdict to verdict. With one firm and three verdicts this
+is a consistent account, not a proof.
+
+Bayer’s residual standard deviation rose from 0.81% before the first
+verdict to 1.40% before the third, so the failure to reject for Pilliod
+is partly low power. Bayer slipped 3.9% below its synthetic control in
+the week before Pilliod. The slip is far from significant, but that
+cannot rule out a leak. The conformal null is a shift in the mean, so a
+verdict that only raised Bayer’s volatility could also produce a
+rejection.
+
+The counts of pending claims in Bayer’s quarterly reports, and the dates
+of later rulings and settlement news, would give more days of liability
+news to rank among Bayer’s own estimation days. They would show whether
+the market kept revising its estimate of the total by less each time.
+
+## 9. Notes for your own study
 
 - One firm. Report a p-value that does not depend on normal tails: the
   rank of the event day among the estimation days, or

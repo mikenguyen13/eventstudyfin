@@ -885,7 +885,39 @@ of 14.3% is well below the loss. A fall of a quarter in four sessions is
 not in doubt, but with one date and ten correlated firms the formal
 evidence for it is weaker than the parametric tests suggest.
 
-## 9. Notes for your own study
+## 9. What the evidence says
+
+The report cost the ten group firms 4.4% on its first session and 23.8%
+over the four sessions to the close of the offering, against the NIFTY
+50. The three benchmarks of section 8 put the four-session loss between
+23.2% and 25.0%. The loss survives the two tests the diagnostics leave,
+but its Kolari-Pynnonen placebo p-value is 0.069. The fall is not in
+doubt. The formal evidence for it is weaker than the parametric tests
+suggest.
+
+The loss reached the two state-owned lenders through their exposure. SBI
+and LIC did 5.4 points worse than the control firms over (0, +3), a gap
+matched by 3 of 199 placebo windows, while the private financials moved
+by no more than 0.9% on any of those days. That argues against a general
+sale of Indian financials. The verdict rests on two lenders, though, and
+against the private financials alone the 3.7-point gap is significant
+only at 10%. Within the group, ten firms are too few to judge
+Hindenburg’s claim of overvaluation.
+
+All the firms share one date, so the sample is one draw of the common
+shock. A loss of 4.5% in the five days before the report, not
+significant under the robust tests, leaves room for anticipation. The
+NIFTY 50 holds Adani stocks and SBI and so absorbs part of the loss.
+Price bands spread six stocks’ losses past day +3. The lenders’ loss
+also cannot separate the loans and holdings from the risk that the state
+would ask them to support the group.
+
+Market values of SBI and LIC would let a study compare each lender’s
+loss in rupees with its disclosed exposure. Each group firm’s leverage,
+pledged promoter shares and valuation ratios before the report would
+test Hindenburg’s own argument.
+
+## 10. Notes for your own study
 
 - Day 0. A report published in New York on one date reaches Indian
   investors on the next. Find the time in IST and compare it with the

@@ -992,7 +992,42 @@ Kolari-Pynnonen and generalized rank tests to trust. Both reject. The
 minimum detectable two-day CAR, 3.5%, is less than half the loss we
 measure.
 
-## 9. Notes for your own study
+## 9. What the evidence says
+
+London-listed firms lost against their own market. The two-day CAAR in
+sterling is -7.4%, with -3.85% on 24 June and -3.58% on 27 June. All 32
+specifications of the robustness battery keep the sign. The two tests
+the diagnostics leave, Kolari-Pynnonen and the generalized rank test,
+both reject, and no placebo date matched the Kolari-Pynnonen statistic
+of -2.95. FTSE 250 firms lost 7.4% more than FTSE 100 firms, and the gap
+barely depends on the currency.
+
+The losers were the firms exposed to UK-specific news, not the firms
+that moved with sterling on ordinary days. Sterling betas give a slope
+of 0.03 where the currency account predicts -0.11. Reactions to earlier
+Brexit news predict well instead. Of 155 pre-vote days, 20 June and 22
+February rank 1 and 2, with the predicted signs and placebo p-values of
+about 0.006 and 0.013. That is strong evidence for two days named from
+the news, but it comes from one cross-section of 115 firms.
+
+The loss is the surprise, not the value of leaving. Prices already
+carried some chance of Leave, and abnormal returns were positive on 17
+and 20 June as polls moved to Remain. Its size also depends on the
+benchmark, -15.1% against developed markets in dollars. One shared date
+makes 115 firms worth far fewer independent observations and leaves no
+dates to bootstrap. The sample is the survivors, with half of the drawn
+FTSE 250 firms missing from Yahoo. One day’s reaction measures exposure
+with noise, and the FTSE 250 still lost 6.7% more than that exposure
+predicts, for reasons these data cannot name.
+
+A database with delisted firms, such as LSEG Datastream, would restore
+the firms taken over since. The revenue or affiliate shares of Davies
+and Studnicka (2018), with market capitalisation, would measure exposure
+directly and show whether the FTSE 250 gap is dependence on the UK
+economy or size. Polls or betting odds on the eve of the vote would show
+how much of the result prices already held.
+
+## 10. Notes for your own study
 
 - Units. Check the currency code of every London line before using price
   levels: `GBp` is pence, `GBP` pounds, and some lines trade in dollars
