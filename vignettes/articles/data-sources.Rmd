@@ -1,0 +1,388 @@
+---
+title: "Free stock market data for event studies, country by country"
+description: "Where to get free daily stock prices, market indices and event dates for event studies in R in any country: Yahoo Finance, CRAN packages, free APIs, SEC EDGAR filings and MCP servers for AI assistants."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Free stock market data for event studies, country by country}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
+```
+
+```{r setup, include = FALSE}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+pct <- function(x, d = 1) sprintf("%.*f%%", d, 100 * x)
+x <- readRDS("data/data-sources.rds")
+ex <- es_exchanges()
+no_index <- ex[is.na(ex$yahoo_index), ]
+
+# Polish stocks on the day after the election of 15 October 2023, against
+# WIG20 levels from the exchange's index provider
+pl <- es_data(x$pl_returns, x$pl_events, market_data = x$pl_market, market = "market", quiet = TRUE)
+pl_fit <- es_fit(pl)
+pl_car <- merge(x$pl_events[c("firm", "name", "sector")], data.frame(
+  firm = es_car(pl_fit, window = c(0, 0))$firm,
+  ar0 = es_car(pl_fit, window = c(0, 0))$car,
+  car01 = es_car(pl_fit, window = c(0, 1))$car
+))
+pl_car <- pl_car[order(-pl_car$ar0), ]
+wig_day <- x$pl_market$market[x$pl_market$date == as.Date("2023-10-16")]
+by_sector <- aggregate(ar0 ~ sector, pl_car, mean)
+
+# U.S. earnings releases from EDGAR, dated by acceptance time or by filing date
+e <- x$edgar
+hour <- as.numeric(format(e$accepted, "%H")) + as.numeric(format(e$accepted, "%M")) / 60
+e$when <- ifelse(hour >= 16, "After the close", ifelse(hour < 9.5, "Before the open", "During trading"))
+dated <- function(day0) {
+  ev <- data.frame(firm = e$firm, event_date = day0, when = e$when)
+  d <- es_data(x$us_returns, ev, market_data = x$us_market, market = "market", quiet = TRUE)
+  es_ar(es_fit(d))
+}
+ar_event <- dated(e$event_date)
+ar_filed <- dated(e$file_date)
+mean_abs <- function(a, day, when = NULL) {
+  keep <- a$event_time == day & (is.null(when) | a$when %in% when)
+  mean(abs(a$ar[keep]))
+}
+```
+
+**Abstract.** Most event studies need three things: daily prices of the
+stocks, a market index for the same days, and the dates of the events.
+eventstudyfin gets all three free. Yahoo Finance prices stocks on
+`r nrow(ex)` exchanges in `r length(unique(ex$country))` countries, and
+the package adds each exchange's ticker format and index for you. Where
+Yahoo has no index, as for `r nrow(no_index)` of these exchanges, the
+index can come from any other source, such as the exchange itself. Stock
+prices can come from any R package or web API. For U.S. firms, SEC EDGAR
+gives the date and minute of every earnings release and other Form 8-K
+events. This article lists the sources market by market, with code that
+was run on 8 December 2026, two worked examples on real data, and the way
+to run all of it from an AI assistant over MCP. In the first example,
+Polish bank stocks beat the WIG20 by `r pct(by_sector$ar0[by_sector$sector == "Banks"])`
+on the day after the 2023 election. In the second, dating U.S. earnings
+releases by their filing date instead of their acceptance time moves most
+of the price reaction to day +1.
+
+# 1. Yahoo Finance: the default
+
+`es_source_yahoo()` downloads adjusted daily closes with the quantmod
+package and needs no account. Give it the exchange and it adds the Yahoo
+suffix to local codes and picks the exchange's index as the market:
+
+```{r, eval = FALSE}
+library(eventstudyfin)
+ev <- data.frame(firm = c("7203", "6758"), event_date = as.Date(c("2024-05-08", "2024-05-14")))
+d <- es_data(events = ev, source = es_source_yahoo(exchange = "XTKS", cache = es_cache_dir()))
+es_test(es_fit(d))
+```
+
+Here `7203` becomes `7203.T` and the market is the Nikkei 225. The
+[exchanges article](exchanges.html) shows every exchange on a world map,
+with its suffix, index, hours and price limits.
+
+Yahoo is fine for teaching, first drafts and quick checks. It is not a
+research database: delisted firms are missing, so samples lean toward
+survivors, prices have occasional gaps and errors, and Yahoo's terms
+limit automated use. For a paper, take the prices from a research
+database (section 4).
+
+# 2. When Yahoo has no index, take it from anywhere
+
+`es_source_yahoo()` and the general `es_source_prices()` accept the
+market index as a Yahoo ticker, as a data frame of index levels with
+`date` and `close`, or as a function `(from, to)` that downloads them.
+The stocks and the index then need not come from the same place. Yahoo
+has no index for these exchanges, and no stock prices either where the
+suffix is missing:
+
+```{r, echo = FALSE}
+free <- data.frame(
+  mic = c(
+    "XBUE", "XSGO", "XWAR", "XSAU", "XDFM", "XCAI", "XNSA", "XBKK", "XPHS", "XSTC", "HSTC", "XHNX",
+    "XKAR", "XDHA", "XCOL"
+  ),
+  source = c(
+    "None found", "FINDIC (`ipsa`), back to 2000", "GPW Benchmark (`PL9999999987` is WIG20)",
+    "CNBC (`.TASI`)", "CNBC (`.DFMGI`)", "CNBC (`.EGX30`)", "CNBC (`.NGSEINDEX`)", "CNBC (`.SETI`)",
+    "CNBC (`.PSI`)", "VNDirect (`VNINDEX`), back to about 2017", "VNDirect (`HNX`)", "VNDirect (`UPCOM`)",
+    "None found", "Not checked", "Banco de la Republica (series 2500), or CNBC (`.COLCAP`)"
+  )
+)
+tab <- merge(no_index[c("mic", "name", "country", "index", "yahoo_suffix")], free, by = "mic")
+names(tab) <- c("MIC", "Exchange", "Country", "Index", "Yahoo suffix", "Free daily index history")
+knitr::kable(tab[order(tab$Country), ], row.names = FALSE)
+```
+
+The FINDIC, GPW Benchmark and VNDirect sources answered with full daily
+histories when this was written, and the functions below use them. The
+CNBC chart service is undocumented, gives only about two years of daily
+data and has no stated licence, so the package does not build it in. For
+the Merval (Argentina) and the KSE-100 (Pakistan) we found no free source
+that a program can read.
+
+```{r, eval = FALSE}
+# Vietnam: VN-Index, HNX-Index or UPCoM-Index from VNDirect
+vn_index <- function(code = "VNINDEX") {
+  function(from, to) {
+    url <- sprintf(paste0(
+      "https://api-finfo.vndirect.com.vn/v4/vnmarket_prices?sort=date&size=9999",
+      "&q=code:%s~date:gte:%s~date:lte:%s"
+    ), code, from, to)
+    x <- jsonlite::fromJSON(url)$data
+    data.frame(date = as.Date(x$date), close = x$close)
+  }
+}
+
+# Chile: IPSA from FINDIC, one request per year
+ipsa <- function(from, to) {
+  years <- seq(as.integer(format(from, "%Y")), as.integer(format(to, "%Y")))
+  x <- do.call(rbind, lapply(years, function(y) {
+    jsonlite::fromJSON(sprintf("https://findic.cl/api/ipsa/%d", y))$serie
+  }))
+  data.frame(date = as.Date(x$fecha), close = x$valor)
+}
+
+# Poland: any GPW index by ISIN from GPW Benchmark (WIG20 by default)
+gpw_index <- function(isin = "PL9999999987") {
+  function(from, to) {
+    req <- sprintf('[{"isin":"%s","mode":"RANGE","from":"%s","to":"%s"}]', isin, from, to)
+    x <- jsonlite::fromJSON(paste0(
+      "https://gpwbenchmark.pl/chart-json.php?req=", utils::URLencode(req, reserved = TRUE)
+    ))$data[[1]]
+    data.frame(date = as.Date(.POSIXct(x$t, tz = "Europe/Warsaw"), tz = "Europe/Warsaw"), close = x$c)
+  }
+}
+
+src_vn <- es_source_yahoo(exchange = "XSTC", market = vn_index())
+src_cl <- es_source_yahoo(exchange = "XSGO", market = ipsa)
+src_pl <- es_source_yahoo(exchange = "XWAR", market = gpw_index())
+```
+
+Yahoo has no suffix for the two Hanoi markets, so their stocks need
+another source, such as `es_source_datacore()`. Yahoo also pads some
+Vietnamese holidays with a price. `es_data()` drops those days with a
+warning, because the VN-Index from VNDirect shows the market was closed.
+
+## Worked example: Poland's 2023 election
+
+Poland voted on Sunday 15 October 2023, and the opposition parties won a
+majority of seats. The WIG20 rose `r pct(wig_day)` on Monday the 16th. We price
+twelve large Warsaw stocks from Yahoo against WIG20 levels from GPW
+Benchmark, with the market model fitted on the year before.
+
+```{r}
+x <- readRDS("data/data-sources.rds")
+pl <- es_data(x$pl_returns, x$pl_events, market_data = x$pl_market, market = "market", quiet = TRUE)
+es_test(es_fit(pl), window = c(0, 0), test = c("t", "bmp"))
+```
+
+The average stock moved with the index. The sectors did not:
+
+```{r, fig.alt = "Abnormal return of twelve Warsaw stocks on 16 October 2023 by sector"}
+ggplot(pl_car, aes(reorder(name, ar0), ar0, fill = sector)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "Abnormal return against the WIG20 on 16 October 2023",
+    subtitle = "Market model, estimation window of 240 trading days",
+    x = NULL, y = NULL, fill = NULL,
+    caption = "Prices: Yahoo Finance. WIG20: GPW Benchmark."
+  )
+```
+
+The four banks gained `r pct(by_sector$ar0[by_sector$sector == "Banks"])`
+more than the index implied, led by Bank Pekao at
+`r pct(pl_car$ar0[pl_car$firm == "PEO"])`. Consumer and technology
+stocks lost `r pct(-by_sector$ar0[by_sector$sector == "Consumer and tech"])`
+against it, with CD Projekt at `r pct(pl_car$ar0[pl_car$firm == "CDR"])`.
+The same twelve firms dominate the WIG20 itself, so these abnormal
+returns measure how the reaction was spread across the index rather than
+a reaction the index missed.
+
+# 3. Other providers and R packages
+
+`es_source_prices()` takes any function `(symbol, from, to)` that returns
+`date` and `adjusted` (or `close`). That is all an R package or a web
+API needs to supply. These packages were on CRAN when we checked on 8
+December 2026:
+
+| Package | Provider | Markets | Key | Free tier |
+|---|---|---|---|---|
+| quantmod, yfR, yahoofinancer | Yahoo Finance | most of the world | no | unofficial, terms limit automated use |
+| eodhdR2 | EODHD | 70+ exchanges, with indices | yes | 20 calls a day, one year of history |
+| riingo | Tiingo | U.S. and China | yes | 1,000 calls a day, internal use only |
+| alphavantagepf | Alpha Vantage | U.S. and some others | yes | 25 calls a day, last 100 days only |
+| td | Twelve Data | U.S. on the free plan | yes | 800 calls a day, not for commercial use |
+| fredr | FRED | U.S. indices and rates | yes | S&P series limited to ten years |
+| rb3 | B3 public files | Brazil | no | official files, adjustment not stated |
+| nser | NSE and BSE files | India | no | official daily files |
+| Tushare | Tushare Pro | China | token | unadjusted prices on the basic tier |
+
+Free tiers are small for event studies. A 250-day estimation window needs
+more than the last 100 days that Alpha Vantage gives free, and EODHD's
+free 20 calls a day cover only a few stocks. EODHD's paid plan, about $20
+a month, covers most of the world with indices, dividends and splits:
+
+```{r, eval = FALSE}
+eodhdR2::set_token("YOUR_TOKEN")
+eodhd <- function(exchange) {
+  function(symbol, from, to) {
+    x <- eodhdR2::get_prices(symbol, exchange)
+    data.frame(date = x$date, adjusted = x$adjusted_close, volume = x$volume)
+  }
+}
+src <- es_source_prices(eodhd("US"), market = "SPY", name = "eodhd")
+```
+
+`eodhdR2::get_exchanges()` lists the exchange codes. Tiingo works the
+same way with `riingo::riingo_prices(symbol, start_date = from, end_date = to)`
+and its `adjClose` column.
+
+# 4. Research databases and your own files
+
+For published work, use data with delisted firms and checked prices:
+`es_source_crsp()` reads CRSP through WRDS with delisting returns,
+`es_source_datacore()` reads Vietnamese markets from DataCore, and
+`es_source_files()` or `es_source_tables()` read any vendor's price and
+event tables saved as CSV, Parquet or Excel. Factors for any country come
+from `es_jkp_factors()`, `es_french_factors()` and `es_aqr_factors()`.
+
+# 5. Event dates from SEC EDGAR
+
+`es_edgar_filings()` reads the SEC's free EDGAR API and returns one row
+per Form 8-K item. Item 2.02 is the earnings release, 5.02 a change of
+officers, 1.01 a material agreement. EDGAR needs no key, but the SEC asks
+each program to give a name and email, which you set once:
+
+```{r, eval = FALSE}
+Sys.setenv(EDGAR_USER_AGENT = "Jane Doe jane.doe@university.edu") # or in ~/.Renviron
+firms <- c("AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "JPM", "34088", "JNJ", "WMT")
+ev <- es_edgar_filings(firms, items = "2.02", from = as.Date("2023-01-01"), to = as.Date("2025-12-31"))
+```
+
+The SEC maps today's tickers only. The ticker `XOM` passed to Exxon
+Mobil's new holding company in 2026, so its earlier filings are found
+under the old CIK, `34088`. Our ten firms filed `r nrow(e)` earnings
+releases from 2023 to 2025, each at a fixed time of day:
+
+```{r}
+e <- x$edgar
+at <- format(e$accepted, "%H:%M")
+e$when <- ifelse(at >= "16:00", "After the close", ifelse(at < "09:30", "Before the open", "During trading"))
+table(e$firm, e$when)
+```
+
+The minute matters. The technology firms release after the close, at
+about 4:30 p.m. in New York, so the market reacts the next day.
+`es_edgar_filings()` sets `event_date` to the first trading day after
+acceptance. Day 0 taken from the filing date instead would come a day
+early for every after-close release:
+
+```{r, fig.alt = "Mean absolute abnormal return by event day for two ways of dating earnings releases"}
+dated <- function(day0) {
+  ev <- data.frame(firm = e$firm, event_date = day0, when = e$when)
+  d <- es_data(x$us_returns, ev, market_data = x$us_market, market = "market", quiet = TRUE)
+  es_ar(es_fit(d))
+}
+ar_event <- dated(e$event_date)
+ar_filed <- dated(e$file_date)
+mean_abs <- function(a, day, when = NULL) {
+  keep <- a$event_time == day & (is.null(when) | a$when %in% when)
+  mean(abs(a$ar[keep]))
+}
+days <- -3:3
+avg <- rbind(
+  data.frame(day = days, dating = "Event date from the acceptance time", ar = vapply(days, mean_abs, 1, a = ar_event)),
+  data.frame(day = days, dating = "Filing date", ar = vapply(days, mean_abs, 1, a = ar_filed))
+)
+ggplot(avg, aes(day, ar, colour = dating)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "Mean absolute abnormal return around earnings releases",
+    subtitle = "Ten large U.S. firms, 2023 to 2025, market model against the S&P 500",
+    x = "Trading day relative to day 0", y = NULL, colour = NULL,
+    caption = "Event dates: SEC EDGAR, Form 8-K Item 2.02. Prices: Yahoo Finance."
+  ) +
+  theme(legend.position = "bottom")
+```
+
+Dated by acceptance time, the mean absolute abnormal return on day 0 is
+`r pct(mean_abs(ar_event, 0))`, against about
+`r pct(mean_abs(ar_event, -1))` the day before. Dated by filing date, the
+after-close releases show only `r pct(mean_abs(ar_filed, 0, "After the close"))`
+on day 0 and `r pct(mean_abs(ar_filed, 1, "After the close"))` on day +1.
+A test window of `c(0, 0)` would then miss the news.
+
+# 6. AI assistants and MCP
+
+The Model Context Protocol (MCP) lets an AI assistant call tools. The
+package serves its own: `es_mcp_server()` lets Claude, ChatGPT, Copilot,
+Cursor or any other MCP client run event studies, read exchange profiles
+and pull EDGAR filings through R. It needs the mcptools and ellmer
+packages. For Claude Code:
+
+```bash
+claude mcp add eventstudyfin -- Rscript -e "eventstudyfin::es_mcp_server()"
+```
+
+For Claude Desktop and other clients configured with an `mcpServers`
+file:
+
+```json
+{"mcpServers": {"eventstudyfin": {
+  "command": "Rscript", "args": ["-e", "eventstudyfin::es_mcp_server()"]}}}
+```
+
+Then ask, for example, "Did Toyota's stock react to its results on 8 May
+2024?" The assistant calls the `es_event_study` tool, which downloads the
+prices, fits the market model and returns the tests as JSON. Inside R,
+`es_tools()` gives the same tools to an ellmer chat:
+
+```{r, eval = FALSE}
+chat <- ellmer::chat_anthropic()
+chat$register_tools(es_tools())
+chat$chat("Run an event study of NVIDIA's earnings releases in 2024, dated from EDGAR.")
+```
+
+Market-data vendors run MCP servers of their own. An assistant can fetch
+prices with one of them and pass them to the `es_event_study_prices`
+tool, which takes prices, the index and the events as CSV text:
+
+| MCP server | Maintainer | Free tier | Markets |
+|---|---|---|---|
+| EODHD | official | 20 calls a day, one year | global |
+| Alpha Vantage | official | 25 calls a day, last 100 days | U.S. and some others |
+| Massive (formerly Polygon) | official | 5 calls a minute, two years | U.S. |
+| Twelve Data | official | 800 calls a day | U.S. on the free plan |
+| Financial Modeling Prep | official | about 250 calls a day (not confirmed on its pricing page) | mostly U.S. |
+| Yahoo Finance | community | no key | global |
+| SEC EDGAR, FRED | community | no key, or a free FRED key | U.S. |
+
+R can also be the client. `mcptools::mcp_tools()` connects to the
+servers listed in a configuration file and returns their tools as R
+functions, so a vendor's MCP tool can be wrapped as the `get` of
+`es_source_prices()`. What a tool returns differs by server, so check its
+output before you wrap it.
+
+# 7. Licences and limits
+
+Every free tier we read is for personal or internal use, and none
+allows you to redistribute the data. Yahoo's terms also restrict
+automated collection. Read the terms of the source you use before you
+share data from it. The package on CRAN contains none of these data.
+Each user downloads with their own access, and cached copies stay on
+their computer (`es_cache_dir()`). The case studies on this site keep
+the returns they use in the GitHub repository so the pages can be
+rebuilt, with the script that downloads them in `data-raw/`.

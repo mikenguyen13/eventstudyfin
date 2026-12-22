@@ -230,7 +230,7 @@ treated_units <- function(x, by, firms, dates, busy) {
   if (by == "cohort") {
     members <- split(firms, format(dates))
     # One equal-weighted portfolio per cohort, the paper's treated unit.
-    ports <- do.call(rbind, lapply(names(members), function(k) {
+    ports <- rbind_frames(lapply(names(members), function(k) {
       m <- r[r$firm %in% members[[k]], , drop = FALSE]
       v <- tapply(m$ret, as.numeric(m$date), mean, na.rm = TRUE)
       data.frame(

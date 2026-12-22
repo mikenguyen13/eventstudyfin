@@ -12,4 +12,5 @@ test_that("es_table builds regression tables", {
   expect_equal(es_table(a, stat = "std_error")[2, 2], sprintf("(%.3f)", a$coef$std_error[1]))
   expect_match(attr(tab, "notes"), "HC3, HC1")
   expect_error(es_table(es_test(f), stat = "std_error"), "regression tables")
+  expect_error(es_table(list(HC3 = a, HC3 = b)), "must be unique")
 })

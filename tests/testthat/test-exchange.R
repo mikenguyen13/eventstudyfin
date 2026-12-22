@@ -27,6 +27,20 @@ test_that("index names, vendor index symbols and Yahoo suffixes are kept apart",
   expect_null(out$market_data)
 })
 
+test_that("KOSDAQ has its own profile and price limit history", {
+  kq <- es_exchange("kosdaq")
+  expect_identical(kq$mic, "XKOS")
+  expect_identical(c(kq$yahoo_index, kq$yahoo_suffix), c("^KQ11", ".KQ"))
+  expect_identical(kq[c("tz", "open", "close")], es_exchange("XKRX")[c("tz", "open", "close")])
+  d <- as.Date(c("2005-03-25", "2005-03-28", "2015-06-12", "2015-06-15"))
+  expect_equal(exchange_limit(kq, d), c(NA, 0.15, 0.15, 0.30))
+  # the KOSPI market moved to 15% six years earlier
+  expect_equal(exchange_limit(es_exchange("XKRX"), d[1]), 0.15)
+  px <- data.frame(firm = c("247540", "005930"), date = as.Date("2004-06-01"), ret = 0.149)
+  hits <- es_limit_hits(px, c("247540" = "XKOS", "005930" = "XKRX"))
+  expect_identical(hits$limit_up, c(NA, TRUE))
+})
+
 test_that("dated rules apply from their start date", {
   ex <- es_exchange_profile(
     mic = "ZZZZ", name = "Test", country = "VN", currency = "VND", tz = "Asia/Ho_Chi_Minh",
@@ -77,6 +91,23 @@ test_that("registered exchanges are found and can replace built-ins", {
   expect_identical(es_exchange("HOSE")$close, "15:00")
 })
 
+test_that("Yahoo source drops holidays it pads with a stale close and no volume", {
+  days <- as.Date("2015-12-14") + 0:3
+  index <- c(100, 101, 100, 102) # Yahoo repeats an older index value on the holiday
+  get <- function(symbol, from, to) {
+    px <- if (startsWith(symbol, "^")) index else c(10, 11, 11, 12)
+    data.frame(date = days, adjusted = px, volume = if (startsWith(symbol, "^")) 0 else c(5, 5, 0, 5))
+  }
+  ev <- data.frame(firm = c("SBK", "FSR"), event_date = as.Date("2015-12-15"))
+  res <- es_source_yahoo(get = get, exchange = "XJSE")$fetch(events = ev)
+  expect_equal(res$market_data$date, days[c(2, 4)])
+  expect_equal(res$market_data$market, c(0.01, 102 / 101 - 1))
+  expect_equal(unique(res$returns$date), days[c(2, 4)])
+  # one stock alone cannot tell a holiday from a day without trades
+  one <- es_source_yahoo(get = get, exchange = "XJSE")$fetch(events = ev[1, ])
+  expect_equal(one$market_data$date, days[-1])
+})
+
 test_that("Yahoo source uses the exchange's index and ticker suffix", {
   calls <- character()
   get <- function(symbol, from, to) {
@@ -93,6 +124,17 @@ test_that("Yahoo source uses the exchange's index and ticker suffix", {
   res <- es_source_yahoo(get = get, exchange = ex, buffer_days = 30)$fetch(events = ev)
   expect_setequal(calls, c("7203.T", "6758.T", "^TST"))
   expect_setequal(unique(res$returns$firm), c("7203", "6758.T"))
+  calls <- character()
+  kr <- data.frame(firm = c("005930", "247540.KQ", "BT.A"), event_date = as.Date("2024-12-04"))
+  es_source_yahoo(get = get, exchange = "XKRX", buffer_days = 30)$fetch(events = kr)
+  expect_setequal(calls, c("005930.KS", "247540.KQ", "BT-A.KS", "^KS11"))
+  calls <- character()
+  es_source_yahoo(get = get, exchange = "XKOS", buffer_days = 30)$fetch(events = kr)
+  expect_setequal(calls, c("005930.KQ", "247540.KQ", "BT-A.KQ", "^KQ11"))
+  calls <- character()
+  uk <- data.frame(firm = c("BP.", "BT.A", "VOD.L"), event_date = as.Date("2016-06-24"))
+  es_source_yahoo(get = get, exchange = "XLON", buffer_days = 30)$fetch(events = uk)
+  expect_setequal(calls, c("BP.L", "BT-A.L", "VOD.L", "^FTSE"))
   calls <- character()
   es_source_yahoo(get = get, buffer_days = 30)$fetch(events = ev[1, ])
   expect_setequal(calls, c("7203", "^GSPC"))

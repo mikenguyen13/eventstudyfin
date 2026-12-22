@@ -25,8 +25,10 @@ es_report_section(
 )
 }
 \arguments{
-\item{x}{An \code{\link[=event_study]{event_study()}} result, or an \code{\link[=es_fit]{es_fit()}} (then tested with
-the default battery of \code{\link[=es_test]{es_test()}}).}
+\item{x}{An \code{\link[=event_study]{event_study()}} result, an \code{\link[=es_fit]{es_fit()}} (then tested with
+the default battery of \code{\link[=es_test]{es_test()}}), or an \code{\link[=es_robustness]{es_robustness()}} result
+(then the robustness section adds the battery and its specification
+curve).}
 
 \item{file}{Output path. With several formats, its extension is replaced
 for each.}

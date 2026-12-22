@@ -61,6 +61,7 @@ head(es_aar(fit))
 \code{\link[=es_aar]{es_aar()}}, \code{\link[=es_car]{es_car()}}, \code{\link[=es_bhar]{es_bhar()}}, \code{\link[=es_test]{es_test()}}.
 
 Other pipeline: 
+\code{\link{es_check_calendar}()},
 \code{\link{es_data}()},
 \code{\link{es_event_time}()},
 \code{\link{es_read_arc}()},

@@ -37,7 +37,8 @@
 #' The other checks are rules of thumb:
 #'
 #' * **skewness**: sample skewness of the CARs (BHARs) beyond \eqn{\pm 1}
-#'   biases mean-based tests (Lyon, Barber and Tsai 1999).
+#'   biases mean-based tests (Lyon, Barber and Tsai 1999) and the plain sign
+#'   test, whose null assumes half the measures are positive (Cowan 1992).
 #' * **tails**: excess kurtosis above 3. One outlier then moves the mean
 #'   and the sample skewness together, so `skew_adj_t` over-rejects.
 #' * **sample_size**: fewer than 30 events, where tests with a normal
@@ -70,6 +71,9 @@
 #' Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
 #' methodology under conditions of event-induced variance. *Journal of
 #' Financial Economics*, 30(2), 253-272.
+#'
+#' Cowan, A. R. (1992). Nonparametric event study tests. *Review of
+#' Quantitative Finance and Accounting*, 2(4), 343-358.
 #'
 #' Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
 #' cross-sectional correlation of abnormal returns. *Review of Financial
@@ -141,11 +145,12 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
     "permutation", "pw", "egls", "egls_z"
   )
   ignores_ev <- c("patell", "adj_patell", "crude", "corrado", "cz_sign", "date_portfolio", "egls_z", "lamb")
-  # sign-flip and signed-rank tests assume symmetry, so skewness breaks them too
-  mean_based <- c(
+  # Mean-based tests, plus those assuming symmetry (sign-flip, signed-rank) or
+  # half the measures positive (plain sign test, Cowan 1992): skewness breaks all.
+  skew_biased <- c(
     "t", "crude", "patell", "adj_patell", "bmp", "kp", "kp_overlap", "cluster", "dutta",
     "wilcoxon", "date_portfolio", "permutation", "pw", "crs", "egls", "egls_z", "lamb",
-    "pooled", "fama_macbeth"
+    "pooled", "fama_macbeth", "sign"
   )
   normal_ref <- c(
     "patell", "adj_patell", "corrado", "cz_sign", "sign", "gen_sign", "skew_adj_t",
@@ -232,11 +237,11 @@ es_diagnose <- function(fit, window = NULL, measure = c("car", "bhar"),
   g <- mean((x - mean(x))^3) / s^3
   kurt <- mean((x - mean(x))^4) / s^4 - 3
   add(
-    "skewness", "skewness", g, NA_real_, abs(g) > 1, mean_based,
+    "skewness", "skewness", g, NA_real_, abs(g) > 1, skew_biased,
     sprintf(
       paste(
-        "%ss are %s (skewness %.2f); mean-based tests are biased.",
-        "Use skew_adj_t, sign or rank tests, or es_bootstrap(method = \"skew_adj\")."
+        "%ss are %s (skewness %.2f). Mean-based tests and the plain sign test are biased.",
+        "Use skew_adj_t, the generalized sign or rank tests (CARs), or es_bootstrap(method = \"skew_adj\")."
       ),
       toupper(measure), if (g > 0) "right-skewed" else "left-skewed", g
     )

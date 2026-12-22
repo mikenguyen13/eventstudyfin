@@ -63,6 +63,7 @@ es_test(es_fit(d), window = c(0, 5))
 }
 \seealso{
 Other pipeline: 
+\code{\link{es_check_calendar}()},
 \code{\link{es_data}()},
 \code{\link{es_fit}()},
 \code{\link{es_read_arc}()},

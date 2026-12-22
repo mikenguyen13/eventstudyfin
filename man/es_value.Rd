@@ -182,6 +182,7 @@ recent merger wave. \emph{Journal of Finance}, 60(2), 757-782.
 }
 \seealso{
 Other analyses: 
+\code{\link{es_adjustment}()},
 \code{\link{es_cross_section}()},
 \code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},

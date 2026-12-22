@@ -46,10 +46,11 @@ test_that("bond abnormal returns run through the pipeline", {
   b$price <- 100 + ave(rnorm(nrow(b), 0, 0.1), b$bond, FUN = cumsum)
   br <- es_bond_returns(b)
   ev <- data.frame(issuer = c("i1", "i2"), event_date = days[100])
-  d <- es_data(br, ev,
+  # the synthetic dates include weekends, which the calendar check flags
+  d <- suppressWarnings(es_data(br, ev,
     firm = "issuer", estimation_window = c(-80, -11), event_window = c(-5, 5),
     min_estimation = 50, quiet = TRUE
-  )
+  ), classes = "eventstudyfin_warning_calendar")
   f <- es_outcome(d, "abnormal", data = br, firm = "issuer", model = "zero")
   expect_equal(nrow(f$params), 2)
   row <- f$ar[f$ar$event_time == 0, ][1, ]

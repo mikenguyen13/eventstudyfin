@@ -1,0 +1,332 @@
+---
+title: "Stock exchanges for event studies: world map, trading hours, price limits and settlement"
+description: "Live world map of 48 stock exchanges with trading hours, daily price limits, settlement cycles, main indices and Yahoo tickers, for event studies in R with eventstudyfin."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Stock exchanges for event studies: world map, trading hours, price limits and settlement}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+An event study counts returns in trading days, so it needs the rules of
+the market where each stock trades. Four of them change results:
+
+* **Hours and time zone** set day 0. News released after the close moves
+  the event to the next session, and news from another time zone often
+  lands overnight.
+* **Weekends and holidays** decide which days exist. Saudi Arabia trades
+  Sunday to Thursday, and markets in Muslim-majority countries close for
+  several days at Eid, sometimes in the middle of an event window.
+* **Daily price limits** cap the return a stock can earn in one day. A
+  large reaction then spreads over several days, and a one-day window
+  misses part of it.
+* **Settlement** sets how many days before the record date a buyer must
+  trade to receive a dividend, and so where the ex-date falls.
+
+eventstudyfin keeps a profile of 48 exchanges, keyed by their ISO 10383
+market identifier code (MIC), with a source for every rule. This page
+maps and lists them, and the map and tables are built from those profiles
+each time the site is built.
+
+```{r}
+library(eventstudyfin)
+```
+
+```{r, include = FALSE}
+x <- as.data.frame(es_exchanges())
+countries <- c(
+  AE = "United Arab Emirates", AR = "Argentina", AU = "Australia", BD = "Bangladesh", BR = "Brazil",
+  CA = "Canada", CH = "Switzerland", CL = "Chile", CN = "China", DE = "Germany", DK = "Denmark",
+  EG = "Egypt", ES = "Spain", FI = "Finland", FR = "France", GB = "United Kingdom", HK = "Hong Kong",
+  ID = "Indonesia", IL = "Israel", IN = "India", IT = "Italy", JP = "Japan", KR = "South Korea",
+  LK = "Sri Lanka", MX = "Mexico", MY = "Malaysia", NG = "Nigeria", NL = "Netherlands", NO = "Norway",
+  NZ = "New Zealand", PH = "Philippines", PK = "Pakistan", PL = "Poland", SA = "Saudi Arabia",
+  SE = "Sweden", SG = "Singapore", TH = "Thailand", TR = "Turkey", TW = "Taiwan",
+  US = "United States", VN = "Vietnam", ZA = "South Africa"
+)
+regions <- list(
+  "Asia Pacific" = c(
+    "AU", "BD", "CN", "HK", "ID", "IN", "JP", "KR", "LK", "MY", "NZ", "PH", "PK", "SG", "TH", "TW", "VN"
+  ),
+  "Europe" = c("CH", "DE", "DK", "ES", "FI", "FR", "GB", "IT", "NL", "NO", "PL", "SE"),
+  "Middle East and Africa" = c("AE", "EG", "IL", "NG", "SA", "TR", "ZA"),
+  "Americas" = c("AR", "BR", "CA", "CL", "MX", "US")
+)
+stopifnot(setequal(unlist(regions), x$country), all(x$country %in% names(countries)))
+limit <- ifelse(x$limit_type %in% "flat", sprintf("±%g%%", 100 * x$limit),
+  ifelse(x$limit_type %in% "tiered", "Tiered", ifelse(x$limit_type %in% "none", "None", "Not recorded"))
+)
+tab <- data.frame(
+  Country = countries[x$country], Exchange = x$name, MIC = x$mic, Currency = x$currency,
+  Hours = ifelse(is.na(x$open), "Not recorded", paste(x$open, "to", x$close)),
+  Settlement = ifelse(is.na(x$settlement), "Not recorded", paste0("T+", x$settlement)),
+  `Price limit` = limit, Index = x$index, `Yahoo suffix` = ifelse(is.na(x$yahoo_suffix), "", x$yahoo_suffix),
+  check.names = FALSE, row.names = NULL
+)
+show <- function(r) {
+  out <- tab[x$country %in% regions[[r]], ]
+  knitr::kable(out[order(out$Country, out$Exchange), ], row.names = FALSE)
+}
+case <- function(where, iso, title, page) data.frame(where, iso, title, page)
+cases <- rbind(
+  case("United States", "US", "FOMC announcements and industry returns", "fomc-industries"),
+  case("Brazil", "BR", "State-controlled firms and the 2022 presidential election", "brazil-election-2022"),
+  case("United Kingdom", "GB", "The Brexit referendum", "uk-brexit"),
+  case("Germany", "DE", "Bayer and the Roundup verdicts", "germany-bayer-roundup"),
+  case("China", "CN", "The 2018 US tariff announcements", "china-trade-war"),
+  case("Japan", "JP", "The Bank of Japan's negative interest rate", "japan-boj-negative-rates"),
+  case("India", "IN", "The Hindenburg report on the Adani Group", "india-adani-hindenburg"),
+  case("South Korea", "KR", "Martial law and the impeachment votes of 2024", "korea-martial-law"),
+  case("Vietnam", "VN", "Cash dividend announcements on HOSE", "vietnam-dividends"),
+  case("Vietnam", "VN", "Thông báo cổ tức tiền mặt trên HOSE (tiếng Việt)", "vietnam-dividends-vi"),
+  case(
+    "Indonesia, Thailand, Malaysia, the Philippines and Vietnam", "ID TH MY PH VN",
+    "The 2025 US tariffs and the 90-day pause", "asean-liberation-day-tariffs"
+  ),
+  case("Saudi Arabia", "SA", "The MSCI emerging-market upgrade of 2018", "saudi-arabia-msci-upgrade"),
+  case("Turkey", "TR", "The lira crash of August 2018", "turkey-lira-crisis-2018"),
+  case("South Africa", "ZA", "A finance minister fired and replaced in four days", "south-africa-nenegate"),
+  case("Global", "", "Automakers on ten exchanges and the 2025 US auto tariff", "global-autos")
+)
+```
+
+# 1. World map
+
+Each dot is an exchange the package profiles. Click one for its rules and
+the case studies from its country, which have a dark ring.
+
+```{r, echo = FALSE}
+# The city each exchange trades from. HNX and UPCoM share a Hanoi address,
+# and KOSPI and KOSDAQ a Seoul one, so UPCoM and KOSDAQ sit slightly apart
+# to stay clickable.
+coords <- read.csv(text = "mic,lat,lng
+XDFM,25.23,55.29
+XBUE,-34.60,-58.37
+XASX,-33.87,151.21
+XDHA,23.81,90.41
+BVMF,-23.55,-46.63
+XTSE,43.65,-79.38
+XSWX,47.38,8.54
+XSGO,-33.44,-70.65
+XSHE,22.54,114.06
+XSHG,31.23,121.47
+XETR,50.11,8.68
+XCSE,55.68,12.57
+XCAI,30.04,31.24
+XMAD,40.42,-3.70
+XHEL,60.17,24.94
+XPAR,48.86,2.35
+XLON,51.52,-0.10
+XHKG,22.28,114.16
+XIDX,-6.21,106.85
+XTAE,32.09,34.78
+XBOM,18.93,72.83
+XNSE,19.06,72.86
+XMIL,45.46,9.19
+XTKS,35.68,139.78
+XKRX,37.53,126.93
+XKOS,37.48,126.99
+XCOL,6.93,79.86
+XMEX,19.43,-99.13
+XKLS,3.14,101.69
+XNSA,6.45,3.39
+XAMS,52.37,4.90
+XOSL,59.91,10.75
+XNZE,-41.29,174.78
+XPHS,14.55,121.05
+XKAR,24.86,67.00
+XWAR,52.23,21.01
+XSAU,24.71,46.68
+XSTO,59.33,18.07
+XSES,1.28,103.85
+XBKK,13.76,100.50
+XIST,41.11,29.01
+XTAI,25.03,121.57
+XNAS,40.76,-73.99
+XNYS,40.71,-74.01
+HSTC,21.02,105.85
+XHNX,20.97,105.79
+XSTC,10.78,106.70
+XJSE,-26.11,28.06")
+stopifnot(setequal(coords$mic, x$mic))
+x[c("lat", "lng")] <- coords[match(x$mic, coords$mic), c("lat", "lng")]
+
+esc <- htmltools::htmlEscape
+links <- vapply(x$country, function(cc) {
+  r <- cases[vapply(strsplit(cases$iso, " "), function(i) cc %in% i, NA), ]
+  paste(sprintf("<a href='%s.html'>%s</a>", r$page, esc(r$title)), collapse = "<br>")
+}, "")
+popup <- paste0(
+  "<b>", esc(x$name), "</b> (", x$mic, ")<br>", countries[x$country], ", ", x$currency, "<br>",
+  ifelse(is.na(x$open), "Hours not recorded",
+    sprintf("%s to %s local time (%s)", x$open, x$close, x$tz)
+  ),
+  "<br>Price limit: ", limit, "<br>Settlement: ", tab$Settlement, "<br>Index: ", esc(x$index),
+  ifelse(nzchar(links), paste0("<br><br><b>Case studies</b><br>", links), "")
+)
+has_case <- nzchar(links)
+colors <- c(open = "#2a9d55", closed = "#9aa5b1", unknown = "#f2c14e")
+# Saudi Arabia, Egypt and Bangladesh trade Sunday to Thursday (profile notes)
+week <- ifelse(x$mic %in% c("XSAU", "XCAI", "XDHA"), "Sun Mon Tue Wed Thu", "Mon Tue Wed Thu Fri")
+
+map <- leaflet::leaflet(width = "100%", height = 460, options = leaflet::leafletOptions(minZoom = 1)) |>
+  leaflet::addTiles() |>
+  leaflet::fitBounds(min(x$lng), min(x$lat), max(x$lng), max(x$lat)) |>
+  leaflet::addCircleMarkers(
+    lng = x$lng, lat = x$lat, layerId = x$mic, popup = popup, label = paste0(x$name, " (", x$mic, ")"),
+    radius = ifelse(has_case, 8, 6), weight = ifelse(has_case, 2.5, 1),
+    color = ifelse(has_case, "#1d3557", "#555555"), opacity = 1,
+    fillColor = ifelse(is.na(x$open), colors[["unknown"]], colors[["closed"]]), fillOpacity = 0.9
+  ) |>
+  leaflet::addLegend("bottomleft",
+    colors = unname(colors), opacity = 0.9,
+    labels = c("In its trading session now", "Closed now", "Hours not recorded")
+  )
+live <- list(
+  mic = x$mic, tz = x$tz, open = ifelse(is.na(x$open), "", x$open), close = ifelse(is.na(x$close), "", x$close),
+  week = week, open_color = colors[["open"]], closed_color = colors[["closed"]]
+)
+# Each reader's browser colors the dots from its own clock, so the map
+# stays current on a static site
+htmlwidgets::onRender(map, "
+function(el, x, data) {
+  var map = this;
+  var mins = function(s) { var p = s.split(':'); return 60 * Number(p[0]) + Number(p[1]); };
+  var update = function() {
+    var now = new Date(), n = 0, known = 0;
+    data.mic.forEach(function(mic, i) {
+      var dot = map.layerManager.getLayer('marker', mic);
+      if (!dot || !data.open[i]) return;
+      known++;
+      var parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: data.tz[i], weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }).formatToParts(now);
+      var part = function(type) { return parts.filter(function(p) { return p.type === type; })[0].value; };
+      var t = 60 * Number(part('hour')) + Number(part('minute'));
+      var on = data.week[i].split(' ').indexOf(part('weekday')) >= 0 &&
+        t >= mins(data.open[i]) && t < mins(data.close[i]);
+      if (on) n++;
+      dot.setStyle({fillColor: on ? data.open_color : data.closed_color});
+    });
+    var clock = document.getElementById('exchange-clock');
+    if (clock) {
+      clock.textContent = 'At ' + now.toISOString().slice(11, 16) + ' UTC, ' + n + ' of ' + known +
+        ' exchanges with recorded hours are in their trading session. The map updates every minute.';
+    }
+  };
+  update();
+  setInterval(update, 60000);
+}", data = live)
+```
+
+<p id="exchange-clock"></p>
+
+The colors come from your clock, each exchange's time zone, trading week
+and continuous session, and update while the page is open. They do not
+know about holidays, lunch breaks or half days, which
+`es_check_calendar()` and the trading calendar of your data handle in an
+event study.
+
+# 2. One exchange
+
+`es_exchange()` takes a MIC or a common acronym and returns the profile:
+
+```{r}
+hose <- es_exchange("HOSE")
+hose
+```
+
+Price limits change over time, so the profile keeps their history.
+`es_limit_hits()` uses the limit in force on each day.
+
+```{r}
+hose$limits
+```
+
+Each rule cites where it comes from:
+
+```{r}
+names(hose$sources)
+```
+
+# 3. All exchanges
+
+Hours are the continuous session in local time (`tz` in the profile).
+"Tiered" limits depend on the price band, board or security type, and
+`es_exchange()` describes them. "None" means the exchange has no daily
+limit for ordinary shares, though most have volatility auctions or
+circuit breakers. The profile's `notes` give the details.
+
+## Asia Pacific
+
+```{r, echo = FALSE}
+show("Asia Pacific")
+```
+
+## Europe
+
+```{r, echo = FALSE}
+show("Europe")
+```
+
+## Middle East and Africa
+
+```{r, echo = FALSE}
+show("Middle East and Africa")
+```
+
+## Americas
+
+```{r, echo = FALSE}
+show("Americas")
+```
+
+# 4. From profile to event study
+
+The profile feeds the rest of the package. `es_source_yahoo(exchange = )`
+turns local codes into Yahoo tickers and downloads the exchange's index as
+the market:
+
+```{r, eval = FALSE}
+src <- es_source_yahoo(exchange = "XTKS") # Toyota is 7203, Yahoo's 7203.T
+```
+
+For a sample that spans exchanges, `es_data(market_by = )` gives each
+firm its home market and its home calendar, so day 0 is each market's
+first session after the news. `es_check_calendar()` flags gaps in a
+trading calendar, such as a holiday longer than expected or a missing
+week, before they shift event windows. `es_limit_hits()` marks days on
+which a stock closed at its daily limit, where the observed return
+understates the reaction.
+
+```{r}
+src <- es_source_files(es_example_files("VN"), exchange = "HOSE")
+listings <- es_read(src, "listings")
+hits <- es_limit_hits(es_prices(src), setNames(listings$exchange, listings$symbol))
+table(limit_up = hits$limit_up, limit_down = hits$limit_down)
+```
+
+# 5. Case studies by country
+
+Each case study uses real data that anyone can download and shows what
+one market's rules do to an event study.
+
+```{r, echo = FALSE, results = "asis"}
+for (w in unique(cases$where)) {
+  r <- cases[cases$where == w, ]
+  cat(sprintf("* %s: %s\n", w, paste(sprintf("[%s](%s.html)", r$title, r$page), collapse = ", ")))
+}
+```
+
+# 6. Adding an exchange
+
+A profile is a short list of fields with a source for each. Write one for
+a market the package does not cover with `es_exchange_profile()`, and see
+`CONTRIBUTING.md` to add it to the package.

@@ -124,7 +124,8 @@ test_that("small samples and skewed BHARs are flagged", {
     "event_dates", "thin_trading"
   ))
   expect_true(flag(dg)[["skewness"]])
-  expect_false(any(c("t", "cluster") %in% dg$recommended))
+  # the plain sign test assumes half the BHARs are positive, which skew breaks
+  expect_false(any(c("t", "cluster", "sign") %in% dg$recommended))
 })
 
 test_that("es_diagnose works on event_study objects and the event-time layout", {

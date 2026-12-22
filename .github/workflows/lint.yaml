@@ -22,7 +22,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::lintr, github::DataCore-VietNam/datacore-r, local::.
+          extra-packages: any::lintr, github::DataCore-VietNam/datacore-r, github::synth-inference/synthdid, local::.
           needs: lint
 
       - name: Lint

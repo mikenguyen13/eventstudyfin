@@ -152,6 +152,7 @@ announcements. \emph{Journal of Banking & Finance}, 28(11), 2813-2843.
 \code{\link[=es_consensus]{es_consensus()}} to build outcomes; \code{\link[=es_volume]{es_volume()}} for turnover.
 
 Other analyses: 
+\code{\link{es_adjustment}()},
 \code{\link{es_cross_section}()},
 \code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},

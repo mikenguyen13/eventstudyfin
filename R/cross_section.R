@@ -12,7 +12,14 @@
 #' estimation window (for BHARs \eqn{1/(\hat\sigma_i^2 L_i)}), as
 #' recommended by Karafiath (1994) and Chandra and Balachandran (1990).
 #' Weighting by inverse variance is the same as regressing standardised
-#' CARs scaled the same way.
+#' CARs scaled the same way. Your own weights answer a different question:
+#' with market capitalisation the coefficients describe the average dollar
+#' rather than the average firm, and `"per_firm"` gives each event the
+#' weight 1/(number of its firm's events in the sample), so serial
+#' announcers count once. Events with a missing or zero weight are dropped.
+#' Every standard error below applies to any weights, as the sandwich forms
+#' for weighted least squares (what `sandwich::vcovHC()` and
+#' `sandwich::vcovCL()` give for `lm(weights = )`).
 #'
 #' **Standard errors.** `"HC3"` (default) is the jackknife-like
 #' heteroskedasticity-consistent estimator of MacKinnon and White (1985),
@@ -51,7 +58,11 @@
 #'   you put in `events` are carried along) and from `data`.
 #' @param window Window for the CAR or BHAR. Default `c(-1, 1)` for CARs.
 #' @param measure `"car"` (default) or `"bhar"`.
-#' @param weights `"ols"` (default) or `"wls"` (inverse CAR variance).
+#' @param weights `"ols"` (default), `"wls"` (inverse CAR variance), the
+#'   name of a numeric event column with non-negative weights such as market
+#'   capitalisation (WLS with those weights), or `"per_firm"` (WLS with each
+#'   firm counted once). A column called `per_firm` is an error, so the
+#'   keyword cannot be mistaken for it.
 #' @param se `"HC3"` (default), `"HC0"`, `"HC1"`, `"HC2"`, `"classical"` or
 #'   `"cluster"`.
 #' @param cluster One or two clustering variables for `se = "cluster"`:
@@ -108,13 +119,16 @@
 #' cs
 #' autoplot(cs)
 #' es_cross_section(fit, car ~ size, weights = "wls", se = "HC3")
+#' fit$events$mcap <- exp(fit$events$size) # `size` is log market cap
+#' es_cross_section(fit, car ~ true_beta, weights = "mcap")
 #' es_cross_section(fit, car ~ size, portfolio = TRUE)
 es_cross_section <- function(x, formula, window = NULL, measure = c("car", "bhar"),
                              weights = c("ols", "wls"),
                              se = c("HC3", "HC0", "HC1", "HC2", "classical", "cluster"),
                              cluster = "date", portfolio = FALSE, data = NULL) {
   measure <- match_choice(measure, c("car", "bhar"), "measure")
-  weights <- match_choice(weights, c("ols", "wls"), "weights")
+  own <- is.character(weights) && length(weights) == 1 && !weights %in% c("ols", "wls")
+  if (!own) weights <- match_choice(weights, c("ols", "wls"), "weights")
   se <- match_choice(se, c("HC3", "HC0", "HC1", "HC2", "classical", "cluster"), "se")
   es_check(
     inherits(formula, "formula") && length(formula) == 3,
@@ -139,8 +153,14 @@ es_cross_section <- function(x, formula, window = NULL, measure = c("car", "bhar
   }
   vars <- unique(c(all.vars(formula), if (se == "cluster") cluster))
   check_columns(tab, stats::setNames(vars, vars), "the event table", args = rep("formula", length(vars)))
+  if (own) check_weights(weights, tab, "the event table")
+  if (identical(weights, "per_firm")) check_columns(tab, c(weights = "firm"), "the event table")
   w <- if (weights == "wls") 1 / event_variance(tab, x, measure) else NULL
   keep <- stats::complete.cases(tab[vars]) & (is.null(w) | is.finite(w %||% 1))
+  if (own) {
+    w <- user_weights(weights, tab, keep)
+    keep <- !is.na(w)
+  }
   tab <- tab[keep, , drop = FALSE]
   mf <- stats::model.frame(formula, as.data.frame(tab))
   X <- stats::model.matrix(formula, mf)
@@ -175,6 +195,10 @@ window_of <- function(x, window, measure) {
     return(window)
   }
   check_sub_window(window %||% default_window(x$spec, measure), x$spec)
+}
+
+weights_label <- function(w) {
+  switch(w, ols = "OLS", wls = "WLS", per_firm = "WLS with each firm once", sprintf("WLS by %s", w))
 }
 
 # Event-level table with the event's trading date for clustering.
@@ -245,7 +269,7 @@ print.es_cross_section <- function(x, ...) {
   lab <- if (x$measure == "bhar") "BHAR" else "CAR"
   cat(sprintf(
     "<es_cross_section> %s%s on %d events: %s, %s standard errors%s\n", lab,
-    if (is.null(x$window)) "" else window_label(x$window), x$n, toupper(x$weights),
+    if (is.null(x$window)) "" else window_label(x$window), x$n, weights_label(x$weights),
     x$se, if (!is.null(x$cluster)) sprintf(" (by %s)", paste(x$cluster, collapse = " and ")) else ""
   ))
   cf <- as.data.frame(x$coef)
@@ -303,7 +327,7 @@ autoplot.es_cross_section <- function(object, level = 0.95, intercept = FALSE, .
       ),
       subtitle = sprintf(
         "N = %d; %s, %s standard errors; %g%% confidence intervals",
-        object$n, toupper(object$weights), object$se, 100 * level
+        object$n, weights_label(object$weights), object$se, 100 * level
       )
     )
 }

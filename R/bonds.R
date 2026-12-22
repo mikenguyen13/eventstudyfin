@@ -92,7 +92,7 @@ es_bond_returns <- function(data, bond = "bond", issuer = "issuer", date = "date
   )
   d <- d[order(d$bond, d$date), , drop = FALSE]
   cal <- sort(unique(d$date))
-  day <- match(d$date, cal)
+  day <- match_date(d$date, cal)
   gap <- day - lag_within(day, d$bond)
   d$ret <- ifelse(!is.na(gap) & gap <= max_gap, (d$dirty + d$coupon) / lag_within(d$dirty, d$bond) - 1, NA_real_)
 

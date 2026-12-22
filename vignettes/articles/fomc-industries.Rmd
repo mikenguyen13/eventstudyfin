@@ -1,0 +1,726 @@
+---
+title: "US event study: FOMC announcements and industry returns"
+description: "Event study in R of FOMC announcements and US industry returns, replicating Bernanke and Kuttner (2005) with free Federal Reserve and Kenneth French data."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{US event study: FOMC announcements and industry returns}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
+```
+
+**Abstract.** When the Federal Reserve tightens by surprise, industries
+whose demand or balance sheets depend on credit fall more than their
+market betas imply, and defensive industries fall less. Over the 139 FOMC
+announcements from June 1989 to December 2002, a portfolio long housing,
+durable goods and financial industries and short food, drink, tobacco,
+drugs and utilities loses 4.5% beyond its beta per percentage point of
+surprise tightening (t = -3.0, permutation p < 0.001). High tech reacts
+most of all, but only as much as its beta implies, so the duration of
+cash flows adds nothing measurable beyond beta. Outside the paper's
+sample the gap keeps its sign but is not significant, because those
+samples have fewer meetings or smaller surprises. The case study first redoes the daily
+event study of Bernanke and Kuttner (2005), who find that a surprise
+25-basis-point cut raises the CRSP value-weighted index by about one
+percent on the day, with data anyone can download: FOMC announcement
+dates and monetary policy surprises from the Federal Reserve Bank of San
+Francisco, and daily market and industry returns from Kenneth French's
+data library. Here the same cut is worth 1.6%. Along the way it shows
+inference when every industry shares the same event dates.
+
+```{r}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+```
+
+# 1. The paper
+
+Bernanke and Kuttner (2005) regress the one-day return of the CRSP
+value-weighted index on the expected and the surprise components of
+changes in the federal funds rate target. The surprise comes from federal
+funds futures (Kuttner 2001). The sample is every FOMC meeting and every
+target change from June 1989 to December 2002, 131 days after dropping
+17 September 2001, when markets reopened after the September 11 attacks.
+Their Table 2 reports, in percent per percentage point of surprise, with
+heteroskedasticity-consistent t statistics:
+
+| Sample                     | Surprise coefficient | \|t\| | R-squared | N   |
+|----------------------------|---------------------:|------:|----------:|----:|
+| All events                 | -4.68                | 3.03 | 0.171     | 131 |
+| Without six outliers       | -2.55                | 2.79 | 0.049     | 125 |
+
+The six outliers are days with large influence on the estimate: 21 August
+1991 (the failed coup in Moscow), 2 July 1992, 15 October 1998, and 3
+January, 20 March and 18 April 2001. (The working paper's list prints 8
+August 1991, but its text describes 21 August, the day the coup
+collapsed; we use 21 August.) For ten industry portfolios they find that
+high-tech and telecommunications stocks respond about half again as much
+as the market, energy and utilities about half as much, and that market
+betas account for most of the differences. Their industry results use
+monthly returns; ours use the same daily design as the market regression.
+
+# 2. Data
+
+All three sources are free and need no account:
+
+* **Monetary policy surprises** of Bauer and Swanson (2023), updated to
+  December 2023 by the Federal Reserve Bank of San Francisco
+  (<https://www.frbsf.org/research-and-insights/data-and-indicators/monetary-policy-surprises/>).
+  The surprise `mps` is the first principal component of 30-minute changes
+  in the next four quarterly Eurodollar futures rates (SOFR futures from
+  2023) around each FOMC announcement, scaled to move the fourth contract
+  one for one and measured in percentage points. `mps_orth` is the part of
+  it that macroeconomic and financial news before the announcement cannot
+  predict. Each announcement comes with its clock time.
+* **Market returns**: the Fama-French market factor plus the risk-free
+  rate, the value-weighted return of the common stocks of US companies
+  listed on NYSE, AMEX and NASDAQ in CRSP, from the Kenneth French data library
+  (<https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html>)
+  through `es_french_factors()`.
+* **Industry returns**: the library's daily value-weighted 10 and 49
+  industry portfolios.
+
+This differs from the paper in three ways. The surprise measures the
+revision of expected policy over the next year rather than in the current
+month, so its coefficients need not equal Kuttner's. The events are the
+FOMC announcements of the San Francisco Fed file, not the union of
+meetings and target changes. And the market is the Fama-French market
+rather than the CRSP value-weighted index.
+
+The script `data-raw/case_fomc.R` downloads everything and saves the
+file this article reads:
+
+```{r, eval = FALSE, code = readLines("../../data-raw/case_fomc.R")}
+```
+
+```{r}
+x <- readRDS("data/fomc.rds")
+str(x$fomc)
+```
+
+A daily return cannot see when a surprise arrives during the day, so the
+announcement time decides the event day: an announcement after the 16:00
+close is news for the next session (`after_close`), and one on a weekend,
+such as the emergency cut of Sunday 15 March 2020, for the next trading
+day. The surprise of 17 September 2001 is missing, which drops that day as
+the paper did.
+
+```{r}
+fomc <- x$fomc[!is.na(x$fomc$mps), ]
+fomc$announced <- as.POSIXct(paste(fomc$date, fomc$time),
+  format = "%Y-%m-%d %I:%M%p", tz = "America/New_York"
+)
+range(fomc$date)
+```
+
+The industry files hold returns in hundredths of a percent, so `long()`
+turns them into the long format `es_data()` takes. `study()` pairs every
+"firm" with every announcement between two dates and builds the event
+study data: one row per firm and announcement, with a 240-day estimation
+window that ends ten days before the event.
+
+```{r}
+long <- function(m) {
+  data.frame(
+    firm = rep(colnames(m), each = nrow(m)), date = as.Date(rownames(m)),
+    ret = as.vector(m) / 1e4
+  )
+}
+study <- function(returns, from = "1988-01-01", to = "2023-12-31") {
+  ev <- fomc[fomc$date >= as.Date(from) & fomc$date <= as.Date(to), ]
+  ev <- merge(data.frame(firm = unique(returns$firm)), ev, by = NULL)
+  es_data(returns, ev,
+    market_data = x$market, market = "market", rf = "rf",
+    event_date = "announced", after_close = "16:00",
+    event_window = c(-1, 1), quiet = TRUE
+  )
+}
+market <- data.frame(firm = "Market", date = x$market$date, ret = x$market$market)
+```
+
+# 3. The market's reaction
+
+The market itself is the only "firm" here, so a market model would explain
+its return perfectly. The constant-mean model is the right benchmark: the
+abnormal return is the day's return minus its mean over the estimation
+window, and the regression of day-0 abnormal returns on the surprise is
+the paper's regression up to the intercept.
+
+```{r}
+bk <- c("1989-06-01", "2002-12-31")
+fit_bk <- es_fit(study(market, bk[1], bk[2]), model = "mean")
+day0 <- es_car(fit_bk, c(0, 0))
+nrow(day0)
+outliers <- as.Date(c(
+  "1991-08-21", "1992-07-02", "1998-10-15", "2001-01-03", "2001-03-20", "2001-04-18"
+))
+mkt_cs <- list(
+  "All events" = es_cross_section(day0, I(100 * car) ~ mps),
+  "Without outliers" = es_cross_section(day0[!day0$date %in% outliers, ], I(100 * car) ~ mps),
+  "Orthogonalized" = es_cross_section(day0, I(100 * car) ~ mps_orth)
+)
+es_table(mkt_cs)
+```
+
+`I(100 * car)` puts the abnormal return in percent, so the coefficients
+read as the paper's. Standard errors are HC3, a small-sample refinement of
+the heteroskedasticity-consistent errors the paper uses.
+
+```{r, echo = FALSE}
+b <- mkt_cs[["All events"]]$coef
+b_out <- mkt_cs[["Without outliers"]]$coef
+```
+
+Over the paper's sample a one-percentage-point surprise tightening lowers
+the market by `r sprintf("%.2f", -b$estimate[2])`% on the day (t =
+`r sprintf("%.2f", b$statistic[2])`), against 4.68% in the paper, and the
+surprise explains `r sprintf("%.0f", 100 * mkt_cs[[1]]$r_squared)`% of the
+variance of event-day returns, against 17%. A surprise 25-basis-point cut
+is worth `r sprintf("%.1f", -0.25 * b$estimate[2])`% on the day. Without
+the six outliers the coefficient shrinks to
+`r sprintf("%.2f", b_out$estimate[2])` (paper: -2.55) and stays
+significant. For the same surprise measured over 30 minutes, Bauer and
+Swanson (2023, Table 3) report a response of -5.39% in S&P 500 futures
+over 1988-2019: a daily return adds the rest of the day's news, which
+widens the standard error but should not move the slope much. The
+orthogonalized surprise gives a similar answer, so the result does not
+come from the part of the surprise that earlier news predicts.
+
+```{r, fig.alt = "Scatter of the market's event-day abnormal return against the monetary policy surprise, 1989 to 2002, with a downward-sloping fit line and the six influential days labelled."}
+lab <- day0[day0$date %in% outliers, ]
+lab$text <- sub("^0", "", format(lab$date, "%d %b %Y"))
+lab$vjust <- ifelse(lab$date %in% as.Date(c("1998-10-15", "1992-07-02")), 1.6, -0.6) # avoid overlaps
+ggplot(day0, aes(mps * 100, car * 100)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_smooth(method = "lm", formula = y ~ x, colour = "#1d5f99", fill = "#1d5f99", alpha = 0.15) +
+  geom_point(colour = "grey30", size = 1.4) +
+  geom_point(data = lab, colour = "#9e2a2b", size = 1.8) +
+  geom_text(data = lab, aes(label = text, vjust = vjust), size = 3, hjust = -0.1, colour = "#9e2a2b") +
+  labs(
+    x = "Monetary policy surprise (basis points)", y = "Market abnormal return on the day (%)",
+    title = "FOMC days, June 1989 to December 2002"
+  )
+```
+
+As in the paper's Figure 1, the slope is visible to the eye, and the
+largest gains come from the intermeeting cuts of October 1998, January
+2001 and April 2001.
+
+# 4. Every industry shares the date
+
+The industry analysis treats each of the ten industry portfolios as a
+firm, so each FOMC day is ten events with the same event date. Their
+abnormal returns share that day's market-wide news, so they are
+correlated, and tests that treat the
+`r 10 * nrow(day0)` events as independent overstate significance. Here
+the constant-mean model asks whether stocks earn unusual returns on FOMC
+days on average, the question behind Lucca and Moench's (2015)
+pre-announcement drift:
+
+```{r}
+d10 <- study(long(x$ind10), bk[1], bk[2])
+fit10_mean <- es_fit(d10, model = "mean")
+tests <- c("t", "bmp", "kp", "kp_overlap", "cluster", "date_portfolio")
+fomc_days <- es_test(fit10_mean, test = tests, window = c(0, 0))
+es_table(fomc_days)
+```
+
+All six tests share one estimate: on an announcement day the average
+industry earns `r sprintf("%.2f", 100 * fomc_days$estimate[1])`% more than
+its usual daily return. The
+cross-sectional t and BMP tests count every industry-day as independent.
+The Kolari-Pynnonen adjustment assumes every pair of events is as
+correlated as their estimation-window residuals, which is right for events
+on one date but far too strong here: two events on different FOMC days
+have overlapping estimation windows, and so correlated residuals, yet
+event-day returns weeks apart. The overlap-weighted version (Kolari, Pape
+and Pynnonen 2018) counts only pairs that share event days, and the
+event-date clustered t and the date-portfolio test treat each date as one
+observation. These three agree that the effect is about half as
+significant as the naive tests say. `es_portfolio()` makes the same point
+by collapsing the events into one portfolio per date:
+
+```{r}
+fit_dates <- es_fit(es_portfolio(d10, by = "event_date"), model = "mean")
+es_table(es_test(fit_dates, test = c("t", "bmp"), window = c(0, 0)))
+```
+
+`es_robustness()` reruns the FOMC-day result, the constant-mean model's average
+day-0 abnormal return of the ten industries over the paper's sample
+with the event-date clustered t test, under every standard alternative.
+The placebo check is left out: each pseudo-sample rebuilds all
+`r nrow(fit10_mean$params)` events, and even 30 of them would take
+longer than the rest of this article. The other checks take a few
+minutes:
+
+```{r}
+rob <- es_robustness(d10,
+  model = "mean", test = "cluster", window = c(0, 0), seed = 1, quiet = TRUE,
+  checks = c("tests", "models", "windows", "estimation", "bootstrap", "diagnose", "mde")
+)
+rob
+```
+
+```{r, echo = FALSE}
+s <- rob$summary[rob$summary$check != "baseline", ]
+p_of <- function(check, test) s$p_value[s$check == check & s$test == test][1]
+mk <- s[s$check == "models" & s$spec != "mean", ]
+```
+
+The FOMC-day gain keeps its sign and significance under every test of
+the battery except the full Kolari-Pynnonen adjustment, which is too
+strong here for the reason given above. The diagnostics flag skewed and fat-tailed abnormal
+returns and recommend rank tests, and the Corrado and generalized rank
+tests reject too (p = `r signif(p_of("tests", "corrado"), 2)` and
+`r signif(p_of("tests", "grank"), 2)`). Every window, every estimation
+window and both bootstraps, including the wild bootstrap clustered by
+announcement date, keep the sign and the significance.
+
+The model check is the exception, and it is not a failure. Every model
+that subtracts the market's return, from market-adjusted returns to the
+CAPM, puts the average abnormal return between
+`r sprintf("%.3f", 100 * min(mk$estimate))`% and
+`r sprintf("%.3f", 100 * max(mk$estimate))`%, with no p-value below
+`r round(min(mk$p_value), 2)`. The gain on FOMC days is a gain of the
+whole market, so a benchmark that contains the market's own return on
+the day removes the effect being measured. What is left is each
+industry's departure from its beta, the subject of the next section.
+
+In the specification curve the `r nrow(mk)` models that subtract the
+market are the only estimates near zero, and every other specification
+lies at or above the baseline:
+
+```{r, fig.alt = "Specification curve of the average day-0 abnormal return of ten industry portfolios on FOMC days from 1989 to 2002, across 28 specifications. The baseline is about 0.22%. The tests, the constant-mean model, the bootstraps and one window sit at the baseline, the nine estimation windows slightly above it at up to about 0.24%, and two windows near 0.41%. All of these are significant except one test. The four models that subtract the market lie between about -0.05% and -0.01% and none is significant."}
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "Average day-0 abnormal return", title = "FOMC-day abnormal return of ten industries, 1989-2002")
+```
+
+# 5. Which industries react more?
+
+The same clustering matters for the cross-sectional regression. Each
+industry gets its own intercept and its own slope on the surprise, with
+standard errors clustered by event date, so the joint tests below account
+for the correlation across industries. With the constant-mean model the
+slope is the industry's total response; with the market model it is the
+response beyond what the industry's beta and the market's own response
+imply, the comparison in the paper's Figure 5.
+
+```{r}
+fit10_mkt <- es_fit(d10, model = "market")
+industry_cs <- function(fit) {
+  es_cross_section(fit, I(100 * car) ~ 0 + firm + firm:mps,
+    window = c(0, 0), se = "cluster", cluster = "date"
+  )
+}
+cs_raw <- industry_cs(fit10_mean)
+cs_beyond <- industry_cs(fit10_mkt)
+slopes <- function(cs) {
+  k <- grepl(":mps$", cs$coef$term)
+  data.frame(
+    industry = sub("^firm(.*):mps$", "\\1", cs$coef$term[k]),
+    estimate = cs$coef$estimate[k], se = cs$coef$std_error[k]
+  )
+}
+beta <- tapply(fit10_mkt$params$beta_market, fit10_mkt$params$firm, mean)
+ind <- merge(slopes(cs_raw), slopes(cs_beyond), by = "industry", suffixes = c("", "_beyond"))
+ind$beta <- beta[ind$industry]
+ind$capm <- ind$beta * b$estimate[2] # the paper's equation (9)
+ind <- ind[order(ind$estimate), c("industry", "beta", "capm", "estimate", "se", "estimate_beyond", "se_beyond")]
+print(ind, digits = 2, row.names = FALSE)
+```
+
+`capm` is the response the industry's beta predicts, beta times the
+market's own response of `r sprintf("%.2f", b$estimate[2])`; `estimate`
+is the industry's total response, and `estimate_beyond` the part its beta
+does not explain.
+
+Two joint questions need the full covariance matrix of the slopes, which
+`es_cross_section()` returns as `vcov`: do all industries respond alike,
+and do any respond beyond their beta?
+
+```{r}
+wald <- function(cs, R) {
+  d <- R %*% cs$coef$estimate
+  w <- drop(crossprod(d, solve(R %*% cs$vcov %*% t(R), d)))
+  c(chisq = w, df = nrow(R), p_value = stats::pchisq(w, nrow(R), lower.tail = FALSE))
+}
+S <- diag(nrow(cs_raw$coef))[grep(":mps$", cs_raw$coef$term), ] # selects the ten slopes
+w_equal <- wald(cs_raw, S[-1, ] - S[rep(1, 9), ]) # all slopes equal
+w_zero <- wald(cs_beyond, S) # no response beyond beta
+rbind(equal = w_equal, beyond_beta = w_zero)
+```
+
+High tech and durables react most and utilities, energy, health care and
+nondurables least, close to the ordering the paper reports for monthly
+returns, except that telecommunications moves with the market rather than
+more than it. The test of equal responses gives chi-squared
+`r sprintf("%.1f", w_equal["chisq"])` on `r w_equal["df"]` degrees of
+freedom (p = `r format.pval(w_equal["p_value"], digits = 2)`); the paper's
+monthly data could not reject equality. The responses beyond beta give
+chi-squared `r sprintf("%.1f", w_zero["chisq"])`
+(p = `r format.pval(w_zero["p_value"], digits = 2)`): betas explain most
+of the pattern, and the figure shows which industries depart from it.
+
+```{r, fig.alt = "Each industry's estimated response to a one-point surprise against the response its market beta implies, with 80 percent intervals; most points lie near the 45-degree line, durables below it and health care and nondurables above it."}
+ggplot(ind, aes(capm, estimate)) +
+  geom_abline(colour = "grey60", linetype = 2) +
+  geom_errorbar(aes(ymin = estimate - 1.28 * se, ymax = estimate + 1.28 * se),
+    width = 0, colour = "grey60"
+  ) +
+  geom_point(colour = "#1d5f99", size = 2) +
+  geom_text(aes(label = industry, vjust = ifelse(industry == "Other", 1.6, -0.5)),
+    size = 3, hjust = -0.2
+  ) +
+  labs(
+    x = "Response implied by the industry's beta (% per point of surprise)",
+    y = "Estimated response (% per point of surprise)",
+    title = "Industry responses to a surprise tightening",
+    subtitle = "Day-0 returns, 1989-2002; bars are 80% intervals clustered by date; dashed: 45-degree line"
+  )
+```
+
+Points on the dashed line respond as their beta predicts. Health care
+and nondurables sit well above it, defensive industries that fall less
+than their betas imply, and durables below it.
+
+The 49-industry portfolios show the same split in finer detail. Fitting
+the market model to `r 49 * nrow(day0)` industry-days takes a minute or
+two:
+
+```{r, fig.height = 7.5, fig.alt = "Responses beyond beta of 49 industries to a one-point surprise tightening, sorted, with 95 percent intervals; gold mining is the most negative, tobacco and coal the most positive."}
+fit49 <- es_fit(study(long(x$ind49), bk[1], bk[2]), model = "market")
+s49 <- slopes(industry_cs(fit49))
+ggplot(s49, aes(estimate, reorder(industry, estimate))) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_pointrange(aes(xmin = estimate - 1.96 * se, xmax = estimate + 1.96 * se),
+    colour = "#1d5f99", size = 0.2
+  ) +
+  labs(
+    x = "Response beyond beta (% per point of surprise)", y = NULL,
+    title = "49 industries, day-0 market-model abnormal returns, 1989-2002",
+    subtitle = "95% intervals clustered by date"
+  )
+```
+
+Of the 49 responses beyond beta, `r sum(abs(s49$estimate / s49$se) > 1.96)`
+are significant at 5%, where chance alone would give two or three.
+Gold mining, whose shares track the price of gold more than the stock
+market, falls most when policy tightens; banks and other financial firms
+also fall more than their betas imply. Food, drugs, tobacco and defence,
+industries whose earnings depend little on the cycle, rise relative to
+their betas.
+
+# 6. Why some industries react more
+
+Section 5 measured how much each industry moves. Theory says why some
+should move more than others, and each reason names industries. A
+surprise tightening raises the cost of credit, and spending on houses,
+cars and other durable goods is the spending most often paid for with
+credit, so demand for them falls most (Bernanke and Kuttner 2005,
+Ehrmann and Fratzscher 2004). Banks and other financial firms fund
+long-term assets with short-term debt, so their values fall when rates
+rise unexpectedly (English, Van den Heuvel and Zakrajsek 2018). A stock
+whose cash flows lie far in the future, as in technology, loses more
+value when discount rates rise. Food, drink, tobacco, drugs and
+utilities sell goods whose demand depends little on credit or the
+cycle, so they should lose least.
+
+Each channel becomes a group of the 49 industries, fixed before
+estimating anything in this section:
+
+| Channel | Industries | Prediction beyond beta |
+|---|---|---|
+| Housing and durables | Autos, BldMt, Cnstr, RlEst | falls |
+| Finance | Banks, Fin | falls |
+| Long duration | Hardw, Softw, Chips | falls |
+| Defensive | Food, Beer, Smoke, Drugs, Util | rises |
+
+Insurers are left out, because higher rates can help an insurer whose
+guaranteed policies run longer than its assets. The figure of section 5
+already showed banks, food, drugs and tobacco near the ends of the
+ranking, so the meetings of 1989 to 2002 are not a clean test of these
+groups. The meetings outside the paper's sample are.
+
+Each group becomes one equally weighted portfolio, and a gap portfolio
+holds the housing and finance industries long and the defensive
+industries short. A portfolio has one return per day, so each meeting is
+one observation and the shared event date needs no correction. The
+market model removes each portfolio's beta, so the slope on the surprise
+is the response beyond beta, as in section 5. One fit covers every
+meeting from 1988 to 2023 except the two emergency cuts of March 2020
+that section 7 discusses:
+
+```{r}
+chan_sets <- list(
+  Housing = c("Autos", "BldMt", "Cnstr", "RlEst"), Finance = c("Banks", "Fin"),
+  Duration = c("Hardw", "Softw", "Chips"), Defensive = c("Food", "Beer", "Smoke", "Drugs", "Util")
+)
+chan_ret <- sapply(chan_sets, function(k) rowMeans(x$ind49[, k]))
+chan_ret <- cbind(chan_ret, Gap = rowMeans(x$ind49[, unlist(chan_sets[1:2])]) - chan_ret[, "Defensive"])
+fit_chan <- es_fit(study(long(chan_ret)), model = "market")
+chan0 <- es_car(fit_chan, c(0, 0))
+chan0 <- chan0[!chan0$date %in% as.Date(c("2020-03-03", "2020-03-15")), ]
+chan0$era <- ifelse(chan0$date >= as.Date("2008-12-16"), "From 12/2008",
+  ifelse(chan0$date >= as.Date(bk[1]) & chan0$date <= as.Date(bk[2]), "1989-2002", "1988-89 and 2003-08")
+)
+chan0$era <- factor(chan0$era, c("1989-2002", "1988-89 and 2003-08", "From 12/2008"))
+chan_est <- do.call(rbind, lapply(split(chan0, chan0$era), function(k) {
+  cbind(era = k$era[1], meetings = length(unique(k$date)), slopes(industry_cs(k)))
+}))
+chan_est$t <- chan_est$estimate / chan_est$se
+print(chan_est, digits = 2, row.names = FALSE)
+```
+
+`industry_cs()` and `slopes()` are the helpers of section 5, here
+applied to a data frame of CARs rather than a fit. With one portfolio
+per channel the date clusters hold five observations each.
+
+```{r, include = FALSE}
+ce <- function(e, p, v = "estimate") chan_est[[v]][chan_est$era == e & chan_est$industry == p]
+beta_bk <- fit_chan$params[fit_chan$params$event_id %in% chan0$event_id[chan0$era == "1989-2002"], ]
+beta_bk <- tapply(beta_bk$beta_market, beta_bk$firm, mean)
+```
+
+From 1989 to 2002 housing, finance and the defensive industries move
+as predicted. Per
+percentage point of surprise tightening, housing and durables lose
+`r sprintf("%.1f", -ce("1989-2002", "Housing"))`% beyond their beta
+(t = `r sprintf("%.1f", ce("1989-2002", "Housing", "t"))`), finance
+loses `r sprintf("%.1f", -ce("1989-2002", "Finance"))`%
+(t = `r sprintf("%.1f", ce("1989-2002", "Finance", "t"))`), and the
+defensive industries gain
+`r sprintf("%.1f", ce("1989-2002", "Defensive"))`%
+(t = `r sprintf("%.1f", ce("1989-2002", "Defensive", "t"))`). The gap
+portfolio loses `r sprintf("%.1f", -ce("1989-2002", "Gap"))`%
+(t = `r sprintf("%.1f", ce("1989-2002", "Gap", "t"))`). Duration is the
+exception. High tech reacts most of the ten industries in section 5, and
+the computer, software and chip portfolio has the largest beta of the
+five, `r sprintf("%.2f", beta_bk[["Duration"]])`. Beyond that beta it
+moves `r sprintf("%.1f", ce("1989-2002", "Duration"))`%
+(t = `r sprintf("%.1f", ce("1989-2002", "Duration", "t"))`). Whatever
+higher discount rates do to long-duration stocks on FOMC days, their
+beta from ordinary days already captures it.
+
+A t statistic over `r ce("1989-2002", "Gap", "meetings")` meetings
+still leans on normal tails, and section 3 showed that a few meetings
+carry much of the market's slope. A permutation test does not need
+either. Shuffling the surprises across the meetings of 1989 to 2002
+breaks any link between surprise and return, and the share of 9,999
+shuffles that give a slope at least as steep as the gap portfolio's is
+its p-value:
+
+```{r}
+gap_bk <- chan0[chan0$era == "1989-2002" & chan0$firm == "Gap", ]
+gap_slope <- coef(lm(car ~ mps, gap_bk))[["mps"]]
+set.seed(1)
+perm_gap <- replicate(9999, coef(lm(gap_bk$car ~ sample(gap_bk$mps)))[[2]])
+perm_p <- (1 + sum(abs(perm_gap) >= abs(gap_slope))) / (1 + length(perm_gap))
+perm_p
+```
+
+Only `r sum(abs(perm_gap) >= abs(gap_slope))` of the 9,999 shuffles
+match it. The figure adds the meetings the groups could not have been
+chosen on:
+
+```{r, fig.alt = "Response beyond beta to a one-point surprise tightening of five portfolios, with 95 percent intervals clustered by date, in three samples of FOMC meetings. In 1989 to 2002 housing, finance and the gap portfolio are negative and defensive positive, with the finance, defensive and gap intervals excluding zero, and duration's interval includes zero. In 1988-89 and 2003-08, and from December 2008, the housing, finance, defensive and gap estimates keep their signs with wide intervals that include zero, and duration is slightly positive.", fig.height = 3.8}
+ggplot(chan_est, aes(estimate, factor(industry, rev(colnames(chan_ret))), colour = era)) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_pointrange(aes(xmin = estimate - 1.96 * se, xmax = estimate + 1.96 * se),
+    position = position_dodge(width = 0.6), size = 0.3
+  ) +
+  scale_colour_manual(values = c("#1d5f99", "#d08c00", "#9e2a2b")) +
+  labs(
+    x = "Response beyond beta (% per point of surprise)", y = NULL, colour = NULL,
+    title = "Channel portfolios on FOMC days",
+    subtitle = "Day-0 market-model abnormal returns, 95% intervals clustered by date"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+later <- chan_est[chan_est$era != "1989-2002" & chan_est$industry %in% c("Housing", "Finance", "Defensive"), ]
+n_same <- sum(sign(later$estimate) == sign(mapply(ce, "1989-2002", later$industry)))
+sd_era <- with(chan0[chan0$firm == "Gap", ], 100 * tapply(mps, era, sd))
+```
+
+Outside the paper's sample the evidence is weaker. In 1988-89 and
+2003-08, `r ce("1988-89 and 2003-08", "Gap", "meetings")` meetings
+before the lower bound, the gap portfolio's slope is
+`r sprintf("%.1f", ce("1988-89 and 2003-08", "Gap"))`
+(t = `r sprintf("%.1f", ce("1988-89 and 2003-08", "Gap", "t"))`), and
+from December 2008 it is `r sprintf("%.1f", ce("From 12/2008", "Gap"))`
+(t = `r sprintf("%.1f", ce("From 12/2008", "Gap", "t"))`). Housing,
+finance and defensive keep the sign of 1989-2002 in `r n_same` of their
+`r nrow(later)` later estimates, and none is significant. Duration turns
+positive. The later samples have little power. They hold fewer
+meetings, or smaller surprises: the standard deviation of the surprise is
+`r sprintf("%.1f", sd_era[["1989-2002"]])` basis points in 1989-2002,
+`r sprintf("%.1f", sd_era[["1988-89 and 2003-08"]])` in 1988-89 and
+2003-08 and `r sprintf("%.1f", sd_era[["From 12/2008"]])` from December
+2008, and a daily return buries a small surprise in the rest of the
+day's news (section 7). These samples do not contradict the channels,
+and they do not confirm them. Intraday returns of the industry
+portfolios over the 30 minutes around each announcement would.
+
+The channels that work beyond beta are the ones that run through
+credit: the demand for houses, cars and other durable goods, and the
+balance sheets of banks and other financial firms. They explain why the industries of section 5
+depart from their betas, in the direction theory predicts and with a
+p-value that does not depend on treating industries on one date as
+independent.
+
+# 7. Beyond the paper's sample
+
+The surprises run to December 2023. Over all 36 years the slope is much
+weaker:
+
+```{r}
+fit_all <- es_fit(study(market), model = "mean")
+all0 <- es_car(fit_all, c(0, 0))
+r <- es_cross_section(all0, I(100 * car) ~ mps)$residuals
+head(all0[order(-abs(r)), c("date", "time", "unscheduled", "mps", "car")], 5)
+```
+
+The largest residual by far is the emergency cut announced on Sunday
+15 March 2020: a surprise easing of about 21 basis points, followed by a
+12% fall in the market on Monday. With the cut of 3 March 2020 it pulls
+the slope towards zero; on both days the Fed eased into news about the
+pandemic that moved stocks far more than the policy surprise did. The
+table drops those two days, keeps scheduled announcements only (both cuts
+were unscheduled), uses the orthogonalized surprise (which the file leaves
+undefined from March 2020 on) and splits the sample when the federal
+funds rate reached its lower bound in December 2008, again without the
+two March 2020 days:
+
+```{r}
+march_2020 <- as.Date(c("2020-03-03", "2020-03-15"))
+zlb <- as.Date("2008-12-16") # the funds rate target reaches 0-0.25%
+full_cs <- list(
+  "All" = es_cross_section(all0, I(100 * car) ~ mps),
+  "No 3/2020" = es_cross_section(all0[!all0$date %in% march_2020, ], I(100 * car) ~ mps),
+  "Scheduled" = es_cross_section(all0[!all0$unscheduled, ], I(100 * car) ~ mps),
+  "Orth." = es_cross_section(all0, I(100 * car) ~ mps_orth),
+  "To 12/2008" = es_cross_section(all0[all0$date < zlb, ], I(100 * car) ~ mps),
+  "From 12/2008" = es_cross_section(
+    all0[all0$date >= zlb & !all0$date %in% march_2020, ], I(100 * car) ~ mps
+  )
+)
+es_table(full_cs)
+```
+
+```{r, fig.alt = "Point estimates and 95% intervals of the market's response, in percent per point of surprise, in six samples. All announcements from 1988 to 2023: about -3.3 with an interval that includes zero. Without March 2020, scheduled only, orthogonalized and up to December 2008: between about -5.1 and -6.1, each interval excluding zero. From December 2008: about -6.4 with an interval from about -18 to +5. A dashed line marks the 1989-2002 estimate of about -6.3.", fig.height = 3.5}
+sl <- do.call(rbind, lapply(names(full_cs), function(n) {
+  data.frame(sample = n, estimate = full_cs[[n]]$coef$estimate[2], se = full_cs[[n]]$coef$std_error[2])
+}))
+sl$sample <- factor(sl$sample, rev(names(full_cs)))
+ggplot(sl, aes(estimate, sample)) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_vline(xintercept = b$estimate[2], linetype = "dashed", colour = "#9e2a2b") +
+  geom_pointrange(aes(xmin = estimate - 1.96 * se, xmax = estimate + 1.96 * se), colour = "#1d5f99", size = 0.3) +
+  labs(
+    x = "Response of the market (% per point of surprise)", y = NULL,
+    title = "The market's response to a surprise tightening, 1988-2023",
+    subtitle = "95% intervals from HC3 standard errors. Dashed: the estimate for 1989-2002"
+  )
+```
+
+```{r, echo = FALSE}
+sd_bp <- 100 * tapply(all0$mps, all0$date >= zlb, sd)
+```
+
+The next three columns each leave out the two March 2020 days, and
+each gives a negative and significant coefficient of about the size
+found for 1989-2002, as does the sample before the lower bound. From
+December 2008 on, even without March 2020, the estimate is of similar
+size but far from significant. Policy
+then worked through forward guidance and asset purchases, the standard
+deviation of the surprise fell from `r sprintf("%.1f", sd_bp[["FALSE"]])`
+to `r sprintf("%.1f", sd_bp[["TRUE"]])` basis points, and a daily return
+cannot separate such small surprises from the rest of the day's news.
+The scatter of all `r nrow(all0)` announcements shows both the two March
+2020 days and how narrow the surprises became:
+
+```{r, fig.alt = "Scatter of the market's event-day abnormal return against the monetary policy surprise for 353 FOMC announcements from 1988 to 2023, coloured by whether they came before or from December 2008. Before December 2008 the surprises range from about -28 to +16 basis points. From December 2008 almost all lie within about 10 basis points of zero, apart from about -25 on 16 December 2008. The labelled emergency cut of 15 March 2020, a surprise of about -21 basis points, sits far below every other day at about -12%, and 3 March 2020 at about -14 basis points and -3%."}
+all0$era <- ifelse(all0$date < zlb, "Before December 2008", "From December 2008")
+m20 <- all0[all0$date %in% march_2020, ]
+m20$text <- sub("^0", "", format(m20$date, "%d %B %Y"))
+ggplot(all0, aes(100 * mps, 100 * car)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = era), size = 1.4) +
+  geom_text(data = m20, aes(label = text), size = 3, hjust = -0.1, colour = "grey30") +
+  scale_colour_manual(values = c("#1d5f99", "#9e2a2b")) +
+  labs(
+    x = "Monetary policy surprise (basis points)", y = "Market abnormal return on the day (%)",
+    colour = NULL, title = "FOMC days, 1988 to 2023"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+# 8. What replicates
+
+* The market's same-day response to a surprise tightening is negative,
+  large and significant over the paper's sample, with the same share of
+  explained variance, using only open data.
+* Its size is sensitive to a few influential days, as the paper found.
+* The industry ordering broadly matches, and market betas explain most of
+  it.
+* Over 1988-2023 two emergency announcements in March 2020 hide the
+  relation; without them it holds. After December 2008 daily returns
+  cannot detect it.
+* Treating industries on a shared date as independent events overstates
+  significance; date clustering, date portfolios and the overlap-weighted
+  Kolari-Pynnonen test correct it.
+* Beyond the paper, the departures from beta follow the credit channels.
+  Fix the industries of each channel before estimating, hold each group
+  as one portfolio so that every meeting is one observation, and check
+  the result on meetings the groups were not chosen on. Here those
+  meetings have too little power to confirm it.
+
+# References
+
+Bauer, M. D., & Swanson, E. T. (2023). A reassessment of monetary policy
+surprises and high-frequency identification. *NBER Macroeconomics Annual*,
+37, 87-155. <https://doi.org/10.1086/723574>
+
+Bernanke, B. S., & Kuttner, K. N. (2005). What explains the stock market's
+reaction to Federal Reserve policy? *Journal of Finance*, 60(3),
+1221-1257. Working paper version: Finance and Economics Discussion Series
+2004-16, Federal Reserve Board.
+<https://www.federalreserve.gov/pubs/feds/2004/200416/200416pap.pdf>
+
+Ehrmann, M., & Fratzscher, M. (2004). Taking stock: Monetary policy
+transmission to equity markets. *Journal of Money, Credit and Banking*,
+36(4), 719-737. <https://doi.org/10.1353/mcb.2004.0063>
+
+English, W. B., Van den Heuvel, S. J., & Zakrajsek, E. (2018). Interest
+rate risk and bank equity valuations. *Journal of Monetary Economics*, 98,
+80-97. <https://doi.org/10.1016/j.jmoneco.2018.04.010>
+
+French, K. R. Data Library.
+<https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html>
+
+Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025.
+
+Kolari, J. W., Pape, B., & Pynnonen, S. (2018). Event study testing with
+cross-sectional correlation due to partially overlapping event windows.
+SSRN working paper 3167271. <https://doi.org/10.2139/ssrn.3167271>
+
+Kuttner, K. N. (2001). Monetary policy surprises and interest rates:
+Evidence from the Fed funds futures market. *Journal of Monetary
+Economics*, 47(3), 523-544.
+
+Lucca, D. O., & Moench, E. (2015). The pre-FOMC announcement drift.
+*Journal of Finance*, 70(1), 329-371.

@@ -30,6 +30,7 @@ columns are repeated on each row, as is common in merged CRSP-style daily stock 
 Other datasets: 
 \code{\link{bw_results}},
 \code{\link{causal_sim_results}},
+\code{\link{es_8k_items}},
 \code{\link{sim_event_time}},
 \code{\link{sim_events}},
 \code{\link{sim_factors}}

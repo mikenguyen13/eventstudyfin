@@ -180,7 +180,7 @@ es_pseudo_portfolio <- function(x, controls, window = NULL, n_sims = 1000L, seed
     fix = "Build `controls` with es_match_controls(x, ...)."
   )
   cal <- x$calendar
-  mkt <- x$market$market[match(cal, x$market$date)]
+  mkt <- x$market$market[match_date(cal, x$market$date)]
   lg <- identical(x$spec$return_type, "log")
   r <- x$returns
   key <- paste(r$firm, as.numeric(r$date))
@@ -190,7 +190,7 @@ es_pseudo_portfolio <- function(x, controls, window = NULL, n_sims = 1000L, seed
     compound(ret, lg) - compound(mkt[days], lg)
   }
   per <- lapply(seq_len(nrow(ev)), function(i) {
-    days <- match(ev$trading_date[i], cal) + seq(window[1], window[2])
+    days <- match_date(ev$trading_date[i], cal) + seq(window[1], window[2])
     if (any(days < 1 | days > length(cal)) || anyNA(mkt[days])) {
       return(NULL)
     }

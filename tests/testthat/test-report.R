@@ -180,7 +180,7 @@ test_that("es_report checks its arguments", {
   es <- study()
   dir <- withr::local_tempdir()
   f <- file.path(dir, "r.md")
-  expect_error(es_report(1, f), "event_study or es_fit")
+  expect_error(es_report(1, f), "event_study, es_fit or es_robustness")
   expect_error(es_report(es, f, format = "odt"), "one or more of")
   expect_error(es_report(es, f, sections = "appendix"), "`sections`")
   expect_error(es_report(es, f, title = NA), "`title`")

@@ -46,7 +46,7 @@ check, so they share its thresholds.\tabular{llll}{
    \code{event_induced_variance} \tab \code{event_variance} flagged \tab BMP, KP, t, generalized rank \tab test choice \cr
    \code{autocorrelation} \tab \code{autocorrelation} flagged \tab cross-sectional variance; HAC calendar time \tab test choice \cr
    \code{fat_tails} \tab \code{tails} flagged \tab rank and sign tests \tab test choice \cr
-   \code{skewness} \tab \code{skewness} flagged \tab skewness-adjusted and Hall t, sign tests, bootstrap \tab test choice \cr
+   \code{skewness} \tab \code{skewness} flagged \tab skewness-adjusted and Hall t, generalized sign and rank tests, bootstrap \tab test choice \cr
    \code{few_events} \tab \code{sample_size} flagged \tab permutation, generalized rank, bootstrap \tab test choice \cr
    \code{few_event_dates} \tab \code{event_dates} flagged \tab CRS, date portfolios, wild cluster bootstrap \tab test choice \cr
    \code{thin_trading} \tab \code{thin_trading} flagged \tab Scholes-Williams, Dimson or trade-to-trade models \tab robustness \cr

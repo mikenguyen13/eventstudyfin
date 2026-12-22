@@ -289,6 +289,30 @@ test_that("Corrado and grank weight days by N_t on unbalanced data", {
   )
 })
 
+test_that("the crude test is not defined when every AAR is zero by construction", {
+  s <- es_simulate(n_events = 10, seed = 2, pre_days = 300, post_days = 60, clustered = TRUE)
+  ew <- aggregate(ret ~ date, s$returns, mean)
+  names(ew)[2] <- "ew"
+  d <- es_data(s$returns, s$events,
+    market_data = ew, market = "ew", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
+  tt <- es_test(es_fit(d, "market_adjusted"), c("crude", "t"), window = c(0, 3))
+  expect_lt(abs(tt$estimate[1]), 1e-12)
+  expect_true(is.na(tt$statistic[tt$test == "crude"]))
+  expect_false(is.na(tt$statistic[tt$test == "t"]))
+})
+
+test_that("grank is not defined for one event", {
+  s <- es_simulate(n_events = 1, seed = 5, pre_days = 400, post_days = 60)
+  d <- es_data(s$returns, s$events,
+    market = "mkt", estimation_window = c(-130, -11),
+    event_window = c(-5, 10), min_estimation = 60, quiet = TRUE
+  )
+  tt <- es_test(es_fit(d), c("grank", "grank_z"), window = c(0, 1))
+  expect_true(all(is.na(tt$statistic) & is.na(tt$p_value)))
+})
+
 test_that("date-portfolio test: equals crude for one date, hand computation for several", {
   d <- es_data(sim_returns, sim_events, market = "mkt", rf = "rf", quiet = TRUE)
   f <- es_fit(d, quiet = TRUE)
@@ -521,8 +545,25 @@ test_that("sq ranks the mean CAR among estimation-window portfolio CARs", {
     }, 0)
     mean(cars, na.rm = TRUE)
   }, 0)
-  p <- (1 + sum(ref >= mean(car$car))) / (1 + length(ref))
-  expect_equal(r$statistic, qnorm(1 - p), tolerance = 1e-10)
+  up <- (1 + sum(ref >= mean(car$car))) / (1 + length(ref))
+  lo <- (1 + sum(ref <= mean(car$car))) / (1 + length(ref))
+  expect_equal(r$statistic, if (up <= lo) qnorm(1 - up) else qnorm(lo), tolerance = 1e-10)
+})
+
+test_that("sq floors the p-value at 2/(S+1) in both tails", {
+  set.seed(1)
+  dates <- seq(as.Date("2020-01-01"), by = "day", length.out = 300)
+  mkt <- data.frame(date = dates, mkt = rnorm(300, 0, 0.01))
+  ret <- data.frame(firm = "A", date = dates, ret = mkt$mkt + rnorm(300, 0, 0.01))
+  p <- vapply(c(-0.5, 0.5), function(shock) {
+    ret$ret[280] <- shock
+    d <- es_data(ret, data.frame(firm = "A", event_date = dates[280]), market_data = mkt, market = "mkt", quiet = TRUE)
+    r <- es_test(es_fit(d, quiet = TRUE), test = "sq", window = c(0, 0))
+    expect_true(is.finite(r$statistic))
+    r$p_value
+  }, 0)
+  expect_equal(p[1], p[2])
+  expect_true(all(p > 0 & p < 0.02))
 })
 
 test_that("sq has about nominal size and needs enough windows", {

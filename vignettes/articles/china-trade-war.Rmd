@@ -1,0 +1,786 @@
+---
+title: "China event study: the 2018 US tariff announcements"
+description: "Event study in R of large A shares on the Shanghai and Shenzhen stock exchanges around the 2018 US tariffs on China, with price limits and halts."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{China event study: the 2018 US tariff announcements}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+source("interactive-charts.R")
+```
+
+**Abstract.** When the US government announced tariffs on Chinese goods
+in 2018, which of China's largest listed companies lost, and why? This
+case study follows the main event of Huang, Lin, Liu and Tang (2023), the
+US presidential memorandum of 22 March 2018, and the final tariff lists
+of June and September, with free daily prices of 117 large A shares from
+Yahoo Finance. Over the three days around the memorandum the average
+stock lost 4.0 percent, close to the 4.1 percent the paper reports for
+all listed firms, but that was the fall of the two exchange indices: the
+abnormal return is -0.07 percent. Which firms did better or worse than
+the market was not all noise. The firms that beat or trailed their beta on
+23 March did so again around the final list of 19 June. Of 240 trading
+days in the year before the June list, 23 March is the third best
+predictor of the June abnormal returns, while the three other largest
+falls of the Shanghai index rank 53rd or lower. The exposure varies
+within sectors, and an electronics and appliance label, our stand-in for
+US sales, adds nothing once the March reaction is known. Earlier US trade
+actions and the September list show no such link, and with six news days
+tested, a Bonferroni bound puts the p-value at 0.075. Along the way the
+article shows how to flag A-share limit hits with `es_limit_hits()`, how
+a limit and a long trading halt turned one day of news about ZTE into
+eight days of returns, and how to keep suspended days out of the
+estimates.
+
+```{r}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+pct <- function(x, digits = 1) sprintf(paste0("%.", digits, "f"), 100 * x)
+pick <- function(res, group, w, test = "t", what = if (test == "t") "estimate" else "statistic") {
+  res[[what]][res$group == group & res$window_start == w[1] & res$window_end == w[2] & res$test == test]
+}
+```
+
+# 1. The events and the paper
+
+On Thursday 22 March 2018 the US president signed a memorandum under
+Section 301 of the Trade Act of 1974 that proposed tariffs on about
+USD 50 billion of imports from China and gave the US Trade Representative
+15 days to list the products. The signing took place during the US
+trading day (a PBS NewsHour report on it is time-stamped 13:29 Washington
+time), and the Dow Jones index fell 2.9 percent. The Shanghai and Shenzhen exchanges had
+closed at 15:00 Beijing time, which was 03:00 in Washington, so the first
+session that could price the news was Friday 23 March. That is day 0.
+
+The memorandum and two later rounds have clean dates in China:
+
+| Day 0 in China | News in Washington | What happened |
+|---|---|---|
+| Fri 23 March 2018 | Thu 22 March, US trading hours | Section 301 memorandum |
+| Tue 19 June 2018 | Fri 15 June, and Mon 18 June evening | Final list of USD 50 billion (25% on USD 34 billion from 6 July), then an order to list USD 200 billion more |
+| Tue 18 September 2018 | Mon 17 September, evening | 10% on USD 200 billion from 24 September, rising to 25% on 1 January 2019 |
+
+The final list came out on Friday 15 June, after the Chinese close, and
+the mainland markets were shut on Monday 18 June for the Dragon Boat
+Festival. That evening in Washington the president ordered a list of USD
+200 billion more, a few hours before Tuesday's open, so day 0 on 19 June
+carries both pieces of news. On that day Bloomberg counted 1,023 mainland
+stocks that fell by the 10% limit. The September list was announced on
+Monday evening in Washington and priced on Tuesday 18 September. The
+rounds of early April are left out: several announcements fell between 2
+and 5 April, as Huang et al. (2023) note, and the mainland markets closed
+on 5 and 6 April for the Qingming festival.
+
+Huang et al. (2023) study mostly US firms. For China they match 2,588
+nonfinancial listed firms from CSMAR to the 2016 customs records and
+measure each firm's exports to the US as a share of its revenue. The
+raw return from day -1 to day +1 around 23 March averages -4.1%, and a
+firm with 10 percentage points more of its revenue from US exports lost
+about 1.3 percentage points more. That share is not in free data. We use
+a coarser stand-in: a hand classification of each company by its main
+business.
+
+# 2. Data and how to rebuild it
+
+The script `data-raw/case_china-trade-war.R` downloads daily prices of
+117 large A shares and the two exchange indices from Yahoo Finance with
+quantmod, keeps February 2017 to October 2018, and saves the file this
+article reads. Nothing needs an account:
+
+```{r, eval = FALSE, code = readLines("../../data-raw/case_china-trade-war.R")}
+```
+
+```{r}
+x <- readRDS("data/china-trade-war.rds")
+table(x$firms$sector, x$firms$exchange)
+```
+
+Yahoo keeps no delisted firms, Haitong Securities among them. A study of
+record should use CSMAR or Wind, which also hold the special treatment
+(ST) flags and halt notices.
+
+# 3. What makes the A-share market different
+
+`es_exchange()` holds the rules an event study depends on, with a source
+for each:
+
+```{r}
+es_exchange("XSHG")
+es_exchange("XSHE")$limits
+```
+
+Four of them matter here.
+
+* Sessions. Both exchanges open with a call auction from 09:15 to
+  09:25 and trade continuously from 09:30 to 11:30 and from 13:00. The
+  last three minutes before the 15:00 close are a call auction (in
+  Shanghai since 20 August 2018). The close is before the US opens, so US
+  news of day t is priced in China on day t + 1.
+* Daily price limits. A main-board stock may not close more than 10%
+  above or below the previous close. In 2018 ChiNext stocks (codes
+  starting 300) had the same 10% limit, and stocks under special
+  treatment had 5%. ChiNext moved to 20% on 24 August 2020 and the STAR
+  Market started with 20% in 2019. `es_limit_hits()` reads the limit in
+  force on each date.
+* T+1. Under Article 3.1.4 of the Shanghai trading rules, securities
+  bought may not be sold before settlement, which comes after the close,
+  and A shares are not among the products allowed same-day turnaround. A
+  share bought on day 0 can be sold on day 1 at the earliest.
+* Trading halts. Companies halt trading for pending announcements,
+  restructurings and regulatory events, sometimes for months. Yahoo carries
+  the last close forward through a halt with zero volume, which looks like
+  a string of zero returns.
+
+The trading calendar comes from the Shanghai index. `es_check_calendar()`
+passes it, and the long closures are the holidays:
+
+```{r}
+cal <- x$indices$date[!is.na(x$indices$XSHG)]
+es_check_calendar(cal, market = x$indices$XSHG[!is.na(x$indices$XSHG)])
+gap <- diff(cal)
+data.frame(closed_from = cal[-length(cal)] + 1, reopened = cal[-1], days = as.integer(gap))[gap > 3, ]
+```
+
+Yahoo lacks the Shenzhen index on two days the market was open, so its
+return on those days and the next is missing:
+
+```{r}
+cal[!cal %in% x$indices$date[!is.na(x$indices$XSHE)]]
+```
+
+A calendar built from the Shenzhen index would skip those days and shift
+event time for Shenzhen firms. Both exchanges keep the same holidays, so
+we pass the Shanghai calendar to both.
+
+# 4. The event study
+
+Each firm is measured against the index of its own exchange, the SSE
+Composite or the SZSE Component, with a market model estimated over
+trading days -250 to -11. `volume` with `zero_volume = "missing"` turns
+the days a stock did not trade into missing returns, and an event whose
+window from day -5 to day +10 contains such a day is dropped. `study()`
+builds the data for any set of events:
+
+```{r}
+study <- function(events, window = c(-5, 10)) {
+  es_data(x$prices, events,
+    market_data = x$indices, factors = c(XSHG = "XSHG", XSHE = "XSHE"), market_by = "exchange",
+    calendar = list(XSHG = cal, XSHE = cal), event_window = window,
+    volume = "volume", zero_volume = "missing", quiet = TRUE
+  )
+}
+events <- data.frame(
+  event = c("Section 301 memorandum", "Final USD 50 billion list", "USD 200 billion list"),
+  event_date = as.Date(c("2018-03-23", "2018-06-19", "2018-09-18"))
+)
+events$event <- factor(events$event, events$event)
+ev <- merge(x$firms, events, by = NULL)
+ev$electronics <- ev$sector == "Electronics and appliances"
+d <- study(ev)
+es_attrition(d)
+fit <- es_fit(d, "market")
+```
+
+Section 5.4 lists the eight events that were dropped. The raw return, the
+return the market model expected and the abnormal return, summed over days
+-1 to +1 and averaged over firms, in percent:
+
+```{r}
+ar <- es_ar(fit) # with the event table's columns: event, sector, electronics, ...
+three <- aggregate(cbind(ret, expected, ar) ~ event_id + event + sector, ar[ar$event_time %in% -1:1, ], sum)
+raw <- aggregate(cbind(ret, expected, ar) ~ event, three, function(v) round(100 * mean(v), 2))
+raw
+nonfin <- !three$sector %in% c("Banks", "Insurers and brokers")
+mar <- three$event == "Section 301 memorandum"
+```
+
+The same in levels, for the two indices and the equal-weighted average of
+the large A shares on the days they traded, each set to 100 at the close
+before day 0:
+
+```{r, fig.alt = "Three panels, one per announcement, with lines of the SSE Composite, the SZSE Component and the equal-weighted average of the 117 large A shares from day -5 to day +10, each set to 100 at the close of day -1. Around the memorandum all three fall 2.5 to 4 percent on day 0, and by day +10 the SSE Composite and the large shares are near 98 and the SZSE Component near 99. Around the June list all three slide to about 91 to 93 by day +10. Around the September list all three rise, the large shares to about 108 on day +7, then fall back to between 100 and 103.", fig.height = 4}
+ew <- aggregate(ret ~ date, x$prices[x$prices$volume > 0, ], mean)
+mk <- merge(x$indices, setNames(ew, c("date", "large")), by = "date")
+lev <- do.call(rbind, lapply(seq_len(nrow(events)), function(i) {
+  r <- mk[match(cal[match(events$event_date[i], cal) + -5:10], mk$date), c("XSHG", "XSHE", "large")]
+  r[1, ] <- 0
+  data.frame(
+    event = events$event[i], event_time = -5:10,
+    series = rep(c("SSE Composite", "SZSE Component", "117 large A shares"), each = 16),
+    value = unlist(lapply(r, function(v) 100 * cumprod(1 + v) / prod(1 + v[1:5])))
+  )
+}))
+ggplot(lev, aes(event_time, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~event) +
+  scale_colour_manual(values = c("grey20", "#1d5f99", "#d08c60")) +
+  labs(
+    x = "Trading day relative to day 0 in China", y = "Close of day -1 = 100", colour = NULL,
+    title = "The two indices and the average large A share"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+sse10 <- lev$value[lev$series == "SSE Composite" & lev$event_time == 10] / 100 - 1
+```
+
+The indices and the large shares fell together in March and June and
+rose together in September. By day +10 the SSE Composite was
+`r pct(-sse10[1])` percent below its close before the memorandum,
+`r pct(-sse10[2])` percent below its close before the June list, and
+`r pct(sse10[3])` percent above its close before the September list.
+
+Around the memorandum the large A shares lost
+`r pct(-mean(three$ret[mar]), 2)`% on average, and the nonfinancial ones
+`r pct(-mean(three$ret[mar & nonfin]), 2)`%, close to the paper's 4.1%
+for all nonfinancial firms. Nearly all of it is the market: the SSE
+Composite fell `r pct(-x$indices$XSHG[x$indices$date == as.Date("2018-03-23")])`%
+and the SZSE Component
+`r pct(-x$indices$XSHE[x$indices$date == as.Date("2018-03-23")])`% on 23
+March. The tests below are for abnormal returns. Every firm shares the
+event date, so the crude dependence adjustment and the test of Kolari and
+Pynnonen (2010) matter more than the cross-sectional t:
+
+```{r}
+by_event <- es_split(fit, by = "event", test = c("t", "crude", "kp"), window = list(c(0, 0), c(-1, 1), c(0, 5)))
+es_table(by_event)
+```
+
+```{r, echo = FALSE}
+get <- function(e, w, test = "t") pick(by_event$results, e, w, test)
+s301 <- "Section 301 memorandum"
+```
+
+The large stocks fell less than the indices on day 0 of the memorandum,
+by `r pct(get(s301, c(0, 0)))` percent of abnormal return (Kolari-Pynnonen
+t = `r sprintf("%.2f", get(s301, c(0, 0), "kp"))`), and gave
+it back over the next days: from day 0 to day +5 the abnormal return is
+`r pct(get(s301, c(0, 5)))` percent (t =
+`r sprintf("%.2f", get(s301, c(0, 5), "kp"))`). On 19 June
+they again beat the indices, which include many small companies, by
+`r pct(get("Final USD 50 billion list", c(0, 0)))` percent, and this time kept the gain. The
+September list moved the market up, not down, and left no abnormal return.
+
+```{r, fig.alt = "Cumulative average abnormal returns of the large A shares from day -5 to day +10 for the three tariff announcements. The March line jumps up on day 0 and falls below zero by day 5. The June line jumps up on day 0 and stays up. The September line stays near zero."}
+path <- aggregate(ar ~ event + event_time, ar[ar$window == "event", ], mean)
+path <- path[order(path$event, path$event_time), ]
+path$caar <- ave(path$ar, path$event, FUN = cumsum)
+ggplot(path, aes(event_time, 100 * caar, colour = event)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.2) +
+  scale_colour_manual(values = c("#9e2a2b", "#1d5f99", "#d08c60")) +
+  labs(
+    x = "Trading day relative to day 0 in China", y = "CAAR from day -5 (%)", colour = NULL,
+    title = "117 large A shares against their exchange index"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+# 5. Price limits, T+1 and halts
+
+## 5.1 Flagging limit hits
+
+`es_limit_hits()` flags each day a stock closed within half a percentage
+point of its limit, with the limit in force on that date from the
+exchange profile:
+
+```{r}
+hits <- es_limit_hits(x$prices, setNames(x$firms$exchange, x$firms$firm))
+hits$hit <- hits$limit_up | hits$limit_down
+colSums(with(hits, cbind(limit_up, limit_down, locked = hit & one_price & volume > 0)), na.rm = TRUE)
+```
+
+The profile holds the main-board limit. For a sample with ChiNext or STAR
+stocks after 2020, or stocks under special treatment, give each firm its
+board and pass the limits. In 2018 every board in this sample had 10%, so
+the flags are the same:
+
+```{r}
+by_board <- es_limit_hits(x$prices, setNames(x$firms$board, x$firms$firm),
+  limits = c(main = 0.10, ChiNext = 0.10)
+)
+identical(by_board$limit_up, hits$limit_up)
+```
+
+That is one hit in `r round(nrow(hits) / sum(hits$hit, na.rm = TRUE))`
+firm-days. A locked day is one at the limit with a single price all day:
+orders queued at the limit and the other side never came, so the close
+says only that the price wanted to go further. In the event windows, from
+day -1 to day +5:
+
+```{r}
+ar <- merge(ar, hits[c("firm", "date", "limit_up", "limit_down", "one_price")], by = c("firm", "date"))
+at_limit <- ar[ar$event_time %in% -1:5 & (ar$limit_up | ar$limit_down), ]
+at_limit$name <- x$firms$name[match(at_limit$firm, x$firms$firm)]
+at_limit[order(at_limit$event, at_limit$event_time), c("name", "event", "event_time", "ret", "ar", "one_price")]
+```
+
+Three day-0 returns stopped at the floor (Ganfeng Lithium in March,
+Zhejiang NHU and Ganfeng in June) and two at the ceiling (two
+construction companies in September), whatever the news was worth.
+
+## 5.2 One day of news, eight days of returns: ZTE
+
+The cleanest view of what a limit does to a day-0 return comes from a
+firm with shares on two markets. The US Commerce Department's denial order
+of 15 April 2018 cut ZTE off from US suppliers. ZTE halted its A shares in
+Shenzhen and its H shares in Hong Kong on 17 April. Both resumed on 13
+June, after a settlement with the US. Hong Kong has no daily price limit
+(`es_exchange("XHKG")`):
+
+```{r}
+zte_a <- x$prices[x$prices$firm == "000063" & x$prices$date >= as.Date("2018-06-13"), ]
+h <- x$zte_h
+h$ret <- c(NA, h$close[-1] / h$close[-nrow(h)] - 1)
+zte <- merge(zte_a[c("date", "ret", "one_price")], h[c("date", "ret")], by = "date", suffixes = c("_a", "_h"))
+zte$cum_a <- cumprod(1 + zte$ret_a) - 1
+zte$cum_h <- cumprod(1 + zte$ret_h) - 1
+head(zte, 10)
+```
+
+On the first day the H shares lost `r pct(-zte$ret_h[1])` percent and the
+A shares the 10% allowed. The A shares then fell by the limit in each of the next
+`r sum(zte$ret_a[1:10] < -0.095) - 1` sessions, all but the last at
+one price. On 25 June the lock broke: the stock traded at many prices,
+though it still closed at the limit, with a cumulative loss of
+`r pct(-zte$cum_a[zte$date == as.Date("2018-06-25")])` percent against
+`r pct(-zte$cum_h[zte$date == as.Date("2018-06-25")])` for the H shares.
+A day-0 return would have measured less than a fifth of the loss.
+
+```{r, fig.alt = "Cumulative return of ZTE's A shares in Shenzhen and H shares in Hong Kong from 13 June to 13 July 2018. The H shares drop about 40 percent on the first day. The A shares fall 10 percent a day for eight days and reach the same level by 25 June."}
+long <- rbind(
+  data.frame(date = zte$date, market = "A shares, Shenzhen (10% limit)", cum = zte$cum_a),
+  data.frame(date = zte$date, market = "H shares, Hong Kong (no limit)", cum = zte$cum_h)
+)
+ggplot(long, aes(date, 100 * cum, colour = market)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.2) +
+  scale_colour_manual(values = c("#9e2a2b", "#1d5f99")) +
+  labs(
+    x = NULL, y = "Return since the halt of 17 April (%)", colour = NULL,
+    title = "ZTE after trading resumed on 13 June 2018"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+## 5.3 What happens after a limit hit
+
+Kim and Rhee (1997) find on the Tokyo Stock Exchange that price limits
+delay price discovery: a stock stopped at its limit keeps moving toward
+its equilibrium price on the following days. T+1 adds a second friction
+in China, since a buyer at the limit cannot sell until the next session. Do the large A shares keep moving
+after a limit hit? Taking every first hit of a stock (none in the five
+days before) as an event:
+
+```{r}
+first <- hits[hits$hit %in% TRUE, ]
+first <- first[order(first$firm, first$date), ]
+pos <- match(first$date, cal)
+prev <- c(NA, pos[-length(pos)])
+first <- first[is.na(prev) | first$firm != c("", first$firm[-nrow(first)]) | pos - prev > 5, ]
+first$direction <- ifelse(first$limit_up, "Limit up", "Limit down")
+first$exchange <- x$firms$exchange[match(first$firm, x$firms$firm)]
+d_hit <- study(data.frame(firm = first$firm, event_date = first$date, first[c("direction", "exchange")]), c(-3, 5))
+after <- es_split(es_fit(d_hit, "market", quiet = TRUE), by = "direction", window = list(c(0, 0), c(1, 1), c(1, 5)))
+es_table(after)
+```
+
+```{r, fig.alt = "Lines of the CAAR from day -3 to day +5 around the first limit hit of a stock, with 95% bands, for limit-up and limit-down hits. The limit-up line rises from about 1% on day -1 to 10% on day 0 and stays between 10% and 11%. The limit-down line falls from about -1% to -9% on day 0 and stays between -9% and -10%."}
+autoplot(after) +
+  scale_colour_manual(values = c("#9e2a2b", "#1d5f99")) +
+  scale_fill_manual(values = c("#9e2a2b", "#1d5f99")) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(
+    x = "Trading day relative to the first limit hit", colour = NULL, fill = NULL,
+    title = "CAAR around the first limit hit of a stock, by direction"
+  )
+```
+
+The day-0 abnormal returns are large by construction. Afterwards the
+drift is small: `r pct(pick(after$results, "Limit down", c(1, 1)))` percent on the day
+after a limit-down hit (BMP t = `r sprintf("%.2f", pick(after$results, "Limit down", c(1, 1), "bmp"))`)
+and `r pct(pick(after$results, "Limit up", c(1, 1)))` percent after a limit-up hit, and
+nothing over days +1 to +5. In this sample a hit that is not locked passes
+most of the news through within the day. A locked hit like ZTE's is
+different, since the price cannot reach its level at all, and such hits
+are rare among large firms.
+
+## 5.4 Halts
+
+The eight events that `es_data()` dropped all come from halts:
+
+```{r}
+dropped <- d$events[d$events$status != "ok", c("name", "event", "reason", "n_event_missing")]
+as.data.frame(dropped[order(dropped$event), ])
+```
+
+Wanhua Chemical did not trade from December 2017 to June 2018, so it has
+no returns around the memorandum, and the halt leaves it 99 estimation
+days before the September event, one short of the minimum. Without
+`zero_volume = "missing"`, these halts would enter the study as runs of
+zero returns: an event window with "no reaction", and an estimation
+window that understates the stock's variance.
+
+# 6. Who lost more
+
+The paper finds that Chinese firms selling more in the US lost more. The
+nearest free stand-in is the sector. We regress each nonfinancial firm's
+CAR from day -1 to day +1 on event dummies and an indicator for
+electronics and appliance makers, whose products (telecom equipment,
+surveillance cameras, phone components, household appliances) are the
+most traded abroad. We have not measured how much of each firm's revenue
+comes from the US. Banks, brokers and insurers are left out, as in the
+paper:
+
+```{r}
+car <- es_car(fit, c(-1, 1))
+cs <- es_cross_section(
+  car[!car$sector %in% c("Banks", "Insurers and brokers"), ],
+  car ~ 0 + event + event:electronics
+)
+cs
+```
+
+```{r, echo = FALSE}
+k <- cs$coef$term == "eventSection 301 memorandum:electronicsTRUE"
+k9 <- cs$coef$term == "eventUSD 200 billion list:electronicsTRUE"
+```
+
+Around the memorandum the electronics and appliance makers lost
+`r pct(-cs$coef$estimate[k])` percentage points more than other
+nonfinancial firms (p = `r sprintf("%.2f", cs$coef$p_value[k])`), and
+around the September list `r pct(-cs$coef$estimate[k9])` points more
+(p = `r sprintf("%.2f", cs$coef$p_value[k9])`). The sign agrees with the
+paper, the evidence is weak, and the classification is ours. All firms
+share each event date, so the standard errors understate the uncertainty
+a little: the average correlation of the firms' estimation-window
+residuals is `r sprintf("%.3f", residual_correlation(fit))`.
+
+Around the memorandum banks fell most against their index. Each firm's
+CAR, with the mean of its sector as a black bar and the sectors in the
+order of their means. One day of sixteen banks cannot tell trade news
+from other news:
+
+```{r, fig.alt = "Dots of the CAR from day -1 to day +1 of each firm around 23 March 2018 in eight rows, one per sector, ordered by the sector mean, with a black bar at each mean. Banks have the lowest mean, about -2.7%, followed by electronics and appliances, shown in red, at about -1.2%. Energy and materials has the highest, about +1.3%. Firms range from about -8% for Inner Mongolia Yili to about +10% for Inspur Electronic Information, the one electronics firm far above the rest of its sector.", fig.height = 5}
+m <- car[car$event == "Section 301 memorandum", c("name", "sector", "car")]
+m <- m[order(m$car), ]
+sectors <- names(sort(tapply(m$car, m$sector, mean)))
+m$row <- match(m$sector, sectors)
+set.seed(1)
+m$y <- m$row + runif(nrow(m), -0.2, 0.2)
+ends <- data.frame(
+  car = m$car[c(1, nrow(m))], y = m$row[c(1, nrow(m))] - 0.38,
+  label = m$name[c(1, nrow(m))], hjust = c(0, 1)
+)
+ggplot(m, aes(100 * car, y)) +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_point(aes(colour = sector == "Electronics and appliances"), alpha = 0.7, size = 1.8) +
+  geom_segment(
+    data = aggregate(car ~ row, m, mean),
+    aes(xend = 100 * car, y = row - 0.3, yend = row + 0.3), linewidth = 1.2
+  ) +
+  geom_text(data = ends, aes(label = label, hjust = hjust), size = 3, colour = "grey30") +
+  scale_y_continuous(breaks = seq_along(sectors), labels = sectors, expand = expansion(add = 0.5)) +
+  scale_colour_manual(values = c("#1d5f99", "#9e2a2b"), guide = "none") +
+  labs(
+    x = "CAR from day -1 to day +1 around 23 March 2018 (%)", y = NULL,
+    title = "Abnormal returns around the memorandum, by sector"
+  )
+```
+
+# 7. The same firms, round after round
+
+The mechanism in Huang et al. (2023) is a trait of each firm: how much of
+its business runs through trade with the United States. A trait does not
+change between March and June. If the market priced it, the firms that
+did better or worse than their beta predicted on one round of tariff news
+should do so again on the next, whatever the trait is. That is a test
+that needs no customs data, and it asks more of the data than a sector
+label does.
+
+`es_ar(estimation = TRUE)` returns each firm's abnormal return on every
+day of the estimation window. We fit each event on its own, so that the
+earlier rounds fall inside its estimation window, regress the
+nonfinancial firms' CARs from day -1 to day +1 on each earlier day's
+abnormal returns, and rank the days by the absolute t statistic of the
+slope. The days to look at were fixed from the news before any rank was
+computed. For the memorandum they are three earlier US trade actions in
+its estimation window: on 14 August 2017 the president ordered the Trade
+Representative to consider a Section 301 inquiry into China, on 22
+January 2018 the United States announced safeguard tariffs on washing
+machines and solar panels, and on 1 March 2018 the president said he
+would put tariffs on steel and aluminium. Each was announced in
+Washington after the Chinese close, so it is priced on the next session.
+For the June list the day to look at is the memorandum's day 0, and for
+the September list both earlier rounds. The session after each news day
+is a check, since the news should be priced on the first one:
+
+```{r}
+fin_sectors <- c("Banks", "Insurers and brokers")
+fit_mar <- es_fit(study(ev[ev$event == s301, ]), "market")
+fit_jun <- es_fit(study(ev[ev$event == "Final USD 50 billion list", ]), "market")
+fit_sep <- es_fit(study(ev[ev$event == "USD 200 billion list", ]), "market")
+day_rank <- function(target, pre) {
+  target <- target[!target$sector %in% fin_sectors, ]
+  pre <- pre[pre$window == "estimation", ]
+  out <- do.call(rbind, lapply(split(pre, pre$date), function(g) {
+    s <- summary(lm(target$car ~ g$ar[match(target$event_id, g$event_id)]))$coefficients
+    data.frame(date = g$date[1], slope = s[2, 1], t = s[2, 3])
+  }))
+  out$rank <- rank(-abs(out$t))
+  out$of <- nrow(out)
+  out
+}
+scans <- list(
+  "Section 301 memorandum" = day_rank(es_car(fit_mar, c(-1, 1)), es_ar(fit_mar, estimation = TRUE)),
+  "Final USD 50 billion list" = day_rank(es_car(fit_jun, c(-1, 1)), es_ar(fit_jun, estimation = TRUE)),
+  "USD 200 billion list" = day_rank(es_car(fit_sep, c(-1, 1)), es_ar(fit_sep, estimation = TRUE))
+)
+picked <- data.frame(
+  car_of = rep(names(scans), c(6, 2, 4)),
+  date = as.Date(c(
+    "2017-08-15", "2017-08-16", "2018-01-23", "2018-01-24", "2018-03-02", "2018-03-05",
+    "2018-03-23", "2018-03-26", "2018-03-23", "2018-03-26", "2018-06-19", "2018-06-20"
+  )),
+  news = rep(c(
+    "Section 301 inquiry ordered", "Washer and solar tariffs", "Steel and aluminium tariffs",
+    "Section 301 memorandum", "Section 301 memorandum", "Final USD 50 billion list"
+  ), each = 2)
+)
+picked$news[c(FALSE, TRUE)] <- "(session after)"
+picked <- do.call(rbind, lapply(split(picked, picked$car_of), function(p) merge(p, scans[[p$car_of[1]]], by = "date")))
+picked <- picked[order(match(picked$car_of, names(scans)), picked$date), ]
+rownames(picked) <- NULL
+picked[c("slope", "t")] <- round(picked[c("slope", "t")], 2)
+picked
+```
+
+```{r, include = FALSE}
+jun_scan <- scans[["Final USD 50 billion list"]]
+jun_scan$sse <- x$indices$XSHG[match(jun_scan$date, x$indices$date)]
+mar_in_jun <- jun_scan[jun_scan$date == as.Date("2018-03-23"), ]
+selloffs <- jun_scan[order(jun_scan$sse), ]
+selloffs <- head(selloffs[selloffs$date != as.Date("2018-03-23"), ], 3)
+sel_dates <- trimws(format(selloffs$date, "%e %B %Y"))
+others <- picked[!(picked$car_of == "Final USD 50 billion list" & picked$date == as.Date("2018-03-23")), ]
+n_news <- sum(picked$news != "(session after)")
+sep_ranks <- picked$rank[picked$car_of == "USD 200 billion list" & picked$news != "(session after)"]
+mar_ranks <- picked$rank[picked$car_of == s301 & picked$news != "(session after)"]
+```
+
+The memorandum's day 0 ranks `r mar_in_jun$rank` of `r mar_in_jun$of`
+earlier days as a predictor of the June CAR, with the positive slope a
+common exposure implies (t = `r sprintf("%.1f", mar_in_jun$t)`). None of
+the other `r nrow(others)` days in the table ranks higher than
+`r min(others$rank)`. The rank is the test, as in Cohn, Johnson, Liu
+and Wardlaw (2026): treating every earlier day as a placebo, a day chosen
+in advance with rank `r mar_in_jun$rank` has a p-value of about
+`r sprintf("%.3f", mar_in_jun$rank / mar_in_jun$of)`. We tested
+`r n_news` news days and one passed, so a Bonferroni bound for the best
+of them is `r sprintf("%.3f", n_news * mar_in_jun$rank / mar_in_jun$of)`.
+
+A simpler story would be that the same large firms hold up on any day the
+index falls. The SSE Composite fell
+`r pct(-mar_in_jun$sse)` percent on 23 March. The three other largest
+falls of the index in the same window, on `r sel_dates[1]`,
+`r sel_dates[2]` and `r sel_dates[3]`, rank
+`r selloffs$rank[1]`, `r selloffs$rank[2]` and `r selloffs$rank[3]` of
+`r mar_in_jun$of`. A market
+sell-off does not predict which firms lost in June. The memorandum does:
+
+```{r, fig.alt = "Points of the t statistic of the slope of the June list's CAR on each earlier day's abnormal returns, by date from June 2017 to June 2018. Most days lie between -3 and +3. 23 March 2018 is labelled at about +4, one of the three highest. Three days on which the SSE Composite fell most, in February and May 2018, are marked in blue near zero or below +2.", fig.height = 3.5}
+ggplot(jun_scan, aes(date, t)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_point(colour = "grey55", size = 1.2) +
+  geom_point(data = selloffs, colour = "#1d5f99", size = 2.5) +
+  geom_point(data = mar_in_jun, colour = "#9e2a2b", size = 2.5) +
+  geom_text(data = mar_in_jun, aes(label = "23 March"), hjust = -0.2, size = 3.2, colour = "#9e2a2b") +
+  labs(
+    x = NULL, y = "t of the slope",
+    title = "Which earlier day best predicts the June list's winners and losers?",
+    subtitle = "Red: the memorandum's day 0. Blue: the three other largest falls of the SSE Composite"
+  )
+```
+
+```{r}
+pre_jun <- es_ar(fit_jun, estimation = TRUE)
+pre_jun <- pre_jun[pre_jun$date == as.Date("2018-03-23"), ]
+k_jun <- es_car(fit_jun, c(-1, 1))
+k_jun <- k_jun[!k_jun$sector %in% fin_sectors, ]
+k_jun$ar_0323 <- pre_jun$ar[match(k_jun$event_id, pre_jun$event_id)]
+k_jun$electronics <- k_jun$sector == "Electronics and appliances"
+es_cross_section(k_jun, car ~ electronics + ar_0323)
+```
+
+```{r, include = FALSE}
+cs_jun <- es_cross_section(k_jun, car ~ electronics + ar_0323)$coef
+cs_jun_sec <- es_cross_section(k_jun, car ~ sector + ar_0323)$coef
+```
+
+A firm that beat its beta by one point on 23 March beat it by
+`r sprintf("%.2f", cs_jun$estimate[3])` of a point over the three days
+around 19 June. The electronics label adds nothing once the March
+reaction is known (`r sprintf("%.3f", cs_jun$estimate[2])`, p =
+`r sprintf("%.2f", cs_jun$p_value[2])`), and with a dummy for every
+sector the slope on the March reaction is still
+`r sprintf("%.2f", cs_jun_sec$estimate[nrow(cs_jun_sec)])` (HC3 t =
+`r sprintf("%.1f", cs_jun_sec$statistic[nrow(cs_jun_sec)])`). Whatever
+the market priced on both days varies within sectors, which is what a
+firm's own trade exposure would do.
+
+The other rounds do not show it. The earlier trade actions rank
+`r mar_ranks[1]`, `r mar_ranks[2]` and `r mar_ranks[3]` as predictors of
+the memorandum's CAR, the first with the wrong sign. They targeted a few products or only
+opened an inquiry, while the memorandum proposed tariffs across a broad
+list. The two earlier rounds rank `r paste(sep_ranks, collapse = " and ")`
+for the September list. That list set a rate of 10 percent, below the 25
+percent the administration had said in August it was considering, and
+the market rose (Section 4), so its sign was not clear in advance. One
+null cannot show which explanation is right.
+
+The ranking says which firms the market treated as exposed to the March
+and June news, not why. Matching it to the export shares from customs
+records in Huang et al. (2023) would say whether the trait is US sales,
+and a study with those shares can use the March reaction as a check
+that its exposure measure captures what investors priced.
+
+# 8. Robustness
+
+The market model asks how a stock moved against what its beta predicts.
+The market-adjusted model, the stock's return minus its index's, needs no
+estimation window and would keep Wanhua Chemical. Dropping the events
+with a limit hit from day -1 to day +5 removes the returns cut off by
+rule. Over days -1 to +1:
+
+```{r}
+fits <- list(
+  "Market model" = fit,
+  "Market-adjusted" = es_fit(d, "market_adjusted"),
+  "No limit hits" = es_fit(study(ev[!paste(ev$firm, ev$event) %in% paste(at_limit$firm, at_limit$event), ]), "market")
+)
+rob <- do.call(rbind, lapply(names(fits), function(f) {
+  s <- es_split(fits[[f]], by = "event", test = c("t", "kp"), window = c(-1, 1))$results
+  data.frame(model = f, event = s$group, test = s$test, caar = round(100 * s$estimate, 2), t = round(s$statistic, 2))
+}))
+rob[rob$test == "kp", -3]
+```
+
+No benchmark finds an abnormal return over the three days around the
+memorandum, and all three find the large firms' relative strength around
+19 June.
+
+`es_robustness()` reruns the headline null, the CAR from day -1 to day +1
+of the memorandum in the market model with the Kolari-Pynnonen test,
+under every standard alternative. It takes the memorandum alone, the
+abstract's event, since the firms beat the indices on 19 June and pooling
+the two would mix different news. The placebo refits the study for each
+pseudo-date, so 50 of them keep the run under two minutes:
+
+```{r}
+rob <- es_robustness(study(ev[ev$event == s301, ]),
+  model = "market", test = "kp", window = c(-1, 1), n_sims = 50, seed = 1, quiet = TRUE
+)
+rob
+```
+
+```{r, fig.alt = "Points of the CAAR from day -1 to day +1 around the memorandum under 33 specifications, sorted by estimate. Thirty lie within 0.4 percentage points of zero, around the dashed baseline of about -0.07%, and none of them is significant. The three exceptions are significant: the mean model at about -4.5%, the window (-5, 5) at about -3% and day 0 alone at about +1.2%."}
+autoplot(rob) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "CAAR(-1, 1) around the memorandum", title = "The memorandum's abnormal return across specifications")
+```
+
+```{r, echo = FALSE}
+alt <- rob$summary[rob$summary$check != "baseline", ]
+spec <- function(check, sp = "market", win = "(-1,1)") {
+  alt$estimate[alt$check == check & alt$spec == sp & alt$window == win]
+}
+```
+
+No test rejects over the three days, under any estimation window or
+against the placebo, and the estimate changes sign across estimation
+windows because it is so close to zero. The `r sum(alt$p_value < 0.05)`
+specifications that reject measure something else. The mean model finds
+`r pct(spec("models", "mean"))` percent, the fall of the market itself,
+which Section 4 showed in the raw returns. Day 0 alone finds the gain
+against the indices, `r pct(spec("windows", win = "(0,0)"))` percent, and
+the window from day -5 to day +5 a loss of
+`r pct(-spec("windows", win = "(-5,5)"))` percent, of which
+`r pct(-path$caar[path$event == s301 & path$event_time == -1])` percent came
+in the five days before day 0 and the rest after it.
+
+The null is informative. The minimum detectable CAR is
+`r pct(rob$results$mde$mde[1], 2)` percent, so a three-day abnormal loss of even
+a quarter of the paper's 4.1 percent raw fall would have shown. The diagnostics
+flag the correlation of `r rob$baseline$n` firms on a single date, which
+rules out the cross-sectional t, Patell and BMP tests and leaves the
+Kolari-Pynnonen test of the baseline. One date is also why the wild
+bootstrap by date was skipped.
+
+# 9. Notes for your own study
+
+* Time zones. US news during the day in Washington falls after the
+  Beijing close, so day 0 is the next Chinese session. Check Chinese
+  holidays too: the Dragon Boat Festival moved day 0 of June 2018 by a day.
+* Sample. CSMAR and Wind include delisted firms, ST flags, board codes and
+  halt notices. With board codes, pass board-specific limits to
+  `es_limit_hits()`: 20% for ChiNext from 24 August 2020 and for the STAR
+  Market.
+* Limit hits. Count them in each event window, show results with and
+  without them, and extend the window to the first day a locked stock
+  trades freely. H shares in Hong Kong give an unconstrained price.
+* Halts. Use `volume` with `zero_volume = "missing"` (or your database's
+  halt flag), and report the dropped events.
+* Market-wide news. When the event moves the whole market, an index model
+  measures who lost more than the market, not what the market lost. The
+  raw return and the index's own return tell that part.
+* Mechanism. When news comes in rounds, a firm's abnormal return on an
+  earlier round is a free measure of its exposure, taken before the
+  event. Rank that day among all estimation days, check that large market
+  days of other kinds do not rank as high, and count every day you test.
+
+# References
+
+Cohn, J. B., Johnson, T. L., Liu, Z., & Wardlaw, M. I. (2026). Past is
+prologue: Inference from the cross section of returns around an event.
+*Journal of Financial Economics*, 180, 104278.
+<https://doi.org/10.1016/j.jfineco.2026.104278>
+
+Huang, Y., Lin, C., Liu, S., & Tang, H. (2023). Trade networks and firm
+value: Evidence from the U.S.-China trade war. *Journal of International
+Economics*, 145, 103811. <https://doi.org/10.1016/j.jinteco.2023.103811>
+
+Kim, K. A., & Rhee, S. G. (1997). Price limit performance: Evidence from
+the Tokyo Stock Exchange. *Journal of Finance*, 52(2), 885-901.
+<https://doi.org/10.1111/j.1540-6261.1997.tb04827.x>
+
+Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
+cross-sectional correlation of abnormal returns. *Review of Financial
+Studies*, 23(11), 3996-4025. <https://doi.org/10.1093/rfs/hhq072>
+
+Shanghai Stock Exchange. Trading Rules of Shanghai Stock Exchange (2026
+revision), English courtesy translation, Articles 3.1.4 and 3.3.13.
+
+ZTE Corporation. Announcement on resumption of trading, Hong Kong Stock
+Exchange, 12 June 2018.
+
+Office of the US Trade Representative (15 June 2018). USTR issues
+tariffs on Chinese products in response to unfair trade practices. Press
+release.
+
+News reports: PBS NewsHour, 22 March 2018 (signing of the memorandum).
+Bloomberg, 19 June 2018 ("China rout has 1,023 stocks plunging 10% in one
+day"). NPR, 17 September 2018 (the USD 200 billion tariffs).

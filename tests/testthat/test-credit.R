@@ -31,10 +31,11 @@ test_that("a CDS event study measures abnormal spread changes against the index"
     chg <- diff(c(80, idx$index)) + stats::rnorm(400, 0, 2) + 30 * (seq_along(days) == ev_day[i])
     data.frame(firm = firms[i], date = days, spread = 200 + cumsum(chg))
   }))
-  d <- es_data(es_spread_changes(cds), data.frame(firm = firms, event_date = days[ev_day]),
+  # the synthetic dates include weekends, which the calendar check flags
+  d <- suppressWarnings(es_data(es_spread_changes(cds), data.frame(firm = firms, event_date = days[ev_day]),
     ret = "spread_change", market_data = es_spread_changes(idx, "index", firm = NULL),
     market = "index_change", estimation_window = c(-200, -11), quiet = TRUE
-  )
+  ), classes = "eventstudyfin_warning_calendar")
   car <- es_car(es_fit(d, model = "market_adjusted"), c(0, 0))
   expect_equal(mean(car$car) * 1e4, 30, tolerance = 0.1)
   res <- es_test(es_fit(d, model = "market_adjusted"), test = "t", window = c(0, 0))

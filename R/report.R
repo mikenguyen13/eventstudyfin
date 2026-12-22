@@ -42,8 +42,10 @@
 #' the output: LaTeX specials for PDF, XML specials for Word and HTML, and
 #' Markdown syntax for all formats.
 #'
-#' @param x An [event_study()] result, or an [es_fit()] (then tested with
-#'   the default battery of [es_test()]).
+#' @param x An [event_study()] result, an [es_fit()] (then tested with
+#'   the default battery of [es_test()]), or an [es_robustness()] result
+#'   (then the robustness section adds the battery and its specification
+#'   curve).
 #' @param file Output path. With several formats, its extension is replaced
 #'   for each.
 #' @param format For `es_report()`: one or more of `"html"`, `"pdf"`,
@@ -273,12 +275,18 @@ knitr_format <- function() {
   if (startsWith(to, "html")) "html" else "md"
 }
 
-# An es_fit becomes an event_study tested with the defaults.
+# An es_fit becomes an event_study tested with the defaults. An
+# es_robustness reports its study with the battery attached.
 report_study <- function(x) {
+  if (inherits(x, "es_robustness")) {
+    st <- x$study
+    attr(st, "robustness") <- x
+    return(st)
+  }
   if (inherits(x, "event_study")) {
     return(x)
   }
-  es_check(inherits(x, "es_fit"), "`x` must be an event_study or es_fit object.",
+  es_check(inherits(x, "es_fit"), "`x` must be an event_study, es_fit or es_robustness object.",
     fix = "Run event_study() or es_fit() first."
   )
   w <- default_window(x$spec, "car")
@@ -590,17 +598,50 @@ rb_robustness <- function(ctx) {
     )
   }
   adv <- ctx$adv
-  list(c(
-    "## Robustness", "", md_table(tab, "Reported tests against the diagnostics", e, align = "llrrll"),
-    if (!is.null(lead)) c(e(lead), ""),
-    if (!is.null(adv)) advice_md(adv[adv$category == "robustness", ], e),
-    e(paste(
-      "Further checks: es_placebo() measures each test's size on pseudo-events from your own",
-      "sample, es_sensitivity() varies the estimation window, and es_bootstrap() gives resampling",
-      "inference."
+  rob <- attr(ctx$x, "robustness")
+  c(
+    list(c(
+      "## Robustness", "", md_table(tab, "Reported tests against the diagnostics", e, align = "llrrll"),
+      if (!is.null(lead)) c(e(lead), ""),
+      if (!is.null(adv)) advice_md(adv[adv$category == "robustness", ], e),
+      if (is.null(rob)) {
+        c(e(paste(
+          "Further checks: es_robustness() reruns the study under other tests, models, windows,",
+          "estimation windows, bootstrap and placebo inference, and reports which survive."
+        )), "")
+      } else {
+        rb_battery(rob, e)
+      }
     )),
-    ""
-  ))
+    if (!is.null(rob)) {
+      list(ggplot2::autoplot(rob), c(paste0("*", e(paste(
+        "Figure: specification curve. Each point is one specification of the battery,",
+        "filled when significant. The dashed line marks the baseline."
+      )), "*"), ""))
+    }
+  )
+}
+
+rb_battery <- function(rob, e) {
+  tl <- robustness_tally(rob)
+  b <- rob$baseline
+  tab <- data.frame(
+    Check = tl$check, Specifications = tl$specs,
+    `Same sign` = sprintf("%d/%d", tl$same_sign, tl$specs),
+    `Same sign and significant` = sprintf("%d/%d", tl$significant, tl$specs),
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+  lead <- sprintf(
+    "The battery reruns the baseline (%s, %s test, window %s, estimate %s, p = %s) under each alternative below.",
+    b$spec, b$test, b$window, num(b$estimate), format_p(b$p_value)
+  )
+  c(
+    e(lead), "",
+    if (nrow(tab)) md_table(tab, sprintf("Robustness battery (significance at %s)", rob$alpha), e, align = "lrrr"),
+    if (nrow(rob$skipped)) {
+      c(e(paste0("Skipped: ", paste(rob$skipped$check, rob$skipped$reason, sep = " (", collapse = "), "), ").")), "")
+    }
+  )
 }
 
 rb_references <- function(ctx) {

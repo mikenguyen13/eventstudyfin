@@ -65,6 +65,35 @@ test_that("lmtest::coeftest and modelsummary read the fits", {
   expect_true("Num.Obs." %in% ms$term)
 })
 
+test_that("texreg, gtsummary and car read the fits", {
+  td <- tidy(cs)
+  skip_if_not_installed("texreg")
+  # texreg drops glance()'s text columns, with a warning
+  tr <- suppressWarnings(texreg::extract(cs))
+  expect_equal(tr@coef, td$estimate)
+  expect_equal(tr@se, td$std.error)
+  skip_if_not_installed("car")
+  lh <- car::linearHypothesis(cs, "size")
+  expect_equal(lh$Chisq[2], td$statistic[td$term == "size"]^2)
+  skip_if_not_installed("gtsummary")
+  skip_if_not_installed("broom.helpers")
+  tb <- suppressMessages(gtsummary::tbl_regression(cs, intercept = TRUE))$table_body
+  expect_equal(tb$estimate, td$estimate)
+  expect_equal(tb$std.error, td$std.error)
+})
+
+test_that("causalverse sets tables and figures in a journal's style", {
+  skip_if_not_installed("causalverse", "1.1.0")
+  # causalverse is GitHub-only with heavy dependencies, so it is looked up at
+  # run time rather than declared in Suggests.
+  cv <- function(f) getExportedValue("causalverse", f)
+  jt <- cv("journal_table")(list("CAR" = cs), journal = "jf")
+  expect_true("size" %in% jt$body[, 1])
+  expect_true("AAR[0]" %in% cv("journal_table")(tidy(fit), journal = "jf")$body[, 1])
+  p <- autoplot(fit) + cv("theme_journal")("jf")
+  expect_equal(nrow(cv("journal_check")(p, "jf", width = 6.5)), 0)
+})
+
 test_that("augment, as_tibble and fortify bridge to dplyr and ggplot2", {
   au <- augment(fit)
   expect_equal(au$.resid, au$ar)

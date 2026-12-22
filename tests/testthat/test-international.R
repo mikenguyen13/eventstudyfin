@@ -39,10 +39,11 @@ test_that("the world market model is OLS on the home index, the world and extra 
     firm = "A", date = days,
     ret = 0.8 * md$local + 0.5 * md$world_lag1 + stats::rnorm(420, 0, 0.01)
   )
-  d <- es_data(r, data.frame(firm = "A", event_date = days[350]),
+  # the synthetic dates include weekends, which the calendar check flags
+  d <- suppressWarnings(es_data(r, data.frame(firm = "A", event_date = days[350]),
     market_data = md, market = "local",
     factors = c(world = "world", world_lag1 = "world_lag1"), max_missing_event = 0, quiet = TRUE
-  )
+  ), classes = "eventstudyfin_warning_calendar")
   fit <- es_fit(d, model = es_model_world(extra = "world_lag1"))
   est <- d$panel[d$panel$window == "estimation", ]
   ols <- stats::lm(ret ~ market + world + world_lag1, data = est)

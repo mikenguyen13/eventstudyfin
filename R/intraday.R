@@ -512,7 +512,7 @@ intraday_check_time <- function(x, col, arg) {
 }
 
 # Day number (days since 1970-01-01) and minute of the day in the time zone
-# of `x`, as posix_to_date() and posix_hhmm() read them, but from one POSIXlt
+# of `x`, as posix_to_date() and announce_time() read them, but from one POSIXlt
 # pass: format() is too slow for millions of bars.
 intraday_clock_parts <- function(x) {
   lt <- as.POSIXlt(x, tz = posix_tz(x))

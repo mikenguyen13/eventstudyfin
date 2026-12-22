@@ -76,7 +76,7 @@ es_returns_from_prices <- function(data, firm = "firm", date = "date", price = "
   p <- abs(data[[price]]) / a
   dv <- if (is.null(dividend)) 0 else ifelse(is.na(data[[dividend]]), 0, data[[dividend]]) / a
   # Previous trading day of the same firm, looked up by an integer firm-day key
-  day <- match(d, cal)
+  day <- match_date(d, cal)
   f <- match(as.character(data[[firm]]), unique(as.character(data[[firm]])))
   key <- f * (length(cal) + 1) + day
   prev <- if (isTRUE(trade_to_trade)) last_trade(f, day, !is.na(p)) else match(key - 1, key)

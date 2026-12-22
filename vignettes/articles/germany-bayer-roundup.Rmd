@@ -1,0 +1,639 @@
+---
+title: "Germany event study: Bayer and the Roundup verdicts"
+description: "Germany event study in R of Bayer on Xetra after three US Roundup cancer verdicts: one treated firm, DAX control firms and conformal inference."
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Germany event study: Bayer and the Roundup verdicts}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+source("interactive-charts.R")
+```
+
+```{r, include = FALSE}
+pct <- function(x, digits = 1) paste0(formatC(100 * x, format = "f", digits = digits), "%")
+```
+
+**Abstract.** Bayer's shares on Xetra fell about 10% and 8% on the
+first two US jury verdicts that Monsanto's weed killer Roundup had caused
+cancer, and about 2% on the third, which conformal inference cannot tell
+from an ordinary day. The pattern is what a market learning about Bayer's
+liability for thousands of pending claims would produce. The third
+reaction is smaller than the first (conformal p = 0.01). The $80 million
+damages award of the second trial, which came a week after the jury's
+finding of liability, did not move the stock. And neither BASF, the other
+agrochemical firm in the DAX, nor the other members reacted more often
+than chance. What moved the price was whether a jury found against
+Roundup, not how much it awarded. With one firm and three verdicts this
+is a consistent account, not a proof. The data are free, from Yahoo
+Finance. One firm and one day per event is the hardest case for
+event-study inference, because nothing averages out and the usual t-test
+leans entirely on normal tails. The article compares the market-model
+t-test with a rank test and with the conformal inference of Chernozhukov,
+Wuthrich and Zhu (2021), which builds Bayer's counterfactual from the
+other DAX members. For the third verdict the t-test and the rank test
+reject at the 5% level and the conformal test does not.
+
+```{r}
+library(eventstudyfin)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11))
+```
+
+# 1. The event and the question
+
+Bayer completed its acquisition of Monsanto on 7 June 2018 and took on
+thousands of US lawsuits claiming that glyphosate, the active ingredient
+of Roundup, causes non-Hodgkin lymphoma. Three jury verdicts went against
+Monsanto in the first year:
+
+| Case | Court | Verdict (California date) | Award | Day 0 on Xetra |
+|---|---|---|---|---|
+| Johnson | San Francisco Superior Court | Friday 10 Aug 2018 | $289 million | Monday 13 Aug 2018 |
+| Hardeman | US District Court, San Francisco | Tuesday 19 Mar 2019 | causation phase, about $80 million on 27 Mar | Wednesday 20 Mar 2019 |
+| Pilliod | Alameda County Superior Court, Oakland | Monday 13 May 2019 | $2.055 billion | Tuesday 14 May 2019 |
+
+The Hardeman trial was split in two. The first phase asked only whether
+Roundup was a substantial factor in the plaintiff's cancer, and the
+jury's yes was the news. Xetra closes at 17:35 Frankfurt time, which is
+08:35 in California in August and May. On 19 March 2019 it was 09:35,
+because the United States had moved to summer time and Germany had not.
+California juries deliver their verdicts during the court day, so each
+verdict reached the market after the Xetra close, and day 0 is the next
+Xetra trading day. The data agree: Bayer's abnormal return on the
+verdict date itself (day -1 below) is small every time.
+
+The question for the method is how to test a single firm's reaction to a
+single day's news. Gelbach, Helland and Klick (2013) show, for the
+single-firm event studies used in securities litigation, that the
+t-test's p-value comes from the normal tail, and daily returns of one
+stock are not normal. They propose comparing the event-day abnormal
+return with the empirical distribution of the firm's own estimation-window
+abnormal returns. Chernozhukov, Wuthrich and Zhu (2021) go further: they
+estimate the counterfactual from control units with the null imposed and
+obtain a permutation test that is exact when the residuals are
+exchangeable over time.
+
+# 2. Data
+
+## 2.1 Sample
+
+The treated firm is Bayer (`BAYN`). The candidate controls are the other
+29 members of the DAX 30 in August 2018. Three drop out. Yahoo has no
+2018 history for Covestro, its Linde line jumps by 93% in one day around
+the completion of the Linde and Praxair merger, and Commerzbank left the
+DAX on 24 September 2018, before the second verdict. The remaining 26
+firms were DAX members on all three verdict dates.
+
+```{r}
+x <- readRDS("data/germany-bayer-roundup.rds")
+x$firms[!x$firms$on_yahoo | x$firms$firm %in% c("CBK", "LIN"), ]
+r <- es_returns_from_prices(x$prices, price = "adjusted")
+r[r$firm == "LIN" & !is.na(r$ret) & r$ret > 0.5, ]
+```
+
+## 2.2 Rebuilding the data
+
+The script `data-raw/case_germany-bayer-roundup.R` downloads adjusted
+closes for the 30 members and the DAX from Yahoo Finance through quantmod
+and writes the file this article reads. Nothing needs an account:
+
+```{r, eval = FALSE, code = readLines("../../data-raw/case_germany-bayer-roundup.R")}
+```
+
+# 3. What makes Xetra different
+
+## 3.1 The exchange
+
+```{r}
+es_exchange("XETR")
+```
+
+Xetra opens with an auction at 09:00 and ends with a closing auction that
+finishes around 17:35, so the daily close is an auction price. There are
+no daily price limits. A potential price far from the last one triggers a
+volatility interruption, a short auction that slows a large move without
+capping the day's return. Settlement is T+2. Yahoo's `^GDAXI` is the DAX
+itself, which is a performance index: it reinvests dividends, so it
+matches adjusted closes better than a price index would.
+
+## 3.2 Holidays and padded rows
+
+The DAX has no row on the weekdays without trading. Besides Christmas,
+New Year, Easter and 1 May, they include German holidays on which Xetra
+did not trade in these years: Whit Monday 2017, 2018 and 2019, German
+Unity Day 2017 and 2018, and the one-off Reformation Day holiday of 31
+October 2017.
+
+```{r}
+dax <- x$index
+m <- data.frame(date = dax$date[-1], dax = dax$dax[-1] / dax$dax[-nrow(dax)] - 1)
+es_check_calendar(m$date, m$dax)
+days <- seq(min(m$date), max(m$date), by = "day")
+days[!format(days, "%u") %in% c("6", "7") & !days %in% m$date]
+```
+
+On four of these days Yahoo nevertheless has rows for the shares, with
+the previous close carried forward, so every share shows a zero return
+on a day without trading. A zero return is harmless in a sum, but it
+counts as an observation, and with the DAX missing on those days
+`es_data()` would warn and ignore them anyway. We keep only the returns on
+DAX trading days, and drop the three firms of section 2.1:
+
+```{r}
+pad <- r[!r$date %in% m$date & !is.na(r$ret), ]
+tapply(pad$ret, pad$date, function(v) c(firms = length(v), max_abs = max(abs(v))))
+r <- r[r$date %in% m$date & !r$firm %in% c("1COV", "LIN", "CBK"), ]
+length(unique(r$firm))
+```
+
+## 3.3 Bayer is part of the market
+
+Bayer was one of the largest DAX members, so the DAX return on day 0
+contains part of Bayer's own fall. A market model therefore explains a
+little of the event with the event itself and understates the abnormal
+return. Control firms that exclude Bayer avoid this.
+
+# 4. The market-model event study
+
+Before any model, the raw prices. Figure 1 sets Bayer's adjusted close and
+the DAX to 100 at the close of Friday 10 August 2018, the last close
+before the first verdict:
+
+```{r, fig.cap = "Figure 1. Bayer and the DAX from June 2018 to July 2019. Dashed lines mark day 0 of each verdict.", fig.alt = "Lines of Bayer's adjusted close and the DAX from June 2018 to July 2019, each set to 100 at the close of 10 August 2018, with dashed lines at the three verdicts. The two lines move together until August 2018. Bayer falls to about 82 within days of the Johnson verdict, to about 61 after Hardeman in March 2019, and ends July 2019 near 66. The DAX dips to about 84 in December 2018 and ends near 98."}
+since <- function(d, v) {
+  d <- d[d$date >= as.Date("2018-06-01"), ]
+  data.frame(date = d$date, value = 100 * d[[v]] / d[[v]][d$date == as.Date("2018-08-10")])
+}
+lev <- rbind(
+  cbind(series = "Bayer", since(x$prices[x$prices$firm == "BAYN", ], "adjusted")),
+  cbind(series = "DAX", since(x$index, "dax"))
+)
+day0 <- data.frame(
+  date = as.Date(c("2018-08-13", "2019-03-20", "2019-05-14")),
+  verdict = c("Johnson", "Hardeman", "Pilliod")
+)
+ggplot(lev, aes(date, value, colour = series)) +
+  geom_hline(yintercept = 100, colour = "grey80") +
+  geom_vline(xintercept = day0$date, linetype = "dashed", colour = "grey60") +
+  geom_text(
+    data = day0, aes(date, max(lev$value), label = verdict), inherit.aes = FALSE,
+    hjust = -0.1, size = 3, colour = "grey30"
+  ) +
+  geom_line(linewidth = 0.7) +
+  scale_colour_manual(values = c(Bayer = "#B2182B", DAX = "grey55")) +
+  labs(x = NULL, y = "Close of 10 August 2018 = 100", colour = NULL) +
+  theme(legend.position = "bottom")
+```
+
+```{r, include = FALSE}
+at <- function(s, d) lev$value[lev$series == s & lev$date == as.Date(d)]
+```
+
+On Monday 13 August Bayer closed at `r round(at("Bayer", "2018-08-13"))`
+while the DAX stood at `r round(at("DAX", "2018-08-13"))`. By the end of
+July 2019 Bayer was at `r round(at("Bayer", "2019-07-31"))` and the DAX at
+`r round(at("DAX", "2019-07-31"))`. The first two verdicts show as steps
+down, the third is hard to tell from an ordinary bad day, and the gap
+between the two lines never closes.
+
+The design uses the DAX as the market, an estimation window of 240
+trading days, (-250, -11), and an event window from day -5 to day +10:
+
+```{r}
+ev <- data.frame(
+  firm = "BAYN", event_date = as.Date(c("2018-08-13", "2019-03-20", "2019-05-14")),
+  verdict = c("Johnson", "Hardeman", "Pilliod")
+)
+d <- es_data(r, ev, market_data = m, market = "dax", event_window = c(-5, 10))
+fit_mm <- es_fit(d, "market")
+fit_mm$params[c("event_id", "n_estimation", "sigma", "beta_market")]
+```
+
+The 2019 verdicts are only `r sum(m$date > as.Date("2019-03-20") & m$date <= as.Date("2019-05-14"))`
+trading days apart, so the estimation
+windows of the later verdicts contain the event windows of the earlier
+ones. `es_data()` masks those days rather than letting one verdict's
+reaction inflate the residual variance of the next, which is why the
+later events have fewer estimation days. Bayer's residual standard
+deviation rose from `r pct(fit_mm$params$sigma[1], 2)` before the first
+verdict to `r pct(fit_mm$params$sigma[3], 2)` before the third: the
+litigation made the stock riskier, and the market model of a later event
+inherits that risk.
+
+```{r}
+ar_mm <- es_ar(fit_mm) # rows carry the event table's verdict column
+ar_mm[ar_mm$event_time %in% -1:2, c("verdict", "event_time", "date", "ret", "ar")]
+car_mm <- es_car(fit_mm, window = c(0, 0))
+car_mm[c("verdict", "car", "scar", "p_value")]
+```
+
+The abnormal return on day 0 was `r pct(car_mm$car[1])` after Johnson,
+`r pct(car_mm$car[2])` after Hardeman and `r pct(car_mm$car[3])` after
+Pilliod. The t-test calls the first two overwhelming and the third
+significant at the 5% level. For Johnson the p-value is
+`r signif(car_mm$p_value[1], 2)`. With 240 days of history, no method that
+uses only Bayer's own data can tell a one-in-a-thousand day from a
+one-in-10^26 day. That precision comes from the normal tail, not from the
+data.
+
+# 5. One firm needs a different test
+
+## 5.1 Why
+
+With many firms, the average abnormal return is close to normal whatever
+the distribution of each firm's return, and its variance can be
+estimated across firms. With one firm on one day neither holds. The test
+statistic is a single abnormal return divided by a standard deviation,
+its p-value depends on the shape of the tails of one stock's daily
+returns, and those tails are much fatter than normal. A large but
+ordinary day, such as an earnings surprise, then looks like a rare event.
+
+The fix of Gelbach, Helland and Klick (2013) is to compare the event day
+with the firm's own estimation-window abnormal returns. The two-sided
+version counts how many estimation days had an abnormal return at least
+as large in absolute value. With `T0` estimation days the smallest
+possible p-value is 1/(T0 + 1):
+
+```{r}
+ar_all <- es_ar(fit_mm, estimation = TRUE)
+rank_p <- sapply(split(ar_all, ar_all$verdict)[ev$verdict], function(a) {
+  e <- na.omit(a$ar[a$window == "estimation"])
+  (1 + sum(abs(e) >= abs(a$ar[a$event_time == 0]))) / (1 + length(e))
+})
+round(rank_p, 4)
+```
+
+```{r, include = FALSE}
+e3 <- ar_all[ar_all$verdict == "Pilliod" & ar_all$window == "estimation" & !is.na(ar_all$ar), ]
+n_e3 <- nrow(e3)
+n_big <- sum(abs(e3$ar) >= abs(car_mm$car[3]))
+```
+
+Johnson and Hardeman beat every estimation day and get the minimum
+p-value. For Pilliod, `r n_big` of the `r n_e3` estimation days were
+larger in absolute value than the day-0 abnormal return, and the p-value rises
+from `r round(car_mm$p_value[3], 3)` to `r round(rank_p[3], 3)`. These
+are Bayer's largest residuals before Pilliod:
+
+```{r}
+head(e3[order(-abs(e3$ar)), c("date", "ret", "ar")], n_big + 1)
+```
+
+Figure 2 places each day-0 abnormal return among the estimation days
+that the rank test compares it with:
+
+```{r, fig.cap = "Figure 2. Bayer's market-model abnormal returns over each estimation window (grey) and on day 0 (red).", fig.alt = "Three histograms of Bayer's daily market-model abnormal returns over the estimation window before each verdict, almost all between -3% and +3%, with the day-0 abnormal return as a red line. For Johnson, at about -10%, and Hardeman, at about -8%, the red line lies left of every estimation day. For Pilliod it sits at about -3%, inside the left tail, with a few estimation days further out on both sides.", fig.height = 3.5}
+est <- ar_all[ar_all$window == "estimation" & !is.na(ar_all$ar), ]
+est$verdict <- factor(est$verdict, ev$verdict)
+ar0 <- ar_all[ar_all$event_time == 0, ]
+ar0$verdict <- factor(ar0$verdict, ev$verdict)
+ggplot(est, aes(100 * ar)) +
+  geom_histogram(binwidth = 0.5, fill = "grey65", colour = "white") +
+  geom_vline(data = ar0, aes(xintercept = 100 * ar), colour = "#B2182B", linewidth = 0.8) +
+  facet_wrap(~verdict) +
+  labs(x = "Abnormal return (%)", y = "Estimation days")
+```
+
+## 5.2 Control firms as the counterfactual
+
+The rank test still relies on the market model for the counterfactual,
+and the DAX contains Bayer. The synthetic control of the package
+(`model = "synth"`) instead fits Bayer's estimation-window returns with a
+non-negative combination of the 26 controls, without an intercept or an
+adding-up constraint, so that the combination can match Bayer's
+volatility (Abadie, Diamond and Hainmueller 2010 add the constraint).
+
+```{r}
+fit_sc <- es_fit(d, "synth")
+fit_sc$params[c("event_id", "sigma", "n_donors")]
+```
+
+Figure 3 shows Bayer, its synthetic control and the DAX, each cumulated
+from day -5. Before Johnson and Hardeman the synthetic Bayer tracks
+Bayer, and on day 0 Bayer drops while the synthetic control does not.
+Before Pilliod, Bayer slipped below its synthetic control in the week
+before the verdict, and the day-0 gap is small.
+
+```{r, fig.cap = "Figure 3. Cumulative return of Bayer, its synthetic control and the DAX around each verdict.", fig.alt = "Three panels of the cumulative return of Bayer, its synthetic control and the DAX from day -5 to day +10 around each verdict. Before day 0 the three lines move together. After Johnson, Bayer falls to about -12% on day 0 and -19% by day 3 while the other two stay within about 3% of zero. After Hardeman, Bayer falls to about -16% by day 6 while the others end near +3%. After Pilliod all three drift down, Bayer the most, ending near -10%."}
+a <- es_ar(fit_sc)
+cum <- function(v) cumprod(1 + v) - 1
+path <- do.call(rbind, lapply(split(a, a$verdict), function(z) {
+  z <- z[order(z$event_time), ]
+  data.frame(
+    verdict = z$verdict[1], event_time = z$event_time,
+    series = rep(c("Bayer", "Synthetic Bayer", "DAX"), each = nrow(z)),
+    cumret = c(cum(z$ret), cum(z$expected), cum(z$market))
+  )
+}))
+path$verdict <- factor(path$verdict, ev$verdict)
+ggplot(path, aes(event_time, cumret, colour = series)) +
+  geom_vline(xintercept = -0.5, linetype = "dashed", colour = "grey60") +
+  geom_line() +
+  facet_wrap(~verdict) +
+  scale_y_continuous(labels = function(v) paste0(100 * v, "%")) +
+  scale_colour_manual(values = c(Bayer = "#B2182B", `Synthetic Bayer` = "#2166AC", DAX = "grey55")) +
+  labs(x = "Trading days relative to the verdict", y = "Cumulative return", colour = NULL) +
+  theme(legend.position = "bottom")
+```
+
+```{r}
+pre <- es_car(fit_sc, window = c(-5, -1))
+post <- es_car(fit_sc, window = c(0, 10))
+rbind(pre, post)[c("verdict", "window_start", "window_end", "car", "p_value")]
+```
+
+The gap before Pilliod is `r pct(pre$car[3])` and far from significant,
+so it is no evidence of a leak. After two lost trials, though, a third
+loss was hardly a surprise, and an event study measures only the
+surprise. Over days 0 to 10 the first two verdicts cost Bayer about
+`r pct(-post$car[1], 0)` and `r pct(-post$car[2], 0)` against the
+synthetic control. After the third, Bayer ended the period
+`r pct(post$car[3])` above it.
+
+## 5.3 Conformal inference
+
+`es_conformal()` implements the test of Chernozhukov, Wuthrich and Zhu
+(2021). To test the null that the verdict changed Bayer's day-0 return by
+`theta`, it subtracts `theta` from that return, refits the synthetic
+control on all estimation days and day 0 together, and compares the day-0
+residual with the residuals of every cyclic shift of the sample. Fitting
+with the null imposed is what makes the test exact under exchangeability.
+Inverting the test over a grid of `theta` gives a confidence interval.
+With `by = "event"` each verdict is its own treated unit:
+
+```{r}
+grid <- seq(-0.2, 0.06, by = 0.005)
+cf <- es_conformal(d, model = "synth", window = c(0, 0), by = "event", theta = grid)
+cf$tests[c("unit", "n_pre", "estimate", "p_value", "conf_low", "conf_high")]
+```
+
+```{r, fig.cap = "Figure 4. Conformal p-value of each null value of the day-0 effect. The 95% interval is where the curve lies above 0.05.", fig.alt = "Three panels of the conformal p-value of Bayer's day-0 effect against the null value of a constant effect per day. Each curve is a narrow peak. The peaks sit at about -10% for Johnson, -8% for Hardeman and -2% for Pilliod, and only a narrow range around each peak lies above the dashed 0.05 line."}
+autoplot(cf, type = "pvalue")
+```
+
+The three tests side by side:
+
+```{r}
+data.frame(
+  verdict = ev$verdict, ar_market = round(car_mm$car, 4), p_t = signif(car_mm$p_value, 2),
+  p_rank = round(rank_p, 4), ar_synth = round(cf$tests$estimate, 4), p_conformal = round(cf$tests$p_value, 4)
+)
+```
+
+The synthetic control finds a larger fall than the market model for
+Johnson and Hardeman, `r pct(cf$tests$estimate[1])` and
+`r pct(cf$tests$estimate[2])`, partly because it does not net Bayer's own
+weight in the DAX out of the event. The conformal p-values for those two
+verdicts are at or near their floor of 1/(T0 + 1), and the 95% intervals
+exclude zero by a wide margin. For Pilliod the estimate shrinks to
+`r pct(cf$tests$estimate[3])`, the p-value is `r round(cf$tests$p_value[3], 2)`,
+and the interval runs from `r pct(cf$tests$conf_low[3])` to
+`r pct(cf$tests$conf_high[3])`. After the first verdict Bayer's own
+history contains enough days of this size that 14 May 2019 does not
+stand out.
+
+# 6. What the market was pricing
+
+A verdict against Monsanto was news about more than one plaintiff.
+Thousands of similar claims were pending, so each verdict told the
+market something about how juries would treat the rest, and Bayer's
+value fell by the market's estimate of the total. If that is what the
+market priced, three things follow. Each loss should move the stock
+less than the one before, because after a loss the market expects more.
+A damages award that follows a finding of liability should matter
+little, because the size of one award says less about the total than
+whether juries find against Roundup at all. And the news should belong
+to Bayer, so BASF, the other agrochemical firm in the file, and the
+other DAX members should have ordinary days. These are the only three
+predictions we tested. The first is already visible in section 5, the
+other two are new.
+
+## 6.1 Each loss surprised less
+
+The conformal test of section 5.3 gives a p-value for every null value
+of the day-0 effect. Two nulls matter here: that a verdict cost Bayer
+10%, about as much as Johnson did, and that it cost 8%, about as much as
+Hardeman did. The second line gives each day-0 abnormal return of the
+market model in units of the residual standard deviation before that
+verdict:
+
+```{r}
+same_size <- cf$curve[round(cf$curve$theta, 3) %in% c(-0.1, -0.08), ]
+same_size$verdict <- factor(ev$verdict[match(same_size$unit, cf$tests$unit)], ev$verdict)
+xtabs(p_value ~ verdict + theta, same_size)
+round(setNames(car_mm$car / fit_mm$params$sigma, ev$verdict), 1)
+```
+
+```{r, include = FALSE}
+p_same <- function(v, th) same_size$p_value[same_size$verdict == v & round(same_size$theta, 3) == th]
+z0 <- car_mm$car / fit_mm$params$sigma
+```
+
+Pilliod's effect is smaller than a 10% fall
+(p = `r round(p_same("Pilliod", -0.1), 3)`) and than an 8% fall
+(p = `r round(p_same("Pilliod", -0.08), 3)`). Hardeman's cannot be told
+from Johnson's (p = `r round(p_same("Hardeman", -0.1), 3)` for a 10%
+fall). Measured against Bayer's own volatility, the decline is steeper,
+from `r sprintf("%.1f", -z0[1])` residual standard deviations after
+Johnson to `r sprintf("%.1f", -z0[2])` after Hardeman and
+`r sprintf("%.1f", -z0[3])` after Pilliod, because the stock grew more
+volatile as the litigation went on. With three verdicts a shrinking
+sequence would turn up one time in six by chance, so the order alone
+proves little. The comparison of Pilliod with Johnson is the test, and
+it uses Pilliod's own, more volatile history, so the larger residuals
+before the third verdict do not explain it.
+
+## 6.2 The damages award did not move the stock
+
+The Hardeman trial separated the two kinds of news. The jury found on
+19 March that Roundup had caused the plaintiff's cancer, and awarded
+about $80 million on 27 March, a week later. The table gives Bayer's
+market-model abnormal returns on 27 March and on 28 March, the first
+Xetra session after a verdict delivered during the California court
+day, each ranked among the estimation days as in section 5.1:
+
+```{r}
+dmg <- ar_all[ar_all$verdict == "Hardeman", ]
+dmg_e <- na.omit(dmg$ar[dmg$window == "estimation"])
+dmg <- dmg[dmg$date %in% as.Date(c("2019-03-27", "2019-03-28")), c("date", "event_time", "ar")]
+dmg$p_rank <- sapply(dmg$ar, function(a) (1 + sum(abs(dmg_e) >= abs(a))) / (1 + length(dmg_e)))
+dmg
+```
+
+Neither day stands out. The finding of liability cost Bayer
+`r pct(-car_mm$car[2])` against the market model, and the award cost
+`r pct(-dmg$ar[2])` the session after it. The same holds across trials:
+the Pilliod award of $2.055 billion, by far the largest, came with the
+smallest reaction. What moved the price was whether a jury found
+against Roundup, not how much it awarded.
+
+## 6.3 Bayer alone
+
+If the verdicts had raised the litigation risk of agrochemicals, or of
+German industry, other firms would have moved too. The market model of
+section 4 cannot judge them, because the DAX contains Bayer's own fall
+(section 3.3). Here the market is the equally weighted return of the
+other 26 members, and each member's day-0 abnormal return is ranked
+among its own estimation days:
+
+```{r}
+ew_ex <- aggregate(ret ~ date, r[r$firm != "BAYN", ], mean)
+names(ew_ex)[2] <- "ex_bayer"
+members_ev <- merge(data.frame(firm = unique(r$firm)), ev[c("event_date", "verdict")], by = NULL)
+d_members <- es_data(r, members_ev,
+  market_data = merge(m, ew_ex), market = "ex_bayer", event_window = c(-5, 10), quiet = TRUE
+)
+fit_members <- es_fit(d_members, "market")
+member_ar <- es_ar(fit_members, estimation = TRUE)
+member_rank <- do.call(rbind, lapply(split(member_ar, member_ar$event_id), function(a) {
+  e <- na.omit(a$ar[a$window == "estimation"])
+  a0 <- a$ar[a$event_time == 0]
+  data.frame(
+    firm = a$firm[1], verdict = a$verdict[1], ar = a0, p_rank = (1 + sum(abs(e) >= abs(a0))) / (1 + length(e))
+  )
+}))
+member_rank[member_rank$firm %in% c("BAYN", "BAS"), ]
+aggregate(cbind(firms = 1, p_below_0.05 = p_rank < 0.05) ~ verdict, member_rank[member_rank$firm != "BAYN", ], sum)
+```
+
+```{r, include = FALSE}
+mr <- function(f, v, col = "ar") member_rank[[col]][member_rank$firm == f & member_rank$verdict == v]
+n_hit <- with(member_rank[member_rank$firm != "BAYN", ], tapply(p_rank < 0.05, verdict, sum))
+bayer_pos <- sapply(split(member_rank, member_rank$verdict), function(k) rank(k$ar)[k$firm == "BAYN"])
+ord <- c("largest", "second largest", "third largest", "fourth largest", "fifth largest")[bayer_pos]
+names(ord) <- names(bayer_pos)
+```
+
+BASF's abnormal returns were `r pct(mr("BAS", "Johnson"))`,
+`r pct(mr("BAS", "Hardeman"))` and `r pct(mr("BAS", "Pilliod"))`, none
+unusual for BASF (rank p-values of
+`r round(mr("BAS", "Johnson", "p_rank"), 2)`,
+`r round(mr("BAS", "Hardeman", "p_rank"), 2)` and
+`r round(mr("BAS", "Pilliod", "p_rank"), 2)`). Of the 26 other members,
+`r n_hit[["Johnson"]]`, `r n_hit[["Hardeman"]]` and
+`r n_hit[["Pilliod"]]` had a rank p-value below 0.05 on the three days,
+where chance alone gives about `r sprintf("%.1f", 0.05 * 26)` a day. The
+ones that do show up differ from verdict to verdict and include gains as
+well as losses. Neither contagion, a fall in a peer, nor a competitive
+gain, a rise in a rival (Lang and Stulz 1992), shows in the data.
+Against this market Bayer lost `r pct(-mr("BAYN", "Johnson"))`,
+`r pct(-mr("BAYN", "Hardeman"))` and `r pct(-mr("BAYN", "Pilliod"))`,
+the `r ord[["Johnson"]]` fall of all `r length(unique(r$firm))` members
+after Johnson, the `r ord[["Hardeman"]]` after Hardeman and the
+`r ord[["Pilliod"]]` after Pilliod.
+
+Together the three tests fit a market that priced Bayer's exposure to
+the whole body of claims and revised it with each finding of liability,
+by less each time. One firm and three verdicts cannot rule out every
+other story. The counts of pending claims in Bayer's quarterly reports,
+and the dates of later rulings and settlement news, would give more
+days of liability news to rank in the same way.
+
+# 7. Robustness
+
+The conformal result for each verdict should not hinge on one way of
+building the counterfactual. Chernozhukov et al. (2021) recommend the
+constrained lasso (`"classo"`), which nests difference in differences
+and the canonical synthetic control. We also run difference in
+differences, the synthetic control with weights that sum to one, and the
+default synthetic control without BASF, the other German agrochemical
+firm, which bought several Bayer businesses in 2018 that Bayer had to sell
+to win approval for the Monsanto deal:
+
+```{r}
+others <- setdiff(unique(r$firm), c("BAYN", "BAS"))
+models <- list(
+  did = "did", synth_sum1 = es_model_synth(sum_to_one = TRUE), classo = "classo",
+  synth_no_basf = es_model_synth(controls = others)
+)
+rob <- sapply(models, function(mod) es_conformal(d, model = mod, window = c(0, 0), by = "event")$tests$p_value)
+rownames(rob) <- ev$verdict
+round(rob, 4)
+```
+
+Every model gives p-values at the floor for Johnson and below 0.01 for
+Hardeman, and none rejects for Pilliod at the 5% level. A three-day
+window, from day 0 to day 2, tests the joint null of no effect on any of
+the three days with the default `q = 1` statistic:
+
+```{r}
+cf3 <- es_conformal(d, model = "synth", window = c(0, 2), by = "event", theta = seq(-0.15, 0.08, by = 0.0025))
+cf3$tests[c("unit", "p_value")]
+cf3$path[c("unit", "event_time", "estimate", "conf_low", "conf_high")]
+```
+
+The ranking is the same. The warning concerns the interval for a
+constant daily effect over the three days. No constant fits a fall of
+10% followed by two quieter days, so for Johnson every value on the grid
+is rejected and the set is empty. The pointwise intervals in `$path`
+answer the better question, one day at a time, and Figure 5 draws them.
+
+```{r, fig.cap = "Figure 5. Conformal estimate of the effect on each day from day 0 to day 2, with 95% pointwise intervals.", fig.alt = "Three panels of the conformal estimate of Bayer minus its synthetic control on days 0, 1 and 2 after each verdict, with 95% pointwise bands. Johnson: about -10% on day 0 with a band from about -12% to -9%, then about 0% and -2.5%. Hardeman: about -8% on day 0 with a band from about -11% to -4.5%, then about -2% and -1% with bands that include zero. Pilliod: about -2%, +2% and 0%, every band including zero.", fig.height = 3.5}
+autoplot(cf3, type = "path") +
+  facet_wrap(~unit, labeller = as_labeller(setNames(ev$verdict, cf3$tests$unit))) +
+  scale_x_continuous(breaks = 0:2) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = "Trading days relative to the verdict", y = "Bayer minus synthetic Bayer", title = NULL, subtitle = NULL)
+```
+
+Most of each loss comes on day 0, and after Pilliod every pointwise
+interval includes zero.
+
+# 8. Notes for your own study
+
+* One firm. Report a p-value that does not depend on normal tails: the
+  rank of the event day among the estimation days, or `es_conformal()`.
+  Both have a floor of 1/(T0 + 1), so a 240-day window cannot give a
+  p-value below 0.004, and that is an honest limit, not a weakness.
+* Control firms. When the firm is a large member of the index, the
+  index return contains the event. A counterfactual from control firms
+  avoids this. Drop controls that the same news could move, such as
+  competitors, suppliers and buyers of the firm's assets, and check the
+  result without them.
+* Repeated events. A second verdict sits in a market that has already
+  priced the litigation and in a stock that has become more volatile.
+  The estimation window of the later event then reflects the new risk,
+  and `es_data()` masks the earlier event windows inside it.
+* Timing. US court news reaches Europe after the close. Check the
+  weeks around the clock changes in March and October, when the gap
+  between Frankfurt and California is one hour shorter.
+* Calendars. Keep only returns on days when the index traded. Yahoo
+  pads some German holidays with the previous close.
+* Volatility. The conformal null is that the event shifted the mean and
+  nothing else. A verdict that only raised Bayer's volatility could also
+  produce a large day-0 residual, so a rejection is evidence of a break,
+  in the mean or in the variance.
+* Mechanism. One firm still allows tests of why it moved. Each account
+  of the news predicts something about other days and other firms: a
+  smaller reaction to each new verdict, none to an award that follows a
+  known finding of liability, none in peers. Rank each of those days
+  among the firm's own estimation days, and judge peers against a market
+  that leaves the firm out.
+
+# References
+
+Abadie, A., Diamond, A., & Hainmueller, J. (2010). Synthetic control
+methods for comparative case studies: Estimating the effect of
+California's tobacco control program. *Journal of the American
+Statistical Association*, 105(490), 493-505.
+https://doi.org/10.1198/jasa.2009.ap08746
+
+Chernozhukov, V., Wuthrich, K., & Zhu, Y. (2021). An exact and robust
+conformal inference method for counterfactual and synthetic controls.
+*Journal of the American Statistical Association*, 116(536), 1849-1864.
+https://doi.org/10.1080/01621459.2021.1920957
+
+Gelbach, J. B., Helland, E., & Klick, J. (2013). Valid inference in
+single-firm, single-event studies. *American Law and Economics Review*,
+15(2), 495-541. https://doi.org/10.1093/aler/aht009
+
+Lang, L. H. P., & Stulz, R. M. (1992). Contagion and competitive
+intra-industry effects of bankruptcy announcements. *Journal of Financial
+Economics*, 32(1), 45-60. https://doi.org/10.1016/0304-405X(92)90024-R

@@ -78,6 +78,7 @@ alternative approach. \emph{Biometrika}, 38(3-4), 330-336.
 }
 \seealso{
 Other analyses: 
+\code{\link{es_adjustment}()},
 \code{\link{es_cross_section}()},
 \code{\link{es_cross_section_days}()},
 \code{\link{es_intraday_returns}()},

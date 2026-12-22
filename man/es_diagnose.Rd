@@ -69,7 +69,8 @@ variance summed over \eqn{L} days as if they were independent.
 The other checks are rules of thumb:
 \itemize{
 \item \strong{skewness}: sample skewness of the CARs (BHARs) beyond \eqn{\pm 1}
-biases mean-based tests (Lyon, Barber and Tsai 1999).
+biases mean-based tests (Lyon, Barber and Tsai 1999) and the plain sign
+test, whose null assumes half the measures are positive (Cowan 1992).
 \item \strong{tails}: excess kurtosis above 3. One outlier then moves the mean
 and the sample skewness together, so \code{skew_adj_t} over-rejects.
 \item \strong{sample_size}: fewer than 30 events, where tests with a normal
@@ -101,6 +102,9 @@ es_test(es_fit(d), test = dg$recommended)
 Boehmer, E., Musumeci, J., & Poulsen, A. B. (1991). Event-study
 methodology under conditions of event-induced variance. \emph{Journal of
 Financial Economics}, 30(2), 253-272.
+
+Cowan, A. R. (1992). Nonparametric event study tests. \emph{Review of
+Quantitative Finance and Accounting}, 2(4), 343-358.
 
 Kolari, J. W., & Pynnonen, S. (2010). Event study testing with
 cross-sectional correlation of abnormal returns. \emph{Review of Financial

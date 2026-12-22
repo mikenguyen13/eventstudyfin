@@ -23,7 +23,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::covr, any::xml2, github::DataCore-VietNam/datacore-r
+          extra-packages: any::covr, any::xml2, github::DataCore-VietNam/datacore-r, github::synth-inference/synthdid
           needs: coverage
 
       - name: Test coverage

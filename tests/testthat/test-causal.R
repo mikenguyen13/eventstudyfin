@@ -59,9 +59,7 @@ test_that("SDID matches synthdid for one treated firm", {
   x <- panel_data()
   w <- wide_event(x$sim, x$d)
   f <- es_fit(x$d, "sdid")
-  # synthdid is GitHub-only, so it is looked up at run time, not declared.
-  sdid_ref <- getExportedValue("synthdid", "synthdid_estimate")
-  ref <- c(sdid_ref(w$Y, w$N0, w$T0))
+  ref <- c(synthdid::synthdid_estimate(w$Y, w$N0, w$T0))
   # synthdid's estimate is the average effect per event-window day
   expect_equal(mean(event_ar(f, w$ev)), ref, tolerance = 1e-5)
 })
@@ -75,11 +73,8 @@ test_that("gsynth matches the gsynth package for fixed r", {
     time = rep(seq_len(ncol(w$Y)), each = nrow(w$Y)), y = as.vector(w$Y)
   )
   long$D <- as.integer(long$id == rownames(w$Y)[nrow(w$Y)] & long$time > w$T0)
-  # gsynth's dependency tree does not install on every supported R version,
-  # so it is looked up at run time rather than declared in Suggests.
-  gs <- getExportedValue("gsynth", "gsynth")
   for (r in c(0, 2)) {
-    g <- suppressMessages(gs(y ~ D,
+    g <- suppressMessages(gsynth::gsynth(y ~ D,
       data = long, index = c("id", "time"),
       force = "unit", CV = FALSE, r = r, se = FALSE
     ))

@@ -23,7 +23,7 @@ A data frame (\code{es_read()}) or a tibble (\code{es_prices()}).
 \code{es_read()} returns any table of a source built with \code{\link[=es_source_tables]{es_source_tables()}}
 (or \code{\link[=es_source_files]{es_source_files()}}, \code{\link[=es_source_s3]{es_source_s3()}}, \code{\link[=es_source_datacore]{es_source_datacore()}}) as the
 vendor delivers it, e.g. \code{"listings"} or \code{"fundamentals"}. \code{es_prices()}
-returns daily \code{firm}, \code{date}, \code{adj_close} (close times the adjustment
+returns daily \code{firm}, \code{date}, \code{adj_close} (close divided by the adjustment
 factor) and the simple return \code{ret}, computed as for the event study. Use
 them to build stock universes, market capitalisation and inputs for
 \code{\link[=es_build_factors]{es_build_factors()}}.
@@ -35,11 +35,13 @@ head(es_prices(src))
 }
 \seealso{
 Other data sources: 
+\code{\link{es_aqr_factors}()},
 \code{\link{es_build_factors}()},
 \code{\link{es_cache_dir}()},
 \code{\link{es_columns}()},
 \code{\link{es_convert_currency}()},
 \code{\link{es_cz_factors}()},
+\code{\link{es_edgar_filings}()},
 \code{\link{es_event_types}()},
 \code{\link{es_events_earnings}},
 \code{\link{es_example_files}()},
@@ -51,6 +53,7 @@ Other data sources:
 \code{\link{es_rf_from_yield}()},
 \code{\link{es_source_crsp}()},
 \code{\link{es_source_files}()},
+\code{\link{es_source_prices}()},
 \code{\link{es_source_tables}()},
 \code{\link{es_source_yahoo}()},
 \code{\link{es_spread_changes}()}
