@@ -729,10 +729,10 @@ rob
 
 The chart leaves out the market-adjusted model, which has no p-value,
 as the tally above does. The two points at zero are the market model and
-the Scholes-Williams model, the second filled because its CAAR, just above
-zero, has p < 0.05:
+the Scholes-Williams model. The second has p < 0.05, but its CAAR is just
+above zero, the wrong sign, so neither counts as significant:
 
-```{r, fig.alt = "Points of the Vietnamese CAAR(0, 3) under 33 specifications, sorted by estimate. Twenty-eight lie at about -17%, next to the dashed baseline, and all of them but one placebo test are significant. Three windows that end before day 3 give about -7%. The market model and the Scholes-Williams model give about zero, the first not significant."}
+```{r, fig.alt = "Points of the Vietnamese CAAR(0, 3) under 33 specifications, sorted by estimate. Twenty-eight lie at about -17%, next to the dashed baseline, and all of them but one placebo test are significant. Three windows that end before day 3 give about -7%. The market model and the Scholes-Williams model give about zero, and neither counts as significant."}
 autoplot(rob) +
   scale_y_continuous(labels = scales::label_percent()) +
   labs(y = "CAAR(0, 3), Vietnam", title = "The Vietnamese loss across specifications")
@@ -776,7 +776,43 @@ floor understates the fall, and the minimum detectable CAR of
 `r pct(-rob$baseline$estimate)` measured. The wild bootstrap by date was
 skipped because all ten events fall on 3 April.
 
-# 9. Notes for your own study
+# 9. What the evidence says
+
+Large caps fell in all five markets and rose in all five on the pause.
+To the eve of the pause the Vietnamese lost `r pct(-fell[["Vietnam"]])`
+against their mean return and the Philippine
+`r pct(-fell[["Philippines"]])`, the one loss the crude test does not
+find. For Vietnam the Kolari-Pynnonen and generalized rank
+tests, robust to the problems the diagnostics flag, still reject (p =
+`r sprintf("%.3f", p_of("tests", "kp"))` and
+`r sprintf("%.3f", p_of("tests", "grank"))`).
+
+Across countries the moves followed the tariff rate more closely than
+chance allows. Each point of tariff took
+`r sprintf("%.2f", -100 * rate_tab$estimate[1])` of a point off a
+stock's return on 3 and 4 April (placebo p =
+`r sprintf("%.3f", rate_tab$p_value[1])`), and the largest placebo fall
+shows no such slope. Within countries nothing supports the tariff
+channel. The mirror on the pause is not clearly larger than the usual
+reversal (p = `r sprintf("%.2f", mir$p_value)`), and reactions to the
+February tariff news do not predict the April losses. Prices alone
+cannot measure a firm's exposure, so this null is weak.
+
+Five countries cannot separate the rate from what rises with it. A high
+rate also marks a country that sells much to the United States, and
+across 77 countries Al-Kharusi and Elroukh (2026) find no stronger
+reaction where rates were higher. The mean model cannot tell the tariff
+on a country's own goods from the global sell-off. In three markets the
+firm that lost most against its market produces oil, gas or
+petrochemicals, which points to world demand. Dollar returns would show
+a larger Indonesian loss, and Vietnam's 7% limit understates both moves.
+
+Each firm's sales to the United States would test the tariff channel
+within countries, and commodity prices the channel through world
+demand. More countries, and a benchmark outside the affected markets
+such as Singapore, would sharpen the comparison across countries.
+
+# 10. Notes for your own study
 
 * Give announcements as date-times with a time zone, and the exchange of
   each event. Foreign policy news usually arrives outside local hours.

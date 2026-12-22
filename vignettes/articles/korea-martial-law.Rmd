@@ -663,9 +663,8 @@ KOSDAQ averages move by up to
 percentage points and keep their signs, and the same two stand out, the
 failed vote over (0, +2) and the day after the passed vote.
 
-`es_robustness()` reruns the firm-level average that the abstract
-reports, the day-0 loss of the twenty large KOSDAQ firms after the
-failed vote, measured against the KOSPI with the market model and the
+`es_robustness()` reruns one firm-level average, the day-0 loss of the
+twenty large KOSDAQ firms after the failed vote, measured against the KOSPI with the market model and the
 Kolari-Pynnonen test, under every standard alternative. It takes only
 those twenty events. Its estimation-window check by default includes a
 window that ends the day before the event window, which here would hold
@@ -733,7 +732,52 @@ loss, so twenty firms on one date can barely detect a move this size.
 The 30% limit plays no part, since Section 7 found no event-window day
 near it.
 
-# 10. Notes for your own study
+# 10. What the evidence says
+
+Martial law and the failed vote moved the Korean market, and the
+average large firm moved with its own index. The morning after martial
+law the KOSPI and KOSDAQ had abnormal losses of
+`r ar0("Martial law", "KOSPI")`% and `r ar0("Martial law", "KOSDAQ")`%,
+no more than an ordinary day. The failed vote brought the largest,
+`r ar0("Failed vote", "KOSPI")`% and `r ar0("Failed vote", "KOSDAQ")`%,
+which both indices recovered within two days. The passed vote moved
+neither. The extra day-0 loss of large KOSDAQ firms against the KOSPI
+after the failed vote is fragile, with a baseline p of
+`r sprintf("%.3f", rob$baseline$p_value)`, a Kolari-Pynnonen placebo p
+of `r sprintf("%.3f", spec_row("placebo")$p_value)` and a minimum
+detectable CAR just below the loss.
+
+The firm-level trace is in four financials whose shares had risen on
+the Value-up program. The three bank holding companies lost
+`r rng("Martial law")[1]`% to `r rng("Martial law")[3]`% more than the
+KOSPI in three days, and the four trailed the other KOSPI firms by
+`r sprintf("%.1f", -100 * fg(1))` points (placebo p =
+`r sprintf("%.3f", fg(1, "p_value"))`). They account for all of the
+KOSPI firms' average loss. On 26 February, when the program's details
+came out, they did `r sprintf("%.1f", -100 * vd("2024-02-26", "gap"))`
+points worse than the other KOSPI firms, rank
+`r vd("2024-02-26", "gap_rank")` of `r n_pre` days, and in the crash of
+5 August they did better, so they are not just the firms that fall in
+any sell-off. The verdict is suggestive. It rests on four firms and one
+strong news day, the regression across all 40 firms fails, and the
+votes moved the financials no more than an ordinary day.
+
+Every firm in an event shares its date, so tests that treat firms as
+independent overstate and there are no dates to bootstrap. Other news
+fell in the windows. The won fell on the night of martial law, and on
+the Monday after the passed vote the Korea Exchange announced that KB
+Financial and Hana Financial would join its Value-up index. The
+estimation windows hold the crash of 5 August and limit days, which
+widen the variance the standardized tests divide by. The sample is 40
+large firms that survive on Yahoo, trading under a short-selling ban.
+
+A study of record would measure each firm's exposure to the program
+across all listed firms, from the value-up plans they disclosed or
+their price-to-book ratios, add the won as a second factor, and draw
+the firms from a research database with delisted firms through
+`es_source_tables()`.
+
+# 11. Notes for your own study
 
 * Day 0. Korean political news often breaks in the evening or on
   weekends. Record the time in KST and let `es_data(exchange = "XKRX")`

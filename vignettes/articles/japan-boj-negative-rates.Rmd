@@ -23,11 +23,13 @@ Yahoo Finance prices for 54 large Tokyo stocks and a TOPIX ETF as the
 market, banks lost 11.3 percent relative to the market model over the
 decision day and the next session in 2016, and real estate firms gained
 12.9 percent, a gap of 24 percentage points (t = 15.7 with portfolio
-standard errors that allow for the common event date). The losses
-followed business models, not industry labels. Seven Bank, which runs
-ATMs rather than lending, lost 1.7 percent while the other banks lost 7
-to 16. Life insurers, whose guaranteed long-term policies make them
-sensitive to long rates, lost 13 and 17 percent, while all three
+standard errors that allow for the common event date). The banks' loss
+alone is less secure. Against 100 placebo dates it has p = 0.08 under
+the Kolari and Pynnonen test and p = 0.01 under the generalized rank
+test. The losses followed business models, not industry labels. Seven
+Bank, which runs ATMs rather than lending, lost 1.7 percent while the
+other banks lost 7 to 16. Life insurers, whose guaranteed long-term policies make them
+sensitive to long rates, lost 13.5 and 17.5 percent, while all three
 non-life insurers gained. Both gaps are larger than in any of 199
 earlier two-day windows. The exit in 2024, which markets largely
 expected, did not reverse the pattern. Both decisions came out within
@@ -313,7 +315,7 @@ property.
 Every firm's CAR over days 0 and 1, with the mean of each group as a
 black bar, shows how uniform the 2016 moves were within the two groups:
 
-```{r, fig.alt = "Dots of each firm's CAR over days 0 and 1 in five rows by group, one panel per decision, with a black bar at each group mean. In 2016 the banks lie between about -17% and -2% around a mean of -11%, real estate between about 6% and 16% around 13% with Hulic highest, and other financials near 9%, while the insurers spread from about -17% for Dai-ichi Life Holdings to about 8%. In 2024 every firm lies between about -2% for Sony and 6% for Sumitomo Realty and Development, and every group mean is within 3% of zero.", fig.height = 5}
+```{r, fig.alt = "Dots of each firm's CAR over days 0 and 1 in five rows by group, one panel per decision, with a black bar at each group mean. In 2016 the banks lie between about -16% and -2% around a mean of -11%, real estate between about 7% and 18% around 13% with Hulic highest, and other financials near 9%, while the insurers spread from about -18% for Dai-ichi Life Holdings to about 8%. In 2024 every firm lies between about -2% for Sony and 6% for Sumitomo Realty and Development, and every group mean is within 3% of zero.", fig.height = 5}
 fc <- es_car(fit, c(0, 1))
 set.seed(1)
 fc$group <- factor(fc$group, levels(ev$group))
@@ -648,7 +650,44 @@ and the single date. The
 minimum detectable CAR of `r pct(rob$results$mde$mde[1])` percent is far
 below the loss.
 
-# 8. Notes for your own study
+# 8. What the evidence says
+
+In 2016 the negative rate hurt banks and helped property firms. Over
+days 0 and 1 banks lost `r pct(-gcar("Banks", c(0, 1)))` percent
+against the market model and real estate firms gained
+`r pct(gcar("Real estate", c(0, 1)))` percent, a gap of
+`r pct(re$estimate[1])` points (portfolio
+t = `r round(re$statistic[1], 1)`). The banks' loss alone is less secure.
+Against placebo dates the Kolari and Pynnonen test gives
+p = `r sprintf("%.2f", spec_row("placebo")$p_value)` and the generalized
+rank test p = `r sprintf("%.2f", spec_row("placebo", tt = "grank")$p_value)`.
+The 2024 exit did not reverse the pattern.
+
+The losses followed the lending margin, not the industry label. Seven
+Bank, which earns ATM fees, beat the lending banks by
+`r sprintf("%.1f", pe[["atm"]])` points, and the life insurers trailed
+the non-life insurers by `r sprintf("%.1f", -pe[["life"]])` points
+(placebo p = `r sprintf("%.3f", pg[["atm"]])` and
+`r sprintf("%.3f", pg[["life"]])`). Each comparison rests on one firm
+against fourteen or two against three, so it shows the direction more
+firmly than the size.
+
+Some doubts remain. Day 0 mixes about two hours of trading before the
+news with the afternoon after it. Late January is earnings season. The
+bank group leans towards survivors, and the market is a TOPIX ETF, not
+the index. On ordinary dates the t test rejected in `r reject("t")`
+percent of placebo samples, so firm-level statistics overstate the
+evidence. The 2024 exit was largely expected and real estate rose in
+the week before, so its small reaction says little about the channel.
+
+Intraday prices would measure the afternoon alone. Intraday moves in
+two-year government bond yields around 12:28 would size the 2024
+surprise and let the exit test the channel. Deposit funding and
+loan-to-asset ratios for banks, and the duration gap for insurers,
+would turn the split into a dose. Data that keep the recoded and merged
+regional banks would remove the survivor tilt.
+
+# 9. Notes for your own study
 
 - Both decisions here landed around the lunch break, so a daily return
   mixes trading before and after the news. With intraday prices you can

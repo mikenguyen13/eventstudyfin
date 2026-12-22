@@ -24,14 +24,16 @@ Finance prices for 60 large stocks on B3, the São Paulo exchange, this
 case study asks whether the owner of a firm decided how it reacted. On
 the Monday after the runoff, the four firms controlled by the federal
 government, such as Petrobras and Banco do Brasil, lost 4.0% against the
-Ibovespa while private firms gained 1.8%. Against the gaps between the
-raw returns of the same firms on 199 earlier days, the federal gap of 6.1 percentage
-points is the most extreme (placebo p = 0.005), which settles a
+Ibovespa while private firms gained 1.8%. Net of the average gap between
+the raw returns of the same firms on 199 earlier days, the federal gap is
+6.1 percentage points and larger than on any of those days (placebo
+p = 0.005), which settles a
 disagreement among tests that treat four firms as independent. Firms
 owned by state governments, which answer to governors elected on the
 same ballots, moved on the other day. They beat private firms by 5.1
-points after the first round (p = 0.005) and showed no lasting gap after
-the runoff. The two rounds are not mirror images, though. The first
+points after the first round (p = 0.005). After the runoff they trailed
+private firms by 2.3 points on the day (p = 0.035), a gap gone by the
+next session. The two rounds are not mirror images, though. The first
 round barely moved the federal firms, and a firm's reaction to it does
 not predict its reaction to the runoff (correlation -0.05). Along the way
 the page handles Sunday elections, two rounds four weeks apart, the
@@ -713,7 +715,43 @@ federal loss cannot be told from noise. The case for an election effect
 rests on the gap to the private firms on the same day (Sections 5 and 6.1) and on
 how far Petrobras and Banco do Brasil fell.
 
-# 8. Notes for your own study
+# 8. What the evidence says
+
+Who controlled a firm shaped how it reacted to the election. On 31
+October the four federal firms lost `r pct(-c2[["Federal"]])` against
+the Ibovespa while private firms gained `r pct(c2[["Private"]])`. The
+test to trust is the placebo of Section 6.1, which keeps the correlation
+of firms on one day. Against 199 ordinary days the federal gap of
+`r pp(cd("Runoff", "(0,0)", "federal"))` points has p =
+`r sprintf("%.3f", cd("Runoff", "(0,0)", "federal", "p_value"))`, and
+every benchmark puts it at about 5 to 6 points.
+
+Of the three predictions fixed in advance, two hold in part and one
+fails. Federal control explains the runoff but not the first round, and
+state control explains the first round, when state firms beat private
+firms by `r pp(cd("First round", "(0,0)", "state_gov"))` points (p =
+`r sprintf("%.3f", cd("First round", "(0,0)", "state_gov", "p_value"))`).
+The day 0 CARs of the two rounds correlate at
+`r sprintf("%.2f", rho_rounds)`, which rules out one federal exposure
+priced in both. The federal verdict rests on Petrobras and Banco do
+Brasil. The two insurers barely moved.
+
+On its own the federal loss cannot be told from noise. Four firms give
+a minimum detectable CAR of `r pct(rob$results$mde$mde[1])`, and with
+every event of a round on one day there is no bootstrap by date. The
+federal firms lost `r pct(-caar(runoff, c(-5, -1))[["Federal"]])` in
+the week before the runoff, so day 0 sees only the news not yet priced.
+The same ballots chose the governors, so these data cannot say whether
+Sabesp and Copasa rose on the national or the state result. Yahoo keeps
+no delisted firms.
+
+A daily measure of the odds of a Lula win, from prediction markets or
+poll aggregates, would turn every day of the campaign into a measure of
+each firm's exposure and show whether the first round moved those odds
+at all. A database with dead firms, read with `es_source_tables()`,
+would add the firms Yahoo dropped.
+
+# 9. Notes for your own study
 
 * Sunday events. Brazilian elections fall on Sundays. Give `es_data()` the
   date of the vote and it moves day 0 to Monday. The close in force
